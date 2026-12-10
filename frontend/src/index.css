@@ -97,27 +97,27 @@
     --warning:                      hsl(38 92% 50%);
     --warning-foreground:           hsl(25 80% 12%);
 
-    /* ── Surfaces ── */
-    --background:        hsl(210 40% 98%);  /* Clean premium light gray-blue background */
-    --foreground:        hsl(222 47% 11%);
+    /* ── Surfaces (Warm Fès Ivory Limestone) ── */
+    --background:        hsl(40 28% 96%);
+    --foreground:        hsl(217 58% 15%);
     --card:              hsl(0 0% 100%);
-    --card-foreground:   hsl(222 47% 11%);
+    --card-foreground:   hsl(217 58% 15%);
     --popover:           hsl(0 0% 100%);
-    --popover-foreground: hsl(222 47% 11%);
-    --muted:             hsl(210 40% 96%);
-    --muted-foreground:  hsl(215 20% 40%);
-    --border:            hsl(214.3 31.8% 91.4%);
-    --input:             hsl(214.3 31.8% 91.4%);
-    --ring:              hsl(221 63% 28%);
+    --popover-foreground: hsl(217 58% 15%);
+    --muted:             hsl(38 24% 92%);
+    --muted-foreground:  hsl(216 19% 38%);
+    --border:            hsl(38 20% 85%);
+    --input:             hsl(38 20% 83%);
+    --ring:              hsl(215 71% 26%);
     --radius:            0.625rem;
 
-    /* ── Sidebar (dark blue) ── */
-    --sidebar-background: hsl(221 63% 20%); /* Deep premium corporate blue */
-    --sidebar-foreground: hsl(210 40% 90%);
-    --sidebar-primary:    hsl(358 68% 45%); /* ENCG Red active line */
+    /* ── Sidebar (Deep Bleu de Fès) ── */
+    --sidebar-background: hsl(217 70% 15%);
+    --sidebar-foreground: hsl(210 35% 90%);
+    --sidebar-primary:    hsl(358 68% 45%);
     --sidebar-primary-foreground: hsl(0 0% 100%);
-    --sidebar-accent:     hsl(221 63% 28%); /* Active item background / Hover state */
-    --sidebar-border:     hsl(221 63% 15%);
+    --sidebar-accent:     hsl(215 65% 24%);
+    --sidebar-border:     hsl(217 65% 11%);
 
     /* ── Charts ── */
     --chart-1: hsl(221 63% 28%);
@@ -189,12 +189,19 @@
 
   body {
     background-color: var(--background);
+    background-image: var(--zellige-strapwork-light);
+    background-size: 120px 120px;
     color: var(--foreground);
     font-family: var(--font-sans);
     font-size: 0.9375rem; /* 15px — more readable than 14px */
     line-height: 1.6;
     font-feature-settings: "rlig" 1, "calt" 1;
     min-height: 100vh;
+  }
+
+  .dark body {
+    background-image: var(--zellige-strapwork-dark);
+    background-size: 120px 120px;
   }
 
   /* ── Accessible focus ring — visible, beautiful ── */
@@ -489,6 +496,7 @@
 
   body {
     background: white !important;
+    background-image: none !important;
     color: black !important;
   }
 

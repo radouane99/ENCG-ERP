@@ -3,6 +3,7 @@ import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuthStore } from '@stores/authStore';
 import { cn } from '@shared/lib/utils';
+import { ZelligeFrieze } from './FassiZelligeMotifs';
 import { LayoutDashboard, Users, GraduationCap, BookOpen, Calendar, ClipboardList, Award, Settings, ChevronRight, ChevronDown, Briefcase, Clock, UserPlus, Target, ScanLine, CalendarDays, Activity, Kanban, MapPin, Crown, Book, BrainCircuit, Landmark, ShieldCheck, Globe, PlaneTakeoff, Lock, Sparkles, Compass, X, IdCard, Eye, Calculator, TrendingUp, Search, BellRing, UserX, Gavel, CalendarCheck, MailCheck, FileEdit, UserCog, UserCheck, Clock3, DoorOpen, HeartHandshake, CreditCard, Stamp, FilterX, Archive, Key, Mic, ArrowRightLeft, Scale, RefreshCw } from 'lucide-react';
 
 interface NavItem {
@@ -316,11 +317,13 @@ const [searchQuery, setSearchQuery] = useState('');
     <div
       className={cn(
         'flex flex-col w-[280px] shrink-0 h-full overflow-hidden',
-        'bg-sidebar-background',
+        'zellige-sidebar-bg',
         'border-e border-sidebar-border',
         'shadow-xl lg:shadow-none transition-shadow'
       )}
     >
+      {/* Fassi Zellij Architectural Crown Frieze */}
+      <ZelligeFrieze height={5} />
       {/* Mobile Close Button */}
       {onClose && (
         <button

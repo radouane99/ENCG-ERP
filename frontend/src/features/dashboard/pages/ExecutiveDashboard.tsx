@@ -1,13 +1,14 @@
 import { useQuery } from '@tanstack/react-query';
 import {
-Building2,Users,GraduationCap,Percent,
-Wallet,BarChart3,AlertTriangle
+  Building2, Users, GraduationCap, Percent,
+  Wallet, BarChart3, AlertTriangle
 } from 'lucide-react';
 import {
-XAxis,YAxis,CartesianGrid,Tooltip as RechartsTooltip,
-ResponsiveContainer,AreaChart,Area
+  XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip,
+  ResponsiveContainer, AreaChart, Area
 } from 'recharts';
 import api from '@/shared/lib/api';
+import { ZelligeFrieze } from '@shared/components/layout/FassiZelligeMotifs';
 
 const trendData = [
   { year: '2020', rate: 85 },
@@ -38,24 +39,27 @@ export default function ExecutiveDashboard() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-foreground erp-page-title">Direction / Executive Dashboard</h1>
-          <p className="text-muted-foreground mt-1">Vue d'ensemble stratégique de l'institution.</p>
+      <div className="erp-page-banner !border-t-0 overflow-hidden">
+        <ZelligeFrieze height={5} />
+        <div className="p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h1 className="text-white erp-page-title">Direction / Tableau de Bord Exécutif</h1>
+            <p className="text-blue-100/80 mt-1 text-sm">Vue d'ensemble stratégique de l'ENCG Fès — USMBA.</p>
+          </div>
+          <button className="flex items-center gap-2 px-4 py-2 bg-white/12 hover:bg-white/20 text-white border border-white/20 rounded-xl font-medium transition-colors cursor-pointer">
+            <Building2 className="w-4 h-4 text-[#DFA642]" /> Rapport Mensuel
+          </button>
         </div>
-        <button className="flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-xl font-medium shadow-lg hover:shadow-primary/20 transition-all">
-          <Building2 className="w-4 h-4" /> Rapport Mensuel
-        </button>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-gradient-to-br from-primary to-[#7D0809] rounded-2xl p-6 text-white shadow-sm shadow-primary/20">
+        <div className="erp-page-banner p-6 text-white">
           <div className="flex justify-between items-start">
             <div>
               <p className="text-white/75 text-xs font-bold uppercase tracking-widest mb-1">Total Étudiants</p>
               <h3 className="text-4xl font-bold text-white">{kpis.total_students || 0}</h3>
             </div>
-            <Users className="w-8 h-8 text-white/25" />
+            <Users className="w-8 h-8 text-white/30" />
           </div>
         </div>
 
@@ -65,7 +69,7 @@ export default function ExecutiveDashboard() {
               <p className="text-muted-foreground text-xs font-bold uppercase tracking-widest mb-1">Corps Professoral</p>
               <h3 className="text-3xl font-bold text-foreground">{kpis.total_professors || 0}</h3>
             </div>
-            <div className="p-3 bg-indigo-500/10 rounded-2xl">
+            <div className="p-3 bg-primary/10 rounded-2xl">
               <GraduationCap className="w-6 h-6 text-primary" />
             </div>
           </div>
@@ -111,8 +115,8 @@ export default function ExecutiveDashboard() {
               <AreaChart data={trendData}>
                 <defs>
                   <linearGradient id="colorRate" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#A80A0B" stopOpacity={0.3} />
-                    <stop offset="95%" stopColor="#A80A0B" stopOpacity={0} />
+                    <stop offset="5%" stopColor="#A31F24" stopOpacity={0.3} />
+                    <stop offset="95%" stopColor="#A31F24" stopOpacity={0} />
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" />
@@ -121,7 +125,7 @@ export default function ExecutiveDashboard() {
                 <RechartsTooltip
                   contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
                 />
-                <Area type="monotone" dataKey="rate" stroke="#A80A0B" strokeWidth={3} fillOpacity={1} fill="url(#colorRate)" />
+                <Area type="monotone" dataKey="rate" stroke="#A31F24" strokeWidth={3} fillOpacity={1} fill="url(#colorRate)" />
               </AreaChart>
             </ResponsiveContainer>
           </div>
@@ -130,7 +134,7 @@ export default function ExecutiveDashboard() {
         <div className="space-y-6">
           <div className="bg-card border border-border rounded-2xl p-6 shadow-sm">
             <div className="flex items-center gap-2 mb-4 text-foreground">
-              <Wallet className="w-5 h-5 text-emerald-500" />
+              <Wallet className="w-5 h-5 text-emerald-600" />
               <h3 className="font-bold text-lg">Finances & Vacations</h3>
             </div>
 
@@ -140,12 +144,12 @@ export default function ExecutiveDashboard() {
                   <span className="text-muted-foreground">Budget Utilisé</span>
                   <span className="font-bold text-foreground">{Math.round(kpis.budget_used_percent || 0)}%</span>
                 </div>
-                <div className="h-2 w-full bg-muted/50 rounded-full overflow-hidden">
-                  <div className="h-full bg-emerald-500 rounded-full" style={{ width: `${kpis.budget_used_percent || 0}%` }} />
+                <div className="h-2 w-full bg-muted rounded-full overflow-hidden">
+                  <div className="h-full bg-emerald-600 rounded-full" style={{ width: `${kpis.budget_used_percent || 0}%` }} />
                 </div>
               </div>
 
-              <div className="p-4 bg-muted/50/50 rounded-2xl border border-border/50">
+              <div className="p-4 bg-muted/50 rounded-2xl border border-border/50">
                 <p className="text-xs text-muted-foreground uppercase tracking-widest font-bold mb-1">Coût des Vacations</p>
                 <p className="text-2xl font-bold text-foreground">{Number(finances.budget_consomme || 0).toLocaleString('fr-MA')} <span className="text-sm font-medium text-muted-foreground">MAD</span></p>
               </div>
@@ -154,21 +158,19 @@ export default function ExecutiveDashboard() {
 
           <div className="bg-card border border-border rounded-2xl p-6 shadow-sm">
             <h3 className="font-bold text-lg text-foreground mb-4 flex items-center gap-2">
-              <Users className="w-5 h-5 text-amber-500" />
+              <Users className="w-5 h-5 text-amber-600" />
               Répartition Étudiants
             </h3>
             <div className="space-y-3">
-              {topFilieres.map((f: any, idx: number) => (
-                <div key={idx} className="flex items-center justify-between p-3 bg-muted/50/30 rounded-xl border border-border/50">
-                  <div className="flex items-center gap-3">
-                    <span className="text-muted-foreground font-mono font-bold text-xs">{idx + 1}.</span>
-                    <span className="font-bold text-sm text-foreground">{f.name}</span>
-                  </div>
-                  <span className="bg-emerald-500/10 text-emerald-600 font-bold px-2 py-1 rounded text-xs">
-                    {f.value} Étudiants
-                  </span>
+              {topFilieres.map((f: any, i: number) => (
+                <div key={i} className="flex justify-between items-center text-sm p-2.5 rounded-xl bg-muted/50 border border-border/50">
+                  <span className="font-medium text-foreground">{f.name}</span>
+                  <span className="font-bold text-primary">{f.count}</span>
                 </div>
               ))}
+              {topFilieres.length === 0 && (
+                <p className="text-xs text-muted-foreground text-center py-2">Aucune donnée</p>
+              )}
             </div>
           </div>
         </div>

@@ -1,34 +1,42 @@
-import { Outlet,Link } from 'react-router-dom'
-import { Sparkles,Sun,Moon,ArrowRight,ShieldCheck,Award,ChevronDown,Check } from 'lucide-react'
+import { Outlet, Link } from 'react-router-dom'
+import {
+  Sun,
+  Moon,
+  ArrowRight,
+  ArrowLeft,
+  ShieldCheck,
+  ChevronDown,
+  Check,
+  GraduationCap,
+  FileCheck2,
+  MapPin,
+} from 'lucide-react'
 import { useTheme } from '@shared/components/layout/useTheme'
 import { useTranslation } from 'react-i18next'
 import { cn } from '@shared/lib/utils'
-import { useState,useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { changeAppLanguage } from '@shared/lib/locale'
-
-const QUOTES = [
-  { fr: "Excellence & Innovation dans le Management & le Commerce", ar: "التميز والابتكار في التدبير والتجارة", en: "Excellence & innovation in management and business" },
-  { fr: "Formons les Leaders Financiers et Managers de Demain", ar: "تكوين قادة الغد في التسيير والمالية", en: "Training tomorrow’s financial leaders and managers" },
-  { fr: "Diplômes Certifiés Blockchain & Réseau Alumnis ENCG Fès", ar: "دبلومات موثقة برقميات الأمان وشبكة خريجين واعدة", en: "Blockchain-certified degrees & ENCG Fez alumni network" },
-]
-
-import { useRef } from 'react'
+import {
+  KhatamStar,
+  ZelligeCornerWatermark,
+  ZelligeFrieze,
+  ZelligeHeroArt,
+} from '@shared/components/layout/FassiZelligeMotifs'
 
 export default function AuthLayout() {
   const { theme, setTheme } = useTheme()
   const { i18n } = useTranslation('auth')
-  const currentTheme = theme === 'system' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme
-  const isAr = i18n.language === 'ar'
-  const [quoteIndex, setQuoteIndex] = useState(0)
+  const currentTheme =
+    theme === 'system'
+      ? window.matchMedia('(prefers-color-scheme: dark)').matches
+        ? 'dark'
+        : 'light'
+      : theme
+  const lang = i18n.language.slice(0, 2)
+  const isAr = lang === 'ar'
+  const isEn = lang === 'en'
   const [langOpen, setLangOpen] = useState(false)
   const dropdownRef = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setQuoteIndex((prev) => (prev + 1) % QUOTES.length)
-    }, 4500)
-    return () => clearInterval(timer)
-  }, [])
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -44,187 +52,225 @@ export default function AuthLayout() {
     }
   }, [langOpen])
 
-  const changeLanguage = (lang: string) => {
-    void changeAppLanguage(lang)
+  const changeLanguage = (code: string) => {
+    void changeAppLanguage(code)
     setLangOpen(false)
   }
 
   const LANGUAGES = [
-    { code: 'fr', label: 'Français', flag: '🇫🇷' },
-    { code: 'ar', label: 'العربية', flag: '🇲🇦' },
-    { code: 'en', label: 'English', flag: '🇬🇧' },
+    { code: 'fr', label: 'Français', tag: 'FR' },
+    { code: 'ar', label: 'العربية', tag: 'AR' },
+    { code: 'en', label: 'English', tag: 'EN' },
   ]
 
-  const currentLang = LANGUAGES.find((l) => l.code === i18n.language) || LANGUAGES[0]
+  const currentLang = LANGUAGES.find((l) => l.code === lang) || LANGUAGES[0]
+
+  const pillars = isAr
+    ? [
+        { icon: GraduationCap, title: 'سلك المدرسة الوطنية (S1–S10)', desc: 'تتبع المسار الجامعي، النقط والمداولات وفق نظام LMD.' },
+        { icon: FileCheck2, title: 'وثائق رسمية قابلة للتحقق', desc: 'شهادات مدرسية وبيانات نقط مزودة برمز تحقق إلكتروني QR.' },
+        { icon: ShieldCheck, title: 'حماية المعطيات الشخصية', desc: 'ولوج مؤمّن ومتوافق مع مقتضيات القانون 09-08 (CNDP).' },
+      ]
+    : isEn
+      ? [
+          { icon: GraduationCap, title: 'Grande École Program (S1–S10)', desc: 'Unified LMD academic tracking, grades, and deliberation records.' },
+          { icon: FileCheck2, title: 'Verifiable Official Records', desc: 'Certificates and transcripts carrying a unique QR verification ID.' },
+          { icon: ShieldCheck, title: 'Institutional Data Protection', desc: 'Authenticated access compliant with Moroccan Law 09-08 (CNDP).' },
+        ]
+      : [
+          { icon: GraduationCap, title: 'Cycle Grande École (S1–S10)', desc: 'Suivi LMD, relevés de notes, emplois du temps et délibérations.' },
+          { icon: FileCheck2, title: 'Actes officiels vérifiables', desc: 'Attestations et documents administratifs contrôlables par QR.' },
+          { icon: ShieldCheck, title: 'Conformité CNDP — Loi 09-08', desc: 'Accès nominatif sécurisé pour étudiants, enseignants et personnels.' },
+        ]
 
   return (
-    <div className="min-h-screen flex flex-col lg:flex-row relative overflow-hidden bg-background text-foreground select-none font-sans">
-      {/* Decorative Floating Ambient Blobs */}
-      <div className="absolute -top-40 -right-40 w-[650px] h-[650px] rounded-full bg-primary/10 dark:bg-primary/15 blur-[120px] pointer-events-none animate-pulse-slow" />
-      <div className="absolute -bottom-40 -left-40 w-[550px] h-[550px] rounded-full bg-indigo-500/10 dark:bg-blue-600/15 blur-[120px] pointer-events-none animate-pulse-slow" style={{ animationDelay: '2s' }} />
+    <div
+      dir={isAr ? 'rtl' : 'ltr'}
+      className="min-h-screen flex flex-col lg:flex-row relative overflow-hidden zellige-canvas text-foreground font-sans"
+    >
+      {/* ── Left Institutional Panel — Campus ENCG Fès & Fassi 12-Point Strapwork ── */}
+      <aside className="hidden lg:flex lg:w-[48%] xl:w-[50%] relative flex-col justify-between overflow-hidden border-e border-border bg-[#0B1F3F]">
+        {/* Crown Fassi Zellij Frieze */}
+        <ZelligeFrieze height={6} className="relative z-20" />
 
-      {/* ── Left Panel — Premium Branding with ENCG Fès Campus ── */}
-      <div 
-        className="hidden lg:flex lg:w-[52%] relative flex-col justify-between p-12 xl:p-16 overflow-hidden border-e border-border/40 bg-cover bg-center"
-        style={{
-          backgroundImage: `linear-gradient(to bottom, rgba(8, 15, 34, 0.65), rgba(4, 9, 20, 0.88)), url('/login-bg.png')`,
-        }}
-      >
-        {/* Animated Glow Blobs inside left panel */}
-        <div className="absolute top-1/4 left-1/4 w-[350px] h-[350px] bg-blue-500/20 rounded-full blur-[100px] pointer-events-none animate-pulse-slow" />
-        <div className="absolute bottom-1/4 right-1/4 w-[300px] h-[300px] bg-[#E60028]/15 rounded-full blur-[100px] pointer-events-none" style={{ animationDelay: '3s' }} />
-
-        {/* Overlay Grid */}
-        <div 
-          className="absolute inset-0 opacity-[0.04] pointer-events-none mix-blend-overlay"
+        {/* Campus photo veiled in deep Bleu de Fès */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-cover bg-center"
           style={{
-            backgroundImage: 'radial-gradient(circle at 1px 1px, white 1px, transparent 0)',
-            backgroundSize: '28px 28px',
+            backgroundImage: `linear-gradient(160deg, rgba(11, 31, 63, 0.84) 0%, rgba(15, 42, 86, 0.88) 48%, rgba(7, 18, 36, 0.96) 100%), url('/login-bg.png')`,
           }}
         />
 
-        {/* Logo and Campus Title */}
-        <div className="flex items-center gap-4 relative z-10">
-          <div className="bg-card p-2.5 rounded-2xl flex items-center justify-center shadow-sm shadow-black/20 border border-white/20 hover:scale-105 transition-transform duration-300">
-            <img src="/logo-encg.png" alt="ENCG Fès" className="h-11 object-contain" />
+        {/* Interlocking 12-Point Fassi Zellij Geometric Strapwork Overlay */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 pointer-events-none"
+          style={{
+            backgroundImage: 'var(--zellige-strapwork-navy)',
+            backgroundSize: '120px 120px',
+          }}
+        />
+
+        <ZelligeCornerWatermark side="end" inverted />
+
+        <div className="relative z-10 flex flex-1 flex-col justify-between p-10 xl:p-14">
+          {/* Official Crest & University Identity */}
+          <div className="flex items-center gap-4">
+            <Link
+              to="/"
+              className="rounded-lg px-2.5 py-1.5 shadow-sm border border-white/15 shrink-0"
+              style={{ backgroundColor: '#ffffff' }}
+              aria-label="ENCG Fès — Accueil"
+            >
+              <img src="/logo-encg.png" alt="ENCG Fès" className="h-11 w-auto object-contain" />
+            </Link>
+            <div className="min-w-0">
+              <p className="text-white font-bold text-base leading-snug">
+                {isAr ? 'المدرسة الوطنية للتجارة والتسيير بفاس' : 'ENCG Fès'}
+              </p>
+              <p className="text-white/75 text-xs mt-0.5 leading-snug">
+                {isAr
+                  ? 'جامعة سيدي محمد بن عبد الله — فاس'
+                  : isEn
+                    ? 'Sidi Mohamed Ben Abdellah University — Fes'
+                    : 'Université Sidi Mohamed Ben Abdellah — Fès'}
+              </p>
+            </div>
           </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <p className="text-white font-bold text-xl tracking-tight">ENCG Fès</p>
-              <span className="bg-emerald-500/20 text-emerald-300 text-[10px] font-bold px-2 py-0.5 rounded-full border border-emerald-400/30">
-                USMBA
+
+          {/* Institutional Presentation */}
+          <div className="my-auto py-8 max-w-lg space-y-6">
+            <div className="inline-flex items-center gap-2 text-[#DFA642] text-xs font-bold uppercase tracking-widest">
+              <KhatamStar className="h-3.5 w-3.5 shrink-0" />
+              <span>
+                {isAr
+                  ? 'البوابة الرقمية الرسمية · فاس'
+                  : isEn
+                    ? 'Official Academic Portal · Fes'
+                    : 'Portail Numérique Officiel · Fès'}
               </span>
             </div>
-            <p className="text-white/75 text-xs font-semibold">
-              {isAr ? 'المدرسة الوطنية للتجارة والتسيير بفاس' : 'École Nationale de Commerce et de Gestion de Fès'}
-            </p>
-          </div>
-        </div>
 
-        {/* Dynamic Slogan & Rotating Quote Ticker */}
-        <div className="relative z-10 max-w-xl space-y-6 my-auto py-8">
-          <div className="inline-flex items-center gap-2.5 bg-white/10 hover:bg-white/15 text-white/90 border border-white/15 px-4 py-1.5 rounded-full text-xs font-bold backdrop-blur-md transition-all shadow-lg">
-            <Sparkles className="w-4 h-4 text-amber-300 animate-spin-slow" />
-            {isAr ? 'البوابة الجامعية الذكية والآمنة' : 'Portail Universitaire Intelligent & Sécurisé'}
-          </div>
+            <div className="space-y-3">
+              <h1
+                className="text-white erp-page-title"
+                style={{ fontFamily: 'var(--font-academic)', fontSize: 'clamp(1.85rem, 2.5vw, 2.35rem)', lineHeight: 1.18 }}
+              >
+                {isAr
+                  ? 'فضاء موحّد للشؤون الدراسية، التدريس والتدبير الجامعي.'
+                  : isEn
+                    ? 'A unified environment for academic records, teaching, and governance.'
+                    : 'Espace unifié de scolarité, d’enseignement et de gestion académique.'}
+              </h1>
 
-          <div className="space-y-4">
-            <h1 className="text-white leading-tight erp-page-title">
-              {isAr ? (
-                <>
-                  منصة الإدارة الجامعية <br />
-                  <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-300 via-indigo-200 to-amber-200">
-                    الرقمية المتكاملة
-                  </span>
-                </>
-              ) : (
-                <>
-                  Plateforme de Gestion <br />
-                  <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-300 via-indigo-200 to-amber-200">
-                    Universitaire Intégrée
-                  </span>
-                </>
-              )}
-            </h1>
-            
-            {/* Rotating Quote Banner */}
-            <div className="p-4 rounded-2xl bg-black/40 border border-white/15 backdrop-blur-md transition-all duration-500 animate-in fade-in">
-              <div className="flex items-center gap-2 text-amber-300 text-xs font-bold mb-1">
-                <Award className="w-4 h-4" /> {isAr ? 'رؤية التميز الأكاديمي' : 'Vision d\'Excellence ENCG'}
-              </div>
-              <p className="text-white/90 text-sm font-semibold italic">
-                "{i18n.language.startsWith('ar') ? QUOTES[quoteIndex].ar : i18n.language.startsWith('en') ? QUOTES[quoteIndex].en : QUOTES[quoteIndex].fr}"
+              <p className="text-white/80 text-sm leading-relaxed">
+                {isAr
+                  ? 'بوابة المدرسة الوطنية للتجارة والتسيير بفاس المخصصة للطلبة والأساتذة والأطر الإدارية لتدبير المسار الجامعي والوثائق الرسمية.'
+                  : isEn
+                    ? 'Dedicated to students, faculty, and administrative staff of the National School of Business and Management of Fes.'
+                    : 'Plateforme institutionnelle de l’École Nationale de Commerce et de Gestion de Fès dédiée aux étudiants, au corps enseignant et à l’administration.'}
               </p>
             </div>
 
-            <p className="text-white/80 text-xs leading-relaxed font-medium max-w-lg">
-              {isAr 
-                ? 'منظومة أكاديمية وإدارية متكاملة تضمن التميز والنجاعة للطلبة والأساتذة والأطر الإدارية بالمدرسة الوطنية للتجارة والتسيير بفاس.' 
-                : 'Un écosystème académique et administratif connecté garantissant l\'excellence opérationnelle pour les étudiants, professeurs et administrateurs de l\'ENCG Fès.'}
-            </p>
-          </div>
-
-          <div className="pt-2 flex items-center gap-3 text-xs font-semibold text-white/70">
-            <span className="flex items-center gap-1.5 bg-black/30 px-3 py-1.5 rounded-xl border border-white/10">
-              <ShieldCheck className="w-4 h-4 text-emerald-400" /> {isAr ? 'مطابقة للقانون 09-08' : 'Conformité CNDP 09-08'}
-            </span>
-            <span className="flex items-center gap-1.5 bg-black/30 px-3 py-1.5 rounded-xl border border-white/10">
-              🔒 {isAr ? 'تشفير آمن SSL 256-bit' : 'SSL 256-bit Encrypted'}
-            </span>
-          </div>
-        </div>
-
-        {/* Live Stats Footers */}
-        <div className="grid grid-cols-3 gap-4 relative z-10">
-          {[
-            { label: isAr ? 'طلبة مسجلون' : 'Étudiants Actifs', value: '2,400+', icon: '🎓' },
-            { label: isAr ? 'أساتذة ومؤطرون' : 'Enseignants', value: '180+', icon: '👨‍🏫' },
-            { label: isAr ? 'وحدات أكاديمية' : 'Modules APOGEE', value: '320+', icon: '📚' },
-          ].map((stat) => (
-            <div 
-              key={stat.label} 
-              className="group backdrop-blur-md bg-black/30 border border-white/10 hover:border-white/25 hover:bg-black/45 rounded-2xl p-4 text-center cursor-default transition-all duration-300 hover:scale-[1.02] shadow-lg"
-            >
-              <div className="text-lg mb-1 group-hover:scale-110 transition-transform">{stat.icon}</div>
-              <p className="text-white font-bold text-2xl tracking-tight font-mono">{stat.value}</p>
-              <p className="text-white/70 text-[10px] font-bold uppercase tracking-wider mt-1">{stat.label}</p>
+            {/* Structured Institutional Pillars */}
+            <div className="divide-y divide-white/12 border-y border-white/12">
+              {pillars.map(({ icon: Icon, title, desc }) => (
+                <div key={title} className="flex items-start gap-3.5 py-3.5">
+                  <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/8 text-[#DFA642]">
+                    <Icon className="h-4 w-4" />
+                  </div>
+                  <div>
+                    <p className="text-xs font-bold text-white">{title}</p>
+                    <p className="text-xs text-white/70 mt-0.5 leading-relaxed">{desc}</p>
+                  </div>
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
-      </div>
+          </div>
 
-      {/* ── Right Panel — Main Auth Container ── */}
-      <div className="flex-1 flex flex-col justify-between p-6 sm:p-10 relative z-10 min-h-screen lg:min-h-0">
-        
-        {/* Top Navbar: Quick Settings */}
-        <div className="flex items-center justify-between w-full max-w-lg mx-auto mb-6 sm:mb-0">
-          <Link 
-            to="/inscription" 
-            className="flex items-center gap-2 text-xs font-bold text-primary hover:text-primary/80 transition-all bg-primary/10 hover:bg-primary/15 border border-primary/20 px-3.5 py-2 rounded-xl shadow-sm hover:scale-[1.02]"
-          >
-            <span>{isAr ? 'التسجيل القبلي TAFEM' : 'Préinscription TAFEM'}</span>
-            <ArrowRight className={cn("w-3.5 h-3.5", isAr && "rotate-180")} />
-          </Link>
+          {/* Institutional Address Footer */}
+          <div className="flex items-center justify-between gap-4 border-t border-white/12 pt-5 text-xs text-white/70">
+            <span className="inline-flex items-center gap-2">
+              <MapPin className="h-3.5 w-3.5 text-[#DFA642] shrink-0" />
+              <span>
+                {isAr
+                  ? 'طريق إيموزار، ص.ب A81 — فاس · المملكة المغربية'
+                  : 'Route d’Immouzer, B.P. A81 — Fès · Royaume du Maroc'}
+              </span>
+            </span>
+          </div>
+        </div>
+      </aside>
+
+      {/* ── Right Panel — Warm Fès Ivory Canvas with Zellij Rosettes & Auth Card ── */}
+      <div className="flex-1 flex flex-col justify-between p-5 sm:p-8 lg:p-10 relative z-10 min-h-screen lg:min-h-0 overflow-hidden">
+        {/* Subtle Fassi Zellij ceramic rosettes in corner */}
+        <ZelligeHeroArt isRTL={isAr} subtle />
+
+        {/* Top Utility Bar */}
+        <div className="relative z-20 flex items-center justify-between gap-2 w-full max-w-lg mx-auto">
+          <div className="flex items-center gap-2">
+            <Link
+              to="/"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors px-2.5 py-2 rounded-lg hover:bg-card/80"
+            >
+              <ArrowLeft className={cn('w-3.5 h-3.5', isAr && 'rotate-180')} />
+              <span>{isAr ? 'الرئيسية' : isEn ? 'Home' : 'Accueil'}</span>
+            </Link>
+
+            <Link
+              to="/inscription"
+              className="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold text-primary bg-card/90 hover:bg-muted border border-border px-3 py-2 rounded-lg shadow-sm transition-colors"
+            >
+              <span>{isAr ? 'التسجيل TAFEM' : isEn ? 'Admissions' : 'Admissions TAFEM'}</span>
+              <ArrowRight className={cn('w-3.5 h-3.5', isAr && 'rotate-180')} />
+            </Link>
+          </div>
 
           <div className="flex items-center gap-2">
-            {/* Custom Sleek Language Dropdown */}
+            {/* Language Selector */}
             <div ref={dropdownRef} className="relative z-50">
               <button
                 type="button"
                 onClick={() => setLangOpen((prev) => !prev)}
-                className="flex items-center gap-2 bg-card hover:bg-muted border border-border/80 rounded-xl px-3 py-2 text-xs font-bold text-foreground shadow-sm transition-all cursor-pointer hover:border-primary/30"
+                className="flex items-center gap-2 bg-card hover:bg-muted border border-border rounded-lg px-3 py-2 text-xs font-semibold text-foreground shadow-sm transition-colors cursor-pointer"
               >
-                <span className="text-base leading-none">{currentLang.flag}</span>
+                <span className="font-mono text-[11px] font-bold text-primary">{currentLang.tag}</span>
                 <span>{currentLang.label}</span>
-                <ChevronDown className={cn("w-3.5 h-3.5 text-muted-foreground transition-transform duration-200", langOpen && "rotate-180")} />
+                <ChevronDown
+                  className={cn(
+                    'w-3.5 h-3.5 text-muted-foreground transition-transform duration-200',
+                    langOpen && 'rotate-180'
+                  )}
+                />
               </button>
 
-              {/* Floating Menu */}
               {langOpen && (
-                <div className="absolute right-0 mt-2 w-40 bg-card/95 backdrop-blur-2xl border border-border/80 shadow-sm rounded-2xl p-1.5 z-50 animate-in fade-in zoom-in-95 duration-150 space-y-1">
-                  {LANGUAGES.map((lang) => (
+                <div className="absolute end-0 mt-1.5 w-40 bg-card border border-border shadow-sm rounded-xl p-1 z-50 space-y-0.5">
+                  {LANGUAGES.map((item) => (
                     <button
-                      key={lang.code}
+                      key={item.code}
                       type="button"
                       onMouseDown={(e) => {
                         e.preventDefault()
-                        changeLanguage(lang.code)
+                        changeLanguage(item.code)
                       }}
                       onClick={() => {
-                        changeLanguage(lang.code)
+                        changeLanguage(item.code)
                       }}
                       className={cn(
-                        "w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer pointer-events-auto",
-                        i18n.language === lang.code 
-                          ? "bg-primary/10 text-primary border border-primary/20" 
-                          : "hover:bg-muted text-foreground"
+                        'w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer',
+                        lang === item.code
+                          ? 'bg-primary/10 text-primary'
+                          : 'hover:bg-muted text-foreground'
                       )}
                     >
-                      <span className="flex items-center gap-2.5">
-                        <span className="text-base leading-none">{lang.flag}</span>
-                        <span>{lang.label}</span>
+                      <span className="flex items-center gap-2">
+                        <span className="font-mono text-[10px] opacity-75">{item.tag}</span>
+                        <span>{item.label}</span>
                       </span>
-                      {i18n.language === lang.code && <Check className="w-3.5 h-3.5 text-primary" />}
+                      {lang === item.code && <Check className="w-3.5 h-3.5 text-primary" />}
                     </button>
                   ))}
                 </div>
@@ -235,44 +281,50 @@ export default function AuthLayout() {
             <button
               type="button"
               onClick={() => setTheme(currentTheme === 'dark' ? 'light' : 'dark')}
-              className="p-2 rounded-xl border border-border bg-card hover:bg-muted text-muted-foreground hover:text-foreground transition-all shadow-sm cursor-pointer"
-              title="Changer de thème"
+              className="p-2 rounded-lg border border-border bg-card hover:bg-muted text-muted-foreground hover:text-foreground transition-colors shadow-sm cursor-pointer"
+              aria-label={currentTheme === 'dark' ? 'Activer le mode clair' : 'Activer le mode sombre'}
+              title={currentTheme === 'dark' ? 'Mode clair' : 'Mode sombre'}
             >
-              {currentTheme === 'dark' ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-slate-700" />}
+              {currentTheme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
           </div>
         </div>
 
-        {/* Center Card Container with Animated Slide-up & Zoom-in */}
-        <div className="w-full max-w-md mx-auto my-auto py-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
-          
-          {/* Mobile Header Logo */}
-          <div className="flex items-center justify-center gap-3 mb-6 lg:hidden">
-            <div className="bg-card p-2 rounded-xl border border-border shadow-sm flex items-center justify-center">
-              <img src="/logo-encg.png" alt="ENCG Fès" className="h-10 object-contain" />
-            </div>
+        {/* Center Auth Card */}
+        <div className="relative z-10 w-full max-w-md mx-auto my-auto py-6">
+          {/* Mobile Institutional Header */}
+          <div className="flex items-center justify-center gap-3 mb-5 lg:hidden">
+            <Link
+              to="/"
+              className="p-2 rounded-lg border border-border shadow-sm flex items-center justify-center"
+              style={{ backgroundColor: '#ffffff' }}
+            >
+              <img src="/logo-encg.png" alt="ENCG Fès" className="h-9 w-auto object-contain" />
+            </Link>
             <div>
-              <p className="text-foreground font-bold text-lg leading-none">ENCG Fès</p>
-              <p className="text-muted-foreground text-xs mt-1">École Nationale de Commerce et de Gestion</p>
+              <p className="text-foreground font-bold text-base leading-tight">ENCG Fès</p>
+              <p className="text-muted-foreground text-xs">
+                {isAr ? 'جامعة سيدي محمد بن عبد الله — فاس' : 'Université Sidi Mohamed Ben Abdellah'}
+              </p>
             </div>
           </div>
 
-          {/* Frosted Glass Form Card */}
-          <div className="bg-card/90 dark:bg-card/80 backdrop-blur-2xl border border-border/80 p-8 sm:p-9 rounded-2xl shadow-sm shadow-black/10 relative overflow-hidden transition-all duration-300 hover:shadow-primary/5">
-            {/* Top Accent Gradient Bar */}
-            <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-blue-600 via-indigo-600 to-[#E60028]" />
-            <Outlet />
+          {/* Institutional Form Card crowned with Fassi Zellij Frieze */}
+          <div className="bg-card border border-border rounded-2xl shadow-sm overflow-hidden">
+            <ZelligeFrieze height={6} />
+            <div className="p-7 sm:p-8">
+              <Outlet />
+            </div>
           </div>
-
         </div>
 
-        {/* Footer info */}
-        <div className="text-center text-[11px] font-semibold text-muted-foreground mt-6">
-          © 2026 ENCG Fès — Université Sidi Mohamed Ben Abdellah · Tous droits réservés
+        {/* Institutional Legal Footer */}
+        <div className="relative z-10 text-center text-[11px] font-medium text-muted-foreground mt-4">
+          {isAr
+            ? '© 2026 المدرسة الوطنية للتجارة والتسيير بفاس — جامعة سيدي محمد بن عبد الله'
+            : '© 2026 ENCG Fès — Université Sidi Mohamed Ben Abdellah · Tous droits réservés'}
         </div>
-
       </div>
     </div>
   )
 }
-

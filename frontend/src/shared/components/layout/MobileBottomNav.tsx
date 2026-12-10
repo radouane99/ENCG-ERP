@@ -13,6 +13,7 @@ Mail,
 } from 'lucide-react'
 import { cn } from '@shared/lib/utils'
 import { useAuthStore } from '@stores/authStore'
+import { ZelligeFrieze } from './FassiZelligeMotifs'
 
 interface MobileBottomNavProps {
   onOpenSearch?: () => void
@@ -53,7 +54,9 @@ export default function MobileBottomNav({ onOpenSearch }: MobileBottomNavProps) 
           ]
 
   return (
-    <nav aria-label={t('navigation.mobile')} className="fixed bottom-0 inset-x-0 z-40 bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl border-t border-border px-1 pt-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))] flex items-center justify-around lg:hidden shadow-lg shadow-black/10 transition-colors">
+    <nav aria-label={t('navigation.mobile')} className="fixed bottom-0 inset-x-0 z-40 bg-card/95 backdrop-blur-xl border-t border-border lg:hidden shadow-sm transition-colors">
+      <ZelligeFrieze height={3} />
+      <div className="px-1 pt-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))] flex items-center justify-around">
       {navItems.map((item) => {
         const Icon = item.icon
         const isActive =
@@ -87,6 +90,7 @@ export default function MobileBottomNav({ onOpenSearch }: MobileBottomNavProps) 
         <Search className="w-5 h-5 mb-0.5 text-primary" />
         <span>{t('navigation.search')}</span>
       </button>
+      </div>
     </nav>
   )
 }

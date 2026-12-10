@@ -497,7 +497,7 @@ const { data: exams, isLoading: isLoadingExams } = useQuery({
   const activeSessionObj = sessions?.find((s: any) => s.id === selectedSessionId)
 
   return (
-    <div className="min-h-screen bg-slate-50/60 dark:bg-background font-sans text-foreground pb-20">
+    <div className="min-h-screen font-sans text-foreground pb-20">
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-card p-4">
           <p className="text-sm text-muted-foreground">Diffusez les convocations sur le portail après validation du placement. L’envoi des emails reste une action distincte.</p>

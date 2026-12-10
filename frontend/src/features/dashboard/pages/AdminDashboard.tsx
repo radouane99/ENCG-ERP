@@ -3,6 +3,7 @@ import OperationalWorkspace from '../components/OperationalWorkspace';
 import React,{ useState } from 'react';
 import { useQuery,useMutation,useQueryClient } from '@tanstack/react-query';
 import api from '@shared/lib/api';
+import { KhatamStar, ZelligeCornerWatermark, ZelligeFrieze } from '@shared/components/layout/FassiZelligeMotifs';
 import { useAuthStore } from '@/stores/authStore';
 import { toast } from 'sonner';
 import {
@@ -208,16 +209,11 @@ export default function AdminDashboard() {
       <div className="w-full space-y-5">
 
         {/* ══════════════════════════════════════════════════════════════
-            HERO HEADER — Premium Dark Glassmorphism
+            HERO HEADER — Institutional Bleu de Fès & Zellij Strapwork
         ══════════════════════════════════════════════════════════════ */}
-        <div className="relative overflow-hidden rounded-2xl erp-page-banner" style={{ background: 'linear-gradient(120deg, var(--brand-navy-deep), var(--brand-navy))' }}>
-          {/* Decorative orbs */}
-          <div className="absolute top-0 left-1/4 w-[400px] h-[400px] rounded-full opacity-20 pointer-events-none" style={{ background: 'radial-gradient(circle, #6366f1 0%, transparent 70%)', transform: 'translateY(-50%)' }} />
-          <div className="absolute bottom-0 right-1/3 w-[300px] h-[300px] rounded-full opacity-15 pointer-events-none" style={{ background: 'radial-gradient(circle, #f59e0b 0%, transparent 70%)', transform: 'translateY(40%)' }} />
-          <div className="absolute top-1/2 right-0 w-[200px] h-[200px] rounded-full opacity-10 pointer-events-none" style={{ background: 'radial-gradient(circle, #06b6d4 0%, transparent 70%)', transform: 'translate(30%, -50%)' }} />
-
-          {/* Subtle grid texture */}
-          <div className="absolute inset-0 opacity-[0.03]" style={{ backgroundImage: 'repeating-linear-gradient(0deg, #fff 0px, #fff 1px, transparent 1px, transparent 40px), repeating-linear-gradient(90deg, #fff 0px, #fff 1px, transparent 1px, transparent 40px)' }} />
+        <div className="relative overflow-hidden rounded-2xl erp-page-banner !border-t-0">
+          <ZelligeFrieze height={5} className="relative z-20" />
+          <ZelligeCornerWatermark side="end" inverted />
 
           <div className="relative z-10 p-6 sm:p-8 lg:p-10">
             <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-8">
@@ -226,12 +222,12 @@ export default function AdminDashboard() {
               <div className="space-y-4 flex-1">
                 {/* Status row */}
                 <div className="flex items-center gap-3 flex-wrap">
-                  <div className="flex items-center gap-2 px-3 py-1.5 rounded-full text-[11px] font-bold uppercase tracking-widest text-slate-400" style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)' }}>
-                    <span>🏛️</span>
-                    <span>ENCG Fès ERP · Tableau Exécutif</span>
+                  <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-[11px] font-bold uppercase tracking-widest text-[#DFA642] bg-white/8 border border-white/12">
+                    <KhatamStar className="w-3.5 h-3.5 shrink-0" />
+                    <span>ENCG Fès — USMBA · Tableau Exécutif</span>
                   </div>
-                  <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-bold text-emerald-400" style={{ background: 'rgba(16,185,129,0.1)', border: '1px solid rgba(16,185,129,0.25)' }}>
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                  <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-bold text-emerald-300 bg-emerald-500/15 border border-emerald-400/25">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
                     <span>{t.liveSystem}</span>
                   </div>
                 </div>
@@ -239,12 +235,9 @@ export default function AdminDashboard() {
                 {/* Greeting */}
                 <div>
                   <h1 className="text-white leading-[1.1] erp-page-title">
-                    Bonjour, {userName.split(' ')[0]}{' '}
-                    <span className="text-transparent bg-clip-text" style={{ backgroundImage: 'linear-gradient(135deg, #fbbf24, #f59e0b)' }}>
-                      {userName.split(' ').slice(1).join(' ')}
-                    </span>
+                    Bonjour, {userName}
                   </h1>
-                  <p className="mt-2 text-sm text-slate-400 font-medium">
+                  <p className="mt-2 text-sm text-blue-100/80 font-medium">
                     {t.subtitle}
                   </p>
                 </div>

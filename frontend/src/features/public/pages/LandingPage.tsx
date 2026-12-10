@@ -33,6 +33,12 @@ import PublicAdmissionsInformation from '../components/PublicAdmissionsInformati
 import { usePublicPortal } from '../api/usePublicPortal';
 import AdmissionCalendarPanel from '../components/AdmissionCalendarPanel';
 import TafemAdmissibilitySection from '@features/public/components/TafemAdmissibilitySection';
+import {
+  KhatamStar,
+  ZelligeCornerWatermark,
+  ZelligeFrieze,
+  ZelligeHeroArt,
+} from '../components/FassiZelligeMotifs';
 
 const dict = {
   fr: {
@@ -446,15 +452,15 @@ export default function LandingPage() {
           scrolled && 'shadow-sm'
         )}
       >
-        {/* Top Institutional Utility Bar */}
-        <div className="bg-[#0D1E3A] dark:bg-[#060D1A] text-slate-200 border-b border-white/10">
+        {/* Top Institutional Utility Bar — Bleu de Fès */}
+        <div className="bg-[#0B1F3F] dark:bg-[#060E1C] text-slate-200">
           <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 py-2 text-xs">
-            <div className="flex min-w-0 items-center gap-2.5">
-              <span className="h-2 w-2 shrink-0 rounded-full bg-[#A31F24]" aria-hidden="true" />
-              <span className="hidden md:inline truncate text-slate-200/90 font-medium">
+            <div className="flex min-w-0 items-center gap-2">
+              <KhatamStar className="h-3.5 w-3.5 shrink-0 text-[#DFA642]" />
+              <span className="hidden md:inline truncate text-slate-100/95 font-medium">
                 {t.utilityAffiliation}
               </span>
-              <span className="md:hidden truncate text-slate-200/90 font-medium">
+              <span className="md:hidden truncate text-slate-100/95 font-medium">
                 {t.utilityShort}
               </span>
             </div>
@@ -485,7 +491,7 @@ export default function LandingPage() {
                     className={cn(
                       'px-2 py-0.5 text-[11px] font-semibold uppercase rounded transition-colors cursor-pointer',
                       lang === l
-                        ? 'bg-white text-[#0D1E3A]'
+                        ? 'bg-[#FCFBF8] text-[#0B1F3F]'
                         : 'text-slate-300 hover:text-white hover:bg-white/10'
                     )}
                   >
@@ -509,8 +515,11 @@ export default function LandingPage() {
           </div>
         </div>
 
+        {/* Fine Fassi Zellij Architectural Border Frieze */}
+        <ZelligeFrieze height={5} />
+
         {/* Main Institutional Header */}
-        <div className="bg-white/95 dark:bg-[#0B1526]/95 backdrop-blur-md border-b border-[var(--portal-line)]">
+        <div className="bg-[#FCFBF8]/95 dark:bg-[#0A1526]/95 backdrop-blur-md border-b border-[var(--portal-line)]">
           <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 py-3">
             {/* Official Crest & Wordmark */}
             <a href="#vision" className="flex min-w-0 items-center gap-3 focus-visible:rounded">
@@ -632,18 +641,20 @@ export default function LandingPage() {
         </div>
       </nav>
 
-      {/* ── Institutional Hero ── */}
+      {/* ── Institutional Hero with Fassi Zellij Composition ── */}
       <header
         id="vision"
-        className="border-b border-[var(--portal-line)] bg-white dark:bg-[#0B1526]"
+        className="relative overflow-hidden border-b border-[var(--portal-line)] bg-[#FCFBF8] dark:bg-[#0A1526]"
       >
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 py-12 lg:py-16">
+        <ZelligeHeroArt isRTL={isRTL} />
+
+        <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 py-12 lg:py-16">
           <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-12 lg:gap-12">
             {/* Editorial Copy Column */}
-            <div className="lg:col-span-7 lg:pt-2">
+            <div className="lg:col-span-7 lg:pt-3">
               <p className="portal-kicker mb-5">{t.heroKicker}</p>
 
-              <h1 className="portal-serif text-3xl sm:text-4xl lg:text-[3.15rem] font-semibold tracking-tight text-[var(--portal-ink)] leading-[1.12]">
+              <h1 className="portal-serif text-3xl sm:text-4xl lg:text-[3.2rem] font-semibold tracking-tight text-[var(--portal-ink)] leading-[1.12]">
                 {t.heroTitle}
               </h1>
 
@@ -668,7 +679,7 @@ export default function LandingPage() {
                   }
                   className="portal-action portal-action-secondary !px-6 !py-3 text-[0.9375rem]"
                 >
-                  <GraduationCap className="h-4 w-4 text-[var(--portal-crimson)]" />
+                  <GraduationCap className="h-4 w-4 text-[var(--portal-teal)]" />
                   <span>{t.btnCalendar}</span>
                 </button>
               </div>
@@ -692,14 +703,15 @@ export default function LandingPage() {
 
             {/* Campus Visual & Direct Access Plate */}
             <div className="lg:col-span-5">
-              <div className="portal-surface">
+              <div className="portal-surface shadow-md shadow-[#0B1F3F]/8 dark:shadow-black/35">
+                <ZelligeFrieze height={5} />
                 <div className="relative aspect-[16/10] w-full overflow-hidden bg-slate-100 dark:bg-slate-900">
                   <img
                     src="/login-bg.png"
                     alt={t.campusCaptionTitle}
                     className="h-full w-full object-cover object-center"
                   />
-                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#0D1E3A]/90 via-[#0D1E3A]/55 to-transparent px-5 pb-4 pt-10 text-white">
+                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#0B1F3F]/92 via-[#0B1F3F]/55 to-transparent px-5 pb-4 pt-10 text-white">
                     <div className="text-sm font-semibold leading-snug">{t.campusCaptionTitle}</div>
                     <div className="mt-0.5 text-xs text-slate-200/90">{t.campusCaptionSub}</div>
                   </div>
@@ -707,7 +719,8 @@ export default function LandingPage() {
 
                 {/* Structured Direct Access List */}
                 <div className="divide-y divide-[var(--portal-line)] bg-[var(--portal-surface-bg)]">
-                  <div className="px-5 py-3 bg-[var(--portal-tint)] border-b border-[var(--portal-line)]">
+                  <div className="flex items-center gap-2 px-5 py-3 bg-[var(--portal-tint)] border-b border-[var(--portal-line)]">
+                    <KhatamStar className="h-3 w-3 text-[#C88A1B]" />
                     <span className="portal-eyebrow">{t.quickAccessHeading}</span>
                   </div>
 
@@ -716,7 +729,7 @@ export default function LandingPage() {
                     className="group flex items-center justify-between gap-4 px-5 py-3.5 hover:bg-[var(--portal-tint)] transition-colors"
                   >
                     <div className="min-w-0">
-                      <div className="text-sm font-semibold text-[var(--portal-ink)] group-hover:text-[#13294B] dark:group-hover:text-white">
+                      <div className="text-sm font-semibold text-[var(--portal-ink)] group-hover:text-[#133A72] dark:group-hover:text-white">
                         {t.quickStudentTitle}
                       </div>
                       <div className="mt-0.5 text-xs text-[var(--portal-ink-muted)] truncate">
@@ -731,14 +744,14 @@ export default function LandingPage() {
                     className="group flex items-center justify-between gap-4 px-5 py-3.5 hover:bg-[var(--portal-tint)] transition-colors"
                   >
                     <div className="min-w-0">
-                      <div className="text-sm font-semibold text-[var(--portal-ink)] group-hover:text-[#13294B] dark:group-hover:text-white">
+                      <div className="text-sm font-semibold text-[var(--portal-ink)] group-hover:text-[#133A72] dark:group-hover:text-white">
                         {t.quickProfTitle}
                       </div>
                       <div className="mt-0.5 text-xs text-[var(--portal-ink-muted)] truncate">
                         {t.quickProfSub}
                       </div>
                     </div>
-                    <ArrowUpRight className={cn('h-4 w-4 shrink-0 text-[var(--portal-ink-muted)] group-hover:text-[var(--portal-crimson)] transition-colors', isRTL && '-scale-x-100')} />
+                    <ArrowUpRight className={cn('h-4 w-4 shrink-0 text-[var(--portal-ink-muted)] group-hover:text-[var(--portal-teal)] transition-colors', isRTL && '-scale-x-100')} />
                   </Link>
 
                   <Link
@@ -746,14 +759,14 @@ export default function LandingPage() {
                     className="group flex items-center justify-between gap-4 px-5 py-3.5 hover:bg-[var(--portal-tint)] transition-colors"
                   >
                     <div className="min-w-0">
-                      <div className="text-sm font-semibold text-[var(--portal-ink)] group-hover:text-[#13294B] dark:group-hover:text-white">
+                      <div className="text-sm font-semibold text-[var(--portal-ink)] group-hover:text-[#133A72] dark:group-hover:text-white">
                         {t.quickCandidateTitle}
                       </div>
                       <div className="mt-0.5 text-xs text-[var(--portal-ink-muted)] truncate">
                         {t.quickCandidateSub}
                       </div>
                     </div>
-                    <ArrowUpRight className={cn('h-4 w-4 shrink-0 text-[var(--portal-ink-muted)] group-hover:text-[var(--portal-crimson)] transition-colors', isRTL && '-scale-x-100')} />
+                    <ArrowUpRight className={cn('h-4 w-4 shrink-0 text-[var(--portal-ink-muted)] group-hover:text-[var(--portal-ochre)] transition-colors', isRTL && '-scale-x-100')} />
                   </Link>
                 </div>
               </div>
@@ -776,9 +789,10 @@ export default function LandingPage() {
         {/* ── Digital Services & Institutional Reliability ── */}
         <section
           id="ia"
-          className="scroll-mt-28 border-y border-[var(--portal-line)] bg-white dark:bg-[#0B1526] py-16 lg:py-20"
+          className="relative overflow-hidden scroll-mt-28 border-y border-[var(--portal-line)] bg-[#FCFBF8] dark:bg-[#0A1526] py-16 lg:py-20"
         >
-          <div className="mx-auto grid max-w-7xl grid-cols-1 items-start gap-12 px-4 sm:px-6 lg:grid-cols-12">
+          <ZelligeCornerWatermark side="end" />
+          <div className="relative z-10 mx-auto grid max-w-7xl grid-cols-1 items-start gap-12 px-4 sm:px-6 lg:grid-cols-12">
             <div className="lg:col-span-5">
               <p className="portal-kicker mb-4">{t.servicesKicker}</p>
               <h2 className="portal-heading">{t.servicesTitle}</h2>
@@ -841,9 +855,10 @@ export default function LandingPage() {
         {/* ── Contact & Support Desk ── */}
         <section
           id="contact"
-          className="scroll-mt-28 border-t border-[var(--portal-line)] bg-white dark:bg-[#0B1526] py-16 lg:py-20"
+          className="relative overflow-hidden scroll-mt-28 border-t border-[var(--portal-line)] bg-[#FCFBF8] dark:bg-[#0A1526] py-16 lg:py-20"
         >
-          <div className="mx-auto max-w-7xl px-4 sm:px-6">
+          <ZelligeCornerWatermark side="start" />
+          <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6">
             <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-12">
               {/* Institutional Contact Directory */}
               <div className="lg:col-span-5">
@@ -1072,12 +1087,13 @@ export default function LandingPage() {
         </section>
       </main>
 
-      {/* ── Institutional University Footer ── */}
-      <footer className="bg-[#0D1E3A] dark:bg-[#060D1A] text-slate-300">
-        {/* Official ENCG Crimson Top Rule */}
-        <div className="h-[3px] w-full bg-[#A31F24]" aria-hidden="true" />
+      {/* ── Institutional University Footer with Fassi Zellij Heritage ── */}
+      <footer className="relative overflow-hidden zellige-footer-backdrop text-slate-300">
+        {/* Authentic Fassi Zellij Ceramic Mosaic Crown Frieze */}
+        <ZelligeFrieze height={10} />
+        <ZelligeCornerWatermark side="end" inverted />
 
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 pt-14 pb-8">
+        <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 pt-14 pb-8">
           <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-12">
             {/* Institution Identity */}
             <div className="lg:col-span-4 space-y-4">

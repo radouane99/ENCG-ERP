@@ -18,7 +18,7 @@ export default function App() {
     window.location.pathname.startsWith('/auth')
   )
 
-  if (sessionError && !isAuthenticated && !isAuthOrPublicRoute) return <main className="flex min-h-screen items-center justify-center bg-slate-50 p-6"><section role="alert" className="max-w-lg rounded-2xl border bg-white p-8 text-slate-900"><h1 className="text-xl font-bold">Connexion momentanément indisponible</h1><p className="mt-4 text-sm">{sessionError}</p><button className="mt-5 min-h-11 rounded-lg bg-blue-900 px-5 text-white" onClick={() => void fetchUser()}>Réessayer</button></section></main>
+  if (sessionError && !isAuthenticated && !isAuthOrPublicRoute) return <main className="flex min-h-screen items-center justify-center zellige-canvas p-6"><section role="alert" className="max-w-lg rounded-2xl border border-border bg-card p-8 text-foreground shadow-sm"><h1 className="text-xl font-bold">Connexion momentanément indisponible</h1><p className="mt-4 text-sm text-muted-foreground">{sessionError}</p><button className="mt-5 min-h-11 rounded-lg bg-primary px-5 text-primary-foreground font-semibold cursor-pointer" onClick={() => void fetchUser()}>Réessayer</button></section></main>
 
   return (
     <Suspense fallback={<LoadingScreen />}>

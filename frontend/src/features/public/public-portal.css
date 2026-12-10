@@ -1,26 +1,30 @@
 /* ───────────────────────────────────────────────────────────────────────────
    ENCG Fès — Institutional Public Portal Stylesheet
+   Heritage Fassi Palette (Bleu de Fès · Zellij Teal · Ochre · ENCG Crimson · Gebs Ivory)
    Université Sidi Mohamed Ben Abdellah (USMBA) · Royaume du Maroc
    ─────────────────────────────────────────────────────────────────────────── */
 
 .public-portal {
-  --portal-navy: #13294b;
-  --portal-navy-deep: #0d1e3a;
+  --portal-navy: #133a72;
+  --portal-navy-deep: #0b1f3f;
+  --portal-teal: #2a7b76;
+  --portal-ochre: #c88a1b;
   --portal-crimson: #a31f24;
-  --portal-crimson-soft: #f9ecec;
-  --portal-ink: #10213c;
-  --portal-ink-muted: #4b5b73;
+  --portal-ink: #0f213d;
+  --portal-ink-muted: #4b596e;
   --portal-accent: #a31f24;
-  --portal-brass: #9a6d1f;
-  --portal-line: #d9e0ea;
-  --portal-line-strong: #c2ccdc;
+  --portal-line: #dfd8ca;
+  --portal-line-strong: #c8bfa9;
   --portal-surface-bg: #ffffff;
-  --portal-page-bg: #f6f7f9;
-  --portal-tint: #f1f4f8;
-  --portal-shadow: 0 1px 2px rgb(16 33 60 / 5%), 0 6px 20px -14px rgb(16 33 60 / 12%);
+  --portal-page-bg: #f6f3ec;
+  --portal-tint: #f1ece2;
+  --portal-shadow: 0 1px 2px rgb(15 33 61 / 5%), 0 8px 24px -18px rgb(19 58 114 / 16%);
   --portal-serif: 'Source Serif 4', Georgia, 'Times New Roman', serif;
   background-color: var(--portal-page-bg);
   color: var(--portal-ink);
+  /* Seamless 12-point interlocking Fassi Zellij geometric strapwork */
+  background-image: var(--zellige-strapwork-light);
+  background-size: 120px 120px;
 }
 
 .public-portal[dir="rtl"] {
@@ -28,22 +32,35 @@
 }
 
 .dark .public-portal {
-  --portal-navy: #1e3b6e;
-  --portal-navy-deep: #071122;
-  --portal-crimson: #d24b50;
-  --portal-crimson-soft: rgb(163 31 36 / 16%);
-  --portal-ink: #eef3fa;
+  --portal-navy: #244f91;
+  --portal-navy-deep: #071224;
+  --portal-teal: #3ca19b;
+  --portal-ochre: #dfa642;
+  --portal-crimson: #d85257;
+  --portal-ink: #eef2f8;
   --portal-ink-muted: #9eb0c9;
-  --portal-accent: #d24b50;
-  --portal-brass: #d9a74a;
-  --portal-line: #1d2d46;
-  --portal-line-strong: #2c405f;
-  --portal-surface-bg: #0e1a2d;
-  --portal-page-bg: #08111f;
-  --portal-tint: #132238;
-  --portal-shadow: 0 1px 2px rgb(0 0 0 / 35%);
+  --portal-accent: #d85257;
+  --portal-line: #1c2d47;
+  --portal-line-strong: #2c4264;
+  --portal-surface-bg: #0d1a2e;
+  --portal-page-bg: #07101f;
+  --portal-tint: #12223a;
+  --portal-shadow: 0 1px 2px rgb(0 0 0 / 40%);
   background-color: var(--portal-page-bg);
   color: var(--portal-ink);
+  background-image: var(--zellige-strapwork-dark);
+  background-size: 120px 120px;
+}
+
+/* Deep Bleu de Fès footer engraved 12-point geometric Zellij strapwork */
+.zellige-footer-backdrop {
+  background-color: #0b1f3f;
+  background-image: var(--zellige-strapwork-navy);
+  background-size: 112px 112px;
+}
+
+.dark .zellige-footer-backdrop {
+  background-color: #060e1c;
 }
 
 /* Editorial academic serif display font */
@@ -80,11 +97,11 @@
   line-height: 1.35;
 }
 
-/* Institutional kicker with crimson hairline */
+/* Institutional kicker with Fassi geometric diamond & crimson bar */
 .portal-kicker {
   display: inline-flex;
   align-items: center;
-  gap: 0.65rem;
+  gap: 0.6rem;
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.14em;
@@ -95,16 +112,18 @@
 .portal-kicker::before {
   content: '';
   display: inline-block;
-  width: 24px;
-  height: 2px;
-  background-color: var(--portal-crimson);
+  width: 7px;
+  height: 7px;
+  transform: rotate(45deg);
+  background-color: var(--portal-ochre);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--portal-crimson) 22%, transparent);
   flex-shrink: 0;
 }
 
 [dir="rtl"] .portal-kicker {
   letter-spacing: 0;
   text-transform: none;
-  font-size: 0.8rem;
+  font-size: 0.82rem;
 }
 
 .portal-eyebrow {
@@ -136,7 +155,7 @@
 }
 
 .dark .portal-icon {
-  color: #8ab4f8;
+  color: #8eb7f7;
 }
 
 /* Buttons & interactive links */
@@ -158,7 +177,7 @@
 .portal-action:focus-visible,
 .public-portal button:focus-visible,
 .public-portal a:focus-visible {
-  outline: 2px solid var(--portal-crimson);
+  outline: 2px solid var(--portal-ochre);
   outline-offset: 3px;
 }
 
@@ -169,17 +188,17 @@
 }
 
 .portal-action-primary:hover {
-  background-color: #0d1e3a;
-  border-color: #0d1e3a;
+  background-color: var(--portal-navy-deep);
+  border-color: var(--portal-navy-deep);
 }
 
 .dark .portal-action-primary {
-  background-color: #234785;
-  border-color: #2b549b;
+  background-color: #214a8a;
+  border-color: #2c5ba3;
 }
 
 .dark .portal-action-primary:hover {
-  background-color: #2b549b;
+  background-color: #2c5ba3;
 }
 
 .portal-action-secondary {
@@ -193,7 +212,7 @@
   border-color: var(--portal-navy);
 }
 
-/* Status pill (institutional, crisp) */
+/* Status badge (institutional, crisp) */
 .portal-status {
   display: inline-flex;
   align-items: center;
@@ -216,21 +235,21 @@
 }
 
 .portal-status[data-state="open"] {
-  border-color: #a7d7c5;
-  background-color: #eef8f4;
-  color: #135e46;
+  border-color: #9ecfc9;
+  background-color: #edf7f5;
+  color: #1c625e;
 }
 
 .portal-status[data-state="upcoming"] {
   border-color: #e4cfa2;
-  background-color: #fdf8eb;
-  color: #7c5412;
+  background-color: #fdf7ea;
+  color: #825610;
 }
 
 .dark .portal-status[data-state="open"] {
-  border-color: #245746;
-  background-color: #102a22;
-  color: #8ee0be;
+  border-color: #235954;
+  background-color: #0e2a28;
+  color: #88ddd6;
 }
 
 .dark .portal-status[data-state="upcoming"] {
@@ -243,14 +262,14 @@
 .portal-notice {
   position: relative;
   border: 1px solid var(--portal-line);
-  border-inline-start: 3px solid var(--portal-navy);
+  border-inline-start: 3px solid var(--portal-teal);
   border-radius: 8px;
   background-color: var(--portal-surface-bg);
   padding: 1.35rem;
 }
 
 .dark .portal-notice {
-  border-inline-start-color: #5b8ae0;
+  border-inline-start-color: #3ca19b;
 }
 
 /* Segmented institutional tabs (TAFEM / CNAEM) */
@@ -280,11 +299,11 @@
 .portal-tabs [aria-selected="true"] {
   background-color: var(--portal-surface-bg);
   color: var(--portal-navy);
-  box-shadow: 0 1px 3px rgb(16 33 60 / 10%);
+  box-shadow: 0 1px 3px rgb(15 33 61 / 10%);
 }
 
 .dark .portal-tabs [aria-selected="true"] {
-  color: #eef3fa;
+  color: #eef2f8;
 }
 
 /* Numbered administrative procedure steps */
@@ -347,8 +366,8 @@
   height: 5px;
   width: 5px;
   flex-shrink: 0;
-  border-radius: 1px;
-  background-color: var(--portal-crimson);
+  transform: rotate(45deg);
+  background-color: var(--portal-ochre);
 }
 
 /* Help boxes under registration guide */
@@ -382,7 +401,7 @@
 .portal-input:focus {
   outline: none;
   border-color: var(--portal-navy);
-  box-shadow: 0 0 0 3px rgb(19 41 75 / 12%);
+  box-shadow: 0 0 0 3px rgb(19 58 114 / 12%);
 }
 
 .dark .portal-input:focus {

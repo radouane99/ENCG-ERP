@@ -19,6 +19,7 @@ import { cn } from '@shared/lib/utils'
 import { toast } from 'sonner'
 import api from '@shared/lib/api'
 import { QRCodeSVG } from 'qrcode.react'
+import { KhatamStar, ZelligeCornerWatermark, ZelligeFrieze } from '@shared/components/layout/FassiZelligeMotifs'
 import PrepareDocumentImage from './PrepareDocumentImage'
 import { ocrPrefill } from '../model/ocrPrefill'
 import { useAdmissionDossier, errorMessage } from '../api/workflow'
@@ -160,32 +161,33 @@ export default function CandidateAdmissionWorkspace() {
   return <main lang={ar ? 'ar' : 'fr'} dir={ar ? 'rtl' : 'ltr'} data-testid="candidate-admission-workspace" className="mx-auto max-w-6xl space-y-6 p-4 text-foreground sm:p-6 pb-52 lg:pb-28">
     {imagePreparation && <PrepareDocumentImage file={imagePreparation.file} photo={imagePreparation.type === 'photo'} ar={ar} onCancel={() => setImagePreparation(null)} onPrepared={file => { const type = imagePreparation.type; setImagePreparation(null); upload(type, file) }}/ >}
     {reviewDossier && <AdmissionFinalReview dossier={reviewDossier} ar={ar} busy={!!busy} error={error} onClose={() => { setReviewDossier(null); setError('') }} onEdit={key => { setReviewDossier(null); window.setTimeout(() => { const target = document.getElementById(`admission-${key}`); target?.scrollIntoView({ block: 'center', behavior: 'smooth' }); target?.focus() }, 0) }} onConfirm={() => void perform('submit', async () => { const r = await api.post(`${workflowBase}/submit`, { application_id: reviewDossier.id, version: reviewDossier.version }); update(r.data.candidate); setReviewDossier(null); toast.success(ar ? 'تم إرسال الملف.' : 'Dossier soumis.') })}/>}
-    <header className="relative overflow-hidden rounded-3xl p-6 sm:p-8 text-white shadow-xl" style={{ background: 'linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #0f172a 100%)' }}>
-      <div className="absolute top-0 right-1/4 w-80 h-80 rounded-full opacity-20 pointer-events-none" style={{ background: 'radial-gradient(circle, #6366f1 0%, transparent 70%)', transform: 'translateY(-50%)' }} />
-      <div className="absolute bottom-0 right-10 w-64 h-64 rounded-full opacity-15 pointer-events-none" style={{ background: 'radial-gradient(circle, #a855f7 0%, transparent 70%)' }} />
+    <header className="relative overflow-hidden rounded-2xl erp-page-banner !border-t-0 text-white">
+      <ZelligeFrieze height={5} className="relative z-20" />
+      <ZelligeCornerWatermark side="end" inverted />
 
-      <div className="relative z-10 space-y-6">
+      <div className="relative z-10 p-6 sm:p-8 space-y-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-white/10 text-indigo-300 border border-white/15">
-                🏛️ {app.campaign.name}
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-[11px] font-bold uppercase tracking-wider bg-white/10 text-[#DFA642] border border-white/15">
+                <KhatamStar className="w-3 h-3 shrink-0" />
+                <span>{app.campaign.name}</span>
               </span>
               <span className={cn(
-                "px-3 py-1 rounded-full text-xs font-bold border flex items-center gap-1.5",
+                "px-3 py-1 rounded-lg text-xs font-bold border flex items-center gap-1.5",
                 app.dossier_status === 'draft' ? "bg-amber-500/20 text-amber-300 border-amber-500/30" :
                 app.dossier_status === 'approved' ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/30" :
-                "bg-blue-500/20 text-blue-300 border-blue-500/30"
+                "bg-blue-500/20 text-blue-200 border-blue-400/30"
               )}>
-                <span className="w-1.5 h-1.5 rounded-full bg-current animate-pulse" />
+                <span className="w-1.5 h-1.5 rounded-full bg-current" />
                 {stateLabels[app.dossier_status]}
               </span>
             </div>
-            <h1 className="mt-3 text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+            <h1 className="mt-3 text-white erp-page-title">
               {copy.title}
             </h1>
-            <p className="mt-2 text-xs sm:text-sm text-slate-300 font-medium">
-              <span className="font-mono text-indigo-200">{app.reference_number}</span> · CNE <span className="font-mono text-indigo-200">{app.cne}</span> · Échéance {dayText(app.campaign.close_date)}
+            <p className="mt-2 text-xs sm:text-sm text-blue-100/80 font-medium">
+              <span className="font-mono text-[#DFA642]">{app.reference_number}</span> · CNE <span className="font-mono text-white">{app.cne}</span> · Échéance {dayText(app.campaign.close_date)}
             </p>
           </div>
 

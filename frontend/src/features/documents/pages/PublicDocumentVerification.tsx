@@ -2,6 +2,7 @@ import { useState,useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import { ShieldCheck,ShieldAlert,CheckCircle2,Lock,Stamp,KeyRound } from 'lucide-react';
 import api from '@/shared/lib/api';
+import { ZelligeFrieze } from '@shared/components/layout/FassiZelligeMotifs';
 
 export default function PublicDocumentVerification() {
   const { token } = useParams();
@@ -45,10 +46,10 @@ export default function PublicDocumentVerification() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-900 flex flex-col items-center justify-center p-4 text-white">
+      <div className="min-h-screen zellige-sidebar-bg flex flex-col items-center justify-center p-4 text-white">
         <div className="w-12 h-12 border-4 border-amber-400/30 border-t-amber-400 rounded-full animate-spin mb-4" />
         <h2 className="text-lg font-bold tracking-wide">Déchiffrement et vérification cryptographique en cours...</h2>
-        <p className="text-xs text-slate-400 mt-1">Interrogation du registre central sécurisé de l'ENCG Fès</p>
+        <p className="text-xs text-slate-300 mt-1">Interrogation du registre central sécurisé de l'ENCG Fès</p>
       </div>
     );
   }
@@ -62,8 +63,9 @@ export default function PublicDocumentVerification() {
   );
 
   return (
-    <div className="min-h-screen bg-slate-950 flex items-center justify-center py-12 font-sans">
+    <div className="min-h-screen zellige-canvas flex items-center justify-center py-12 px-4 font-sans">
       <div className="w-full max-w-lg bg-card border border-border rounded-2xl shadow-sm overflow-hidden animate-in fade-in">
+        <ZelligeFrieze height={6} />
         
         {/* Header */}
         <div className="p-8 text-center text-white relative erp-page-banner">

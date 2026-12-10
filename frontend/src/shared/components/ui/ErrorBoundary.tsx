@@ -100,111 +100,121 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
           alignItems: 'center',
           justifyContent: 'center',
           padding: '2rem',
-          background: '#0f172a',
+          backgroundColor: '#0B1F3F',
+          backgroundImage: 'var(--zellige-strapwork-navy)',
+          backgroundSize: '120px 120px',
           color: '#f1f5f9',
           fontFamily: "'Inter', system-ui, sans-serif",
         }}
       >
-        {/* Icon */}
         <div
           style={{
-            width: 72,
-            height: 72,
-            borderRadius: '50%',
-            background: 'rgba(239, 68, 68, 0.15)',
-            border: '2px solid rgba(239, 68, 68, 0.4)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            marginBottom: '1.5rem',
-            fontSize: '2rem',
+            maxWidth: 480,
+            width: '100%',
+            background: '#0E2447',
+            border: '1px solid rgba(223, 166, 66, 0.28)',
+            borderTop: '4px solid #C88A1B',
+            borderRadius: '0.875rem',
+            padding: '2rem',
+            textAlign: 'center',
           }}
         >
-          ⚠️
-        </div>
-
-        <h1
-          style={{
-            fontSize: '1.75rem',
-            fontWeight: 700,
-            marginBottom: '0.5rem',
-            color: '#f8fafc',
-          }}
-        >
-          {i18n.t('shared_errors.crash_title', { defaultValue: "Une erreur inattendue est survenue" })}
-        </h1>
-
-        <p style={{ color: '#94a3b8', marginBottom: '2rem', textAlign: 'center', maxWidth: 480 }}>
-          {i18n.t('shared_errors.crash_help', { defaultValue: "L'application a rencontré une erreur critique. Vous pouvez essayer de recharger la page ou de revenir à l'accueil." })}
-        </p>
-
-        {/* Action buttons */}
-        <div style={{ display: 'flex', gap: '1rem', marginBottom: '2rem' }}>
-          <button
-            onClick={this.handleRetry}
+          <p
             style={{
-              padding: '0.6rem 1.4rem',
-              borderRadius: '0.5rem',
-              border: '1px solid rgba(99, 102, 241, 0.5)',
-              background: 'rgba(99, 102, 241, 0.15)',
-              color: '#a5b4fc',
-              cursor: 'pointer',
-              fontSize: '0.9rem',
-              fontWeight: 500,
+              fontSize: '0.7rem',
+              fontWeight: 700,
+              letterSpacing: '0.14em',
+              textTransform: 'uppercase',
+              color: '#DFA642',
+              marginBottom: '0.75rem',
             }}
           >
-            {i18n.t('shared_errors.retry', { defaultValue: "Réessayer" })}
-          </button>
-          <button
-            onClick={this.handleReload}
-            style={{
-              padding: '0.6rem 1.4rem',
-              borderRadius: '0.5rem',
-              border: 'none',
-              background: '#6366f1',
-              color: '#fff',
-              cursor: 'pointer',
-              fontSize: '0.9rem',
-              fontWeight: 500,
-            }}
-          >
-            {i18n.t('shared_errors.home', { defaultValue: "Retour à l'accueil" })}
-          </button>
-        </div>
+            ENCG Fès — USMBA
+          </p>
 
-        {/* Technical details — only shown in dev */}
-        {import.meta.env.DEV && this.state.error && (
-          <details
+          <h1
             style={{
-              maxWidth: 640,
-              width: '100%',
-              background: 'rgba(255,255,255,0.05)',
-              border: '1px solid rgba(255,255,255,0.1)',
-              borderRadius: '0.5rem',
-              padding: '1rem',
+              fontSize: '1.5rem',
+              fontWeight: 700,
+              marginBottom: '0.6rem',
+              color: '#f8fafc',
             }}
           >
-            <summary
-              style={{ cursor: 'pointer', color: '#94a3b8', fontSize: '0.85rem', marginBottom: '0.5rem' }}
-            >
-              {i18n.t('shared_errors.technical', { defaultValue: "Détails techniques (développement uniquement)" })}
-            </summary>
-            <pre
+            {i18n.t('shared_errors.crash_title', { defaultValue: "Une erreur inattendue est survenue" })}
+          </h1>
+
+          <p style={{ color: '#cbd5e1', marginBottom: '1.75rem', fontSize: '0.9rem', lineHeight: 1.6 }}>
+            {i18n.t('shared_errors.crash_help', { defaultValue: "L'application a rencontré une erreur critique. Vous pouvez essayer de recharger la page ou de revenir à l'accueil." })}
+          </p>
+
+          {/* Action buttons */}
+          <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'center', marginBottom: import.meta.env.DEV && this.state.error ? '1.5rem' : 0 }}>
+            <button
+              onClick={this.handleRetry}
               style={{
-                fontSize: '0.75rem',
-                color: '#fca5a5',
-                overflowX: 'auto',
-                whiteSpace: 'pre-wrap',
-                wordBreak: 'break-word',
-                marginTop: '0.5rem',
+                padding: '0.6rem 1.3rem',
+                borderRadius: '0.5rem',
+                border: '1px solid rgba(255, 255, 255, 0.25)',
+                background: 'rgba(255, 255, 255, 0.08)',
+                color: '#f8fafc',
+                cursor: 'pointer',
+                fontSize: '0.875rem',
+                fontWeight: 600,
               }}
             >
-              {this.state.error.message}
-              {'\n\n'}
-              {this.state.error.stack}
-            </pre>
-          </details>
-        )}
+              {i18n.t('shared_errors.retry', { defaultValue: "Réessayer" })}
+            </button>
+            <button
+              onClick={this.handleReload}
+              style={{
+                padding: '0.6rem 1.3rem',
+                borderRadius: '0.5rem',
+                border: 'none',
+                background: '#C88A1B',
+                color: '#0B1F3F',
+                cursor: 'pointer',
+                fontSize: '0.875rem',
+                fontWeight: 700,
+              }}
+            >
+              {i18n.t('shared_errors.home', { defaultValue: "Retour à l'accueil" })}
+            </button>
+          </div>
+
+          {/* Technical details — only shown in dev */}
+          {import.meta.env.DEV && this.state.error && (
+            <details
+              style={{
+                width: '100%',
+                textAlign: 'left',
+                background: 'rgba(0,0,0,0.25)',
+                border: '1px solid rgba(255,255,255,0.12)',
+                borderRadius: '0.5rem',
+                padding: '0.9rem',
+              }}
+            >
+              <summary
+                style={{ cursor: 'pointer', color: '#cbd5e1', fontSize: '0.8rem', marginBottom: '0.5rem' }}
+              >
+                {i18n.t('shared_errors.technical', { defaultValue: "Détails techniques (développement uniquement)" })}
+              </summary>
+              <pre
+                style={{
+                  fontSize: '0.75rem',
+                  color: '#fca5a5',
+                  overflowX: 'auto',
+                  whiteSpace: 'pre-wrap',
+                  wordBreak: 'break-word',
+                  marginTop: '0.5rem',
+                }}
+              >
+                {this.state.error.message}
+                {'\n\n'}
+                {this.state.error.stack}
+              </pre>
+            </details>
+          )}
+        </div>
       </div>
     );
   }

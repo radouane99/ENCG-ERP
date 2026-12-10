@@ -19,6 +19,7 @@ Award
 import api from '@/shared/lib/api';
 import { cleanUtf8Text } from '@/shared/lib/utils';
 import RegisteredDocumentVerification from './RegisteredDocumentVerification';
+import { ZelligeFrieze } from '@shared/components/layout/FassiZelligeMotifs';
 
 function LegacyVerifyDocument() {
   const { id } = useParams();
@@ -51,20 +52,17 @@ function LegacyVerifyDocument() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-950 flex flex-col items-center justify-center font-sans">
-      <div className="w-full max-w-lg bg-card rounded-2xl shadow-sm border border-slate-200/80 dark:border-border overflow-hidden">
-        
-        {/* Luxury Executive Academic Header */}
-        <div className="bg-gradient-to-r from-[#002e5b] via-[#1a3673] to-[#091838] p-6 text-center relative overflow-hidden">
-          <div className="absolute -right-8 -top-8 w-32 h-32 bg-amber-400/10 rounded-full blur-2xl pointer-events-none" />
-          <div className="absolute -left-8 -bottom-8 w-32 h-32 bg-blue-500/10 rounded-full blur-2xl pointer-events-none" />
-          
+    <div className="min-h-screen zellige-canvas flex flex-col items-center justify-center p-4 font-sans">
+      <div className="w-full max-w-lg bg-card rounded-2xl shadow-sm border border-border overflow-hidden">
+        <ZelligeFrieze height={6} />
+        {/* Institutional Bleu de Fès Header */}
+        <div className="erp-page-banner !rounded-none !border-t-0 p-6 text-center">
           <div className="relative z-10">
-            <div className="w-14 h-14 bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl mx-auto flex items-center justify-center mb-3 shadow-inner">
-              <Building2 className="w-7 h-7 text-amber-400" />
+            <div className="w-14 h-14 bg-white/10 border border-white/20 rounded-xl mx-auto flex items-center justify-center mb-3">
+              <Building2 className="w-7 h-7 text-[#DFA642]" />
             </div>
             <h1 className="text-white erp-page-title">ENCG FÈS</h1>
-            <p className="text-blue-200 text-xs font-medium tracking-wide uppercase mt-0.5">
+            <p className="text-blue-100 text-xs font-medium tracking-wide uppercase mt-0.5">
               Système d'Information & Vérification Électronique
             </p>
             <div className="inline-flex items-center gap-1.5 mt-2 px-2.5 py-0.5 rounded-full bg-white/10 text-white/90 text-[10px] font-semibold border border-white/15">

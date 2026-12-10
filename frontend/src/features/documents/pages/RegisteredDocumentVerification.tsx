@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import api from '@shared/lib/api'
 import PageHeader from '@shared/components/layout/PageHeader'
 import { Card } from '@shared/components/ui/Card'
+import { ZelligeFrieze } from '@shared/components/layout/FassiZelligeMotifs'
 
 interface RegistryReference { digital_identifier: string; document_type: string; status: 'pending' | 'issued' | 'revoked'; issued_at: string | null; page_count: number | null; file_sha256: string | null; message: string }
 
@@ -35,8 +36,8 @@ export default function RegisteredDocumentVerification({ token }: { token: strin
     finally { setChecking(false) }
   }
 
-  return <main className="min-h-screen bg-background p-4 text-foreground sm:p-8"><div className="mx-auto max-w-2xl space-y-6">
-    <PageHeader title="Vérification du document" subtitle="Registre documentaire ENCG Fès" />
+  return <main className="min-h-screen zellige-canvas text-foreground"><ZelligeFrieze height={5} /><div className="mx-auto max-w-2xl space-y-6 p-4 sm:p-8">
+    <PageHeader variant="banner" title="Vérification du document" subtitle="Registre documentaire ENCG Fès — USMBA" />
     <Card className="space-y-5 p-5 sm:p-7">
       {loading && <p role="status">Recherche de la référence…</p>}
       {error && <p role="alert" className="text-destructive">{error}</p>}

@@ -1,38 +1,42 @@
 /**
- * <LoadingScreen> — Full-page loading splash
+ * <LoadingScreen> — Full-page loading splash with Fès Zellij heritage identity
  * Used by Suspense boundaries during lazy-loaded route transitions.
  */
 import { Spinner } from './Spinner'
+import { ZelligeFrieze } from '../layout/FassiZelligeMotifs'
 
 export function LoadingScreen() {
   return (
     <div
-      className="fixed inset-0 flex items-center justify-center bg-[var(--background)] z-50"
+      className="fixed inset-0 flex flex-col zellige-canvas z-50"
       role="status"
-      aria-label="Chargement de l'application ENCG ERP"
+      aria-label="Chargement de l'application ENCG Fès"
     >
-      <div className="flex flex-col items-center gap-5 animate-fade-in">
-        {/* Logo mark — ENCG Logo */}
-        <div className="relative">
-          <div className="w-20 h-20 rounded-2xl bg-white dark:bg-slate-900 p-3 flex items-center justify-center shadow-lg border border-slate-100 dark:border-slate-800">
+      <ZelligeFrieze height={5} />
+
+      <div className="flex flex-1 items-center justify-center p-6">
+        <div className="flex flex-col items-center gap-5 animate-fade-in">
+          <div
+            className="rounded-xl px-4 py-3 flex items-center justify-center shadow-sm border border-[var(--border)]"
+            style={{ backgroundColor: '#ffffff' }}
+          >
             <img
               src="/logo-encg.png"
-              alt="ENCG ERP Logo"
-              className="w-full h-full object-contain"
+              alt="ENCG Fès — USMBA"
+              className="h-12 w-auto object-contain"
             />
           </div>
-          <div className="absolute -inset-1 rounded-2xl border-2 border-indigo-500/30 dark:border-indigo-400/20 animate-pulse" />
-        </div>
 
-        <Spinner size="lg" label="Chargement en cours..." />
+          <Spinner size="lg" label="Chargement en cours..." />
 
-        <div className="text-center space-y-1">
-          <p className="text-sm font-bold text-[var(--foreground)] tracking-[-0.02em]">
-            ENCG ERP
-          </p>
-          <p className="text-xs text-[var(--muted-foreground)]">
-            Chargement en cours…
-          </p>
+          <div className="text-center space-y-1">
+            <p className="text-sm font-bold text-[var(--foreground)]">
+              ENCG Fès — USMBA
+            </p>
+            <p className="text-xs text-[var(--muted-foreground)]">
+              Chargement en cours…
+            </p>
+          </div>
         </div>
       </div>
     </div>

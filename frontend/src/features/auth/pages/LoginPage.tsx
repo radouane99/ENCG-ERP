@@ -5,13 +5,14 @@ import { useNavigate, useSearchParams, useLocation } from 'react-router-dom'
 import { admissionReturnPath } from '../model/admissionReturnPath'
 import { useTranslation } from 'react-i18next'
 import { useEffect, useState } from 'react'
-import { Eye, EyeOff, LogIn, Mail, Lock, Sparkles, UserCheck, Shield, CheckCircle2, Trash2 } from 'lucide-react'
+import { Eye, EyeOff, LogIn, Mail, Lock, Shield, CheckCircle2, Trash2, KeyRound } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAuthStore } from '@stores/authStore'
 import { Button } from '@shared/components/ui/Button'
 import { Input } from '@shared/components/ui/Input'
 import { cn } from '@shared/lib/utils'
 import { CndpPrivacyModal } from '@shared/components/ui/CndpPrivacyModal'
+import { KhatamStar } from '@shared/components/layout/FassiZelligeMotifs'
 import {
   buildSsoRedirectUrl,
   DEFAULT_SSO_PROVIDERS,
@@ -30,7 +31,10 @@ const loginSchema = z.object({
     .trim()
     .min(4, 'Identifiant invalide (Email, Code Apogée, CNE ou CIN)')
     .refine(
-      (val) => val.includes('@') ? /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val) : /^[A-Za-z0-9_-]{4,32}$/.test(val),
+      (val) =>
+        val.includes('@')
+          ? /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)
+          : /^[A-Za-z0-9_-]{4,32}$/.test(val),
       'Veuillez saisir un email valide ou votre CNE / Code Apogée / CIN'
     ),
   password: z.string().min(8, 'Minimum 8 caractères'),
@@ -49,7 +53,9 @@ export default function LoginPage() {
   const [showCndpModal, setShowCndpModal] = useState(false)
   const [ssoProviders, setSsoProviders] = useState<SsoProvider[]>(DEFAULT_SSO_PROVIDERS)
   const [initialRemembered] = useState(() => loadRememberedLogin())
-  const [hasSavedDeviceLogin, setHasSavedDeviceLogin] = useState(() => Boolean(initialRemembered.remember && initialRemembered.identifier))
+  const [hasSavedDeviceLogin, setHasSavedDeviceLogin] = useState(() =>
+    Boolean(initialRemembered.remember && initialRemembered.identifier)
+  )
   const [authMode, setAuthMode] = useState<'password' | 'otp'>('password')
   const [otpSent, setOtpSent] = useState(false)
   const [otpCode, setOtpCode] = useState('')
@@ -110,7 +116,11 @@ export default function LoginPage() {
     setHasSavedDeviceLogin(false)
     setValue('remember', false)
     setValue('email', '')
-    toast.success(isAr ? 'تم مسح بيانات التذكر من هذا الجهاز' : 'Identifiant mémorisé effacé de cet appareil.')
+    toast.success(
+      isAr
+        ? 'تم مسح بيانات التذكر من هذا الجهاز'
+        : 'Identifiant mémorisé effacé de cet appareil.'
+    )
   }
 
   const handleSsoConnect = (provider: SsoProvider) => {
@@ -138,7 +148,11 @@ export default function LoginPage() {
   const handleRequestOtp = async () => {
     const identifier = (watch('email') || '').trim()
     if (identifier.length < 4) {
-      setError('email', { message: isAr ? 'أدخل البريد أو رمز مسار / أبوجي أولاً' : 'Veuillez saisir votre Email, CNE ou Code Apogée.' })
+      setError('email', {
+        message: isAr
+          ? 'أدخل البريد أو رمز مسار / أبوجي أولاً'
+          : 'Veuillez saisir votre Email, CNE ou Code Apogée.',
+      })
       return
     }
     setOtpLoading(true)
@@ -147,7 +161,7 @@ export default function LoginPage() {
       setOtpSent(true)
       toast.success(res.message)
     } catch (err: any) {
-      toast.error(err?.response?.data?.message || 'Impossible d\'envoyer le code OTP.')
+      toast.error(err?.response?.data?.message || "Impossible d'envoyer le code OTP.")
     } finally {
       setOtpLoading(false)
     }
@@ -157,7 +171,9 @@ export default function LoginPage() {
     const identifier = (watch('email') || '').trim()
     const cleanOtp = otpCode.replace(/\D/g, '').slice(0, 6)
     if (cleanOtp.length !== 6) {
-      toast.error(isAr ? 'أدخل الرمز المكون من 6 أرقام' : 'Veuillez saisir le code OTP à 6 chiffres.')
+      toast.error(
+        isAr ? 'أدخل الرمز المكون من 6 أرقام' : 'Veuillez saisir le code OTP à 6 chiffres.'
+      )
       return
     }
     setOtpLoading(true)
@@ -201,26 +217,31 @@ export default function LoginPage() {
   }
 
   return (
-    <div data-testid="login-page" dir={isAr ? 'rtl' : 'ltr'} className={cn('space-y-5 font-sans', isAr && 'text-right')}>
-      {/* Header Title */}
+    <div
+      data-testid="login-page"
+      dir={isAr ? 'rtl' : 'ltr'}
+      className={cn('space-y-5 font-sans', isAr && 'text-right')}
+    >
+      {/* Institutional Card Header */}
       <div>
-        <div className="inline-flex items-center gap-1.5 bg-primary/10 text-primary px-3 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider mb-2 border border-primary/20">
-          <UserCheck className="w-3 h-3" /> {isAr ? 'مدخل آمن — المدرسة الوطنية للتجارة والتسيير بفاس' : 'Portail Officiel ENCG Fès'}
-        </div>
-        <h1 className="text-foreground erp-page-title">
+        <p className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-[#A31F24] dark:text-[#DFA642] mb-2">
+          <KhatamStar className="h-3 w-3 shrink-0" />
+          <span>{isAr ? 'المدرسة الوطنية للتجارة والتسيير بفاس' : 'Portail Officiel ENCG Fès'}</span>
+        </p>
+        <h1
+          className="text-foreground erp-page-title"
+          style={{ fontFamily: 'var(--font-academic)' }}
+        >
           {t('login_title')}
         </h1>
-        <p className="text-muted-foreground text-xs mt-1 font-medium">
-          {t('login_subtitle')}
-        </p>
+        <p className="text-muted-foreground text-xs mt-1">{t('login_subtitle')}</p>
       </div>
 
-      {/* Multi-Provider Social & Institutional OAuth Options (Google, GitHub, Microsoft 365) */}
+      {/* Institutional & External SSO Options */}
       <div className="space-y-2.5">
-        <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-          <span>{isAr ? 'خيارات الدخول السريع (OAuth / SSO)' : 'Connexion Rapide Multi-Options'}</span>
-          <span className="text-[9px] text-primary font-semibold">OAuth 2.0 + PKCE</span>
-        </div>
+        <p className="text-[11px] font-semibold text-muted-foreground">
+          {isAr ? 'الدخول عبر الحسابات المرتبطة' : 'Accès via un compte institutionnel ou associé'}
+        </p>
         <div className="grid grid-cols-3 gap-2">
           {ssoProviders.map((provider) => (
             <button
@@ -228,104 +249,113 @@ export default function LoginPage() {
               type="button"
               data-testid={`sso-provider-${provider.id}`}
               onClick={() => handleSsoConnect(provider)}
-              className="group relative flex flex-col items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl border border-border/80 bg-background/70 hover:bg-muted/80 hover:border-primary/40 text-foreground transition-all duration-200 hover:scale-[1.01] active:scale-[0.99] cursor-pointer shadow-2xs"
+              className="relative flex flex-col items-center justify-center gap-1.5 py-2.5 px-2 rounded-lg border border-border bg-background/60 hover:bg-muted hover:border-primary/40 text-foreground transition-colors cursor-pointer"
               title={t('sso_continue_with', { provider: provider.label })}
             >
               <SsoProviderIcon providerId={provider.id} />
-              <span className="text-[11px] font-bold tracking-tight truncate max-w-full">
-                {provider.id === 'google' ? 'Google' : provider.id === 'github' ? 'GitHub' : provider.id === 'microsoft' ? 'Microsoft' : provider.label}
+              <span className="text-[11px] font-semibold truncate max-w-full">
+                {provider.id === 'google'
+                  ? 'Google'
+                  : provider.id === 'github'
+                    ? 'GitHub'
+                    : provider.id === 'microsoft'
+                      ? 'Microsoft'
+                      : provider.label}
               </span>
               {provider.configured && (
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 absolute top-2 end-2" title="SSO Actif" />
+                <span
+                  className="w-1.5 h-1.5 rounded-full bg-emerald-600 absolute top-2 end-2"
+                  title="SSO Actif"
+                />
               )}
             </button>
           ))}
         </div>
 
-
-
-        <div className="relative my-2">
+        <div className="relative py-1">
           <div className="absolute inset-0 flex items-center">
-            <span className="w-full border-t border-border/80"></span>
+            <span className="w-full border-t border-border" />
           </div>
-          <div className="relative flex justify-center text-[10px] uppercase font-bold tracking-wider text-muted-foreground">
-            <span className="bg-card px-3 py-0.5 rounded-full border border-border/60">
-              {isAr ? 'أو عبر البريد المؤسسي / رمز مسار / أبوجي' : 'Ou avec Email / CNE / Code Apogée'}
+          <div className="relative flex justify-center text-[11px] font-medium text-muted-foreground">
+            <span className="bg-card px-3">
+              {isAr ? 'أو باستخدام البريد / رمز مسار / أبوجي' : 'Ou avec Email / CNE / Code Apogée'}
             </span>
           </div>
         </div>
       </div>
 
       {import.meta.env.DEV && import.meta.env.VITE_ENABLE_DEMO_LOGIN === 'true' && (
-        <div className="p-3 bg-muted/50 dark:bg-muted/30 border border-border/70 rounded-2xl space-y-2">
+        <div className="p-3 bg-muted/50 border border-border rounded-xl space-y-2">
           <div className="flex items-center justify-between text-[10px] font-bold uppercase text-muted-foreground tracking-wider">
-            <span className="flex items-center gap-1"><Sparkles className="w-3 h-3 text-amber-500" /> {isAr ? 'حسابات التجربة السريعة' : 'Comptes Démo Rapides'}</span>
-            <span className="text-[9px] text-primary">{isAr ? 'تعبئة تلقائية' : '1-Click AutoFill'}</span>
+            <span>{isAr ? 'حسابات التجربة السريعة' : 'Comptes Démo'}</span>
+            <span className="text-primary">{isAr ? 'تعبئة تلقائية' : 'AutoFill'}</span>
           </div>
           <div className="grid grid-cols-3 gap-1.5 text-[11px]">
             <button
               type="button"
               onClick={() => handleQuickDemoFill('admin@encg-fes.ma')}
-              className="px-2 py-1.5 rounded-xl bg-card hover:bg-primary/10 hover:border-primary/40 border border-border font-bold text-foreground transition-all cursor-pointer text-center truncate"
-              title={isAr ? 'دخول الإدارة' : 'Connexion Admin'}
+              className="px-2 py-1.5 rounded-lg bg-card hover:bg-primary/10 border border-border font-semibold text-foreground transition-colors cursor-pointer text-center truncate"
             >
-              👨‍💼 {isAr ? 'إدارة' : 'Admin'}
+              {isAr ? 'إدارة' : 'Admin'}
             </button>
             <button
               type="button"
               onClick={() => handleQuickDemoFill('prof@encg-fes.ma')}
-              className="px-2 py-1.5 rounded-xl bg-card hover:bg-primary/10 hover:border-primary/40 border border-border font-bold text-foreground transition-all cursor-pointer text-center truncate"
-              title={isAr ? 'دخول الأستاذ' : 'Connexion Professeur'}
+              className="px-2 py-1.5 rounded-lg bg-card hover:bg-primary/10 border border-border font-semibold text-foreground transition-colors cursor-pointer text-center truncate"
             >
-              👨‍🏫 {isAr ? 'أستاذ' : 'Prof'}
+              {isAr ? 'أستاذ' : 'Professeur'}
             </button>
             <button
               type="button"
               onClick={() => handleQuickDemoFill('student@encg-fes.ma')}
-              className="px-2 py-1.5 rounded-xl bg-card hover:bg-primary/10 hover:border-primary/40 border border-border font-bold text-foreground transition-all cursor-pointer text-center truncate"
-              title={isAr ? 'دخول الطالب' : 'Connexion Étudiant'}
+              className="px-2 py-1.5 rounded-lg bg-card hover:bg-primary/10 border border-border font-semibold text-foreground transition-colors cursor-pointer text-center truncate"
             >
-              🎓 {isAr ? 'طالب' : 'Étudiant'}
+              {isAr ? 'طالب' : 'Étudiant'}
             </button>
           </div>
         </div>
       )}
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-        {/* Mode Switch: Mot de passe classique vs Code OTP Email sans mot de passe */}
-        <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-muted/60 border border-border/70 text-[11px] font-bold">
+        {/* Auth Mode Switcher: Password vs Email OTP */}
+        <div className="grid grid-cols-2 gap-1 p-1 rounded-lg bg-muted border border-border text-xs font-semibold">
           <button
             type="button"
             onClick={() => setAuthMode('password')}
             className={cn(
-              'py-1.5 px-2.5 rounded-lg transition-all cursor-pointer text-center',
+              'flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-md transition-colors cursor-pointer',
               authMode === 'password'
-                ? 'bg-card text-foreground shadow-2xs border border-border/60'
+                ? 'bg-card text-foreground shadow-sm border border-border'
                 : 'text-muted-foreground hover:text-foreground'
             )}
           >
-            🔑 {isAr ? 'كلمة المرور' : 'Mot de passe'}
+            <Lock className="w-3.5 h-3.5 shrink-0" />
+            <span>{isAr ? 'كلمة المرور' : 'Mot de passe'}</span>
           </button>
           <button
             type="button"
             data-testid="auth-mode-otp"
             onClick={() => setAuthMode('otp')}
             className={cn(
-              'py-1.5 px-2.5 rounded-lg transition-all cursor-pointer text-center',
+              'flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-md transition-colors cursor-pointer',
               authMode === 'otp'
-                ? 'bg-card text-primary shadow-2xs border border-primary/30'
+                ? 'bg-card text-primary shadow-sm border border-border'
                 : 'text-muted-foreground hover:text-foreground'
             )}
           >
-            ✨ {isAr ? 'رمز OTP عبر البريد' : 'Code OTP Email (Sans MDP)'}
+            <KeyRound className="w-3.5 h-3.5 shrink-0" />
+            <span>{isAr ? 'رمز عبر البريد' : 'Code OTP Email'}</span>
           </button>
         </div>
 
-        {/* Email / CNE / Apogée Field */}
+        {/* Identifier Field */}
         <div className="space-y-1.5">
-          <label className="text-[11px] font-bold uppercase tracking-wider text-foreground flex items-center justify-between" htmlFor="email">
+          <label
+            className="text-xs font-semibold text-foreground flex items-center justify-between"
+            htmlFor="email"
+          >
             <span>{t('email')}</span>
-            <span className="text-[10px] text-muted-foreground font-normal">
+            <span className="text-[11px] text-muted-foreground font-normal">
               {isAr ? 'البريد أو CNE / Apogée' : 'Email, CNE ou Code Apogée'}
             </span>
           </label>
@@ -340,25 +370,28 @@ export default function LoginPage() {
               {...register('email')}
               error={!!errors.email}
               placeholder="nom@encg-fes.ac.ma ou CNE / Apogée"
-              className={cn('w-full transition-all focus:ring-2 focus:ring-primary/20 bg-background/80 rounded-xl', isAr ? 'pr-10 pl-3' : 'ps-10')}
+              className={cn(
+                'w-full bg-background/60 rounded-[var(--control-radius)]',
+                isAr ? 'pr-10 pl-3' : 'ps-10'
+              )}
             />
           </div>
           {errors.email && (
-            <p className="text-xs text-destructive mt-1 font-semibold">{errors.email.message}</p>
+            <p className="text-xs text-destructive mt-1 font-medium">{errors.email.message}</p>
           )}
         </div>
 
-        {/* Password Field OR Passwordless Email OTP Field */}
+        {/* Password OR Email OTP */}
         {authMode === 'password' ? (
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
-              <label className="text-[11px] font-bold uppercase tracking-wider text-foreground" htmlFor="password">
+              <label className="text-xs font-semibold text-foreground" htmlFor="password">
                 {t('password')}
               </label>
               <button
                 type="button"
                 onClick={() => navigate('/forgot-password')}
-                className="text-xs text-primary hover:underline font-bold"
+                className="text-xs text-primary hover:underline font-semibold cursor-pointer"
               >
                 {t('forgot_password')}
               </button>
@@ -374,36 +407,50 @@ export default function LoginPage() {
                 {...register('password')}
                 error={!!errors.password}
                 placeholder="••••••••"
-                className={cn('w-full transition-all focus:ring-2 focus:ring-primary/20 bg-background/80 rounded-xl', isAr ? 'pr-10 pl-10' : 'ps-10 pe-10')}
+                className={cn(
+                  'w-full bg-background/60 rounded-[var(--control-radius)]',
+                  isAr ? 'pr-10 pl-10' : 'ps-10 pe-10'
+                )}
               />
               <button
                 type="button"
-                aria-label={showPassword ? (isAr ? 'إخفاء كلمة المرور' : 'Masquer le mot de passe') : (isAr ? 'إظهار كلمة المرور' : 'Afficher le mot de passe')}
+                aria-label={
+                  showPassword
+                    ? isAr
+                      ? 'إخفاء كلمة المرور'
+                      : 'Masquer le mot de passe'
+                    : isAr
+                      ? 'إظهار كلمة المرور'
+                      : 'Afficher le mot de passe'
+                }
                 onClick={() => setShowPassword(!showPassword)}
-                className={cn('absolute top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors p-1 cursor-pointer', isAr ? 'left-3' : 'end-3')}
+                className={cn(
+                  'absolute top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors p-1 cursor-pointer',
+                  isAr ? 'left-3' : 'end-3'
+                )}
               >
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
             </div>
             {errors.password && (
-              <p className="text-xs text-destructive mt-1 font-semibold">{errors.password.message}</p>
+              <p className="text-xs text-destructive mt-1 font-medium">{errors.password.message}</p>
             )}
           </div>
         ) : (
-          <div className="p-3.5 rounded-xl bg-primary/5 border border-primary/20 space-y-3">
-            <div className="text-xs font-semibold text-foreground">
+          <div className="p-3.5 rounded-xl bg-muted/50 border border-border space-y-3">
+            <p className="text-xs text-foreground leading-relaxed">
               {isAr
-                ? 'استلم رمز دخول فوري مكون من 6 أرقام على بريدك الإلكتروني دون الحاجة لكلمة المرور.'
-                : 'Recevez un code à usage unique (6 chiffres) par e-mail pour vous connecter sans mot de passe.'}
-            </div>
+                ? 'استلم رمز دخول مكون من 6 أرقام عبر بريدك الإلكتروني لتسجيل الدخول دون كلمة مرور.'
+                : 'Recevez un code à usage unique (6 chiffres) par email pour vous connecter sans mot de passe.'}
+            </p>
             {!otpSent ? (
               <Button
                 type="button"
                 isLoading={otpLoading}
                 onClick={handleRequestOtp}
-                className="w-full py-2.5 rounded-xl font-bold text-xs bg-primary text-primary-foreground cursor-pointer"
+                className="w-full py-2.5 rounded-lg font-semibold text-xs bg-primary text-primary-foreground cursor-pointer"
               >
-                {isAr ? 'إرسال رمز الدخول الفوري (OTP)' : 'Recevoir mon Code OTP par Email'}
+                {isAr ? 'إرسال رمز الدخول (OTP)' : 'Recevoir mon code par email'}
               </Button>
             ) : (
               <div className="space-y-2.5">
@@ -414,7 +461,7 @@ export default function LoginPage() {
                   value={otpCode}
                   onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
                   placeholder="000000"
-                  className="text-center font-mono text-lg tracking-widest font-bold rounded-xl"
+                  className="text-center font-mono text-lg tracking-widest font-bold rounded-[var(--control-radius)]"
                 />
                 <div className="flex gap-2">
                   <Button
@@ -422,7 +469,7 @@ export default function LoginPage() {
                     variant="outline"
                     onClick={handleRequestOtp}
                     disabled={otpLoading}
-                    className="flex-1 text-xs font-bold rounded-xl cursor-pointer"
+                    className="flex-1 text-xs font-semibold rounded-lg cursor-pointer"
                   >
                     {isAr ? 'إعادة الإرسال' : 'Renvoyer'}
                   </Button>
@@ -430,9 +477,9 @@ export default function LoginPage() {
                     type="button"
                     isLoading={otpLoading}
                     onClick={handleVerifyOtp}
-                    className="flex-2 text-xs font-bold rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer"
+                    className="flex-1 text-xs font-semibold rounded-lg bg-primary text-primary-foreground cursor-pointer"
                   >
-                    {isAr ? 'تأكيد ودخول' : 'Valider le Code OTP'}
+                    {isAr ? 'تأكيد ودخول' : 'Valider le code'}
                   </Button>
                 </div>
               </div>
@@ -440,13 +487,11 @@ export default function LoginPage() {
           </div>
         )}
 
-        {/* Enhanced Remember Me Card (30 Days Persistent Token + Device Identifier Storage) */}
+        {/* Remember Me Row */}
         <div
           className={cn(
-            'p-2.5 rounded-xl border transition-all flex items-center justify-between gap-2',
-            rememberChecked
-              ? 'bg-primary/5 border-primary/30'
-              : 'bg-background/40 border-border/70'
+            'p-3 rounded-lg border transition-colors flex items-center justify-between gap-2',
+            rememberChecked ? 'bg-primary/5 border-primary/30' : 'bg-background/40 border-border'
           )}
         >
           <label className="flex items-center gap-2.5 cursor-pointer select-none flex-1">
@@ -464,16 +509,20 @@ export default function LoginPage() {
               className="w-4 h-4 rounded border-border bg-transparent text-primary focus:ring-primary accent-primary cursor-pointer"
             />
             <div className="flex flex-col">
-              <span className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                {t('remember_me')}
-                <span className="px-1.5 py-0.2 rounded text-[9px] font-bold uppercase bg-primary/10 text-primary">
-                  {isAr ? '30 يوماً' : '30 Jours'}
+              <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                <span>{t('remember_me')}</span>
+                <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-muted text-muted-foreground border border-border">
+                  {isAr ? '30 يوماً' : '30 jours'}
                 </span>
               </span>
-              <span className="text-[10px] text-muted-foreground">
+              <span className="text-[11px] text-muted-foreground mt-0.5">
                 {rememberChecked
-                  ? (isAr ? 'سيتم حفظ جلستك ومعرفك لمدة 30 يوماً على هذا الجهاز' : 'Session maintenue 30 jours & identifiant mémorisé sur cet appareil')
-                  : (isAr ? 'جلسة قياسية (8 ساعات)' : 'Session standard sécurisée (8 heures)')}
+                  ? isAr
+                    ? 'حفظ الجلسة لمدة 30 يوماً على هذا الجهاز'
+                    : 'Session maintenue 30 jours sur cet appareil'
+                  : isAr
+                    ? 'جلسة قياسية (8 ساعات)'
+                    : 'Session standard sécurisée (8 heures)'}
               </span>
             </div>
           </label>
@@ -482,7 +531,7 @@ export default function LoginPage() {
             <button
               type="button"
               onClick={handleForgetDevice}
-              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-bold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors cursor-pointer shrink-0"
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold text-destructive hover:bg-destructive/10 transition-colors cursor-pointer shrink-0"
               title={isAr ? 'مسح الحساب المحفوظ' : 'Oublier cet appareil'}
             >
               <Trash2 className="w-3 h-3" />
@@ -490,37 +539,41 @@ export default function LoginPage() {
             </button>
           )}
           {!hasSavedDeviceLogin && rememberChecked && (
-            <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
           )}
         </div>
 
-        {/* Main Submit Button */}
+        {/* Institutional Bleu de Fès Submit Button */}
         <Button
           id="login-submit"
           data-testid="login-submit"
           type="submit"
           isLoading={isSubmitting}
-          className="w-full mt-2 py-3 rounded-xl font-bold text-white bg-gradient-to-r from-blue-600 via-indigo-600 to-[#E60028] hover:opacity-95 shadow-lg shadow-primary/20 hover:scale-[1.01] active:scale-[0.99] transition-all duration-200 cursor-pointer uppercase text-xs tracking-wider"
+          className="w-full py-3 rounded-lg font-semibold bg-primary text-primary-foreground hover:bg-secondary transition-colors cursor-pointer text-sm"
         >
-          {!isSubmitting && <LogIn className="w-4 h-4 me-2" />}
+          {!isSubmitting && <LogIn className={cn('w-4 h-4 me-2', isAr && 'rotate-180')} />}
           {isSubmitting ? t('logging_in') : t('login_button')}
         </Button>
       </form>
 
-      {/* CNDP Footer Link */}
-      <div className="pt-2 text-center text-[10px] font-semibold text-muted-foreground flex flex-col items-center justify-center gap-1">
-        <span>{isAr ? 'منصة آمنة وفق القانون 09-08' : 'Conformité CNDP — Loi n° 09-08'}</span>
+      {/* CNDP Legal Footer */}
+      <div className="pt-3 border-t border-border text-center text-[11px] text-muted-foreground flex flex-col items-center justify-center gap-1">
+        <span>{isAr ? 'منصة مؤمّنة وفق القانون 09-08' : 'Conformité CNDP — Loi n° 09-08'}</span>
         <button
           type="button"
           onClick={() => setShowCndpModal(true)}
-          className="text-primary hover:underline font-bold text-[11px] cursor-pointer"
+          className="text-primary hover:underline font-semibold text-xs cursor-pointer"
           data-testid="cndp-privacy-link"
         >
           {isAr ? 'معلومات حماية البيانات الشخصية' : 'Protection des Données Personnelles'}
         </button>
       </div>
 
-      <CndpPrivacyModal isOpen={showCndpModal} onClose={() => setShowCndpModal(false)} lang={i18n.language} />
+      <CndpPrivacyModal
+        isOpen={showCndpModal}
+        onClose={() => setShowCndpModal(false)}
+        lang={i18n.language}
+      />
     </div>
   )
 }

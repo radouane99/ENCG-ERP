@@ -6,6 +6,7 @@ import { Link } from 'react-router-dom';
 import { useAuthStore } from '@stores/authStore';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import api from '@shared/lib/api';
+import { ZelligeCornerWatermark, ZelligeFrieze } from '@shared/components/layout/FassiZelligeMotifs';
 import { ProfAiCopilotModal } from '../components/ProfAiCopilotModal';
 import { QRScannerModal } from '../components/QRScannerModal';
 import { toast } from 'sonner';
@@ -315,12 +316,12 @@ const { data: statsData, isLoading, refetch, isFetching } = useQuery<ProfessorSt
         </div>
       </div>
 
-      {/* ── Executive Professor Hero Identity Card (Compact & Integrated) ── */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#1a3673] via-[#092868] to-[#041233] text-white p-5 sm:p-7 shadow-sm border border-white/10">
-        <div className="absolute top-0 right-0 w-80 h-80 bg-blue-500/10 rounded-full blur-3xl pointer-events-none -mr-16 -mt-16"></div>
-        <div className="absolute bottom-0 left-1/3 w-56 h-56 bg-amber-500/10 rounded-full blur-2xl pointer-events-none"></div>
+      {/* ── Executive Professor Hero Identity Card (Bleu de Fès & Zellij Strapwork) ── */}
+      <div className="relative overflow-hidden rounded-2xl erp-page-banner !border-t-0">
+        <ZelligeFrieze height={5} className="relative z-20" />
+        <ZelligeCornerWatermark side="end" inverted />
 
-        <div className="relative z-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
+        <div className="relative z-10 p-5 sm:p-7 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
           {/* Identity & Department Info */}
           <div className="flex items-center gap-4 sm:gap-5">
             <div className="relative shrink-0">

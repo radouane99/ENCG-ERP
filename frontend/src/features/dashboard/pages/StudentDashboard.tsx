@@ -1,4 +1,5 @@
 import UserActionCenter from '@features/dashboard/components/UserActionCenter'
+import { ZelligeCornerWatermark, ZelligeFrieze } from '@shared/components/layout/FassiZelligeMotifs'
 import { useState } from 'react';
 import {
 Calendar as CalendarIcon,
@@ -240,12 +241,12 @@ export default function StudentDashboard() {
         </div>
       </div>
 
-      {/* ── Executive Hero Profile Card ── */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#1a3673] via-[#092868] to-[#041233] text-white p-6 sm:p-8 shadow-sm border border-white/10">
-        <div className="absolute top-0 right-0 w-96 h-96 bg-blue-500/10 rounded-full blur-3xl pointer-events-none -mr-20 -mt-20"></div>
-        <div className="absolute bottom-0 left-1/3 w-64 h-64 bg-amber-500/10 rounded-full blur-3xl pointer-events-none"></div>
+      {/* ── Executive Hero Profile Card (Bleu de Fès & Zellij Strapwork) ── */}
+      <div className="relative overflow-hidden rounded-2xl erp-page-banner !border-t-0">
+        <ZelligeFrieze height={5} className="relative z-20" />
+        <ZelligeCornerWatermark side="end" inverted />
 
-        <div className="relative z-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
+        <div className="relative z-10 p-6 sm:p-8 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
           <div className="flex items-center gap-5">
             {/* Avatar Initials Badge */}
             <div className="relative shrink-0">

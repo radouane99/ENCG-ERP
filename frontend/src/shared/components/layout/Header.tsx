@@ -12,6 +12,7 @@ import { LanguageSwitcher } from './LanguageSwitcher'
 import { NotificationBell } from './NotificationBell'
 import { InstallPWAPrompt } from './InstallPWAPrompt'
 import RoleContextSwitcher from './RoleContextSwitcher'
+import { ZelligeFrieze } from './FassiZelligeMotifs'
 import { ADMIN_ROLES, userCanAccessRoles } from '@shared/lib/routeAccess'
 
 interface HeaderProps {
@@ -34,7 +35,9 @@ export default function Header({ onOpenCommand, onOpenSidebar }: HeaderProps) {
   const pageTitle = t(`pages:routes.${location.pathname.replace(/\/+$/, '') || '/'}`, { defaultValue: '' })
 
   return (
-    <header className="h-16 border-b border-border bg-card/85 backdrop-blur-md flex items-center px-3 sm:px-4 md:px-6 justify-between gap-2 md:gap-4 shrink-0 sticky top-0 z-40 transition-colors duration-300 shadow-xs">
+    <header className="border-b border-border bg-card/90 backdrop-blur-md flex flex-col shrink-0 sticky top-0 z-40 transition-colors duration-300 shadow-xs">
+      <ZelligeFrieze height={3} />
+      <div className="h-[61px] flex items-center px-3 sm:px-4 md:px-6 justify-between gap-2 md:gap-4 w-full">
       
       {/* Left side: Hamburger + Breadcrumb/Page Title + Search */}
       <div className="flex items-center gap-2 sm:gap-3 md:gap-4 flex-1 min-w-0">
@@ -203,6 +206,7 @@ export default function Header({ onOpenCommand, onOpenSidebar }: HeaderProps) {
             </>
           )}
         </div>
+      </div>
       </div>
     </header>
   )

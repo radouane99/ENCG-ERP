@@ -1,14 +1,36 @@
-/* ENCG workspace components. Semantic colors live in index.css. */
+/* ENCG Fès workspace components & site-wide Fassi Zellij heritage system. */
 @layer base {
   :root {
-    --brand-navy: #1a3673;
-    --brand-navy-deep: #142959;
-    --surface-radius: 1rem;
+    --brand-navy: #133a72;
+    --brand-navy-deep: #0b1f3f;
+    --brand-teal: #2a7b76;
+    --brand-ochre: #c88a1b;
+    --brand-crimson: #a31f24;
+    --surface-radius: 0.875rem;
     --control-radius: 0.625rem;
-    --surface-shadow: 0 1px 3px rgb(15 23 42 / 0.04);
+    --surface-shadow: 0 1px 3px rgb(15 33 61 / 0.05);
     --warning-text: hsl(30 80% 28%);
+    --font-academic: 'Source Serif 4', Georgia, 'Times New Roman', serif;
+    /* Seamless 12-point interlocking Fassi Zellij geometric strapwork (Light — Bleu de Fès ink) */
+    --zellige-strapwork-light: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%23133A72' stroke-opacity='0.052' stroke-width='1'%3E%3Cpolygon points='60,12 69.3,25.2 84,18.4 85.4,34.6 101.6,36 94.8,50.7 108,60 94.8,69.3 101.6,84 85.4,85.4 84,101.6 69.3,94.8 60,108 50.7,94.8 36,101.6 34.6,85.4 18.4,84 25.2,69.3 12,60 25.2,50.7 18.4,36 34.6,34.6 36,18.4 50.7,25.2'/%3E%3Cpolygon points='60,26 67.5,37.8 81,34.2 81.8,48.1 94,55.5 85.8,66.9 91.5,79.6 77.7,81.4 72.1,94.1 60,88 47.9,94.1 42.3,81.4 28.5,79.6 34.2,66.9 26,55.5 38.2,48.1 39,34.2 52.5,37.8'/%3E%3Cpolygon points='60,42 64.5,48.5 72,46.2 72.5,54 78,60 72.5,66 72,73.8 64.5,71.5 60,78 55.5,71.5 48,73.8 47.5,66 42,60 47.5,54 48,46.2 55.5,48.5'/%3E%3Cpath d='M0,18 L18,0 M102,0 L120,18 M120,102 L102,120 M18,120 L0,102 M0,36 L18.4,36 M101.6,36 L120,36 M0,84 L18.4,84 M101.6,84 L120,84 M36,0 L36,18.4 M84,0 L84,18.4 M36,101.6 L36,120 M84,101.6 L84,120 M60,0 L60,12 M60,108 L60,120 M0,60 L12,60 M108,60 L120,60'/%3E%3C/g%3E%3C/svg%3E");
+    /* Seamless 12-point interlocking Fassi Zellij geometric strapwork (Dark — Antique Gold) */
+    --zellige-strapwork-dark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%23DFA642' stroke-opacity='0.06' stroke-width='1'%3E%3Cpolygon points='60,12 69.3,25.2 84,18.4 85.4,34.6 101.6,36 94.8,50.7 108,60 94.8,69.3 101.6,84 85.4,85.4 84,101.6 69.3,94.8 60,108 50.7,94.8 36,101.6 34.6,85.4 18.4,84 25.2,69.3 12,60 25.2,50.7 18.4,36 34.6,34.6 36,18.4 50.7,25.2'/%3E%3Cpolygon points='60,26 67.5,37.8 81,34.2 81.8,48.1 94,55.5 85.8,66.9 91.5,79.6 77.7,81.4 72.1,94.1 60,88 47.9,94.1 42.3,81.4 28.5,79.6 34.2,66.9 26,55.5 38.2,48.1 39,34.2 52.5,37.8'/%3E%3Cpolygon points='60,42 64.5,48.5 72,46.2 72.5,54 78,60 72.5,66 72,73.8 64.5,71.5 60,78 55.5,71.5 48,73.8 47.5,66 42,60 47.5,54 48,46.2 55.5,48.5'/%3E%3Cpath d='M0,18 L18,0 M102,0 L120,18 M120,102 L102,120 M18,120 L0,102 M0,36 L18.4,36 M101.6,36 L120,36 M0,84 L18.4,84 M101.6,84 L120,84 M36,0 L36,18.4 M84,0 L84,18.4 M36,101.6 L36,120 M84,101.6 L84,120 M60,0 L60,12 M60,108 L60,120 M0,60 L12,60 M108,60 L120,60'/%3E%3C/g%3E%3C/svg%3E");
+    /* Luminous Fassi white/sky strapwork for Bleu de Fès banners, sidebars, and dark hero panels */
+    --zellige-strapwork-navy: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%23E5F2FF' stroke-opacity='0.09' stroke-width='1.05'%3E%3Cpolygon points='60,12 69.3,25.2 84,18.4 85.4,34.6 101.6,36 94.8,50.7 108,60 94.8,69.3 101.6,84 85.4,85.4 84,101.6 69.3,94.8 60,108 50.7,94.8 36,101.6 34.6,85.4 18.4,84 25.2,69.3 12,60 25.2,50.7 18.4,36 34.6,34.6 36,18.4 50.7,25.2'/%3E%3Cpolygon points='60,26 67.5,37.8 81,34.2 81.8,48.1 94,55.5 85.8,66.9 91.5,79.6 77.7,81.4 72.1,94.1 60,88 47.9,94.1 42.3,81.4 28.5,79.6 34.2,66.9 26,55.5 38.2,48.1 39,34.2 52.5,37.8'/%3E%3Cpolygon points='60,42 64.5,48.5 72,46.2 72.5,54 78,60 72.5,66 72,73.8 64.5,71.5 60,78 55.5,71.5 48,73.8 47.5,66 42,60 47.5,54 48,46.2 55.5,48.5'/%3E%3Cpath d='M0,18 L18,0 M102,0 L120,18 M120,102 L102,120 M18,120 L0,102 M0,36 L18.4,36 M101.6,36 L120,36 M0,84 L18.4,84 M101.6,84 L120,84 M36,0 L36,18.4 M84,0 L84,18.4 M36,101.6 L36,120 M84,101.6 L84,120 M60,0 L60,12 M60,108 L60,120 M0,60 L12,60 M108,60 L120,60'/%3E%3C/g%3E%3C/svg%3E");
+  }
+  [dir="rtl"] {
+    --font-academic: 'Amiri', 'Noto Sans Arabic', serif;
   }
   .dark { --warning-text: hsl(43 96% 70%); }
+
+  .erp-workspace {
+    background-image: var(--zellige-strapwork-light);
+    background-size: 120px 120px;
+  }
+  .dark .erp-workspace {
+    background-image: var(--zellige-strapwork-dark);
+    background-size: 120px 120px;
+  }
 
   .erp-workspace :where(input:not([type=checkbox], [type=radio], [type=range], [type=color], [type=file], [type=hidden]), select:not([multiple]), textarea) {
     border-radius: var(--control-radius);
@@ -33,6 +55,20 @@
 }
 
 @layer components {
+  .zellige-canvas {
+    background-color: var(--background);
+    background-image: var(--zellige-strapwork-light);
+    background-size: 120px 120px;
+  }
+  .dark .zellige-canvas {
+    background-image: var(--zellige-strapwork-dark);
+    background-size: 120px 120px;
+  }
+  .zellige-sidebar-bg {
+    background-color: var(--sidebar-background);
+    background-image: var(--zellige-strapwork-navy);
+    background-size: 108px 108px;
+  }
   .erp-page-title {
     font-size: clamp(1.375rem, 1.1rem + 0.8vw, 1.75rem);
     font-weight: 700;
@@ -40,10 +76,47 @@
     letter-spacing: -0.025em;
   }
   .erp-page-banner {
-    background: linear-gradient(120deg, var(--brand-navy-deep), var(--brand-navy));
+    position: relative;
+    overflow: hidden;
+    background-color: var(--brand-navy-deep);
+    background-image: var(--zellige-strapwork-navy), linear-gradient(125deg, var(--brand-navy-deep) 0%, var(--brand-navy) 100%);
+    background-size: 112px 112px, cover;
     color: #fff;
     border-radius: var(--surface-radius);
+    border-top: 3px solid var(--brand-ochre);
+    border-bottom: 1px solid rgb(255 255 255 / 0.12);
     box-shadow: var(--surface-shadow);
+  }
+  .erp-page-banner :is(.blur-3xl, .blur-2xl) {
+    display: none;
+  }
+  /* Automatically harmonize all dark-navy/indigo hero banners across every role module with Fassi Zellij strapwork */
+  .erp-workspace :where(header, section, div):is(.rounded-2xl, .rounded-3xl, .rounded-xl):is([class*="p-5"], [class*="p-6"], [class*="p-7"], [class*="p-8"], [class*="p-10"]):is(
+    [class*="from-[#1a3673]"],
+    [class*="from-[#0f2863]"],
+    [class*="from-[#002e5b]"],
+    [class*="from-blue-900"],
+    [class*="from-blue-950"],
+    [class*="from-indigo-900"],
+    [class*="from-indigo-950"],
+    [class*="from-slate-900"]
+  )[class*="text-white"] {
+    background-color: var(--brand-navy-deep);
+    background-image: var(--zellige-strapwork-navy), linear-gradient(125deg, var(--brand-navy-deep) 0%, var(--brand-navy) 100%);
+    background-size: 112px 112px, cover;
+    border-top: 3px solid var(--brand-ochre);
+  }
+  .erp-workspace :where(header, section, div):is(.rounded-2xl, .rounded-3xl, .rounded-xl):is([class*="p-5"], [class*="p-6"], [class*="p-7"], [class*="p-8"], [class*="p-10"]):is(
+    [class*="from-[#1a3673]"],
+    [class*="from-[#0f2863]"],
+    [class*="from-[#002e5b]"],
+    [class*="from-blue-900"],
+    [class*="from-blue-950"],
+    [class*="from-indigo-900"],
+    [class*="from-indigo-950"],
+    [class*="from-slate-900"]
+  )[class*="text-white"] :is(.blur-3xl, .blur-2xl) {
+    display: none;
   }
   .erp-page-header {
     display: flex;

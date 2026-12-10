@@ -147,19 +147,25 @@ export default function RoleJourneySection({ lang = 'fr', isRTL = false }: RoleJ
       </div>
 
       <div className="grid gap-6 md:grid-cols-3">
-        {copy.roles.map((role) => {
+        {copy.roles.map((role, index) => {
           const Icon = role.icon
+          const topRule =
+            index === 0
+              ? 'border-t-[#133A72] dark:border-t-[#4e7cd1]'
+              : index === 1
+                ? 'border-t-[#2A7B76] dark:border-t-[#3CA19B]'
+                : 'border-t-[#A31F24] dark:border-t-[#D85257]'
           return (
             <article
               key={role.title}
-              className="portal-surface flex flex-col justify-between border-t-2 border-t-[#13294B] dark:border-t-[#4e7cd1] p-6"
+              className={`portal-surface flex flex-col justify-between border-t-[3px] ${topRule} p-6`}
             >
               <div>
                 <div className="mb-5 flex items-center justify-between">
                   <span className="portal-icon">
                     <Icon className="h-5 w-5" />
                   </span>
-                  <span className="font-mono text-xs font-semibold text-[var(--portal-ink-muted)]">
+                  <span className="font-mono text-xs font-semibold text-[var(--portal-ochre)]">
                     {role.code}
                   </span>
                 </div>
@@ -175,7 +181,7 @@ export default function RoleJourneySection({ lang = 'fr', isRTL = false }: RoleJ
                   {role.points.map((point) => (
                     <li key={point} className="flex items-start gap-2.5 leading-6">
                       <span
-                        className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-[1px] bg-[var(--portal-crimson)]"
+                        className="mt-2.5 h-1.5 w-1.5 shrink-0 rotate-45 bg-[var(--portal-ochre)]"
                         aria-hidden="true"
                       />
                       <span>{point}</span>
