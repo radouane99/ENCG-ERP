@@ -16,8 +16,7 @@ if (-not (Test-Path $OutDir)) {
 $Stamp = Get-Date -Format "yyyyMMdd_HHmmss"
 $DateStr = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
 $BackupFile = "$OutDir/encg_erp_$Stamp.sql"
-$LatestFile = "$Workspace/backup_encg_erp_latest.sql"
-$RootBackup = "$Workspace/backup_encg_erp.sql"
+$LatestFile = "$OutDir/backup_encg_erp_latest.sql"
 
 if (-not $Silent) {
     Write-Host "================================================================" -ForegroundColor Cyan
@@ -61,11 +60,10 @@ $FileSizeMB = [math]::Round((Get-Item $BackupFile).Length / 1MB, 2)
 
 # 3. Synchroniser la derniere version de reference
 Copy-Item -Path $BackupFile -Destination $LatestFile -Force
-Copy-Item -Path $BackupFile -Destination $RootBackup -Force
 
 if (-not $Silent) {
     Write-Host "3. Fichier principal cree avec succes : $FileSizeMB Mo ($FileSizeKB Ko)" -ForegroundColor Green
-    Write-Host "4. Synchronisation vers backup_encg_erp_latest.sql effectuee." -ForegroundColor Green
+    Write-Host "4. Synchronisation vers backups/backup_encg_erp_latest.sql effectuee." -ForegroundColor Green
 }
 
 # 4. Rotation des sauvegardes (Conserver les 30 derniers jours)

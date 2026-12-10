@@ -8,10 +8,10 @@ echo "================================================================"
 echo "  🔄 ENCG ERP - Restauration Automatique de la Base de Données  "
 echo "================================================================"
 
-DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-BACKUP_FILE="$DIR/backup_encg_erp_latest.sql"
+DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+BACKUP_FILE="$DIR/backups/backup_encg_erp_latest.sql"
 if [ ! -f "$BACKUP_FILE" ]; then
-    BACKUP_FILE="$DIR/backup_encg_erp.sql"
+    BACKUP_FILE="$DIR/backup_encg_erp_latest.sql"
 fi
 
 if [ ! -f "$BACKUP_FILE" ]; then

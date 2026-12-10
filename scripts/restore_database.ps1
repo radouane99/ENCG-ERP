@@ -5,10 +5,9 @@ Write-Host "================================================================" -F
 Write-Host "  ENCG ERP - Restauration Automatique de la Base de Donnees     " -ForegroundColor Cyan
 Write-Host "================================================================" -ForegroundColor Cyan
 
-$Workspace = $PSScriptRoot
-if (-not $Workspace) { $Workspace = Get-Location }
+$Workspace = if ($PSScriptRoot) { Split-Path -Parent $PSScriptRoot } else { (Get-Location).Path }
 
-$BackupFile = if (Test-Path "$Workspace/backup_encg_erp_latest.sql") { "$Workspace/backup_encg_erp_latest.sql" } else { "$Workspace/backup_encg_erp.sql" }
+$BackupFile = if (Test-Path "$Workspace/backups/backup_encg_erp_latest.sql") { "$Workspace/backups/backup_encg_erp_latest.sql" } elseif (Test-Path "$Workspace/backup_encg_erp_latest.sql") { "$Workspace/backup_encg_erp_latest.sql" } else { "$Workspace/backups/backup_encg_erp.sql" }
 $FixPksFile = "$Workspace/scripts/fix_pks.sql"
 
 if (-not (Test-Path $BackupFile)) {
