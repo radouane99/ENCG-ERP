@@ -1,4 +1,4 @@
-import { ArrowRight,Building2,Compass,GraduationCap,Users } from 'lucide-react'
+import { ArrowRight, Building2, GraduationCap, Users } from 'lucide-react'
 
 export type RoleJourneyLang = 'fr' | 'en' | 'ar'
 
@@ -12,24 +12,40 @@ const content = {
     eyebrow: 'Rôles & Acteurs',
     title: 'Trois rôles, trois périmètres d’accès dédiés.',
     subtitle: 'Retrouvez les services et démarches correspondant à votre rôle dans l’établissement.',
+    cta: 'Accéder à l’espace',
     roles: [
       {
+        code: '01',
         title: 'Administrateur',
         icon: Building2,
-        description: 'Pilote stratégique de l’établissement avec accès global et supervision de toute la plateforme.',
-        points: ['Gestion des utilisateurs et de la structure académique', 'Planification des examens et génération des convocations', 'Validation des PV, rapports analytiques et configuration institutionnelle'],
+        description: 'Pilotage de l’établissement, gestion des campagnes et supervision de la scolarité.',
+        points: [
+          'Gestion des utilisateurs et de la structure académique',
+          'Planification des examens et génération des convocations',
+          'Validation des PV, rapports institutionnels et paramétrage',
+        ],
       },
       {
+        code: '02',
         title: 'Professeur',
         icon: GraduationCap,
-        description: 'Acteur pédagogique avec accès limité à son périmètre d’enseignement et à ses contrats.',
-        points: ['Saisie et validation des notes', 'Gestion des absences et cahier de textes', 'Surveillance des examens et génération de PV'],
+        description: 'Acteur pédagogique disposant d’un accès dédié à ses enseignements et obligations.',
+        points: [
+          'Saisie et validation des notes de contrôle continu et d’examen',
+          'Gestion des absences et suivi du cahier de textes',
+          'Surveillance des examens et édition des procès-verbaux',
+        ],
       },
       {
+        code: '03',
         title: 'Étudiant',
         icon: Users,
-        description: 'Bénéficiaire des services académiques avec consultation sécurisée de son dossier.',
-        points: ['Consultation des notes, emploi du temps et documents officiels', 'Soumission des réclamations et justificatifs d’absence', 'Participation à la vie associative et aux outils IA'],
+        description: 'Consultation sécurisée du dossier universitaire et des démarches de scolarité.',
+        points: [
+          'Consultation des notes, emplois du temps et documents officiels',
+          'Soumission des réclamations et justificatifs d’absence',
+          'Accès aux services de campus et aux ressources pédagogiques',
+        ],
       },
     ],
   },
@@ -37,24 +53,40 @@ const content = {
     eyebrow: 'Roles & Actors',
     title: 'Three roles, three dedicated access domains.',
     subtitle: 'Find the services and procedures available for your role at the institution.',
+    cta: 'Sign in',
     roles: [
       {
+        code: '01',
         title: 'Administrator',
         icon: Building2,
-        description: 'Strategic leader with full access to the institution and governance workflows.',
-        points: ['User management and academic structure setup', 'Exam planning and convocations generation', 'Validation of reports, official records and platform settings'],
+        description: 'Institutional oversight, admissions campaigns, and academic administration.',
+        points: [
+          'User management and academic structure setup',
+          'Exam planning and official convocation generation',
+          'Validation of deliberation records and platform configuration',
+        ],
       },
       {
+        code: '02',
         title: 'Professor',
         icon: GraduationCap,
-        description: 'Pedagogical actor with scoped access to teaching responsibilities and contract checks.',
-        points: ['Grade entry and validation', 'Absence management and lesson tracking', 'Exam surveillance and report generation'],
+        description: 'Faculty member with scoped access to teaching assignments and academic duties.',
+        points: [
+          'Grade entry and validation across modules',
+          'Absence tracking and digital course logbook',
+          'Exam invigilation and deliberation reporting',
+        ],
       },
       {
+        code: '03',
         title: 'Student',
         icon: Users,
-        description: 'Academic beneficiary with secure read-only access to their record.',
-        points: ['View grades, schedule and official documents', 'Submit claims and absence justifications', 'Join campus life and use AI study tools'],
+        description: 'Secure access to academic records, schedules, and administrative requests.',
+        points: [
+          'View grades, timetables, and official certificates',
+          'Submit grade appeals and absence justifications',
+          'Access campus services and academic resources',
+        ],
       },
     ],
   },
@@ -62,24 +94,40 @@ const content = {
     eyebrow: 'الأدوار والفاعلون',
     title: 'ثلاثة أدوار، ثلاثة نطاقات وصول مخصصة.',
     subtitle: 'تجدون هنا الخدمات والإجراءات المناسبة لدوركم داخل المؤسسة.',
+    cta: 'تسجيل الدخول',
     roles: [
       {
+        code: '01',
         title: 'المسؤول',
         icon: Building2,
-        description: 'القائد الاستراتيجي مع وصول كامل إلى المؤسسة وسير العمل الحكومي.',
-        points: ['إدارة المستخدمين والبنية الأكاديمية', 'تخطيط الامتحانات وتوليد الاستدعاءات', 'اعتماد التقارير والسجلات الرسمية وإعدادات المنصة'],
+        description: 'تدبير شؤون المؤسسة والإشراف الشامل على التسجيل والمداولات.',
+        points: [
+          'إدارة المستخدمين والبنية الأكاديمية',
+          'تخطيط الامتحانات وتوليد الاستدعاءات الرسمية',
+          'اعتماد المحاضر والتقارير الرسمية وإعدادات المنصة',
+        ],
       },
       {
+        code: '02',
         title: 'الأستاذ',
         icon: GraduationCap,
-        description: 'فاعل تربوي وصوله محدود لمسؤوليته التعليمية والتحقق من العقد.',
-        points: ['إدخال النقاط واعتمادها', 'إدارة الغياب وتتبع الدروس', 'الإشراف على الامتحانات وتوليد المحاضر'],
+        description: 'فاعل بيداغوجي بفضاء مخصص لتدريس وحداته وتتبع التزاماته.',
+        points: [
+          'إدخال النقط واعتمادها حسب الوحدات والأفواج',
+          'إدارة الغياب وتتبع دفتر النصوص',
+          'حراسة الامتحانات وتوليد المحاضر',
+        ],
       },
       {
+        code: '03',
         title: 'الطالب',
         icon: Users,
-        description: 'مستفيد أكاديمي مع وصول آمن للمعاينة فقط لسجله.',
-        points: ['عرض النقاط والجدول الزمني والوثائق الرسمية', 'تقديم الشكاوى وتبريرات الغياب', 'المشاركة في الحياة الجامعية واستخدام أدوات الذكاء الاصطناعي'],
+        description: 'ولوج مؤمّن للاطلاع على المسار الدراسي والوثائق الإدارية.',
+        points: [
+          'عرض النقط والجدول الزمني والوثائق الرسمية',
+          'تقديم الشكاوى وتبريرات الغياب',
+          'الاستفادة من الخدمات الجامعية والموارد البيداغوجية',
+        ],
       },
     ],
   },
@@ -89,49 +137,65 @@ export default function RoleJourneySection({ lang = 'fr', isRTL = false }: RoleJ
   const copy = content[lang]
 
   return (
-    <section className="relative z-10 max-w-7xl mx-auto px-6 py-24">
-      <div className="rounded-[2rem] border border-slate-200/80 bg-gradient-to-br from-white via-slate-50 to-white p-8 shadow-xl shadow-slate-100 backdrop-blur-xl dark:border-white/10 dark:from-[#0A1220] dark:via-[#08101B] dark:to-[#0A1220] md:p-10">
-        <div className="mb-12 max-w-3xl">
-          <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-[#1a3673]/20 bg-[#1a3673]/10 dark:bg-amber-400/10 dark:border-amber-400/20 px-3 py-1 text-sm font-semibold text-[#1a3673] dark:text-amber-400">
-            <Compass className="h-4 w-4" />
-            {copy.eyebrow}
-          </div>
-          <h2 className="text-4xl md:text-5xl font-black tracking-tight text-slate-900 dark:text-white">
-            {copy.title}
-          </h2>
-          <p className="mt-4 text-lg text-slate-600 dark:text-slate-400 leading-relaxed">
-            {copy.subtitle}
-          </p>
-        </div>
+    <section className="mx-auto max-w-7xl px-4 sm:px-6 py-14 lg:py-16">
+      <div className="mb-10 max-w-3xl">
+        <p className="portal-kicker mb-4">{copy.eyebrow}</p>
+        <h2 className="portal-heading">{copy.title}</h2>
+        <p className="mt-3 text-base leading-7 text-[var(--portal-ink-muted)]">
+          {copy.subtitle}
+        </p>
+      </div>
 
-        <div className="grid gap-6 md:grid-cols-3">
-          {copy.roles.map((role) => {
-            const Icon = role.icon
-            return (
-              <article
-                key={role.title}
-                className="group rounded-[1.75rem] border border-slate-200 bg-slate-50/80 p-8 transition-all hover:-translate-y-1 hover:border-[#1a3673]/30 hover:bg-white hover:shadow-xl dark:border-white/10 dark:bg-white/5 dark:hover:border-amber-400/30"
-              >
-                <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#1a3673]/10 text-[#1a3673] dark:bg-amber-400/15 dark:text-amber-400">
-                  <Icon className="h-6 w-6" />
+      <div className="grid gap-6 md:grid-cols-3">
+        {copy.roles.map((role) => {
+          const Icon = role.icon
+          return (
+            <article
+              key={role.title}
+              className="portal-surface flex flex-col justify-between border-t-2 border-t-[#13294B] dark:border-t-[#4e7cd1] p-6"
+            >
+              <div>
+                <div className="mb-5 flex items-center justify-between">
+                  <span className="portal-icon">
+                    <Icon className="h-5 w-5" />
+                  </span>
+                  <span className="font-mono text-xs font-semibold text-[var(--portal-ink-muted)]">
+                    {role.code}
+                  </span>
                 </div>
-                <h3 className="text-xl font-black text-slate-900 dark:text-white">{role.title}</h3>
-                <p className="mt-3 text-sm leading-6 text-slate-600 dark:text-slate-400">{role.description}</p>
-                <ul className="mt-5 space-y-2 text-sm text-slate-700 dark:text-slate-300">
+
+                <h3 className="portal-serif text-xl font-semibold text-[var(--portal-ink)]">
+                  {role.title}
+                </h3>
+                <p className="mt-2.5 text-sm leading-6 text-[var(--portal-ink-muted)]">
+                  {role.description}
+                </p>
+
+                <ul className="mt-5 space-y-2.5 border-t border-[var(--portal-line)] pt-5 text-sm text-[var(--portal-ink)]">
                   {role.points.map((point) => (
-                    <li key={point} className="flex items-center gap-2">
-                      <span className="h-2 w-2 rounded-full bg-amber-500" />
-                      {point}
+                    <li key={point} className="flex items-start gap-2.5 leading-6">
+                      <span
+                        className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-[1px] bg-[var(--portal-crimson)]"
+                        aria-hidden="true"
+                      />
+                      <span>{point}</span>
                     </li>
                   ))}
                 </ul>
-                <a href="/login" className="mt-6 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-slate-700 transition hover:text-[#1a3673] dark:text-slate-300 dark:hover:text-amber-400">
-                  {lang === 'ar' ? 'تسجيل الدخول' : lang === 'en' ? 'Sign in' : 'Se connecter'} <ArrowRight className={isRTL ? 'mr-1 h-4 w-4 rotate-180' : 'ml-1 h-4 w-4'} />
+              </div>
+
+              <div className="mt-6 border-t border-[var(--portal-line)] pt-4">
+                <a
+                  href="/login"
+                  className="inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-[#13294B] hover:text-[var(--portal-crimson)] dark:text-blue-300 dark:hover:text-white transition-colors"
+                >
+                  <span>{copy.cta}</span>
+                  <ArrowRight className={isRTL ? 'h-4 w-4 rotate-180' : 'h-4 w-4'} />
                 </a>
-              </article>
-            )
-          })}
-        </div>
+              </div>
+            </article>
+          )
+        })}
       </div>
     </section>
   )

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowRight,ChevronDown,CircleHelp } from 'lucide-react'
+import { ArrowRight, ChevronDown } from 'lucide-react'
 
 export type FaqLang = 'fr' | 'en' | 'ar'
 
@@ -12,62 +12,86 @@ const content = {
   fr: {
     eyebrow: 'FAQ',
     title: 'Questions fréquentes',
-    subtitle: 'Tout ce qu’il faut savoir pour comprendre la valeur de l’ERP ENCG Fès.',
+    subtitle: 'Informations essentielles sur l’accès au portail, les documents officiels et les démarches de scolarité.',
+    calendarCta: 'Calendrier des inscriptions',
     items: [
       {
         question: 'Comment les documents officiels sont-ils accessibles ?',
-        answer: 'Les relevés, attestations et documents administratifs sont disponibles en ligne via un espace sécurisé, avec historique et export PDF.',
+        answer:
+          'Les relevés, attestations et documents administratifs sont disponibles en ligne via un espace sécurisé, avec historique et export PDF.',
       },
       {
         question: 'Qui peut utiliser la plateforme ?',
-        answer: 'L’ERP est pensé pour les administrateurs, les enseignants, les étudiants et les services de support, avec des parcours adaptés à chaque rôle.',
+        answer:
+          'L’ERP est pensé pour les administrateurs, les enseignants, les étudiants et les services de support, avec des parcours adaptés à chaque rôle.',
       },
       {
-        question: 'L’IA est-elle réellement intégrée au quotidien ?',
-        answer: 'Oui. L’assistance IA accompagne la saisie, la correction, l’analyse des résultats et la réponse aux questions fréquentes des étudiants.',
+        question: 'Comment vérifier l’authenticité d’une attestation ou d’un relevé ?',
+        answer:
+          'Chaque document officiel édité par l’établissement comporte un identifiant unique et un code QR permettant de contrôler sa validité auprès du registre de l’école.',
+      },
+      {
+        question: 'Que faire en cas de perte de mot de passe ou de blocage de compte ?',
+        answer:
+          'Utilisez la procédure de récupération d’accès depuis la page de connexion avec votre adresse email institutionnelle, ou contactez le service de la scolarité via le formulaire dédié.',
       },
     ],
-    cta: 'Découvrir la vision produit',
   },
   en: {
     eyebrow: 'FAQ',
     title: 'Frequently asked questions',
-    subtitle: 'Everything you need to know about the value of the ENCG Fes ERP.',
+    subtitle: 'Key information about portal access, official certificates, and academic procedures.',
+    calendarCta: 'Enrollment calendar',
     items: [
       {
         question: 'How are official documents accessed?',
-        answer: 'Transcripts, certificates, and administrative documents are available online in a secure space, with history and PDF export.',
+        answer:
+          'Transcripts, certificates, and administrative documents are available online in a secure space, with history and PDF export.',
       },
       {
         question: 'Who can use the platform?',
-        answer: 'The ERP is designed for administrators, teachers, students, and support teams, with workflows tailored to each role.',
+        answer:
+          'The ERP is designed for administrators, teachers, students, and support teams, with workflows tailored to each role.',
       },
       {
-        question: 'Is AI truly integrated into daily use?',
-        answer: 'Yes. AI assistance supports grading, data entry, result analysis, and answers to common student questions.',
+        question: 'How can the authenticity of a certificate or transcript be verified?',
+        answer:
+          'Official documents issued by the school carry a unique digital reference and QR code that can be verified against the institution’s registry.',
+      },
+      {
+        question: 'What if I lose my password or cannot sign in?',
+        answer:
+          'Use the account recovery flow on the sign-in page with your institutional email, or reach out to the registrar’s office via the contact form below.',
       },
     ],
-    cta: 'Discover the product vision',
   },
   ar: {
     eyebrow: 'الأسئلة الشائعة',
     title: 'أسئلة متكررة',
-    subtitle: 'كل ما تحتاجه لفهم قيمة نظام ERP ENCG Fès.',
+    subtitle: 'معلومات أساسية حول الولوج إلى البوابة والوثائق الرسمية وإجراءات التمدرس.',
+    calendarCta: 'رزنامة التسجيل',
     items: [
       {
         question: 'كيف يمكن الوصول إلى الوثائق الرسمية؟',
-        answer: 'تتوفر الكشوف والشهادات والوثائق الإدارية عبر منصة آمنة مع تاريخ وامكانية تصدير PDF.',
+        answer:
+          'تتوفر الكشوف والشهادات والوثائق الإدارية عبر منصة آمنة مع تاريخ وإمكانية تصدير PDF.',
       },
       {
         question: 'من يمكنه استخدام المنصة؟',
-        answer: 'تم تصميم ERP للإداريين والأستاذة والطلاب وفرق الدعم، مع مسارات مخصصة لكل دور.',
+        answer:
+          'تم تصميم البوابة للإداريين والأساتذة والطلبة وفرق الدعم، مع مسارات مخصصة لكل دور.',
       },
       {
-        question: 'هل الذكاء الاصطناعي مدمج بالفعل في الاستخدام اليومي؟',
-        answer: 'نعم. يدعم الذكاء الاصطناعي التصحيح وإدخال البيانات وتحليل النتائج وإجابة الأسئلة الشائعة للطلاب.',
+        question: 'كيف يتم التحقق من صحة الشهادات وبيانات النقط؟',
+        answer:
+          'تتضمن الوثائق الرسمية الصادرة عن المؤسسة معرّفاً رقمياً فريداً ورمز QR يتيح التحقق الإلكتروني من مطابقتها لسجل المدرسة.',
+      },
+      {
+        question: 'ماذا أفعل في حالة نسيان كلمة المرور أو تعذر الولوج؟',
+        answer:
+          'يمكنكم استعادة كلمة المرور من صفحة تسجيل الدخول عبر بريدكم المؤسساتي، أو مراسلة مصلحة الشؤون الطلابية من خلال استمارة التواصل.',
       },
     ],
-    cta: 'اكتشف رؤية المنتج',
   },
 }
 
@@ -76,49 +100,55 @@ export default function FaqSection({ lang = 'fr', isRTL = false }: FaqSectionPro
   const [openIndex, setOpenIndex] = useState<number | null>(null)
 
   return (
-    <section id="faq" className="relative z-10 max-w-7xl mx-auto px-6 py-24">
-      <div className="rounded-[2rem] border border-slate-200/80 bg-gradient-to-br from-white via-slate-50 to-white p-8 shadow-xl shadow-slate-100 backdrop-blur-xl dark:border-white/10 dark:from-[#0A1220] dark:via-[#08101B] dark:to-[#0A1220] md:p-10">
-        <div className="mb-10 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-          <div className="max-w-3xl">
-            <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-[#1a3673]/20 bg-[#1a3673]/10 dark:bg-amber-400/10 dark:border-amber-400/20 px-3 py-1 text-sm font-semibold text-[#1a3673] dark:text-amber-400">
-              <CircleHelp className="h-4 w-4" />
-              {copy.eyebrow}
-            </div>
-            <h2 className="text-4xl md:text-5xl font-black tracking-tight text-slate-900 dark:text-white">
-              {copy.title}
-            </h2>
-            <p className="mt-4 text-lg text-slate-600 dark:text-slate-400 leading-relaxed">
-              {copy.subtitle}
-            </p>
-          </div>
-          <a href="#inscriptions" className="inline-flex min-h-11 items-center gap-2 rounded-2xl border border-slate-200 bg-white px-5 py-3 text-sm font-bold text-slate-700 shadow-sm transition hover:border-[#1a3673]/30 hover:text-[#1a3673] dark:border-white/10 dark:bg-white/5 dark:text-slate-200 dark:hover:text-amber-400">
-            {lang === 'ar' ? 'رزنامة التسجيل' : lang === 'en' ? 'Enrollment calendar' : 'Calendrier des inscriptions'}
+    <section id="faq" className="mx-auto max-w-7xl px-4 sm:px-6 py-14 lg:py-16">
+      <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
+        <div className="lg:col-span-4">
+          <p className="portal-kicker mb-4">{copy.eyebrow}</p>
+          <h2 className="portal-heading">{copy.title}</h2>
+          <p className="mt-3 text-sm leading-6 text-[var(--portal-ink-muted)]">
+            {copy.subtitle}
+          </p>
+          <a
+            href="#inscriptions"
+            className="portal-action portal-action-secondary mt-6"
+          >
+            <span>{copy.calendarCta}</span>
             <ArrowRight className={isRTL ? 'h-4 w-4 rotate-180' : 'h-4 w-4'} />
           </a>
         </div>
 
-        <div className="space-y-4">
-          {copy.items.map((item, index) => {
-            const isOpen = openIndex === index
-            return (
-              <div key={item.question} className="rounded-[1.5rem] border border-slate-200 bg-white/80 shadow-sm dark:border-white/10 dark:bg-white/5">
-                <button
-                  type="button"
-                  onClick={() => setOpenIndex(isOpen ? null : index)}
-                  aria-expanded={isOpen}
-                  className="flex w-full items-center justify-between gap-4 px-5 py-5 text-left cursor-pointer"
-                >
-                  <span className="text-base font-semibold text-slate-900 dark:text-white">{item.question}</span>
-                  <ChevronDown className={isOpen ? 'h-5 w-5 shrink-0 text-[#1a3673] dark:text-amber-400 transition-transform rotate-180' : 'h-5 w-5 shrink-0 text-slate-500 transition-transform'} />
-                </button>
-                {isOpen ? (
-                  <div className="px-5 pb-5 text-sm leading-7 text-slate-600 dark:text-slate-300">
-                    {item.answer}
-                  </div>
-                ) : null}
-              </div>
-            )
-          })}
+        <div className="lg:col-span-8">
+          <div className="portal-surface divide-y divide-[var(--portal-line)]">
+            {copy.items.map((item, index) => {
+              const isOpen = openIndex === index
+              return (
+                <div key={item.question}>
+                  <button
+                    type="button"
+                    onClick={() => setOpenIndex(isOpen ? null : index)}
+                    aria-expanded={isOpen}
+                    className="flex w-full items-center justify-between gap-4 px-6 py-5 text-start cursor-pointer hover:bg-[var(--portal-tint)] transition-colors"
+                  >
+                    <span className="text-[0.95rem] font-semibold text-[var(--portal-ink)]">
+                      {item.question}
+                    </span>
+                    <ChevronDown
+                      className={
+                        isOpen
+                          ? 'h-4 w-4 shrink-0 text-[var(--portal-crimson)] transition-transform rotate-180'
+                          : 'h-4 w-4 shrink-0 text-[var(--portal-ink-muted)] transition-transform'
+                      }
+                    />
+                  </button>
+                  {isOpen ? (
+                    <div className="px-6 pb-5 text-sm leading-7 text-[var(--portal-ink-muted)]">
+                      {item.answer}
+                    </div>
+                  ) : null}
+                </div>
+              )
+            })}
+          </div>
         </div>
       </div>
     </section>

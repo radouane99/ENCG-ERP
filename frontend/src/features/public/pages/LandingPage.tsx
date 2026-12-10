@@ -1,10 +1,29 @@
 import '../public-portal.css';
-import React,{ useEffect,useState } from 'react';
-import { useNavigate,Link } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { useNavigate, Link } from 'react-router-dom';
 import api from '@shared/lib/api';
 import { useTranslation } from 'react-i18next';
 import { changeAppLanguage, LOCALE_META, normalizeLocale } from '@shared/lib/locale';
-import { ShieldCheck,Sparkles,GraduationCap,ArrowRight,LogIn,BrainCircuit,UserCheck,Activity,Database,BarChart3,Sun,Moon,MapPin,Phone,Mail,Send,CheckCircle2,Award,Menu,X } from 'lucide-react';
+import {
+  ArrowRight,
+  ArrowUpRight,
+  CheckCircle2,
+  Clock,
+  ExternalLink,
+  FileCheck2,
+  GraduationCap,
+  LogIn,
+  Mail,
+  MapPin,
+  Menu,
+  Moon,
+  Phone,
+  Send,
+  ShieldCheck,
+  Sun,
+  UserCheck,
+  X,
+} from 'lucide-react';
 import { cn } from '@shared/lib/utils';
 import { useAuthStore } from '@stores/authStore';
 import { useTheme } from '@shared/components/layout/useTheme';
@@ -17,193 +36,337 @@ import TafemAdmissibilitySection from '@features/public/components/TafemAdmissib
 
 const dict = {
   fr: {
-    preview: "Aperçu du portail",
-    digitalHelp: "Assistance numérique",
-    verifiedDocs: "Documents vérifiables",
-    verifyQr: "Identifiant numérique et vérification QR",
-    hours: "Horaires d’accueil",
-    address: "Adresse",
-    phone: "Téléphone",
-    email: "Email",
-    unknownAddress: "Adresse à confirmer auprès de l’établissement",
-    unknownPhone: "Téléphone non renseigné",
-    unknownEmail: "Email institutionnel non renseigné",
-    sent: "Demande enregistrée",
-    keepRef: "Conservez votre référence",
-    refHelp: "Le service concerné pourra retrouver votre demande.",
-    sendAgain: "Envoyer un autre message",
-    sendError: "Votre demande n’a pas pu être enregistrée. Réessayez.",
-    chooseSubject: "— Sélectionner un sujet —",
-    subjectAdmission: "Admission & Inscription",
-    subjectPlatform: "Problème technique",
-    subjectAccess: "Accès au compte / connexion",
-    subjectDocs: "Document ou dossier à compléter",
-    subjectTraining: "Informations Formation",
-    subjectOther: "Autre",
-    sending: "Envoi en cours...",
-    official: "Site Officiel ENCG",
-    university: "Université USMBA",
-    student: "Portail Étudiant",
-    professor: "Espace Professeur",
-    admin: "Administration",
-    openNav: "Ouvrir la navigation",
-    closeNav: "Fermer la navigation",
-    light: "Activer le mode clair",
-    dark: "Activer le mode sombre",
-    font: 'font-sans',
-    navVision: 'Vision', navEco: 'Espaces utilisateurs', navAi: 'ENCG AI',
-    navDash: 'Tableau de bord', navLogin: 'Connexion',
-    badge1: 'Accès sécurisé', badge2: 'Services numériques',
-    heroTitle1: 'Votre scolarité,', heroTitle2: 'Un seul portail.',
-    heroDesc: "Le portail de l’ENCG Fès réunit les admissions, le suivi de scolarité et les services destinés aux étudiants, aux enseignants et à l’administration.",
-    btnExplore: 'Explorer le Portail', btnRegister: 'Calendrier des inscriptions',
-    ecoTitle1: 'Un Écosystème,', ecoTitle2: 'Trois Dimensions.',
-    ecoDesc: "Une architecture unifiée qui s'adapte contextuellement à votre rôle au sein de l'institution.",
-    adminTitle: 'Tour de Contrôle Admin', adminDesc: "Pilotage stratégique en temps réel. Gérez les inscriptions, planifiez les examens et générez les PV de délibération.",
-    adminTag1: 'Emplois du temps Auto', adminTag2: 'Statistiques Prédictives',
-    profTitle: 'Espace Enseignant', profDesc: "Saisie de notes ultra-rapide, cahier de textes numérique et correction assistée par IA.",
-    profTag1: 'Générateur QCM', profTag2: 'Suivi des Absences',
-    studentTitle: 'Portail Étudiant 3.0', studentDesc: "Toute votre scolarité dans votre poche. Des notes certifiées aux documents administratifs.",
-    studentTag1: 'Carte Digitale', studentTag2: 'Relevés Instantanés', studentTag3: 'Bourse Projets',
-    aiBadge: 'Assistance IA', aiTitle1: "L'Intelligence", aiTitle2: "Artificielle", aiTitle3: "Au Service De L'Humain",
-    aiDesc: "Notre IA intégrée analyse les résultats, répond aux étudiants 24/7 et assiste les professeurs.",
-    aiBtn: "Accéder à mon espace",
-    aiChatUser: "Ai-je validé mon S1 ? J'ai 9.5 en Comptabilité et 14 en Management.",
-    aiChatBot: "Consultez vos résultats validés dans votre espace étudiant. La décision officielle relève du jury de délibération.",
-    contactTitle: 'Entrez en Contact', contactSubtitle: 'Notre équipe est là pour vous',
-    contactDesc: "Une question sur les admissions, la plateforme ou nos formations ? Envoyez-nous un message directement, le service concerné prendra connaissance de votre demande.",
-    formName: 'Votre nom complet', formEmail: 'Votre email', formSubject: 'Sujet du message', formMsg: 'Votre message...',
-    formBtn: 'Envoyer le message', formSuccess: 'Message envoyé avec succès ! Nous vous répondrons très bientôt.',
-    footerTagline: "Former les leaders et managers de demain.",
-    footerLinks: 'Liens Rapides', footerPlatform: 'Plateforme', footerContact: 'Contact',
-    rights: '© 2026 ENCG Fès ERP. Tous droits réservés.',
-    madeBy: 'Fait avec passion au Maroc',
+    utilityAffiliation: 'Université Sidi Mohamed Ben Abdellah — Fès · Royaume du Maroc',
+    utilityShort: 'USMBA · Fès',
+    officialSiteShort: 'encgf-usmba.ac.ma',
+    navAdmissions: 'Admissions & calendrier',
+    navGuide: 'Comment s’inscrire ?',
+    navSpaces: 'Espaces utilisateurs',
+    navServices: 'Services numériques',
+    navFaq: 'Questions fréquentes',
+    navContact: 'Contact',
+    navDash: 'Tableau de bord',
+    navLogin: 'Connexion',
+    openNav: 'Ouvrir la navigation',
+    closeNav: 'Fermer la navigation',
+    light: 'Activer le mode clair',
+    dark: 'Activer le mode sombre',
+    heroKicker: 'Portail institutionnel · ENCG Fès',
+    heroTitle: 'Scolarité, admissions et services académiques.',
+    heroDesc:
+      'Plateforme officielle de l’École Nationale de Commerce et de Gestion de Fès dédiée aux inscriptions TAFEM et CNAEM, au suivi du parcours LMD et aux démarches administratives des étudiants, enseignants et services de gestion.',
+    btnLogin: 'Accéder à mon espace',
+    btnCalendar: 'Calendrier des inscriptions',
+    fact1Title: 'Cycle Grande École',
+    fact1Sub: 'Formation initiale Bac+5 (S1 à S10)',
+    fact2Title: 'Architecture LMD',
+    fact2Sub: 'Notes, délibérations et emplois du temps',
+    fact3Title: 'Actes vérifiables',
+    fact3Sub: 'Attestations et relevés contrôlables par QR',
+    campusCaptionTitle: 'Campus ENCG Fès — USMBA',
+    campusCaptionSub: 'Route d’Immouzer, Fès · Établissement public d’enseignement supérieur',
+    quickAccessHeading: 'Accès directs',
+    quickStudentTitle: 'Espace Étudiant',
+    quickStudentSub: 'Résultats, emploi du temps et demandes d’attestations',
+    quickProfTitle: 'Espace Enseignant',
+    quickProfSub: 'Saisie des notes, absences, cahier de textes et surveillances',
+    quickCandidateTitle: 'Candidats TAFEM & CNAEM',
+    quickCandidateSub: 'Suivi de dossier et pièces justificatives',
+    servicesKicker: 'Services numériques',
+    servicesTitle: 'Dématérialisation des démarches et fiabilité des actes.',
+    servicesDesc:
+      'Le portail réunit l’ensemble des procédures de scolarité dans un cadre sécurisé. Chaque acteur dispose d’un périmètre dédié, tandis que les documents officiels délivrés par l’établissement intègrent un dispositif de vérification.',
+    servicesBtn: 'Accéder à mon espace',
+    servicesNote:
+      'Les décisions académiques, validations de modules et résultats définitifs relèvent exclusivement des jurys de délibération officiels de l’établissement.',
+    pillars: [
+      {
+        code: '01',
+        title: 'Dossier académique et suivi LMD',
+        desc: 'Consultation des notes publiées, des emplois du temps par section et sous-groupe TD, des convocations aux examens et des relevés de parcours.',
+      },
+      {
+        code: '02',
+        title: 'Documents officiels et vérification QR',
+        desc: 'Demande et téléchargement d’attestations et de documents administratifs munis d’un identifiant numérique unique vérifiable par les tiers.',
+      },
+      {
+        code: '03',
+        title: 'Assistance pédagogique et administrative',
+        desc: 'Accompagnement intégré dans l’espace authentifié pour l’orientation, la réglementation des études et la transmission des demandes aux services concernés.',
+      },
+    ],
+    contactKicker: 'Contact & Orientation',
+    contactTitle: 'Contacter l’établissement',
+    contactSubtitle: 'Service de la Scolarité, Admissions et Administration',
+    contactDesc:
+      'Pour toute question relative aux admissions, à votre dossier ou à l’accès à la plateforme, adressez votre demande via ce formulaire. Elle est enregistrée avec un numéro de référence et orientée vers le service compétent.',
+    hours: 'Horaires d’accueil',
+    address: 'Adresse',
+    phone: 'Téléphone',
+    email: 'Email',
+    unknownAddress: 'Route d’Immouzer, B.P. A81 — 30000 Fès, Maroc',
+    unknownPhone: 'Téléphone non renseigné',
+    unknownEmail: 'Email institutionnel non renseigné',
+    sent: 'Demande enregistrée',
+    keepRef: 'Conservez votre référence',
+    refHelp: 'Le service concerné pourra retrouver votre demande.',
+    sendAgain: 'Envoyer un autre message',
+    sendError: 'Votre demande n’a pas pu être enregistrée. Réessayez.',
+    formName: 'Nom complet',
+    formNamePlaceholder: 'Ex. Mohammed Alaoui',
+    formEmail: 'Adresse email',
+    formEmailPlaceholder: 'nom.prenom@exemple.ma',
+    formSubject: 'Objet de la demande',
+    chooseSubject: '— Sélectionner un sujet —',
+    subjectAdmission: 'Admission & Inscription',
+    subjectPlatform: 'Problème technique',
+    subjectAccess: 'Accès au compte / connexion',
+    subjectDocs: 'Document ou dossier à compléter',
+    subjectTraining: 'Informations Formation',
+    subjectOther: 'Autre',
+    formMsg: 'Message',
+    formMsgPlaceholder: 'Précisez votre demande sans transmettre de mot de passe ni de pièce d’identité…',
+    formBtn: 'Envoyer le message',
+    sending: 'Envoi en cours...',
+    footerSchoolName: 'École Nationale de Commerce et de Gestion de Fès',
+    footerUniversityName: 'Université Sidi Mohamed Ben Abdellah — Fès',
+    footerAffiliation:
+      'Établissement public d’enseignement supérieur relevant du Ministère de l’Enseignement Supérieur, de la Recherche Scientifique et de l’Innovation (Royaume du Maroc).',
+    footerColPortal: 'Portail & Accès',
+    footerColInstitution: 'Liens institutionnels',
+    footerColContact: 'Coordonnées',
+    official: 'Site Officiel ENCG',
+    university: 'Université USMBA',
+    student: 'Portail Étudiant',
+    professor: 'Espace Professeur',
+    admin: 'Administration',
+    trackDossier: 'Suivre mon dossier',
+    recoverAccess: 'Récupération d’accès',
+    rights: '© 2026 École Nationale de Commerce et de Gestion de Fès — USMBA. Tous droits réservés.',
+    legalMeta: 'Système LMD · Protection des données (Loi 09-08 — CNDP)',
   },
   en: {
-    preview: "Portal preview",
-    digitalHelp: "Digital support",
-    verifiedDocs: "Verifiable documents",
-    verifyQr: "Digital identifier and QR verification",
-    hours: "Reception hours",
-    address: "Address",
-    phone: "Phone",
-    email: "Email",
-    unknownAddress: "Confirm the address with the institution",
-    unknownPhone: "Phone number unavailable",
-    unknownEmail: "Institutional email unavailable",
-    sent: "Request recorded",
-    keepRef: "Keep your reference",
-    refHelp: "The relevant department can use it to find your request.",
-    sendAgain: "Send another message",
-    sendError: "Your request could not be recorded. Try again.",
-    chooseSubject: "— Select a subject —",
-    subjectAdmission: "Admissions and enrollment",
-    subjectPlatform: "Technical issue",
-    subjectAccess: "Account access or sign-in",
-    subjectDocs: "Missing document or incomplete application",
-    subjectTraining: "Program information",
-    subjectOther: "Other",
-    sending: "Sending…",
-    official: "Official ENCG website",
-    university: "USMBA University",
-    student: "Student portal",
-    professor: "Faculty portal",
-    admin: "Administration",
-    openNav: "Open navigation",
-    closeNav: "Close navigation",
-    light: "Enable light mode",
-    dark: "Enable dark mode",
-    font: 'font-sans',
-    navVision: 'Vision', navEco: 'User spaces', navAi: 'ENCG AI',
-    navDash: 'Dashboard', navLogin: 'Login',
-    badge1: 'Secure access', badge2: 'Digital services',
-    heroTitle1: 'Your academic journey,', heroTitle2: 'One portal.',
-    heroDesc: "The ENCG Fes portal brings together admissions, academic records and services for students, teachers and administration.",
-    btnExplore: 'Explore Portal', btnRegister: 'Enrollment calendar',
-    ecoTitle1: 'One Ecosystem,', ecoTitle2: 'Three Dimensions.',
-    ecoDesc: "A unified architecture that contextually adapts to your role within the institution.",
-    adminTitle: 'Admin Control Tower', adminDesc: "Real-time strategic management. Manage enrollments, schedule exams, and generate deliberation reports.",
-    adminTag1: 'Auto Scheduling', adminTag2: 'Predictive Stats',
-    profTitle: 'Professor Space', profDesc: "Ultra-fast grading, digital logbook, and AI-assisted correction.",
-    profTag1: 'Quiz Generator', profTag2: 'Absence Tracking',
-    studentTitle: 'Student Portal 3.0', studentDesc: "Your entire education in your pocket. From certified grades to administrative documents.",
-    studentTag1: 'Digital ID', studentTag2: 'Instant Transcripts', studentTag3: 'Project Board',
-    aiBadge: 'Assistance IA', aiTitle1: "Artificial", aiTitle2: "Intelligence", aiTitle3: "Serving Humanity",
-    aiDesc: "Our integrated AI analyzes results, answers students 24/7, and assists professors.",
-    aiBtn: "Access my space",
-    aiChatUser: "Did I pass S1? I got 9.5 in Accounting and 14 in Management.",
-    aiChatBot: "Check your validated results in the student portal. The official decision belongs to the examination board.",
-    contactTitle: 'Get in Touch', contactSubtitle: 'Our team is here for you',
-    contactDesc: "A question about admissions, the platform or our programs? Send us a message directly, the relevant department will review your request.",
-    formName: 'Your full name', formEmail: 'Your email', formSubject: 'Message subject', formMsg: 'Your message...',
-    formBtn: 'Send message', formSuccess: 'Message sent successfully! We will get back to you very soon.',
-    footerTagline: "Training tomorrow's leaders and managers.",
-    footerLinks: 'Quick Links', footerPlatform: 'Platform', footerContact: 'Contact',
-    rights: '© 2026 ENCG Fes ERP. All rights reserved.',
-    madeBy: 'Made with passion in Morocco',
+    utilityAffiliation: 'Sidi Mohamed Ben Abdellah University — Fes · Kingdom of Morocco',
+    utilityShort: 'USMBA · Fes',
+    officialSiteShort: 'encgf-usmba.ac.ma',
+    navAdmissions: 'Admissions & calendar',
+    navGuide: 'How to enroll',
+    navSpaces: 'User spaces',
+    navServices: 'Digital services',
+    navFaq: 'FAQ',
+    navContact: 'Contact',
+    navDash: 'Dashboard',
+    navLogin: 'Login',
+    openNav: 'Open navigation',
+    closeNav: 'Close navigation',
+    light: 'Enable light mode',
+    dark: 'Enable dark mode',
+    heroKicker: 'Institutional Portal · ENCG Fes',
+    heroTitle: 'Admissions, academic records, and campus services.',
+    heroDesc:
+      'Official digital portal of the National School of Business and Management of Fes (ENCG Fes) for TAFEM and CNAEM admissions, LMD academic tracking, and administrative services for students, faculty, and staff.',
+    btnLogin: 'Access my space',
+    btnCalendar: 'Enrollment calendar',
+    fact1Title: 'Grande École Program',
+    fact1Sub: '5-year state degree (S1 to S10)',
+    fact2Title: 'LMD Framework',
+    fact2Sub: 'Grades, deliberation boards, and timetables',
+    fact3Title: 'Verifiable Records',
+    fact3Sub: 'Certificates and transcripts with QR verification',
+    campusCaptionTitle: 'ENCG Fes Campus — USMBA',
+    campusCaptionSub: 'Route d’Immouzer, Fes · Public Higher Education Institution',
+    quickAccessHeading: 'Direct access',
+    quickStudentTitle: 'Student Portal',
+    quickStudentSub: 'Grades, schedules, and administrative certificates',
+    quickProfTitle: 'Faculty Space',
+    quickProfSub: 'Grade entry, attendance, course logs, and exam duty',
+    quickCandidateTitle: 'TAFEM & CNAEM Applicants',
+    quickCandidateSub: 'Application tracking and required documents',
+    servicesKicker: 'Digital services',
+    servicesTitle: 'Streamlined procedures and verifiable institutional records.',
+    servicesDesc:
+      'The portal brings together core academic workflows in a unified environment. Each role has scoped access, and official documents issued by the school carry a verifiable digital reference.',
+    servicesBtn: 'Access my space',
+    servicesNote:
+      'Official academic standing, module validation, and final graduation decisions remain exclusively under the authority of the institution’s examination boards.',
+    pillars: [
+      {
+        code: '01',
+        title: 'Academic file and LMD tracking',
+        desc: 'Access published grades, section and tutorial group schedules, official exam convocations, and academic transcripts.',
+      },
+      {
+        code: '02',
+        title: 'Official documents and QR verification',
+        desc: 'Request and download enrollment certificates and administrative records bearing a unique verifiable identifier.',
+      },
+      {
+        code: '03',
+        title: 'Integrated academic guidance',
+        desc: 'In-portal support for academic regulations, course guidance, and structured routing of administrative inquiries.',
+      },
+    ],
+    contactKicker: 'Contact & Inquiries',
+    contactTitle: 'Contact the institution',
+    contactSubtitle: 'Registrar’s Office, Admissions, and Administration',
+    contactDesc:
+      'For questions regarding admissions, your application file, or portal access, submit your inquiry below. Each request is logged with a tracking reference and routed to the appropriate office.',
+    hours: 'Reception hours',
+    address: 'Address',
+    phone: 'Phone',
+    email: 'Email',
+    unknownAddress: 'Route d’Immouzer, P.O. Box A81 — 30000 Fes, Morocco',
+    unknownPhone: 'Phone number unavailable',
+    unknownEmail: 'Institutional email unavailable',
+    sent: 'Request recorded',
+    keepRef: 'Keep your reference',
+    refHelp: 'The relevant department can use it to find your request.',
+    sendAgain: 'Send another message',
+    sendError: 'Your request could not be recorded. Try again.',
+    formName: 'Full name',
+    formNamePlaceholder: 'e.g. Mohammed Alaoui',
+    formEmail: 'Email address',
+    formEmailPlaceholder: 'name@example.ma',
+    formSubject: 'Subject',
+    chooseSubject: '— Select a subject —',
+    subjectAdmission: 'Admissions and enrollment',
+    subjectPlatform: 'Technical issue',
+    subjectAccess: 'Account access or sign-in',
+    subjectDocs: 'Missing document or incomplete application',
+    subjectTraining: 'Program information',
+    subjectOther: 'Other',
+    formMsg: 'Message',
+    formMsgPlaceholder: 'Describe your inquiry without sharing passwords or identity documents…',
+    formBtn: 'Send message',
+    sending: 'Sending…',
+    footerSchoolName: 'National School of Business and Management of Fes',
+    footerUniversityName: 'Sidi Mohamed Ben Abdellah University — Fes',
+    footerAffiliation:
+      'Public higher education institution under the Ministry of Higher Education, Scientific Research and Innovation (Kingdom of Morocco).',
+    footerColPortal: 'Portal & Access',
+    footerColInstitution: 'Institutional Links',
+    footerColContact: 'Contact Details',
+    official: 'Official ENCG website',
+    university: 'USMBA University',
+    student: 'Student portal',
+    professor: 'Faculty portal',
+    admin: 'Administration',
+    trackDossier: 'Track my application',
+    recoverAccess: 'Account recovery',
+    rights: '© 2026 ENCG Fes — Sidi Mohamed Ben Abdellah University. All rights reserved.',
+    legalMeta: 'LMD System · Data Protection (Law 09-08 — CNDP)',
   },
   ar: {
-    preview: "معاينة البوابة",
-    digitalHelp: "المساعدة الرقمية",
-    verifiedDocs: "وثائق قابلة للتحقق",
-    verifyQr: "معرّف رقمي والتحقق برمز QR",
-    hours: "ساعات الاستقبال",
-    address: "العنوان",
-    phone: "الهاتف",
-    email: "البريد الإلكتروني",
-    unknownAddress: "يرجى تأكيد العنوان لدى المؤسسة",
-    unknownPhone: "رقم الهاتف غير متاح",
-    unknownEmail: "البريد الإلكتروني للمؤسسة غير متاح",
-    sent: "تم تسجيل الطلب",
-    keepRef: "احتفظ بمرجع طلبك",
-    refHelp: "يستطيع القسم المعني العثور على طلبك بهذا المرجع.",
-    sendAgain: "إرسال رسالة أخرى",
-    sendError: "تعذر تسجيل طلبك. أعد المحاولة.",
-    chooseSubject: "— اختر موضوعاً —",
-    subjectAdmission: "القبول والتسجيل",
-    subjectPlatform: "مشكلة تقنية",
-    subjectAccess: "الوصول إلى الحساب أو تسجيل الدخول",
-    subjectDocs: "وثيقة ناقصة أو ملف غير مكتمل",
-    subjectTraining: "معلومات عن التكوينات",
-    subjectOther: "موضوع آخر",
-    sending: "جارٍ الإرسال…",
-    official: "الموقع الرسمي للمدرسة",
-    university: "جامعة سيدي محمد بن عبد الله",
-    student: "بوابة الطلبة",
-    professor: "فضاء الأساتذة",
-    admin: "الإدارة",
-    openNav: "فتح قائمة التنقل",
-    closeNav: "إغلاق قائمة التنقل",
-    light: "تفعيل الوضع الفاتح",
-    dark: "تفعيل الوضع الداكن",
-    font: 'font-sans',
-    navVision: 'الرؤية', navEco: 'فضاءات المستخدمين', navAi: 'الذكاء الاصطناعي',
-    navDash: 'لوحة التحكم', navLogin: 'تسجيل الدخول',
-    badge1: 'ولوج آمن', badge2: 'خدمات رقمية',
-    heroTitle1: 'مساركم الدراسي،', heroTitle2: 'في بوابة واحدة.',
-    heroDesc: "بوابة المدرسة الوطنية للتجارة والتسيير بفاس تجمع التسجيلات وتتبع المسار الدراسي وخدمات الطلبة والأساتذة والإدارة.",
-    btnExplore: 'اكتشف البوابة', btnRegister: 'رزنامة التسجيل',
-    ecoTitle1: 'نظام بيئي واحد،', ecoTitle2: 'ثلاثة أبعاد.',
-    ecoDesc: "بنية موحدة تتكيف بشكل سياقي مع دورك داخل المؤسسة.",
-    adminTitle: 'برج المراقبة الإداري', adminDesc: "إدارة استراتيجية في الوقت الفعلي. إدارة التسجيلات وجدولة الامتحانات وإنشاء محاضر المداولات.",
-    adminTag1: 'جداول زمنية تلقائية', adminTag2: 'إحصاءات تنبؤية',
-    profTitle: 'مساحة الأستاذ', profDesc: "إدخال سريع للنقاط، دفتر نصوص رقمي، وتصحيح مدعوم بالذكاء الاصطناعي.",
-    profTag1: 'منشئ الاختبارات', profTag2: 'تتبع الغياب',
-    studentTitle: 'بوابة الطالب 3.0', studentDesc: "مسارك الدراسي بالكامل في جيبك. من النقاط المعتمدة إلى الوثائق الإدارية.",
-    studentTag1: 'بطاقة رقمية', studentTag2: 'كشوف فورية', studentTag3: 'بورصة المشاريع',
-    aiBadge: 'المساعدة الذكية', aiTitle1: "الذكاء", aiTitle2: "الاصطناعي", aiTitle3: "في خدمة الإنسان",
-    aiDesc: "يقوم الذكاء الاصطناعي المدمج لدينا بتحليل النتائج والإجابة على الطلاب على مدار الساعة.",
-    aiBtn: "الدخول إلى فضائي",
-    aiChatUser: "هل نجحت في الفصل الأول؟ حصلت على 9.5 في المحاسبة و14 في الإدارة.",
-    aiChatBot: "يمكنكم الاطلاع على النتائج المصادق عليها في فضاء الطالب. القرار الرسمي من اختصاص لجنة المداولات.",
-    contactTitle: 'تواصل معنا', contactSubtitle: 'فريقنا هنا لمساعدتك',
-    contactDesc: "هل لديك سؤال حول القبول أو المنصة أو برامجنا؟ أرسل لنا رسالة مباشرة وسيطلع القسم المعني على طلبك.",
-    formName: 'الاسم الكامل', formEmail: 'بريدك الإلكتروني', formSubject: 'موضوع الرسالة', formMsg: 'رسالتك...',
-    formBtn: 'إرسال الرسالة', formSuccess: 'تم إرسال رسالتك بنجاح! سنرد عليك قريباً جداً.',
-    footerTagline: "تكوين قادة ومديري الغد.",
-    footerLinks: 'روابط سريعة', footerPlatform: 'المنصة', footerContact: 'التواصل',
-    rights: '© 2026 ENCG Fès ERP. جميع الحقوق محفوظة.',
-    madeBy: 'صُنع بشغف في المغرب',
+    utilityAffiliation: 'جامعة سيدي محمد بن عبد الله — فاس · المملكة المغربية',
+    utilityShort: 'جامعة سيدي محمد بن عبد الله · فاس',
+    officialSiteShort: 'encgf-usmba.ac.ma',
+    navAdmissions: 'القبول والتسجيل',
+    navGuide: 'كيف أسجل؟',
+    navSpaces: 'فضاءات المستخدمين',
+    navServices: 'الخدمات الرقمية',
+    navFaq: 'الأسئلة الشائعة',
+    navContact: 'التواصل',
+    navDash: 'لوحة التحكم',
+    navLogin: 'تسجيل الدخول',
+    openNav: 'فتح قائمة التنقل',
+    closeNav: 'إغلاق قائمة التنقل',
+    light: 'تفعيل الوضع الفاتح',
+    dark: 'تفعيل الوضع الداكن',
+    heroKicker: 'البوابة المؤسساتية · المدرسة الوطنية للتجارة والتسيير بفاس',
+    heroTitle: 'الشؤون الدراسية، القبول والخدمات الجامعية.',
+    heroDesc:
+      'البوابة الرقمية الرسمية للمدرسة الوطنية للتجارة والتسيير بفاس المخصصة للتسجيل عبر TAFEM وCNAEM، وتتبع المسار الجامعي LMD، والخدمات الإدارية لفائدة الطلبة والأساتذة والإدارة.',
+    btnLogin: 'الولوج إلى فضائي',
+    btnCalendar: 'رزنامة التسجيل',
+    fact1Title: 'دبلوم المدرسة الوطنية',
+    fact1Sub: 'تكوين أساسي باك+5 (من S1 إلى S10)',
+    fact2Title: 'نظام LMD المعتمد',
+    fact2Sub: 'النقط، المداولات واستعمالات الزمن',
+    fact3Title: 'وثائق قابلة للتحقق',
+    fact3Sub: 'شهادات وبيانات نقط برمز تحقق QR',
+    campusCaptionTitle: 'المركب الجامعي ENCG فاس — USMBA',
+    campusCaptionSub: 'طريق إيموزار، فاس · مؤسسة عمومية للتعليم العالي',
+    quickAccessHeading: 'ولوج مباشر',
+    quickStudentTitle: 'فضاء الطالب',
+    quickStudentSub: 'النتائج، استعمال الزمن وطلبات الشهادات الإدارية',
+    quickProfTitle: 'فضاء الأستاذ',
+    quickProfSub: 'إدخال النقط، تتبع الغياب، دفتر النصوص والحراسة',
+    quickCandidateTitle: 'المترشحون TAFEM وCNAEM',
+    quickCandidateSub: 'تتبع الملف والوثائق المطلوبة للتسجيل',
+    servicesKicker: 'الخدمات الرقمية',
+    servicesTitle: 'رقمنة الإجراءات وموثوقية الوثائق الإدارية.',
+    servicesDesc:
+      'توحد البوابة مختلف المساطر البيداغوجية والإدارية في بيئة رقمية مؤمّنة، مع فضاء خاص لكل فئة ونظام تحقق إلكتروني للوثائق الصادرة عن المؤسسة.',
+    servicesBtn: 'الولوج إلى فضائي',
+    servicesNote:
+      'تظل القرارات البيداغوجية والمصادقة على الوحدات والنتائج النهائية من الاختصاص الحصري للجان المداولات الرسمية بالمؤسسة.',
+    pillars: [
+      {
+        code: '01',
+        title: 'الملف الأكاديمي وتتبع المسار LMD',
+        desc: 'الاطلاع على النقط المصادق عليها، واستعمالات الزمن حسب الأفواج والمجموعات الفرعية، واستدعاءات الامتحانات.',
+      },
+      {
+        code: '02',
+        title: 'الوثائق الرسمية والتحقق عبر رمز QR',
+        desc: 'طلب وتحميل الشهادات المدرسية والوثائق الإدارية المزودة بمعرّف رقمي فريد قابل للتحقق الإلكتروني.',
+      },
+      {
+        code: '03',
+        title: 'المواكبة البيداغوجية والإدارية',
+        desc: 'توجيه مدمج داخل الفضاء الشخصي للاطلاع على الضوابط البيداغوجية وتوجيه الطلبات إلى المصالح المختصة.',
+      },
+    ],
+    contactKicker: 'التواصل والتوجيه',
+    contactTitle: 'التواصل مع المؤسسة',
+    contactSubtitle: 'مصلحة الشؤون الطلابية، القبول والإدارة',
+    contactDesc:
+      'لأي استفسار حول القبول أو ملف التسجيل أو الولوج إلى البوابة، يرجى إرسال طلبكم عبر الاستمارة أسفله. يتم تسجيل كل طلب بمرجع خاص وإحالته على المصلحة المعنية.',
+    hours: 'ساعات الاستقبال',
+    address: 'العنوان',
+    phone: 'الهاتف',
+    email: 'البريد الإلكتروني',
+    unknownAddress: 'طريق إيموزار، ص.ب A81 — 30000 فاس، المغرب',
+    unknownPhone: 'رقم الهاتف غير متاح',
+    unknownEmail: 'البريد الإلكتروني للمؤسسة غير متاح',
+    sent: 'تم تسجيل الطلب',
+    keepRef: 'احتفظ بمرجع طلبك',
+    refHelp: 'يستطيع القسم المعني العثور على طلبك بهذا المرجع.',
+    sendAgain: 'إرسال رسالة أخرى',
+    sendError: 'تعذر تسجيل طلبك. أعد المحاولة.',
+    formName: 'الاسم الكامل',
+    formNamePlaceholder: 'مثال: محمد العلوي',
+    formEmail: 'البريد الإلكتروني',
+    formEmailPlaceholder: 'name@example.ma',
+    formSubject: 'موضوع الطلب',
+    chooseSubject: '— اختر موضوعاً —',
+    subjectAdmission: 'القبول والتسجيل',
+    subjectPlatform: 'مشكلة تقنية',
+    subjectAccess: 'الوصول إلى الحساب أو تسجيل الدخول',
+    subjectDocs: 'وثيقة ناقصة أو ملف غير مكتمل',
+    subjectTraining: 'معلومات عن التكوينات',
+    subjectOther: 'موضوع آخر',
+    formMsg: 'نص الرسالة',
+    formMsgPlaceholder: 'اشرح طلبك بدقة دون إرسال كلمة المرور أو نسخ وثائق الهوية…',
+    formBtn: 'إرسال الرسالة',
+    sending: 'جارٍ الإرسال…',
+    footerSchoolName: 'المدرسة الوطنية للتجارة والتسيير بفاس',
+    footerUniversityName: 'جامعة سيدي محمد بن عبد الله — فاس',
+    footerAffiliation:
+      'مؤسسة عمومية للتعليم العالي تابعة لوزارة التعليم العالي والبحث العلمي والابتكار (المملكة المغربية).',
+    footerColPortal: 'البوابة والولوج',
+    footerColInstitution: 'روابط مؤسساتية',
+    footerColContact: 'بيانات الاتصال',
+    official: 'الموقع الرسمي للمدرسة',
+    university: 'جامعة سيدي محمد بن عبد الله',
+    student: 'بوابة الطلبة',
+    professor: 'فضاء الأساتذة',
+    admin: 'الإدارة',
+    trackDossier: 'تتبع ملفي',
+    recoverAccess: 'استعادة الولوج للحساب',
+    rights: '© 2026 المدرسة الوطنية للتجارة والتسيير بفاس — جامعة سيدي محمد بن عبد الله. جميع الحقوق محفوظة.',
+    legalMeta: 'نظام LMD · حماية المعطيات الشخصية (القانون 09-08 — CNDP)',
   },
 };
 
@@ -231,13 +394,17 @@ export default function LandingPage() {
 
   const currentTheme =
     theme === 'system'
-      ? window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+      ? window.matchMedia('(prefers-color-scheme: dark)').matches
+        ? 'dark'
+        : 'light'
       : theme;
 
   useEffect(() => {
-    const handleScroll = () => setScrolled(window.scrollY > 50);
-    window.addEventListener('scroll', handleScroll);
-    return () => { window.removeEventListener('scroll', handleScroll); };
+    const handleScroll = () => setScrolled(window.scrollY > 12);
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+    };
   }, []);
 
   const handleFormSubmit = async (e: React.FormEvent) => {
@@ -267,70 +434,46 @@ export default function LandingPage() {
     <div
       lang={lang}
       dir={isRTL ? 'rtl' : 'ltr'}
-      className={cn(
-        'public-portal min-h-screen transition-colors duration-500 overflow-x-hidden selection:bg-[#1a3673] selection:text-white',
-        'bg-slate-50 dark:bg-[#02060D] text-slate-900 dark:text-slate-200',
-        t.font
-      )}
+      className="public-portal min-h-screen font-sans antialiased selection:bg-[#13294B] selection:text-white"
     >
-      {/* ── Fixed Background ── */}
-      <div className="fixed inset-0 z-0 pointer-events-none">
-        <div className="absolute top-0 right-0 w-[70vw] h-[70vw] rounded-full bg-[#1a3673]/15 blur-[150px] opacity-60 dark:opacity-40" />
-        <div className="absolute bottom-0 left-0 w-[60vw] h-[60vw] rounded-full bg-blue-400/15 dark:bg-[#1F3A5F]/20 blur-[150px] opacity-70" />
-        <div className="absolute inset-0 opacity-[0.03] dark:opacity-[0.02] portal-grain" />
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-[20vw] font-black text-slate-900/[0.02] dark:text-white/[0.015] whitespace-nowrap pointer-events-none select-none">
-          ENCG ERP
-        </div>
-      </div>
-
-      {/* ── Navigation ── */}
-      <nav onKeyDown={event => { if (event.key === 'Escape') setMobileMenuOpen(false) }} className={cn('fixed top-0 left-0 right-0 z-50 transition-all duration-500', scrolled ? 'py-3' : 'py-5')}>
-        <div className="max-w-7xl mx-auto px-6">
-          <div className={cn(
-            'flex items-center justify-between px-6 py-3 rounded-2xl transition-all duration-500',
-            scrolled
-              ? 'bg-white/80 dark:bg-[#0A1220]/80 backdrop-blur-xl border border-slate-200 dark:border-white/10 shadow-xl'
-              : 'bg-transparent'
-          )}>
-            {/* Brand */}
-            <div className="flex items-center gap-3">
-              <div className="h-10 bg-white rounded-xl shadow-md flex items-center px-1.5 py-1">
-                <img src="/logo-encg.png" alt="ENCG Fès" className="h-full object-contain" onError={(e) => {
-                  (e.currentTarget as HTMLImageElement).style.display = 'none';
-                }} />
-              </div>
-              <div className="hidden sm:block font-black text-xl tracking-tight text-slate-900 dark:text-white font-sans">
-                ENCG Fès
-              </div>
+      {/* ── Institutional Header & Navigation ── */}
+      <nav
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') setMobileMenuOpen(false);
+        }}
+        className={cn(
+          'sticky top-0 z-50 w-full transition-shadow duration-200',
+          scrolled && 'shadow-sm'
+        )}
+      >
+        {/* Top Institutional Utility Bar */}
+        <div className="bg-[#0D1E3A] dark:bg-[#060D1A] text-slate-200 border-b border-white/10">
+          <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 py-2 text-xs">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <span className="h-2 w-2 shrink-0 rounded-full bg-[#A31F24]" aria-hidden="true" />
+              <span className="hidden md:inline truncate text-slate-200/90 font-medium">
+                {t.utilityAffiliation}
+              </span>
+              <span className="md:hidden truncate text-slate-200/90 font-medium">
+                {t.utilityShort}
+              </span>
             </div>
 
-            {/* Links */}
-            <div className="hidden xl:flex items-center gap-6 text-sm font-medium">
-              <a href="#inscriptions" className="text-amber-500 font-black flex items-center gap-1 hover:text-amber-600 transition-colors">
-                <Award className="w-4 h-4 text-amber-500" />
-                <span>{isRTL ? 'القبول والتسجيل' : lang === 'en' ? 'Admissions' : 'Admissions & calendrier'}</span>
-              </a>
-              <a href="#vision" className="text-slate-600 dark:text-slate-300 hover:text-[#1a3673] dark:hover:text-white transition-colors">{t.navVision}</a>
-              <a href="#ecosystem" className="text-slate-600 dark:text-slate-300 hover:text-[#1a3673] dark:hover:text-white transition-colors">{t.navEco}</a>
-              <a href="#ia" className="text-[#1a3673] dark:text-blue-400 font-bold flex items-center gap-1 hover:text-[#162e74] transition-colors">
-                <BrainCircuit className="w-4 h-4" />{t.navAi}
-              </a>
-              <a href="#contact" className="text-slate-600 dark:text-slate-300 hover:text-[#1a3673] dark:hover:text-white transition-colors">{t.footerContact}</a>
-            </div>
-
-            {/* Actions */}
-            <div className="flex items-center gap-2">
-              <button type="button" aria-controls="public-mobile-navigation" aria-expanded={mobileMenuOpen} aria-label={mobileMenuOpen ? t.closeNav : t.openNav} onClick={() => setMobileMenuOpen(value => !value)} className="flex h-11 w-11 items-center justify-center rounded-xl border border-border bg-card text-foreground xl:hidden">{mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}</button>
-              {/* Dark/Light toggle */}
-              <button
-                onClick={() => setTheme(currentTheme === 'dark' ? 'light' : 'dark')}
-                aria-label={currentTheme === 'dark' ? t.light : t.dark}
-                className="p-2 rounded-lg text-slate-500 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-white/10 transition-colors"
+            <div className="flex shrink-0 items-center gap-3">
+              <a
+                href="https://encgf-usmba.ac.ma"
+                target="_blank"
+                rel="noreferrer"
+                className="hidden lg:inline-flex items-center gap-1 text-slate-300 hover:text-white transition-colors"
               >
-                {currentTheme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-              </button>
-              {/* Language switcher */}
-              <div className="hidden sm:flex bg-slate-100 dark:bg-white/5 rounded-lg p-1 border border-slate-200 dark:border-white/10">
+                <span>{t.officialSiteShort}</span>
+                <ExternalLink className="h-3 w-3 opacity-75" />
+              </a>
+
+              <span className="hidden lg:inline-block h-3.5 w-px bg-white/15" aria-hidden="true" />
+
+              {/* Language Switcher (Desktop/Tablet) */}
+              <div className="hidden sm:flex items-center gap-1" role="group" aria-label="Langue">
                 {(['fr', 'en', 'ar'] as Lang[]).map((l) => (
                   <button
                     key={l}
@@ -340,399 +483,741 @@ export default function LandingPage() {
                     aria-pressed={lang === l}
                     onClick={() => void changeAppLanguage(l)}
                     className={cn(
-                      'px-3 py-1 text-xs font-bold uppercase rounded-md transition-colors',
+                      'px-2 py-0.5 text-[11px] font-semibold uppercase rounded transition-colors cursor-pointer',
                       lang === l
-                        ? 'bg-[#1F3A5F] text-white shadow-sm'
-                        : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                        ? 'bg-white text-[#0D1E3A]'
+                        : 'text-slate-300 hover:text-white hover:bg-white/10'
                     )}
                   >
                     {l}
                   </button>
                 ))}
               </div>
+
+              <span className="hidden sm:inline-block h-3.5 w-px bg-white/15" aria-hidden="true" />
+
+              {/* Theme Toggle */}
+              <button
+                type="button"
+                onClick={() => setTheme(currentTheme === 'dark' ? 'light' : 'dark')}
+                aria-label={currentTheme === 'dark' ? t.light : t.dark}
+                className="inline-flex h-7 w-7 items-center justify-center rounded text-slate-300 hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
+              >
+                {currentTheme === 'dark' ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Main Institutional Header */}
+        <div className="bg-white/95 dark:bg-[#0B1526]/95 backdrop-blur-md border-b border-[var(--portal-line)]">
+          <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 py-3">
+            {/* Official Crest & Wordmark */}
+            <a href="#vision" className="flex min-w-0 items-center gap-3 focus-visible:rounded">
+              <div className="flex h-11 sm:h-12 items-center rounded bg-white px-1.5 py-0.5 dark:ring-1 dark:ring-white/15">
+                <img
+                  src="/logo-encg.png"
+                  alt="ENCG Fès — USMBA"
+                  className="h-full w-auto max-w-[165px] sm:max-w-[210px] object-contain"
+                  onError={(e) => {
+                    (e.currentTarget as HTMLImageElement).style.display = 'none';
+                  }}
+                />
+              </div>
+            </a>
+
+            {/* Primary Navigation Links */}
+            <div className="hidden xl:flex items-center gap-7 text-[0.875rem] font-medium text-[var(--portal-ink-muted)]">
+              <a href="#inscriptions" className="hover:text-[var(--portal-ink)] transition-colors">
+                {t.navAdmissions}
+              </a>
+              <a href="#guide-inscription" className="hover:text-[var(--portal-ink)] transition-colors">
+                {t.navGuide}
+              </a>
+              <a href="#ecosystem" className="hover:text-[var(--portal-ink)] transition-colors">
+                {t.navSpaces}
+              </a>
+              <a href="#ia" className="hover:text-[var(--portal-ink)] transition-colors">
+                {t.navServices}
+              </a>
+              <a href="#questions-frequentes" className="hover:text-[var(--portal-ink)] transition-colors">
+                {t.navFaq}
+              </a>
+              <a href="#contact" className="hover:text-[var(--portal-ink)] transition-colors">
+                {t.navContact}
+              </a>
+            </div>
+
+            {/* Right Actions */}
+            <div className="flex shrink-0 items-center gap-2">
               {isAuthenticated ? (
                 <button
+                  type="button"
                   onClick={() => navigate('/dashboard')}
-                  className="bg-slate-900 dark:bg-white text-white dark:text-[#02060D] px-5 py-2 rounded-xl text-sm font-bold transition-all hover:scale-105 shadow-lg"
+                  className="portal-action portal-action-primary !min-h-10 !px-4 text-sm"
                 >
                   {t.navDash}
                 </button>
               ) : (
                 <button
+                  type="button"
                   onClick={() => navigate('/login')}
-                  className="bg-gradient-to-r from-[#1a3673] via-[#162e74] to-[#1e3a8a] text-white px-5 py-2 rounded-xl text-sm font-bold shadow-lg shadow-[#1a3673]/20 hover:shadow-[#1a3673]/40 transition-all hover:scale-105 flex items-center gap-2 border border-blue-400/30"
+                  className="portal-action portal-action-primary !min-h-10 !px-4 text-sm"
                 >
-                  <LogIn className={cn('w-4 h-4', isRTL && 'rotate-180')} />
-                  {t.navLogin}
+                  <LogIn className={cn('h-4 w-4', isRTL && 'rotate-180')} />
+                  <span>{t.navLogin}</span>
                 </button>
               )}
+
+              <button
+                type="button"
+                aria-controls="public-mobile-navigation"
+                aria-expanded={mobileMenuOpen}
+                aria-label={mobileMenuOpen ? t.closeNav : t.openNav}
+                onClick={() => setMobileMenuOpen((value) => !value)}
+                className="flex h-10 w-10 items-center justify-center rounded-lg border border-[var(--portal-line-strong)] bg-[var(--portal-surface-bg)] text-[var(--portal-ink)] xl:hidden cursor-pointer"
+              >
+                {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+              </button>
             </div>
           </div>
-          {mobileMenuOpen && <div id="public-mobile-navigation" className="portal-surface mt-3 grid gap-1 p-3 text-sm xl:hidden sm:grid-cols-2">
-            {[
-              ['#inscriptions', t.btnRegister],
-              ['#guide-inscription', lang === 'ar' ? 'كيف أسجل؟' : lang === 'en' ? 'How to enroll' : 'Comment s’inscrire ?'],
-              ['#ecosystem', t.navEco],
-              ['#questions-frequentes', lang === 'ar' ? 'الأسئلة الشائعة' : lang === 'en' ? 'Frequently asked questions' : 'Questions fréquentes'],
-              ['#contact', t.footerContact],
-            ].map(([href, label]) => <a key={href} href={href} onClick={() => setMobileMenuOpen(false)} className="flex min-h-11 items-center rounded-lg px-4 font-medium hover:bg-muted">{label}</a>)}
-            <div className="mt-2 flex gap-2 border-t border-border p-2 sm:hidden">{(['fr', 'en', 'ar'] as Lang[]).map(value => <button key={value} type="button" lang={value} aria-label={LOCALE_META[value].label} aria-pressed={lang === value} onClick={() => void changeAppLanguage(value)} className={`min-h-11 flex-1 rounded-lg text-xs font-semibold uppercase ${lang === value ? 'bg-primary text-primary-foreground' : 'bg-muted'}`}>{value}</button>)}</div>
-          </div>}
+
+          {/* Mobile & Tablet Drawer */}
+          {mobileMenuOpen && (
+            <div
+              id="public-mobile-navigation"
+              className="border-t border-[var(--portal-line)] bg-[var(--portal-surface-bg)] px-4 sm:px-6 py-3 xl:hidden"
+            >
+              <div className="mx-auto grid max-w-7xl gap-1 text-sm sm:grid-cols-2">
+                {[
+                  ['#inscriptions', t.navAdmissions],
+                  ['#guide-inscription', t.navGuide],
+                  ['#ecosystem', t.navSpaces],
+                  ['#ia', t.navServices],
+                  ['#questions-frequentes', t.navFaq],
+                  ['#contact', t.navContact],
+                ].map(([href, label]) => (
+                  <a
+                    key={href}
+                    href={href}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="flex min-h-11 items-center rounded-md px-3 font-medium text-[var(--portal-ink)] hover:bg-[var(--portal-tint)] transition-colors"
+                  >
+                    {label}
+                  </a>
+                ))}
+              </div>
+              <div className="mt-3 flex gap-2 border-t border-[var(--portal-line)] pt-3 sm:hidden">
+                {(['fr', 'en', 'ar'] as Lang[]).map((value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    lang={value}
+                    aria-label={LOCALE_META[value].label}
+                    aria-pressed={lang === value}
+                    onClick={() => void changeAppLanguage(value)}
+                    className={cn(
+                      'min-h-10 flex-1 rounded-md text-xs font-semibold uppercase transition-colors cursor-pointer',
+                      lang === value
+                        ? 'bg-[#13294B] text-white'
+                        : 'bg-[var(--portal-tint)] text-[var(--portal-ink-muted)]'
+                    )}
+                  >
+                    {value}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       </nav>
 
-      {/* ── HERO ── */}
-      <div id="vision" className="relative z-10 pt-28 pb-16 lg:pt-30 lg:pb-24 px-6">
-        <div className="max-w-6xl mx-auto flex flex-col lg:flex-row items-center gap-16">
-          <div className="flex-1 text-center lg:text-start">
-            <div className={cn('flex flex-wrap items-center gap-3 mb-8', isRTL ? 'justify-center lg:justify-end' : 'justify-center lg:justify-start')}>
-              <span className="bg-emerald-100 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/20 rounded-full px-4 py-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-400 flex items-center gap-2">
-                <ShieldCheck className="w-4 h-4" />{t.badge1}
-              </span>
-              <span className="bg-blue-100 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/20 rounded-full px-4 py-1.5 text-xs font-bold text-blue-700 dark:text-blue-400 flex items-center gap-2">
-                <Database className="w-4 h-4" />{t.badge2}
-              </span>
-            </div>
-            <h1 className="text-5xl md:text-7xl font-black tracking-tighter text-slate-900 dark:text-white mb-6 leading-[1.1]">
-              {t.heroTitle1} <br />
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#1a3673] via-[#162e74] to-amber-500 dark:from-blue-400 dark:to-amber-400">
-                {t.heroTitle2}
-              </span>
-            </h1>
-            <p className="text-lg md:text-xl text-slate-500 dark:text-slate-400 max-w-2xl mb-10 leading-relaxed font-light mx-auto lg:mx-0">
-              {t.heroDesc}
-            </p>
-            <div className={cn('flex flex-col sm:flex-row items-center gap-4', isRTL ? 'justify-center lg:justify-end' : 'justify-center lg:justify-start')}>
-              <button
-                onClick={() => navigate('/login')}
-                className="w-full sm:w-auto bg-[#1a3673] hover:bg-[#162e74] text-white px-8 py-4 rounded-2xl font-black shadow-xl hover:-translate-y-1 transition-all flex items-center justify-center gap-2 group cursor-pointer"
-              >
-                {t.btnExplore}
-                <ArrowRight className={cn('w-5 h-5 transition-transform', isRTL ? 'rotate-180 group-hover:-translate-x-1' : 'group-hover:translate-x-1')} />
-              </button>
-              <button
-                onClick={() => document.getElementById('inscriptions')?.scrollIntoView({ behavior: 'smooth' })}
-                className="w-full sm:w-auto bg-white dark:bg-white/5 border border-slate-300 dark:border-white/10 text-slate-800 dark:text-white px-8 py-4 rounded-2xl font-bold hover:bg-slate-100 dark:hover:bg-white/10 transition-all flex items-center justify-center gap-2 shadow-sm cursor-pointer"
-              >
-                <GraduationCap className="w-5 h-5 text-amber-500" />{t.btnRegister}
-              </button>
-            </div>
-          </div>
+      {/* ── Institutional Hero ── */}
+      <header
+        id="vision"
+        className="border-b border-[var(--portal-line)] bg-white dark:bg-[#0B1526]"
+      >
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 py-12 lg:py-16">
+          <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-12 lg:gap-12">
+            {/* Editorial Copy Column */}
+            <div className="lg:col-span-7 lg:pt-2">
+              <p className="portal-kicker mb-5">{t.heroKicker}</p>
 
-          {/* Dashboard Mockup Visual */}
-          <div className="flex-1 relative w-full aspect-square max-w-[480px]">
-            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[280px] h-[280px] bg-[#1a3673]/15 rounded-full blur-[60px] animate-pulse" />
-            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full h-[300px] bg-white dark:bg-[#111827]/80 backdrop-blur-2xl border border-slate-200 dark:border-white/10 rounded-3xl shadow-2xl p-6 transform rotate-0 transition-transform duration-700 shadow-slate-200/80 dark:shadow-none">
-              <div className="flex justify-between items-center mb-5">
-                <div className="flex gap-1.5">
-                  <div className="w-3 h-3 rounded-full bg-blue-600" /><div className="w-3 h-3 rounded-full bg-amber-400" /><div className="w-3 h-3 rounded-full bg-emerald-500" />
-                </div>
-                <span className="text-xs text-slate-400 font-mono font-bold">{t.preview}</span>
-              </div>
-              <div className="space-y-4">
-                {[
-                  { Icon: UserCheck, color: 'bg-blue-100 dark:bg-[#1F3A5F]', iconColor: 'text-blue-700 dark:text-blue-300', bar: 'w-3/4 bg-emerald-400' },
-                  { Icon: BarChart3, color: 'bg-indigo-100 dark:bg-indigo-950', iconColor: 'text-indigo-600 dark:text-indigo-400', bar: 'w-1/2 bg-slate-300 dark:bg-white/20' },
-                  { Icon: Activity, color: 'bg-emerald-100 dark:bg-emerald-500/20', iconColor: 'text-emerald-600 dark:text-emerald-400', bar: 'w-5/6 bg-emerald-400' },
-                ].map(({ Icon, color, iconColor, bar }, i) => (
-                  <div key={i} className="h-12 bg-slate-50 dark:bg-white/5 rounded-xl border border-slate-100 dark:border-white/5 flex items-center px-4 gap-4">
-                    <div className={cn('w-8 h-8 rounded-full flex items-center justify-center', color)}>
-                      <Icon className={cn('w-4 h-4', iconColor)} />
-                    </div>
-                    <div className="flex-1 h-2.5 bg-slate-200 dark:bg-white/10 rounded-full overflow-hidden">
-                      <div className={cn('h-full rounded-full', bar)} />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-            {/* Floating badges */}
-            <div className="absolute top-[5%] right-[-5%] bg-white dark:bg-[#0A1220]/90 backdrop-blur-xl border border-amber-400/40 p-4 rounded-2xl shadow-xl transform rotate-3 animate-bounce [animation-duration:4s]">
-              <div className="flex items-center gap-3 mb-2">
-                <Sparkles className="w-5 h-5 text-amber-500" />
-                <span className="text-sm font-bold text-slate-900 dark:text-white">{t.digitalHelp}</span>
-              </div>
-              <div className="h-1.5 w-full bg-slate-200 dark:bg-white/10 rounded-full overflow-hidden">
-                <div className="h-full w-3/4 bg-gradient-to-r from-[#1a3673] to-amber-500" />
-              </div>
-            </div>
-            <div className="absolute bottom-[5%] left-[-5%] bg-white dark:bg-[#0A1220]/90 backdrop-blur-xl border border-blue-200 dark:border-blue-500/30 p-4 rounded-2xl shadow-xl transform -rotate-3 animate-bounce [animation-duration:5s]">
-              <div className="flex items-center gap-3 mb-1">
-                <ShieldCheck className="w-5 h-5 text-blue-600 dark:text-blue-400" />
-                <span className="text-sm font-bold text-slate-900 dark:text-white">{t.verifiedDocs}</span>
-              </div>
-              <p className="text-[10px] text-slate-500">{t.verifyQr}</p>
-            </div>
-          </div>
-        </div>
-      </div>
+              <h1 className="portal-serif text-3xl sm:text-4xl lg:text-[3.15rem] font-semibold tracking-tight text-[var(--portal-ink)] leading-[1.12]">
+                {t.heroTitle}
+              </h1>
 
-      {/* ── TAFEM Admissibility & Results Lookup Widget ── */}
-      <AdmissionCalendarPanel lang={lang} />
-      <PublicAdmissionsInformation lang={lang} />
-      <TafemAdmissibilitySection isRtl={isRTL} />
-
-      {/* ── Ecosystem / 3 Universes ── */}
-      <div id="ecosystem" className="relative z-10 scroll-mt-24">
-        <RoleJourneySection lang={lang} isRTL={isRTL} />
-      </div>
-      <div id="questions-frequentes" className="relative z-10 scroll-mt-24"><FaqSection lang={lang} isRTL={isRTL} /></div>
-
-      {/* ── AI Section ── */}
-      <div id="ia" className="relative z-10 bg-white dark:bg-[#0A1220] py-32 border-y border-slate-200 dark:border-white/5">
-        <div className="max-w-7xl mx-auto px-6 grid grid-cols-1 lg:grid-cols-2 gap-20 items-center">
-          <div>
-            <div className="inline-flex items-center gap-2 bg-indigo-50 dark:bg-[#1a3673]/30 border border-indigo-200 dark:border-indigo-800 rounded-full px-4 py-1.5 mb-8">
-              <BrainCircuit className="w-4 h-4 text-[#1a3673] dark:text-amber-400 animate-pulse" />
-              <span className="text-xs font-bold text-[#1a3673] dark:text-amber-400 tracking-wider">{t.aiBadge}</span>
-            </div>
-            <h2 className="text-4xl md:text-5xl font-black text-slate-900 dark:text-white mb-6 leading-tight">
-              {t.aiTitle1} <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#1a3673] via-[#162e74] to-amber-500 dark:from-blue-400 dark:to-amber-400">{t.aiTitle2}</span><br />
-              <span className="text-slate-400 font-light">{t.aiTitle3}.</span>
-            </h2>
-            <p className="text-slate-500 dark:text-slate-400 text-lg mb-10 leading-relaxed font-light">{t.aiDesc}</p>
-            <button onClick={() => navigate('/login')} className="bg-[#1a3673] hover:bg-[#162e74] text-white px-8 py-4 rounded-xl font-bold transition-colors flex items-center gap-2 shadow-lg shadow-[#1a3673]/20 cursor-pointer">
-              {t.aiBtn} <ArrowRight className={cn('w-5 h-5', isRTL && 'rotate-180')} />
-            </button>
-          </div>
-          {/* AI Terminal Mockup */}
-          <div className="bg-slate-900 border border-slate-700 dark:border-white/10 rounded-3xl shadow-2xl overflow-hidden">
-            <div className="flex items-center px-4 py-3 border-b border-slate-800 bg-black/20">
-              <div className="flex gap-2">
-                <div className="w-3 h-3 rounded-full bg-blue-600" /><div className="w-3 h-3 rounded-full bg-amber-400" /><div className="w-3 h-3 rounded-full bg-emerald-500" />
-              </div>
-              <div className="mx-auto text-xs font-mono text-slate-400 flex items-center gap-2">
-                <BrainCircuit className="w-3 h-3 text-amber-400" /> ENCG_AI_Terminal
-              </div>
-            </div>
-            <div className="p-6 h-[350px] flex flex-col gap-6">
-              <div className={cn('flex', isRTL ? 'justify-start' : 'justify-end')}>
-                <div className={cn('max-w-[85%] bg-blue-600 text-white px-5 py-4 text-sm shadow-md', isRTL ? 'rounded-2xl rounded-tr-sm' : 'rounded-2xl rounded-br-sm')}>
-                  {t.aiChatUser}
-                </div>
-              </div>
-              <div className={cn('flex', isRTL ? 'justify-end' : 'justify-start')}>
-                <div className={cn('max-w-[90%] bg-white/5 text-slate-300 px-5 py-4 text-sm border border-white/10 shadow-md relative backdrop-blur-md', isRTL ? 'rounded-2xl rounded-tl-sm' : 'rounded-2xl rounded-bl-sm')}>
-                  <div className={cn('absolute top-4 w-2 h-8 bg-amber-400 rounded-full blur-[2px]', isRTL ? '-right-1' : '-left-1')} />
-                  {t.aiChatBot}
-                </div>
-              </div>
-              <div className={cn('flex', isRTL ? 'justify-end' : 'justify-start')}>
-                <div className="bg-white/5 px-5 py-4 rounded-2xl border border-white/10 flex gap-2 items-center">
-                  <span className="w-2 h-2 bg-slate-500 rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
-                  <span className="w-2 h-2 bg-slate-500 rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
-                  <span className="w-2 h-2 bg-slate-500 rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* ── CONTACT SECTION ── */}
-      <div id="contact" className="relative z-10 py-32 px-6">
-        <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-16">
-            <div className="inline-flex items-center gap-2 bg-indigo-50 dark:bg-[#1a3673]/30 border border-indigo-200 dark:border-indigo-800 rounded-full px-4 py-1.5 mb-6">
-              <Mail className="w-4 h-4 text-[#1a3673] dark:text-amber-400" />
-              <span className="text-xs font-bold text-[#1a3673] dark:text-amber-400 tracking-wider uppercase">{t.footerContact}</span>
-            </div>
-            <h2 className="text-4xl md:text-5xl font-black text-slate-900 dark:text-white mb-4">{t.contactTitle}</h2>
-            <p className="text-slate-500 dark:text-slate-400 text-lg max-w-xl mx-auto">{t.contactSubtitle}</p>
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
-            {/* Info Cards */}
-            <div className="lg:col-span-2 flex flex-col gap-5">
-              <div className="flex-1 bg-white dark:bg-[#0A1220] rounded-2xl p-7 border border-slate-200 dark:border-white/10 shadow-md dark:shadow-none">
-                <p className="text-slate-600 dark:text-slate-400 leading-relaxed text-sm mb-8">{t.contactDesc}</p>
-                {publicContact?.hours && <p className="mb-5 whitespace-pre-line text-sm text-muted-foreground"><strong>{t.hours}</strong><br />{publicContact.hours}</p>}
-                <div className="space-y-5">
-                  <div className="flex items-start gap-4">
-                    <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-[#1a3673]/30 flex items-center justify-center border border-indigo-200 dark:border-indigo-800 shrink-0">
-                      <MapPin className="w-5 h-5 text-[#1a3673] dark:text-amber-400" />
-                    </div>
-                    <div>
-                      <div className="font-bold text-slate-900 dark:text-white text-sm mb-1">{t.address}</div>
-                      <p className="text-slate-500 dark:text-slate-400 text-xs leading-relaxed">{publicContact?.address || t.unknownAddress}</p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-4">
-                    <div className="w-10 h-10 rounded-xl bg-blue-100 dark:bg-blue-500/10 flex items-center justify-center border border-blue-200 dark:border-blue-500/20 shrink-0">
-                      <Phone className="w-5 h-5 text-blue-600 dark:text-blue-400" />
-                    </div>
-                    <div>
-                      <div className="font-bold text-slate-900 dark:text-white text-sm mb-1">{t.phone}</div>
-                      <p className="text-slate-500 dark:text-slate-400 text-xs">{publicContact?.phone || t.unknownPhone}</p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-4">
-                    <div className="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-500/10 flex items-center justify-center border border-emerald-200 dark:border-emerald-500/20 shrink-0">
-                      <Mail className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
-                    </div>
-                    <div>
-                      <div className="font-bold text-slate-900 dark:text-white text-sm mb-1">{t.email}</div>
-                      <p className="text-slate-500 dark:text-slate-400 text-xs">{publicContact?.email || t.unknownEmail}</p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Form */}
-            <div className="lg:col-span-3 bg-white dark:bg-[#0A1220] rounded-2xl border border-slate-200 dark:border-white/10 shadow-md dark:shadow-none overflow-hidden">
-              {formSent ? (
-                <div className="h-full flex flex-col items-center justify-center p-12 text-center gap-6">
-                  <div className="w-20 h-20 rounded-full bg-emerald-100 dark:bg-emerald-500/10 flex items-center justify-center border-4 border-emerald-200 dark:border-emerald-500/20">
-                    <CheckCircle2 className="w-10 h-10 text-emerald-500" />
-                  </div>
-                  <h3 className="text-2xl font-black text-slate-900 dark:text-white">{t.sent}</h3><p role="status" className="text-sm">{t.keepRef} <strong dir="ltr">{contactReference}</strong>. {t.refHelp}</p>
-                  <button onClick={() => setFormSent(false)} className="text-sm text-slate-500 dark:text-slate-400 hover:text-[#1a3673] transition-colors underline underline-offset-2">
-                    {t.sendAgain}
-                  </button>
-                </div>
-              ) : (
-                <form onSubmit={handleFormSubmit} className="p-8 space-y-5">{contactError && <p role="alert" className="rounded-xl bg-destructive/10 p-3 text-sm text-destructive">{t.sendError}</p>}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                    <div className="group">
-                      <label htmlFor="public-contact-name" className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-2 uppercase tracking-wider">{t.formName}</label>
-                      <input
-                        id="public-contact-name" type="text" required maxLength={255} value={formState.name}
-                        onChange={e => setFormState(s => ({ ...s, name: e.target.value }))}
-                        placeholder="Mohammed Alaoui"
-                        className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl px-4 py-3 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-600 focus:outline-none focus:ring-2 focus:ring-[#1a3673]/30 focus:border-[#1a3673] transition-all"
-                      />
-                    </div>
-                    <div>
-                      <label htmlFor="public-contact-email" className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-2 uppercase tracking-wider">{t.formEmail}</label>
-                      <input
-                        id="public-contact-email" type="email" required maxLength={255} value={formState.email}
-                        onChange={e => setFormState(s => ({ ...s, email: e.target.value }))}
-                        placeholder="votre.email@exemple.ma"
-                        className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl px-4 py-3 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-600 focus:outline-none focus:ring-2 focus:ring-[#1a3673]/30 focus:border-[#1a3673] transition-all"
-                      />
-                    </div>
-                  </div>
-                  <div>
-                    <label htmlFor="public-contact-subject" className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-2 uppercase tracking-wider">{t.formSubject}</label>
-                    <select
-                      id="public-contact-subject" value={formState.subject}
-                      onChange={e => setFormState(s => ({ ...s, subject: e.target.value }))}
-                      className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl px-4 py-3 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#1a3673]/30 focus:border-[#1a3673] transition-all"
-                    >
-                      <option value="">{t.chooseSubject}</option>
-                      <option value="admission">{t.subjectAdmission}</option>
-                      <option value="platform">{t.subjectPlatform}</option><option value="access">{t.subjectAccess}</option><option value="documents">{t.subjectDocs}</option>
-                      <option value="formation">{t.subjectTraining}</option>
-                      <option value="autre">{t.subjectOther}</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label htmlFor="public-contact-message" className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-2 uppercase tracking-wider">{t.formMsg}</label>
-                    <textarea id="public-contact-message" maxLength={10000}
-                      rows={5} required value={formState.message}
-                      onChange={e => setFormState(s => ({ ...s, message: e.target.value }))}
-                      placeholder={t.formMsg}
-                      className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl px-4 py-3 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-600 focus:outline-none focus:ring-2 focus:ring-[#1a3673]/30 focus:border-[#1a3673] transition-all resize-none"
-                    />
-                  </div>
-                  <button
-                    type="submit"
-                    disabled={formSending}
-                    className="w-full bg-gradient-to-r from-[#1a3673] via-[#162e74] to-[#1e3a8a] text-white py-4 rounded-xl font-bold shadow-lg shadow-[#1a3673]/20 hover:shadow-[#1a3673]/40 transition-all hover:scale-[1.02] disabled:opacity-70 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer"
-                  >
-                    {formSending ? (
-                      <><div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" /> {t.sending}</>
-                    ) : (
-                      <><Send className="w-5 h-5" /> {t.formBtn}</>
-                    )}
-                  </button>
-                </form>
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* ── FOOTER ── */}
-      <footer className="relative z-10 bg-[#1a3673] dark:bg-[#030712] border-t border-[#162e74] dark:border-white/5 text-slate-300">
-        <div className="max-w-7xl mx-auto px-6 pt-16 pb-6">
-          {/* Top grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12 mb-12">
-            {/* Brand Column */}
-            <div className="lg:col-span-2 space-y-5">
-              <div className="flex items-center gap-3">
-                <div className="h-10 bg-white rounded-xl px-2 py-1 flex items-center shadow-md">
-                  <img src="/logo-encg.png" alt="ENCG Fès" className="h-full object-contain" onError={(e) => {
-                    (e.currentTarget as HTMLImageElement).style.display = 'none';
-                  }} />
-                </div>
-                <div>
-                  <div className="font-black text-xl text-white font-sans">ENCG Fès</div>
-                  <div className="text-[10px] text-amber-400 uppercase tracking-widest font-mono">Smart ERP Platform 3.0</div>
-                </div>
-              </div>
-              <p className="text-sm text-slate-300 leading-relaxed max-w-sm">
-                {t.footerTagline} L'École Nationale de Commerce et de Gestion de Fès — USMBA.
+              <p className="mt-5 max-w-2xl text-base sm:text-[1.0625rem] leading-7 text-[var(--portal-ink-muted)]">
+                {t.heroDesc}
               </p>
-              {/* Social Links */}
-              <div className="flex gap-3">
-                {['𝕏', 'in', 'f'].map((s) => (
-                  <div key={s} className="w-9 h-9 rounded-lg bg-white/10 border border-white/15 flex items-center justify-center text-xs font-bold text-slate-200 hover:bg-white/20 hover:text-white cursor-pointer transition-colors">
-                    {s}
-                  </div>
-                ))}
+
+              <div className="mt-8 flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5">
+                <button
+                  type="button"
+                  onClick={() => navigate(isAuthenticated ? '/dashboard' : '/login')}
+                  className="portal-action portal-action-primary !px-6 !py-3 text-[0.9375rem]"
+                >
+                  <span>{isAuthenticated ? t.navDash : t.btnLogin}</span>
+                  <ArrowRight className={cn('h-4 w-4', isRTL && 'rotate-180')} />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    document.getElementById('inscriptions')?.scrollIntoView({ behavior: 'smooth' })
+                  }
+                  className="portal-action portal-action-secondary !px-6 !py-3 text-[0.9375rem]"
+                >
+                  <GraduationCap className="h-4 w-4 text-[var(--portal-crimson)]" />
+                  <span>{t.btnCalendar}</span>
+                </button>
+              </div>
+
+              {/* Institutional Key Facts Strip */}
+              <div className="mt-10 grid grid-cols-1 gap-5 border-t border-[var(--portal-line)] pt-7 sm:grid-cols-3">
+                <div>
+                  <div className="text-sm font-semibold text-[var(--portal-ink)]">{t.fact1Title}</div>
+                  <p className="mt-1 text-xs leading-5 text-[var(--portal-ink-muted)]">{t.fact1Sub}</p>
+                </div>
+                <div className="sm:border-s sm:border-[var(--portal-line)] sm:ps-5">
+                  <div className="text-sm font-semibold text-[var(--portal-ink)]">{t.fact2Title}</div>
+                  <p className="mt-1 text-xs leading-5 text-[var(--portal-ink-muted)]">{t.fact2Sub}</p>
+                </div>
+                <div className="sm:border-s sm:border-[var(--portal-line)] sm:ps-5">
+                  <div className="text-sm font-semibold text-[var(--portal-ink)]">{t.fact3Title}</div>
+                  <p className="mt-1 text-xs leading-5 text-[var(--portal-ink-muted)]">{t.fact3Sub}</p>
+                </div>
               </div>
             </div>
 
-            {/* Quick Links */}
-            <div>
-              <h4 className="text-white font-bold mb-5 text-sm uppercase tracking-wider">{t.footerLinks}</h4>
-              <ul className="space-y-3 text-sm">
-                <li><a href="https://encgf-usmba.ac.ma" target="_blank" rel="noreferrer" className="text-slate-300 hover:text-white transition-colors">{t.official}</a></li>
-                <li><a href="https://usmba.ac.ma" target="_blank" rel="noreferrer" className="text-slate-300 hover:text-white transition-colors">{t.university}</a></li>
-                <li><Link to="/login" className="text-slate-300 hover:text-white transition-colors">{t.student}</Link></li>
-                <li><Link to="/login" className="text-slate-300 hover:text-white transition-colors">{t.professor}</Link></li>
-                <li><Link to="/login" className="text-slate-300 hover:text-white transition-colors">{t.admin}</Link></li>
-              </ul>
-            </div>
+            {/* Campus Visual & Direct Access Plate */}
+            <div className="lg:col-span-5">
+              <div className="portal-surface">
+                <div className="relative aspect-[16/10] w-full overflow-hidden bg-slate-100 dark:bg-slate-900">
+                  <img
+                    src="/login-bg.png"
+                    alt={t.campusCaptionTitle}
+                    className="h-full w-full object-cover object-center"
+                  />
+                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#0D1E3A]/90 via-[#0D1E3A]/55 to-transparent px-5 pb-4 pt-10 text-white">
+                    <div className="text-sm font-semibold leading-snug">{t.campusCaptionTitle}</div>
+                    <div className="mt-0.5 text-xs text-slate-200/90">{t.campusCaptionSub}</div>
+                  </div>
+                </div>
 
-            {/* Contact Info */}
-            <div>
-              <h4 className="text-white font-bold mb-5 text-sm uppercase tracking-wider">{t.footerContact}</h4>
-              <ul className="space-y-4 text-sm">
-                <li className="flex items-start gap-3">
-                  <MapPin className="w-4 h-4 text-amber-400 mt-0.5 shrink-0" />
-                  <span className="text-slate-300 leading-relaxed">{publicContact?.address || t.unknownAddress}</span>
-                </li>
-                <li className="flex items-center gap-3">
-                  <Phone className="w-4 h-4 text-amber-400 shrink-0" />
-                  <span className="text-slate-300">{publicContact?.phone || t.unknownPhone}</span>
-                </li>
-                <li className="flex items-center gap-3">
-                  <Mail className="w-4 h-4 text-amber-400 shrink-0" />
-                  <span className="text-slate-300">{publicContact?.email || t.unknownEmail}</span>
-                </li>
-              </ul>
-            </div>
-          </div>
+                {/* Structured Direct Access List */}
+                <div className="divide-y divide-[var(--portal-line)] bg-[var(--portal-surface-bg)]">
+                  <div className="px-5 py-3 bg-[var(--portal-tint)] border-b border-[var(--portal-line)]">
+                    <span className="portal-eyebrow">{t.quickAccessHeading}</span>
+                  </div>
 
-          {/* Divider */}
-          <div className="h-px bg-white/10 mb-6" />
+                  <Link
+                    to="/login"
+                    className="group flex items-center justify-between gap-4 px-5 py-3.5 hover:bg-[var(--portal-tint)] transition-colors"
+                  >
+                    <div className="min-w-0">
+                      <div className="text-sm font-semibold text-[var(--portal-ink)] group-hover:text-[#13294B] dark:group-hover:text-white">
+                        {t.quickStudentTitle}
+                      </div>
+                      <div className="mt-0.5 text-xs text-[var(--portal-ink-muted)] truncate">
+                        {t.quickStudentSub}
+                      </div>
+                    </div>
+                    <ArrowUpRight className={cn('h-4 w-4 shrink-0 text-[var(--portal-ink-muted)] group-hover:text-[var(--portal-crimson)] transition-colors', isRTL && '-scale-x-100')} />
+                  </Link>
 
-          {/* Bottom Row */}
-          <div className="flex flex-col md:flex-row justify-between items-center gap-4 text-xs text-slate-400">
-            <div className="flex items-center gap-4">
-              <p>{t.rights}</p>
+                  <Link
+                    to="/login"
+                    className="group flex items-center justify-between gap-4 px-5 py-3.5 hover:bg-[var(--portal-tint)] transition-colors"
+                  >
+                    <div className="min-w-0">
+                      <div className="text-sm font-semibold text-[var(--portal-ink)] group-hover:text-[#13294B] dark:group-hover:text-white">
+                        {t.quickProfTitle}
+                      </div>
+                      <div className="mt-0.5 text-xs text-[var(--portal-ink-muted)] truncate">
+                        {t.quickProfSub}
+                      </div>
+                    </div>
+                    <ArrowUpRight className={cn('h-4 w-4 shrink-0 text-[var(--portal-ink-muted)] group-hover:text-[var(--portal-crimson)] transition-colors', isRTL && '-scale-x-100')} />
+                  </Link>
+
+                  <Link
+                    to="/admissions/mon-dossier"
+                    className="group flex items-center justify-between gap-4 px-5 py-3.5 hover:bg-[var(--portal-tint)] transition-colors"
+                  >
+                    <div className="min-w-0">
+                      <div className="text-sm font-semibold text-[var(--portal-ink)] group-hover:text-[#13294B] dark:group-hover:text-white">
+                        {t.quickCandidateTitle}
+                      </div>
+                      <div className="mt-0.5 text-xs text-[var(--portal-ink-muted)] truncate">
+                        {t.quickCandidateSub}
+                      </div>
+                    </div>
+                    <ArrowUpRight className={cn('h-4 w-4 shrink-0 text-[var(--portal-ink-muted)] group-hover:text-[var(--portal-crimson)] transition-colors', isRTL && '-scale-x-100')} />
+                  </Link>
+                </div>
+              </div>
             </div>
-            <p className="flex items-center gap-1">
-              {t.madeBy} <Sparkles className="w-3 h-3 text-amber-400" />
-            </p>
           </div>
         </div>
+      </header>
 
-        {/* Navy & Gold accent bottom line */}
-        <div className="h-1 bg-gradient-to-r from-[#1a3673] via-amber-400 to-[#162e74]" />
+      <main>
+        {/* ── Admissions Calendar, Official Notices & Registration Guide ── */}
+        <AdmissionCalendarPanel lang={lang} />
+        <PublicAdmissionsInformation lang={lang} />
+        <TafemAdmissibilitySection isRtl={isRTL} />
+
+        {/* ── User Spaces / Roles ── */}
+        <div id="ecosystem" className="scroll-mt-28">
+          <RoleJourneySection lang={lang} isRTL={isRTL} />
+        </div>
+
+        {/* ── Digital Services & Institutional Reliability ── */}
+        <section
+          id="ia"
+          className="scroll-mt-28 border-y border-[var(--portal-line)] bg-white dark:bg-[#0B1526] py-16 lg:py-20"
+        >
+          <div className="mx-auto grid max-w-7xl grid-cols-1 items-start gap-12 px-4 sm:px-6 lg:grid-cols-12">
+            <div className="lg:col-span-5">
+              <p className="portal-kicker mb-4">{t.servicesKicker}</p>
+              <h2 className="portal-heading">{t.servicesTitle}</h2>
+              <p className="mt-4 text-base leading-7 text-[var(--portal-ink-muted)]">
+                {t.servicesDesc}
+              </p>
+
+              <div className="mt-7">
+                <button
+                  type="button"
+                  onClick={() => navigate(isAuthenticated ? '/dashboard' : '/login')}
+                  className="portal-action portal-action-primary"
+                >
+                  <span>{t.servicesBtn}</span>
+                  <ArrowRight className={cn('h-4 w-4', isRTL && 'rotate-180')} />
+                </button>
+              </div>
+
+              <div className="mt-7 flex items-start gap-3 rounded-lg border border-[var(--portal-line)] bg-[var(--portal-tint)] p-4 text-xs leading-5 text-[var(--portal-ink-muted)]">
+                <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[var(--portal-navy)] dark:text-blue-300" />
+                <p>{t.servicesNote}</p>
+              </div>
+            </div>
+
+            <div className="lg:col-span-7">
+              <div className="portal-surface divide-y divide-[var(--portal-line)]">
+                {t.pillars.map((pillar, index) => {
+                  const Icon = index === 0 ? UserCheck : index === 1 ? FileCheck2 : ShieldCheck;
+                  return (
+                    <div key={pillar.code} className="flex items-start gap-5 p-6">
+                      <div className="flex flex-col items-center gap-2 shrink-0">
+                        <span className="font-mono text-xs font-semibold text-[var(--portal-crimson)]">
+                          {pillar.code}
+                        </span>
+                        <span className="portal-icon">
+                          <Icon className="h-4 w-4" />
+                        </span>
+                      </div>
+                      <div>
+                        <h3 className="text-base font-semibold text-[var(--portal-ink)]">
+                          {pillar.title}
+                        </h3>
+                        <p className="mt-1.5 text-sm leading-6 text-[var(--portal-ink-muted)]">
+                          {pillar.desc}
+                        </p>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ── FAQ ── */}
+        <div id="questions-frequentes" className="scroll-mt-28">
+          <FaqSection lang={lang} isRTL={isRTL} />
+        </div>
+
+        {/* ── Contact & Support Desk ── */}
+        <section
+          id="contact"
+          className="scroll-mt-28 border-t border-[var(--portal-line)] bg-white dark:bg-[#0B1526] py-16 lg:py-20"
+        >
+          <div className="mx-auto max-w-7xl px-4 sm:px-6">
+            <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-12">
+              {/* Institutional Contact Directory */}
+              <div className="lg:col-span-5">
+                <p className="portal-kicker mb-4">{t.contactKicker}</p>
+                <h2 className="portal-heading">{t.contactTitle}</h2>
+                <p className="mt-2 text-sm font-medium text-[var(--portal-ink)]">
+                  {t.contactSubtitle}
+                </p>
+                <p className="mt-4 text-sm leading-6 text-[var(--portal-ink-muted)]">
+                  {t.contactDesc}
+                </p>
+
+                <dl className="mt-8 divide-y divide-[var(--portal-line)] border-y border-[var(--portal-line)]">
+                  {publicContact?.hours && (
+                    <div className="flex items-start gap-3.5 py-4">
+                      <span className="portal-icon !h-9 !w-9">
+                        <Clock className="h-4 w-4" />
+                      </span>
+                      <div>
+                        <dt className="text-xs font-semibold uppercase tracking-wide text-[var(--portal-ink-muted)]">
+                          {t.hours}
+                        </dt>
+                        <dd className="mt-1 whitespace-pre-line text-sm text-[var(--portal-ink)]">
+                          {publicContact.hours}
+                        </dd>
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="flex items-start gap-3.5 py-4">
+                    <span className="portal-icon !h-9 !w-9">
+                      <MapPin className="h-4 w-4" />
+                    </span>
+                    <div>
+                      <dt className="text-xs font-semibold uppercase tracking-wide text-[var(--portal-ink-muted)]">
+                        {t.address}
+                      </dt>
+                      <dd className="mt-1 text-sm text-[var(--portal-ink)] leading-relaxed">
+                        {publicContact?.address || t.unknownAddress}
+                      </dd>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start gap-3.5 py-4">
+                    <span className="portal-icon !h-9 !w-9">
+                      <Phone className="h-4 w-4" />
+                    </span>
+                    <div>
+                      <dt className="text-xs font-semibold uppercase tracking-wide text-[var(--portal-ink-muted)]">
+                        {t.phone}
+                      </dt>
+                      <dd className="mt-1 text-sm text-[var(--portal-ink)]" dir="ltr">
+                        {publicContact?.phone || t.unknownPhone}
+                      </dd>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start gap-3.5 py-4">
+                    <span className="portal-icon !h-9 !w-9">
+                      <Mail className="h-4 w-4" />
+                    </span>
+                    <div>
+                      <dt className="text-xs font-semibold uppercase tracking-wide text-[var(--portal-ink-muted)]">
+                        {t.email}
+                      </dt>
+                      <dd className="mt-1 text-sm text-[var(--portal-ink)]" dir="ltr">
+                        {publicContact?.email || t.unknownEmail}
+                      </dd>
+                    </div>
+                  </div>
+                </dl>
+              </div>
+
+              {/* Contact Form */}
+              <div className="lg:col-span-7">
+                <div className="portal-surface">
+                  {formSent ? (
+                    <div className="flex flex-col items-center justify-center gap-4 px-6 py-14 text-center">
+                      <div className="flex h-14 w-14 items-center justify-center rounded-full border border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-400">
+                        <CheckCircle2 className="h-7 w-7" />
+                      </div>
+                      <h3 className="portal-serif text-2xl font-semibold text-[var(--portal-ink)]">
+                        {t.sent}
+                      </h3>
+                      <p role="status" className="max-w-md text-sm leading-6 text-[var(--portal-ink-muted)]">
+                        {t.keepRef}{' '}
+                        <strong dir="ltr" className="font-mono text-[var(--portal-ink)]">
+                          {contactReference}
+                        </strong>
+                        . {t.refHelp}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => setFormSent(false)}
+                        className="portal-action portal-action-secondary mt-2"
+                      >
+                        {t.sendAgain}
+                      </button>
+                    </div>
+                  ) : (
+                    <form onSubmit={handleFormSubmit} className="p-6 sm:p-8 space-y-5">
+                      {contactError && (
+                        <p
+                          role="alert"
+                          className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300"
+                        >
+                          {t.sendError}
+                        </p>
+                      )}
+
+                      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                        <div>
+                          <label
+                            htmlFor="public-contact-name"
+                            className="mb-1.5 block text-sm font-medium text-[var(--portal-ink)]"
+                          >
+                            {t.formName}
+                          </label>
+                          <input
+                            id="public-contact-name"
+                            type="text"
+                            required
+                            maxLength={255}
+                            value={formState.name}
+                            onChange={(e) =>
+                              setFormState((s) => ({ ...s, name: e.target.value }))
+                            }
+                            placeholder={t.formNamePlaceholder}
+                            className="portal-input"
+                          />
+                        </div>
+
+                        <div>
+                          <label
+                            htmlFor="public-contact-email"
+                            className="mb-1.5 block text-sm font-medium text-[var(--portal-ink)]"
+                          >
+                            {t.formEmail}
+                          </label>
+                          <input
+                            id="public-contact-email"
+                            type="email"
+                            required
+                            maxLength={255}
+                            value={formState.email}
+                            onChange={(e) =>
+                              setFormState((s) => ({ ...s, email: e.target.value }))
+                            }
+                            placeholder={t.formEmailPlaceholder}
+                            className="portal-input"
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="public-contact-subject"
+                          className="mb-1.5 block text-sm font-medium text-[var(--portal-ink)]"
+                        >
+                          {t.formSubject}
+                        </label>
+                        <select
+                          id="public-contact-subject"
+                          value={formState.subject}
+                          onChange={(e) =>
+                            setFormState((s) => ({ ...s, subject: e.target.value }))
+                          }
+                          className="portal-input"
+                        >
+                          <option value="">{t.chooseSubject}</option>
+                          <option value="admission">{t.subjectAdmission}</option>
+                          <option value="platform">{t.subjectPlatform}</option>
+                          <option value="access">{t.subjectAccess}</option>
+                          <option value="documents">{t.subjectDocs}</option>
+                          <option value="formation">{t.subjectTraining}</option>
+                          <option value="autre">{t.subjectOther}</option>
+                        </select>
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="public-contact-message"
+                          className="mb-1.5 block text-sm font-medium text-[var(--portal-ink)]"
+                        >
+                          {t.formMsg}
+                        </label>
+                        <textarea
+                          id="public-contact-message"
+                          maxLength={10000}
+                          rows={5}
+                          required
+                          value={formState.message}
+                          onChange={(e) =>
+                            setFormState((s) => ({ ...s, message: e.target.value }))
+                          }
+                          placeholder={t.formMsgPlaceholder}
+                          className="portal-input resize-y"
+                        />
+                      </div>
+
+                      <div className="pt-1">
+                        <button
+                          type="submit"
+                          disabled={formSending}
+                          className="portal-action portal-action-primary w-full sm:w-auto !px-7 disabled:opacity-65 disabled:cursor-not-allowed"
+                        >
+                          {formSending ? (
+                            <>
+                              <span className="h-4 w-4 rounded-full border-2 border-white/30 border-t-white animate-spin" />
+                              <span>{t.sending}</span>
+                            </>
+                          ) : (
+                            <>
+                              <Send className="h-4 w-4" />
+                              <span>{t.formBtn}</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
+                    </form>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      {/* ── Institutional University Footer ── */}
+      <footer className="bg-[#0D1E3A] dark:bg-[#060D1A] text-slate-300">
+        {/* Official ENCG Crimson Top Rule */}
+        <div className="h-[3px] w-full bg-[#A31F24]" aria-hidden="true" />
+
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 pt-14 pb-8">
+          <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-12">
+            {/* Institution Identity */}
+            <div className="lg:col-span-4 space-y-4">
+              <div className="inline-flex rounded bg-white px-3 py-2">
+                <img
+                  src="/logo-encg.png"
+                  alt="ENCG Fès — USMBA"
+                  className="h-12 w-auto object-contain"
+                  onError={(e) => {
+                    (e.currentTarget as HTMLImageElement).style.display = 'none';
+                  }}
+                />
+              </div>
+
+              <div>
+                <p className="text-sm font-semibold text-white">{t.footerSchoolName}</p>
+                <p className="text-xs text-slate-300/90 mt-0.5">{t.footerUniversityName}</p>
+              </div>
+
+              <p className="text-xs leading-6 text-slate-400 max-w-sm">
+                {t.footerAffiliation}
+              </p>
+            </div>
+
+            {/* Portal & Spaces */}
+            <div className="lg:col-span-3">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-white mb-4">
+                {t.footerColPortal}
+              </h3>
+              <ul className="space-y-2.5 text-sm">
+                <li>
+                  <a href="#inscriptions" className="text-slate-300 hover:text-white transition-colors">
+                    {t.navAdmissions}
+                  </a>
+                </li>
+                <li>
+                  <a href="#guide-inscription" className="text-slate-300 hover:text-white transition-colors">
+                    {t.navGuide}
+                  </a>
+                </li>
+                <li>
+                  <Link to="/admissions/mon-dossier" className="text-slate-300 hover:text-white transition-colors">
+                    {t.trackDossier}
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/login" className="text-slate-300 hover:text-white transition-colors">
+                    {t.student}
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/login" className="text-slate-300 hover:text-white transition-colors">
+                    {t.professor}
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/login" className="text-slate-300 hover:text-white transition-colors">
+                    {t.admin}
+                  </Link>
+                </li>
+              </ul>
+            </div>
+
+            {/* Institutional Links */}
+            <div className="lg:col-span-2">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-white mb-4">
+                {t.footerColInstitution}
+              </h3>
+              <ul className="space-y-2.5 text-sm">
+                <li>
+                  <a
+                    href="https://encgf-usmba.ac.ma"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 text-slate-300 hover:text-white transition-colors"
+                  >
+                    <span>{t.official}</span>
+                    <ExternalLink className="h-3 w-3 opacity-65" />
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="https://usmba.ac.ma"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 text-slate-300 hover:text-white transition-colors"
+                  >
+                    <span>{t.university}</span>
+                    <ExternalLink className="h-3 w-3 opacity-65" />
+                  </a>
+                </li>
+                <li>
+                  <a href="#questions-frequentes" className="text-slate-300 hover:text-white transition-colors">
+                    {t.navFaq}
+                  </a>
+                </li>
+                <li>
+                  <Link to="/forgot-password" className="text-slate-300 hover:text-white transition-colors">
+                    {t.recoverAccess}
+                  </Link>
+                </li>
+              </ul>
+            </div>
+
+            {/* Official Contact Details */}
+            <div className="lg:col-span-3">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-white mb-4">
+                {t.footerColContact}
+              </h3>
+              <ul className="space-y-3 text-sm text-slate-300">
+                <li className="flex items-start gap-2.5">
+                  <MapPin className="mt-1 h-4 w-4 shrink-0 text-slate-400" />
+                  <span className="leading-6">{publicContact?.address || t.unknownAddress}</span>
+                </li>
+                <li className="flex items-center gap-2.5">
+                  <Phone className="h-4 w-4 shrink-0 text-slate-400" />
+                  <span dir="ltr">{publicContact?.phone || t.unknownPhone}</span>
+                </li>
+                <li className="flex items-center gap-2.5">
+                  <Mail className="h-4 w-4 shrink-0 text-slate-400" />
+                  <span dir="ltr">{publicContact?.email || t.unknownEmail}</span>
+                </li>
+                {publicContact?.hours && (
+                  <li className="flex items-start gap-2.5">
+                    <Clock className="mt-1 h-4 w-4 shrink-0 text-slate-400" />
+                    <span className="whitespace-pre-line text-xs leading-5 text-slate-400">
+                      {publicContact.hours}
+                    </span>
+                  </li>
+                )}
+              </ul>
+            </div>
+          </div>
+
+          {/* Legal & Institutional Bottom Bar */}
+          <div className="mt-12 flex flex-col items-start justify-between gap-3 border-t border-white/10 pt-6 text-xs text-slate-400 sm:flex-row sm:items-center">
+            <p>{t.rights}</p>
+            <p>{t.legalMeta}</p>
+          </div>
+        </div>
       </footer>
     </div>
   );
