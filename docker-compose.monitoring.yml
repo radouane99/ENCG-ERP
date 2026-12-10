@@ -32,7 +32,7 @@ services:
       GF_ANALYTICS_REPORTING_ENABLED: 'false'
       GF_ANALYTICS_CHECK_FOR_UPDATES: 'false'
     ports:
-      - '127.0.0.1:${GRAFANA_PORT:-3001}:3000'
+      - '127.0.0.1:${GRAFANA_PORT:-3002}:3000'
     volumes:
       - grafana_data:/var/lib/grafana
       - ./docker/monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
@@ -40,7 +40,7 @@ services:
     secrets:
       - grafana_password
     networks: [monitoring, dashboard]
-    mem_limit: 384m
+    mem_limit: 512m
     cpus: 0.5
     security_opt: [no-new-privileges:true]
 
