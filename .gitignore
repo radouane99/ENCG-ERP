@@ -68,3 +68,9 @@ Thumbs.db
 .env.staging.database-maintenance
 k8s/secrets.yaml
 /.deploy/
+
+# Temporary QA / test / build scratch outputs
+/tmp/
+/output/
+frontend/test-results/
+backend/.phpunit.result.cache
