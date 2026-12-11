@@ -35,6 +35,18 @@ class PublicPortalController extends Controller
         return response()->json(['data' => $service->read($action->execute($request->user(), $request->validated()), true)]);
     }
 
+    public function toggleAdmissionsVisibility(Request $request, SavePublicPortalAction $action, PublicPortalContent $service)
+    {
+        $this->authorizeStaff($request);
+        $validated = $request->validate([
+            'admissions_public_visible' => 'required|boolean',
+        ]);
+
+        $institution = $action->setAdmissionsVisibility($request->user(), (bool) $validated['admissions_public_visible']);
+
+        return response()->json(['data' => $service->read($institution, true)]);
+    }
+
     public function upload(Request $request)
     {
         $this->authorizeStaff($request);

@@ -163,4 +163,34 @@ class PublicPortalContentTest extends TestCase
         $this->postJson('/api/admin/public-portal/attachments', ['file' => $pdf])->assertStatus(503);
         $this->assertEmpty(Institution::findOrFail(1)->settings['public_portal']['attachments'] ?? []);
     }
+
+    public function test_admissions_visibility_defaults_hidden_and_only_admins_can_toggle_it(): void
+    {
+        $this->getJson('/api/public/admissions/portal')
+            ->assertOk()
+            ->assertJsonPath('data.admissions_public_visible', false);
+
+        $student = User::factory()->create(['is_active' => true, 'institution_id' => 1]);
+        $student->assignRole(Role::findOrCreate('student', 'sanctum'));
+        Sanctum::actingAs($student);
+        $this->patchJson('/api/admin/public-portal/admissions-visibility', ['admissions_public_visible' => true])
+            ->assertForbidden();
+
+        $this->admin();
+        $this->patchJson('/api/admin/public-portal/admissions-visibility', ['admissions_public_visible' => true])
+            ->assertOk()
+            ->assertJsonPath('data.admissions_public_visible', true);
+
+        $this->getJson('/api/public/admissions/portal')
+            ->assertOk()
+            ->assertJsonPath('data.admissions_public_visible', true);
+
+        $this->patchJson('/api/admin/public-portal/admissions-visibility', ['admissions_public_visible' => false])
+            ->assertOk()
+            ->assertJsonPath('data.admissions_public_visible', false);
+
+        $this->getJson('/api/public/admissions/portal')
+            ->assertOk()
+            ->assertJsonPath('data.admissions_public_visible', false);
+    }
 }

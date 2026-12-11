@@ -22,6 +22,7 @@ import {
   ZelligeFrieze,
   ZelligeHeroArt,
 } from '@shared/components/layout/FassiZelligeMotifs'
+import { usePublicPortal } from '@features/public/api/usePublicPortal'
 
 export default function AuthLayout() {
   const { theme, setTheme } = useTheme()
@@ -37,6 +38,8 @@ export default function AuthLayout() {
   const isEn = lang === 'en'
   const [langOpen, setLangOpen] = useState(false)
   const dropdownRef = useRef<HTMLDivElement>(null)
+  const publicPortal = usePublicPortal()
+  const admissionsVisible = Boolean(publicPortal.data?.admissions_public_visible)
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -219,13 +222,15 @@ export default function AuthLayout() {
               <span>{isAr ? 'الرئيسية' : isEn ? 'Home' : 'Accueil'}</span>
             </Link>
 
-            <Link
-              to="/inscription"
-              className="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold text-primary bg-card/90 hover:bg-muted border border-border px-3 py-2 rounded-lg shadow-sm transition-colors"
-            >
-              <span>{isAr ? 'التسجيل TAFEM' : isEn ? 'Admissions' : 'Admissions TAFEM'}</span>
-              <ArrowRight className={cn('w-3.5 h-3.5', isAr && 'rotate-180')} />
-            </Link>
+            {admissionsVisible && (
+              <Link
+                to="/inscription"
+                className="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold text-primary bg-card/90 hover:bg-muted border border-border px-3 py-2 rounded-lg shadow-sm transition-colors"
+              >
+                <span>{isAr ? 'التسجيل TAFEM' : isEn ? 'Admissions' : 'Admissions TAFEM'}</span>
+                <ArrowRight className={cn('w-3.5 h-3.5', isAr && 'rotate-180')} />
+              </Link>
+            )}
           </div>
 
           <div className="flex items-center gap-2">

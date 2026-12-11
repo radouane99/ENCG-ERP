@@ -68,10 +68,16 @@ const dict = {
     dark: 'Activer le mode sombre',
     heroKicker: 'Portail institutionnel · ENCG Fès',
     heroTitle: 'Scolarité, admissions et services académiques.',
+    heroTitleCompact: 'Scolarité, formations et services académiques.',
     heroDesc:
       'Plateforme officielle de l’École Nationale de Commerce et de Gestion de Fès dédiée aux inscriptions TAFEM et CNAEM, au suivi du parcours LMD et aux démarches administratives des étudiants, enseignants et services de gestion.',
+    heroDescCompact:
+      'Plateforme officielle de l’École Nationale de Commerce et de Gestion de Fès dédiée au suivi du parcours LMD, aux emplois du temps, aux examens et aux démarches administratives des étudiants, enseignants et services de gestion.',
     btnLogin: 'Accéder à mon espace',
     btnCalendar: 'Calendrier des inscriptions',
+    btnFormations: 'Découvrir les formations',
+    quickFormationsTitle: 'Formations & Filières',
+    quickFormationsSub: '9 filières ENCG · 9 Masters DU · Doctorat LAREMEF',
     fact1Title: 'Cycle Grande École',
     fact1Sub: 'Formation initiale Bac+5 (S1 à S10)',
     fact2Title: 'Architecture LMD',
@@ -180,10 +186,16 @@ const dict = {
     dark: 'Enable dark mode',
     heroKicker: 'Institutional Portal · ENCG Fes',
     heroTitle: 'Admissions, academic records, and campus services.',
+    heroTitleCompact: 'Academic records, programs, and campus services.',
     heroDesc:
       'Official digital portal of the National School of Business and Management of Fes (ENCG Fes) for TAFEM and CNAEM admissions, LMD academic tracking, and administrative services for students, faculty, and staff.',
+    heroDescCompact:
+      'Official digital portal of the National School of Business and Management of Fes (ENCG Fes) for LMD academic tracking, timetables, examinations, and digital services for students, faculty, and staff.',
     btnLogin: 'Access my space',
     btnCalendar: 'Enrollment calendar',
+    btnFormations: 'Explore programs',
+    quickFormationsTitle: 'Programs & Degrees',
+    quickFormationsSub: '9 ENCG majors · 9 University Masters · PhD LAREMEF',
     fact1Title: 'Grande École Program',
     fact1Sub: '5-year state degree (S1 to S10)',
     fact2Title: 'LMD Framework',
@@ -292,10 +304,16 @@ const dict = {
     dark: 'تفعيل الوضع الداكن',
     heroKicker: 'البوابة المؤسساتية · المدرسة الوطنية للتجارة والتسيير بفاس',
     heroTitle: 'الشؤون الدراسية، القبول والخدمات الجامعية.',
+    heroTitleCompact: 'الشؤون الدراسية، التكوينات والخدمات الجامعية.',
     heroDesc:
       'البوابة الرقمية الرسمية للمدرسة الوطنية للتجارة والتسيير بفاس المخصصة للتسجيل عبر TAFEM وCNAEM، وتتبع المسار الجامعي LMD، والخدمات الإدارية لفائدة الطلبة والأساتذة والإدارة.',
+    heroDescCompact:
+      'البوابة الرقمية الرسمية للمدرسة الوطنية للتجارة والتسيير بفاس المخصصة لتتبع المسار الجامعي LMD، واستعمالات الزمن، والامتحانات والخدمات الإدارية لفائدة الطلبة والأساتذة والإدارة.',
     btnLogin: 'الولوج إلى فضائي',
     btnCalendar: 'رزنامة التسجيل',
+    btnFormations: 'استكشاف التكوينات',
+    quickFormationsTitle: 'التكوينات والمسالك',
+    quickFormationsSub: '9 مسالك أساسية · 9 ماسترات جامعية · الدكتوراه',
     fact1Title: 'دبلوم المدرسة الوطنية',
     fact1Sub: 'تكوين أساسي باك+5 (من S1 إلى S10)',
     fact2Title: 'نظام LMD المعتمد',
@@ -393,6 +411,7 @@ export default function LandingPage() {
   const navigate = useNavigate();
   const publicPortal = usePublicPortal();
   const publicContact = publicPortal.isError ? undefined : publicPortal.data?.contact;
+  const admissionsVisible = Boolean(publicPortal.data?.admissions_public_visible);
   const [contactError, setContactError] = useState(false);
   const [contactReference, setContactReference] = useState('');
   const { isAuthenticated } = useAuthStore();
@@ -551,15 +570,19 @@ export default function LandingPage() {
 
             {/* Primary Navigation Links — Guaranteed Single-Line */}
             <div className="hidden xl:flex items-center gap-6 text-[0.875rem] font-medium text-[var(--portal-ink-muted)] whitespace-nowrap">
-              <a href="#inscriptions" className="portal-nav-link whitespace-nowrap hover:text-[var(--portal-ink)]">
-                {t.navAdmissions}
-              </a>
+              {admissionsVisible && (
+                <a href="#inscriptions" className="portal-nav-link whitespace-nowrap hover:text-[var(--portal-ink)]">
+                  {t.navAdmissions}
+                </a>
+              )}
               <a href="#formations" className="portal-nav-link whitespace-nowrap hover:text-[var(--portal-ink)]">
                 {t.navFormations}
               </a>
-              <a href="#guide-inscription" className="portal-nav-link whitespace-nowrap hover:text-[var(--portal-ink)]">
-                {t.navGuide}
-              </a>
+              {admissionsVisible && (
+                <a href="#guide-inscription" className="portal-nav-link whitespace-nowrap hover:text-[var(--portal-ink)]">
+                  {t.navGuide}
+                </a>
+              )}
               <a href="#ecosystem" className="portal-nav-link whitespace-nowrap hover:text-[var(--portal-ink)]">
                 {t.navSpaces}
               </a>
@@ -616,9 +639,9 @@ export default function LandingPage() {
             >
               <div className="mx-auto grid max-w-7xl gap-1 text-sm sm:grid-cols-2">
                 {[
-                  ['#inscriptions', t.navAdmissions],
+                  ...(admissionsVisible ? [['#inscriptions', t.navAdmissions]] : []),
                   ['#formations', t.navFormations],
-                  ['#guide-inscription', t.navGuide],
+                  ...(admissionsVisible ? [['#guide-inscription', t.navGuide]] : []),
                   ['#ecosystem', t.navSpaces],
                   ['#ia', t.navServices],
                   ['#questions-frequentes', t.navFaq],
@@ -676,11 +699,11 @@ export default function LandingPage() {
               <p className="portal-kicker mb-5">{t.heroKicker}</p>
 
               <h1 className="portal-serif text-3xl sm:text-4xl lg:text-[3.2rem] font-semibold tracking-tight text-[var(--portal-ink)] leading-[1.12]">
-                {t.heroTitle}
+                {admissionsVisible ? t.heroTitle : t.heroTitleCompact}
               </h1>
 
               <p className="mt-5 max-w-2xl text-base sm:text-[1.0625rem] leading-7 text-[var(--portal-ink-muted)]">
-                {t.heroDesc}
+                {admissionsVisible ? t.heroDesc : t.heroDescCompact}
               </p>
 
               <div className="mt-8 flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5">
@@ -696,12 +719,14 @@ export default function LandingPage() {
                 <button
                   type="button"
                   onClick={() =>
-                    document.getElementById('inscriptions')?.scrollIntoView({ behavior: 'smooth' })
+                    document
+                      .getElementById(admissionsVisible ? 'inscriptions' : 'formations')
+                      ?.scrollIntoView({ behavior: 'smooth' })
                   }
                   className="portal-action portal-action-secondary !px-6 !py-3 text-[0.9375rem]"
                 >
                   <GraduationCap className="h-4 w-4 text-[var(--portal-teal)]" />
-                  <span>{t.btnCalendar}</span>
+                  <span>{admissionsVisible ? t.btnCalendar : t.btnFormations}</span>
                 </button>
               </div>
 
@@ -765,20 +790,37 @@ export default function LandingPage() {
                     <ArrowUpRight className={cn('h-4 w-4 shrink-0 text-[var(--portal-ink-muted)] group-hover:text-[var(--portal-teal)] transition-colors', isRTL && '-scale-x-100')} />
                   </Link>
 
-                  <Link
-                    to="/admissions/mon-dossier"
-                    className="group flex items-center justify-between gap-4 px-5 py-3.5 hover:bg-[var(--portal-tint)] transition-colors"
-                  >
-                    <div className="min-w-0">
-                      <div className="text-sm font-semibold text-[var(--portal-ink)] group-hover:text-[#133A72] dark:group-hover:text-white">
-                        {t.quickCandidateTitle}
+                  {admissionsVisible ? (
+                    <Link
+                      to="/admissions/mon-dossier"
+                      className="group flex items-center justify-between gap-4 px-5 py-3.5 hover:bg-[var(--portal-tint)] transition-colors"
+                    >
+                      <div className="min-w-0">
+                        <div className="text-sm font-semibold text-[var(--portal-ink)] group-hover:text-[#133A72] dark:group-hover:text-white">
+                          {t.quickCandidateTitle}
+                        </div>
+                        <div className="mt-0.5 text-xs text-[var(--portal-ink-muted)] truncate">
+                          {t.quickCandidateSub}
+                        </div>
                       </div>
-                      <div className="mt-0.5 text-xs text-[var(--portal-ink-muted)] truncate">
-                        {t.quickCandidateSub}
+                      <ArrowUpRight className={cn('h-4 w-4 shrink-0 text-[var(--portal-ink-muted)] group-hover:text-[var(--portal-ochre)] transition-colors', isRTL && '-scale-x-100')} />
+                    </Link>
+                  ) : (
+                    <a
+                      href="#formations"
+                      className="group flex items-center justify-between gap-4 px-5 py-3.5 hover:bg-[var(--portal-tint)] transition-colors"
+                    >
+                      <div className="min-w-0">
+                        <div className="text-sm font-semibold text-[var(--portal-ink)] group-hover:text-[#133A72] dark:group-hover:text-white">
+                          {t.quickFormationsTitle}
+                        </div>
+                        <div className="mt-0.5 text-xs text-[var(--portal-ink-muted)] truncate">
+                          {t.quickFormationsSub}
+                        </div>
                       </div>
-                    </div>
-                    <ArrowUpRight className={cn('h-4 w-4 shrink-0 text-[var(--portal-ink-muted)] group-hover:text-[var(--portal-ochre)] transition-colors', isRTL && '-scale-x-100')} />
-                  </Link>
+                      <ArrowUpRight className={cn('h-4 w-4 shrink-0 text-[var(--portal-ink-muted)] group-hover:text-[var(--portal-ochre)] transition-colors', isRTL && '-scale-x-100')} />
+                    </a>
+                  )}
                 </div>
               </div>
             </div>
@@ -788,22 +830,27 @@ export default function LandingPage() {
 
       <main>
         {/* ── USMBA Plateformes & E-Services Ribbon ── */}
-        <UsmbaEservicesStrip lang={lang} isRTL={isRTL} />
+        <UsmbaEservicesStrip lang={lang} isRTL={isRTL} admissionsVisible={admissionsVisible} />
 
         {/* ── Official Notices & Updates Grid (FLS-Inspired) ── */}
         <OfficialNoticesGrid
           lang={lang}
           isRTL={isRTL}
           announcements={publicPortal.data?.announcements}
+          admissionsVisible={admissionsVisible}
         />
 
-        {/* ── Admissions Calendar, Official Notices & Registration Guide ── */}
-        <AdmissionCalendarPanel lang={lang} />
-        <PublicAdmissionsInformation lang={lang} />
-        <TafemAdmissibilitySection isRtl={isRTL} />
+        {/* ── Admissions Calendar, Official Notices & Registration Guide (Admin-controlled) ── */}
+        {admissionsVisible && (
+          <>
+            <AdmissionCalendarPanel lang={lang} />
+            <PublicAdmissionsInformation lang={lang} />
+            <TafemAdmissibilitySection isRtl={isRTL} />
+          </>
+        )}
 
         {/* ── ENCG Fès en Chiffres (Animated) & Formations Accréditées ── */}
-        <EncgFiguresAndFormations lang={lang} isRTL={isRTL} />
+        <EncgFiguresAndFormations lang={lang} isRTL={isRTL} admissionsVisible={admissionsVisible} />
 
         {/* ── User Spaces / Roles ── */}
         <div id="ecosystem" className="scroll-mt-28">
@@ -873,7 +920,7 @@ export default function LandingPage() {
 
         {/* ── FAQ ── */}
         <div id="questions-frequentes" className="scroll-mt-28">
-          <FaqSection lang={lang} isRTL={isRTL} />
+          <FaqSection lang={lang} isRTL={isRTL} admissionsVisible={admissionsVisible} />
         </div>
 
         {/* ── Contact & Support Desk ── */}
@@ -1148,21 +1195,38 @@ export default function LandingPage() {
                 {t.footerColPortal}
               </h3>
               <ul className="space-y-2.5 text-sm">
-                <li>
-                  <a href="#inscriptions" className="text-slate-300 hover:text-white transition-colors">
-                    {t.navAdmissions}
-                  </a>
-                </li>
-                <li>
-                  <a href="#guide-inscription" className="text-slate-300 hover:text-white transition-colors">
-                    {t.navGuide}
-                  </a>
-                </li>
-                <li>
-                  <Link to="/admissions/mon-dossier" className="text-slate-300 hover:text-white transition-colors">
-                    {t.trackDossier}
-                  </Link>
-                </li>
+                {admissionsVisible ? (
+                  <>
+                    <li>
+                      <a href="#inscriptions" className="text-slate-300 hover:text-white transition-colors">
+                        {t.navAdmissions}
+                      </a>
+                    </li>
+                    <li>
+                      <a href="#guide-inscription" className="text-slate-300 hover:text-white transition-colors">
+                        {t.navGuide}
+                      </a>
+                    </li>
+                    <li>
+                      <Link to="/admissions/mon-dossier" className="text-slate-300 hover:text-white transition-colors">
+                        {t.trackDossier}
+                      </Link>
+                    </li>
+                  </>
+                ) : (
+                  <>
+                    <li>
+                      <a href="#formations" className="text-slate-300 hover:text-white transition-colors">
+                        {t.navFormations}
+                      </a>
+                    </li>
+                    <li>
+                      <a href="#ia" className="text-slate-300 hover:text-white transition-colors">
+                        {t.navServices}
+                      </a>
+                    </li>
+                  </>
+                )}
                 <li>
                   <Link to="/login" className="text-slate-300 hover:text-white transition-colors">
                     {t.student}

@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query'
 import api from '@shared/lib/api'
 import type { PortalContent, PortalAnnouncement } from '@features/public/api/usePublicPortal'
 import { useAuthStore } from '@stores/authStore'
+import AdmissionsPortalVisibilityToggle from './AdmissionsPortalVisibilityToggle'
 
 const field = 'mt-1 block w-full rounded-xl border border-input bg-background p-3 text-sm'
 export default function PublicPortalManager() {
@@ -16,9 +17,12 @@ export default function PublicPortalManager() {
   useEffect(() => { if (query.data) setForm(query.data) }, [query.data])
   const update = (index: number, patch: Partial<PortalAnnouncement>) => setForm(previous => previous && ({ ...previous, announcements: previous.announcements.map((item, position) => position === index ? { ...item, ...patch } : item) }))
   return <section className="portal-surface p-5 sm:p-6" id="public-portal"><h2 className="portal-heading">{t('title')}</h2><p className="mt-2 text-sm text-muted-foreground">{t('description')}</p>
+    <div className="mt-5">
+      <AdmissionsPortalVisibilityToggle variant="card" onChanged={(updated) => setForm(updated)} />
+    </div>
     {query.isPending && <p role="status" className="mt-4">{t('loading')}</p>}{query.isError && <p role="alert" className="mt-4 text-destructive">{t('unavailable')}</p>}
     {form && <form className="mt-5 space-y-5" onSubmit={async event => { event.preventDefault(); setBusy(true); setError(''); setMessage(''); try {
-      const response = await api.put('/admin/public-portal', { revision: form.revision, hours: form.contact.hours, guides: { tafem: { instructions: form.guides.tafem.instructions, instructions_ar: form.guides.tafem.instructions_ar ?? "" }, cnaem: { instructions: form.guides.cnaem.instructions, instructions_ar: form.guides.cnaem.instructions_ar ?? "" } }, announcements: form.announcements })
+      const response = await api.put('/admin/public-portal', { revision: form.revision, admissions_public_visible: Boolean(form.admissions_public_visible), hours: form.contact.hours, guides: { tafem: { instructions: form.guides.tafem.instructions, instructions_ar: form.guides.tafem.instructions_ar ?? "" }, cnaem: { instructions: form.guides.cnaem.instructions, instructions_ar: form.guides.cnaem.instructions_ar ?? "" } }, announcements: form.announcements })
       setForm(response.data.data); setMessage(t('saved'))
     } catch (failure: any) { setError(failure.response?.data?.message || t('save_error')) } finally { setBusy(false) } }}>
       <label className="block text-sm font-medium">{t('hours')}<textarea disabled={busy} maxLength={1000} className={field} value={form.contact.hours} onChange={event => setForm({ ...form, contact: { ...form.contact, hours: event.target.value } })} placeholder={t('hours_placeholder')} /></label>

@@ -14,7 +14,9 @@ import {
   GraduationCap,
   Landmark,
   Megaphone,
+  Pause,
   Pin,
+  Play,
   QrCode,
   Stamp,
   Users,
@@ -189,7 +191,7 @@ export function FlashInfoTicker({ lang }: { lang: Lang }) {
 /* ── 2. Interactive Institutional Hero Campus Slider ─────────────────── */
 const HERO_SLIDES: Record<
   Lang,
-  { tag: string; title: string; subtitle: string; image: string; badge: string }[]
+  { tag: string; title: string; subtitle: string; image: string; badge: string; stat: string }[]
 > = {
   fr: [
     {
@@ -198,20 +200,23 @@ const HERO_SLIDES: Record<
       subtitle: '1 900+ étudiants · 3 500+ lauréats · 19 nationalités',
       image: '/login-bg.png',
       badge: 'USMBA · Fès',
+      stat: '14 promotions',
     },
     {
       tag: 'Formation Initiale & Continue',
       title: '9 Filières ENCG & 9 Masters d’Université',
       subtitle: 'Finance, CAC, BA, MRH, PSCM, MAC, Marketing Digital & CI',
-      image: '/login-bg.png',
+      image: '/campus-formations.jpg',
       badge: 'Bac+5 · LMD',
+      stat: '9 filières · 9 DU',
     },
     {
       tag: 'Recherche & Doctorat',
       title: 'Formation Doctorale & Laboratoire LAREMEF',
       subtitle: '313 doctorants · 55 professeurs · 6e Colloque Avril 2027',
-      image: '/login-bg.png',
+      image: '/campus-recherche.jpg',
       badge: 'CEDoc · LAREMEF',
+      stat: '313 doctorants',
     },
   ],
   en: [
@@ -221,20 +226,23 @@ const HERO_SLIDES: Record<
       subtitle: '1,900+ students · 3,500+ alumni · 19 nationalities',
       image: '/login-bg.png',
       badge: 'USMBA · Fes',
+      stat: '14 cohorts',
     },
     {
       tag: 'Initial & Continuing Education',
       title: '9 ENCG Majors & 9 University Masters',
       subtitle: 'Finance, CAC, BA, MRH, PSCM, MAC, Digital Marketing & CI',
-      image: '/login-bg.png',
+      image: '/campus-formations.jpg',
       badge: '5-Year · LMD',
+      stat: '9 tracks · 9 Masters',
     },
     {
       tag: 'Research & Doctoral School',
       title: 'Doctoral Program & LAREMEF Research Lab',
       subtitle: '313 doctoral candidates · 55 faculty · 6th Colloquium 2027',
-      image: '/login-bg.png',
+      image: '/campus-recherche.jpg',
       badge: 'CEDoc · LAREMEF',
+      stat: '313 PhD researchers',
     },
   ],
   ar: [
@@ -244,20 +252,23 @@ const HERO_SLIDES: Record<
       subtitle: '+1900 طالب · +3500 خريج · 19 جنسية',
       image: '/login-bg.png',
       badge: 'USMBA · فاس',
+      stat: '14 فوجاً',
     },
     {
       tag: 'التكوين الأساسي والمستمر',
       title: '9 مسالك أساسية و9 ماسترات جامعية',
       subtitle: 'المالية، التدقيق، إدارة الأعمال، الموارد البشرية، اللوجستيك والتسويق',
-      image: '/login-bg.png',
+      image: '/campus-formations.jpg',
       badge: 'باك+5 · LMD',
+      stat: '9 مسالك · 9 ماسترات',
     },
     {
       tag: 'البحث العلمي والدكتوراه',
       title: 'التكوين في الدكتوراه ومختبر LAREMEF',
       subtitle: '313 باحثاً في سلك الدكتوراه · 55 أستاذاً · الملتقى الدولي 2027',
-      image: '/login-bg.png',
+      image: '/campus-recherche.jpg',
       badge: 'CEDoc · LAREMEF',
+      stat: '313 باحثاً',
     },
   ],
 }
@@ -265,47 +276,120 @@ const HERO_SLIDES: Record<
 export function HeroCampusSlider({ lang, isRTL }: { lang: Lang; isRTL: boolean }) {
   const slides = HERO_SLIDES[lang]
   const [index, setIndex] = useState(0)
-  const [paused, setPaused] = useState(false)
+  const [hovered, setHovered] = useState(false)
+  const [manualPaused, setManualPaused] = useState(false)
+  const [cycleKey, setCycleKey] = useState(0)
+  const pointerStartX = useRef<number | null>(null)
 
-  useEffect(() => {
-    if (paused) return
-    if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
-      return
-    }
-    const timer = window.setInterval(() => {
-      setIndex((prev) => (prev + 1) % slides.length)
-    }, 6200)
-    return () => window.clearInterval(timer)
-  }, [paused, slides.length])
+  const paused = hovered || manualPaused
+
+  const goTo = (nextIdx: number) => {
+    const normalized = ((nextIdx % slides.length) + slides.length) % slides.length
+    setIndex(normalized)
+    setCycleKey((k) => k + 1)
+  }
 
   const current = slides[index]
+  const slideCounter = `0${index + 1} / 0${slides.length}`
+  const playPauseLabel = manualPaused
+    ? lang === 'ar'
+      ? 'تشغيل العرض التلقائي'
+      : lang === 'en'
+        ? 'Resume slideshow'
+        : 'Reprendre le diaporama'
+    : lang === 'ar'
+      ? 'إيقاف العرض التلقائي مؤقتاً'
+      : lang === 'en'
+        ? 'Pause slideshow'
+        : 'Mettre en pause le diaporama'
 
   return (
     <div
-      className="relative aspect-[16/10] w-full overflow-hidden bg-[#0B1F3F]"
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
+      className="relative aspect-[16/10] w-full overflow-hidden bg-[#0B1F3F] select-none group"
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      onPointerDown={(e) => {
+        pointerStartX.current = e.clientX
+      }}
+      onPointerUp={(e) => {
+        if (pointerStartX.current === null) return
+        const delta = e.clientX - pointerStartX.current
+        pointerStartX.current = null
+        if (Math.abs(delta) < 42) return
+        const forward = isRTL ? delta > 0 : delta < 0
+        goTo(forward ? index + 1 : index - 1)
+      }}
     >
-      <img
-        key={index}
-        src={current.image}
-        alt={current.title}
-        className="portal-slide-ken-burns h-full w-full object-cover object-center opacity-90"
-      />
-      <div className="absolute inset-0 bg-gradient-to-t from-[#0B1F3F]/95 via-[#0B1F3F]/45 to-[#0B1F3F]/20" />
+      {/* Stacked multi-layer scenes for buttery crossfade + directional Ken Burns */}
+      {slides.map((slide, i) => {
+        const active = i === index
+        const kbClass =
+          i === 0 ? 'portal-slide-kb-0' : i === 1 ? 'portal-slide-kb-1' : 'portal-slide-kb-2'
+        return (
+          <div
+            key={slide.image}
+            aria-hidden={!active}
+            className={cn(
+              'absolute inset-0 transition-opacity duration-[900ms] ease-in-out',
+              active ? 'opacity-100 z-[1]' : 'opacity-0 z-0 pointer-events-none'
+            )}
+          >
+            <img
+              key={active ? `${i}-${cycleKey}` : `${i}-idle`}
+              src={slide.image}
+              alt={slide.title}
+              className={cn(
+                'h-full w-full object-cover object-center will-change-transform',
+                active && kbClass,
+                paused && 'portal-slide-paused'
+              )}
+            />
+          </div>
+        )
+      })}
 
-      {/* Top badge & controls */}
-      <div className="absolute inset-x-4 top-3.5 flex items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 rounded bg-[#0B1F3F]/85 backdrop-blur-sm border border-white/15 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-[#DFA642]">
-          <KhatamStar size={10} className="text-[#DFA642]" />
-          {current.badge}
-        </span>
+      {/* Editorial deep navy gradient veil */}
+      <div className="pointer-events-none absolute inset-0 z-[2] bg-gradient-to-t from-[#081730]/95 via-[#0B1F3F]/42 to-[#0B1F3F]/22" />
+
+      {/* Subtle architectural golden light sweep on each slide change */}
+      <div
+        key={`sheen-${cycleKey}`}
+        aria-hidden="true"
+        className="portal-slide-sheen pointer-events-none absolute inset-y-0 left-0 z-[3] w-1/3 bg-gradient-to-r from-transparent via-[#DFA642]/30 to-transparent"
+      />
+
+      {/* Top badge, slide counter & controls */}
+      <div className="absolute inset-x-4 top-3.5 z-[4] flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <span
+            key={`badge-${cycleKey}`}
+            className="portal-caption-enter-1 inline-flex items-center gap-1.5 rounded bg-[#0B1F3F]/85 backdrop-blur-sm border border-[#DFA642]/35 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-[#DFA642] shadow-sm"
+          >
+            <KhatamStar size={10} className="text-[#DFA642]" />
+            {current.badge}
+          </span>
+          <span className="hidden sm:inline-flex items-center rounded bg-[#0B1F3F]/75 backdrop-blur-sm border border-white/15 px-2 py-1 font-mono text-[10px] font-semibold text-white/90">
+            {current.stat}
+          </span>
+        </div>
 
         <div className="flex items-center gap-1">
+          <span className="hidden sm:inline-flex items-center rounded bg-[#0B1F3F]/75 backdrop-blur-sm border border-white/15 px-2 py-1 font-mono text-[10px] text-white/85 me-0.5">
+            {slideCounter}
+          </span>
+          <button
+            type="button"
+            aria-label={playPauseLabel}
+            title={playPauseLabel}
+            onClick={() => setManualPaused((p) => !p)}
+            className="flex h-7 w-7 items-center justify-center rounded bg-[#0B1F3F]/80 text-[#DFA642] hover:bg-[#0B1F3F] border border-white/15 transition-colors cursor-pointer"
+          >
+            {manualPaused ? <Play className="h-3 w-3" /> : <Pause className="h-3 w-3" />}
+          </button>
           <button
             type="button"
             aria-label="Slide précédent"
-            onClick={() => setIndex((prev) => (prev - 1 + slides.length) % slides.length)}
+            onClick={() => goTo(index - 1)}
             className="flex h-7 w-7 items-center justify-center rounded bg-[#0B1F3F]/80 text-white/90 hover:bg-[#0B1F3F] border border-white/15 transition-colors cursor-pointer"
           >
             <ChevronLeft className={cn('h-3.5 w-3.5', isRTL && 'rotate-180')} />
@@ -313,7 +397,7 @@ export function HeroCampusSlider({ lang, isRTL }: { lang: Lang; isRTL: boolean }
           <button
             type="button"
             aria-label="Slide suivant"
-            onClick={() => setIndex((prev) => (prev + 1) % slides.length)}
+            onClick={() => goTo(index + 1)}
             className="flex h-7 w-7 items-center justify-center rounded bg-[#0B1F3F]/80 text-white/90 hover:bg-[#0B1F3F] border border-white/15 transition-colors cursor-pointer"
           >
             <ChevronRight className={cn('h-3.5 w-3.5', isRTL && 'rotate-180')} />
@@ -321,29 +405,55 @@ export function HeroCampusSlider({ lang, isRTL }: { lang: Lang; isRTL: boolean }
         </div>
       </div>
 
-      {/* Bottom editorial caption + slide dots */}
-      <div className="absolute inset-x-0 bottom-0 px-5 pb-4 pt-10 text-white">
-        <div className="text-[10.5px] font-semibold uppercase tracking-[0.09em] text-[#DFA642]">
-          {current.tag}
+      {/* Bottom staggered editorial caption + live animated progress bars */}
+      <div className="absolute inset-x-0 bottom-0 z-[4] px-5 pb-4 pt-12 text-white">
+        <div key={`caption-${index}-${cycleKey}`}>
+          <div className="portal-caption-enter-1 text-[10.5px] font-semibold uppercase tracking-[0.09em] text-[#DFA642]">
+            {current.tag}
+          </div>
+          <div className="portal-caption-enter-2 mt-0.5 text-sm sm:text-[15.5px] font-semibold leading-snug portal-serif">
+            {current.title}
+          </div>
+          <div className="portal-caption-enter-3 mt-0.5 text-xs text-slate-200/90 truncate">
+            {current.subtitle}
+          </div>
         </div>
-        <div className="mt-0.5 text-sm sm:text-[15px] font-semibold leading-snug portal-serif">
-          {current.title}
-        </div>
-        <div className="mt-0.5 text-xs text-slate-200/90 truncate">{current.subtitle}</div>
 
-        <div className="mt-3 flex items-center gap-1.5">
-          {slides.map((_, i) => (
-            <button
-              key={i}
-              type="button"
-              aria-label={`Diapositive ${i + 1}`}
-              onClick={() => setIndex(i)}
-              className={cn(
-                'h-1.5 rounded-full transition-all duration-300 cursor-pointer',
-                i === index ? 'w-6 bg-[#DFA642]' : 'w-1.5 bg-white/35 hover:bg-white/60'
-              )}
-            />
-          ))}
+        {/* Live progress bar tracks */}
+        <div className="mt-3.5 grid grid-cols-3 gap-2">
+          {slides.map((slide, i) => {
+            const isActive = i === index
+            const isPast = i < index
+            return (
+              <button
+                key={slide.badge}
+                type="button"
+                aria-label={`${i + 1}. ${slide.title}`}
+                onClick={() => goTo(i)}
+                className="group/bar py-1 cursor-pointer text-start"
+              >
+                <div className="h-[3px] w-full overflow-hidden rounded-full bg-white/25 transition-colors group-hover/bar:bg-white/40">
+                  {isActive ? (
+                    <div
+                      key={`progress-${index}-${cycleKey}`}
+                      onAnimationEnd={() => goTo(index + 1)}
+                      className={cn(
+                        'portal-slide-progress-fill h-full w-full rounded-full bg-[#DFA642]',
+                        paused && 'portal-slide-paused'
+                      )}
+                    />
+                  ) : (
+                    <div
+                      className={cn(
+                        'h-full rounded-full transition-all duration-300',
+                        isPast ? 'w-full bg-[#DFA642]/70' : 'w-0 bg-transparent'
+                      )}
+                    />
+                  )}
+                </div>
+              </button>
+            )
+          })}
         </div>
       </div>
     </div>
@@ -393,9 +503,29 @@ const ESERVICES: Record<
   },
 }
 
-export function UsmbaEservicesStrip({ lang, isRTL }: { lang: Lang; isRTL: boolean }) {
+const ESERVICES_TIMETABLE_TILE: Record<
+  Lang,
+  { title: string; sub: string; to: string; icon: typeof GraduationCap }
+> = {
+  fr: { title: 'Emplois du Temps', sub: 'Sections CM & sous-groupes TD', to: '/login', icon: CalendarDays },
+  en: { title: 'Timetables', sub: 'Lecture sections & TD sub-groups', to: '/login', icon: CalendarDays },
+  ar: { title: 'استعمالات الزمن', sub: 'أفواج المحاضرات ومجموعات TD', to: '/login', icon: CalendarDays },
+}
+
+export function UsmbaEservicesStrip({
+  lang,
+  isRTL,
+  admissionsVisible = false,
+}: {
+  lang: Lang
+  isRTL: boolean
+  admissionsVisible?: boolean
+}) {
   const { ref, visible } = useRevealOnScroll<HTMLElement>()
   const content = ESERVICES[lang]
+  const tiles = content.tiles.map((tile) =>
+    !admissionsVisible && tile.to === '/inscription' ? ESERVICES_TIMETABLE_TILE[lang] : tile
+  )
 
   return (
     <section
@@ -412,7 +542,7 @@ export function UsmbaEservicesStrip({ lang, isRTL }: { lang: Lang; isRTL: boolea
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3.5">
-          {content.tiles.map((tile) => {
+          {tiles.map((tile) => {
             const Icon = tile.icon
             const cardInner = (
               <>
@@ -508,7 +638,7 @@ const FALLBACK_NOTICES: Record<
         date: '29/10/2026 · Avril 2027',
         title: 'Planning annuel 2026–2027 & 6e Colloque International LAREMEF',
         body: 'Consultez le calendrier annuel des enseignements et évaluations 2026–2027 ainsi que l’appel à communications de la 6e édition du Colloque International sur le management innovant à l’ère de l’IA.',
-        href: '#inscriptions',
+        href: '#formations',
       },
     ],
   },
@@ -545,7 +675,7 @@ const FALLBACK_NOTICES: Record<
         date: '29/10/2026 · April 2027',
         title: '2026–2027 Academic Schedule & 6th International Colloquium',
         body: 'Review the annual 2026–2027 teaching and exam calendar alongside the 6th ENCG Fes International Colloquium on innovative management in the AI era.',
-        href: '#inscriptions',
+        href: '#formations',
       },
     ],
   },
@@ -582,7 +712,7 @@ const FALLBACK_NOTICES: Record<
         date: '29/10/2026 · أبريل 2027',
         title: 'البرنامج السنوي 2026–2027 والنسخة 6 للملتقى الدولي LAREMEF',
         body: 'الاطلاع على البرمجة السنوية للدروس والامتحانات 2026–2027 وإعلان الملتقى الدولي السادس حول البحث والممارسات التدبيرية المبتكرة في عصر الذكاء الاصطناعي.',
-        href: '#inscriptions',
+        href: '#formations',
       },
     ],
   },
@@ -592,10 +722,12 @@ export function OfficialNoticesGrid({
   lang,
   isRTL,
   announcements,
+  admissionsVisible = false,
 }: {
   lang: Lang
   isRTL: boolean
   announcements?: PortalAnnouncement[]
+  admissionsVisible?: boolean
 }) {
   const { ref, visible } = useRevealOnScroll<HTMLElement>()
   const fallback = FALLBACK_NOTICES[lang]
@@ -610,7 +742,7 @@ export function OfficialNoticesGrid({
         date: `${item.starts_on} → ${item.ends_on}`,
         title: lang === 'ar' && item.title_ar ? item.title_ar : item.title,
         body: lang === 'ar' && item.body_ar ? item.body_ar : item.body,
-        href: '#inscriptions',
+        href: admissionsVisible ? '#inscriptions' : '#contact',
       }))
     : fallback.items
 
@@ -808,6 +940,7 @@ const FORMATIONS_DATA: Record<
       desc: string
     }[]
     cta: string
+    ctaCompact: string
   }
 > = {
   fr: {
@@ -936,6 +1069,7 @@ const FORMATIONS_DATA: Record<
       },
     ],
     cta: 'Modalités d’admission & calendrier',
+    ctaCompact: 'Demander des informations',
   },
   en: {
     figuresKicker: 'ENCG Fes in Numbers · Since 2007',
@@ -973,6 +1107,7 @@ const FORMATIONS_DATA: Record<
       { category: 'doctorat', code: 'PARTNERS', title: 'International & Corporate Partnerships', level: 'Mobility, Double Degrees & Industry', desc: 'Active partnerships with Rennes School of Business (France), ESSEC Tunis, Deloitte Extended Services and Ali Zaoua Foundation.' },
     ],
     cta: 'Admission requirements & calendar',
+    ctaCompact: 'Request program details',
   },
   ar: {
     figuresKicker: 'مدرستنا بالأرقام · ENCG فاس (منذ 2007)',
@@ -1010,10 +1145,19 @@ const FORMATIONS_DATA: Record<
       { category: 'doctorat', code: 'الشراكات', title: 'الإشعاع الدولي والشراكات السوسيو-اقتصادية', level: 'الحركية الدولية والشراكة مع المقاولات', desc: 'شراكات فعالة مع Rennes School of Business بفرنسا، وESSEC تونس، وDeloitte Extended Services ومؤسسة علي زاوا.' },
     ],
     cta: 'شروط الولوج ورزنامة التسجيل',
+    ctaCompact: 'طلب معلومات حول التكوين',
   },
 }
 
-export function EncgFiguresAndFormations({ lang, isRTL }: { lang: Lang; isRTL: boolean }) {
+export function EncgFiguresAndFormations({
+  lang,
+  isRTL,
+  admissionsVisible = false,
+}: {
+  lang: Lang
+  isRTL: boolean
+  admissionsVisible?: boolean
+}) {
   const data = FORMATIONS_DATA[lang]
   const [activeTab, setActiveTab] = useState<FormationTabId>('fca')
   const formationsReveal = useRevealOnScroll<HTMLElement>()
@@ -1125,10 +1269,10 @@ export function EncgFiguresAndFormations({ lang, isRTL }: { lang: Lang; isRTL: b
 
                 <div className="mt-5 pt-4 border-t border-[var(--portal-line)]">
                   <a
-                    href="#inscriptions"
+                    href={admissionsVisible ? '#inscriptions' : '#contact'}
                     className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#133A72] dark:text-[#DFA642] hover:underline"
                   >
-                    <span>{data.cta}</span>
+                    <span>{admissionsVisible ? data.cta : data.ctaCompact}</span>
                     <ArrowRight className={cn('h-3.5 w-3.5', isRTL && 'rotate-180')} />
                   </a>
                 </div>

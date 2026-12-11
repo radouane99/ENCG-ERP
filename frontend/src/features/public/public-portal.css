@@ -484,18 +484,113 @@
   animation-play-state: paused;
 }
 
-/* Subtle Ken Burns slow zoom for hero campus slides */
-@keyframes portal-ken-burns {
+/* Directional cinematic Ken Burns motion for hero campus slides */
+@keyframes portal-kb-zoom-right {
   0% {
-    transform: scale(1);
+    transform: scale(1.02) translate3d(0, 0, 0);
   }
   100% {
-    transform: scale(1.055);
+    transform: scale(1.11) translate3d(-1.8%, -0.8%, 0);
   }
 }
 
-.portal-slide-ken-burns {
-  animation: portal-ken-burns 8s ease-out forwards;
+@keyframes portal-kb-pan-left {
+  0% {
+    transform: scale(1.1) translate3d(-1.8%, 0, 0);
+  }
+  100% {
+    transform: scale(1.03) translate3d(1.6%, -0.6%, 0);
+  }
+}
+
+@keyframes portal-kb-zoom-center {
+  0% {
+    transform: scale(1.01) translate3d(0, 0.8%, 0);
+  }
+  100% {
+    transform: scale(1.1) translate3d(0, -1.2%, 0);
+  }
+}
+
+.portal-slide-kb-0 {
+  animation: portal-kb-zoom-right 6.8s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+}
+
+.portal-slide-kb-1 {
+  animation: portal-kb-pan-left 6.8s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+}
+
+.portal-slide-kb-2 {
+  animation: portal-kb-zoom-center 6.8s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+}
+
+.portal-slide-paused {
+  animation-play-state: paused !important;
+}
+
+/* Staggered editorial caption entrance on slide transition */
+@keyframes portal-caption-rise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.portal-caption-enter-1 {
+  opacity: 0;
+  animation: portal-caption-rise 0.48s cubic-bezier(0.22, 1, 0.36, 1) 0.05s forwards;
+}
+
+.portal-caption-enter-2 {
+  opacity: 0;
+  animation: portal-caption-rise 0.52s cubic-bezier(0.22, 1, 0.36, 1) 0.14s forwards;
+}
+
+.portal-caption-enter-3 {
+  opacity: 0;
+  animation: portal-caption-rise 0.54s cubic-bezier(0.22, 1, 0.36, 1) 0.23s forwards;
+}
+
+/* Live slide progress bar */
+@keyframes portal-slide-progress {
+  0% {
+    transform: scaleX(0);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+.portal-slide-progress-fill {
+  transform-origin: left;
+  animation: portal-slide-progress 5.6s linear forwards;
+}
+
+[dir="rtl"] .portal-slide-progress-fill {
+  transform-origin: right;
+}
+
+/* Subtle architectural light sweep across slide transition */
+@keyframes portal-light-sweep {
+  0% {
+    opacity: 0;
+    transform: translate3d(-110%, 0, 0) skewX(-18deg);
+  }
+  35% {
+    opacity: 0.26;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(160%, 0, 0) skewX(-18deg);
+  }
+}
+
+.portal-slide-sheen {
+  animation: portal-light-sweep 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 /* Restrained card lift + animated top architectural rule */
@@ -554,9 +649,20 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .portal-reveal {
+  .portal-reveal,
+  .portal-caption-enter-1,
+  .portal-caption-enter-2,
+  .portal-caption-enter-3 {
     opacity: 1 !important;
     transform: none !important;
+  }
+
+  .portal-slide-sheen {
+    display: none !important;
+  }
+
+  .portal-slide-progress-fill {
+    transform: scaleX(1) !important;
   }
 
   .portal-ticker-track {

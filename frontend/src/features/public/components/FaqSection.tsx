@@ -6,6 +6,7 @@ export type FaqLang = 'fr' | 'en' | 'ar'
 interface FaqSectionProps {
   lang?: FaqLang
   isRTL?: boolean
+  admissionsVisible?: boolean
 }
 
 const content = {
@@ -14,6 +15,7 @@ const content = {
     title: 'Questions fréquentes',
     subtitle: 'Informations essentielles sur l’accès au portail, les documents officiels et les démarches de scolarité.',
     calendarCta: 'Calendrier des inscriptions',
+    contactCta: 'Contacter la scolarité',
     items: [
       {
         question: 'Comment les documents officiels sont-ils accessibles ?',
@@ -42,6 +44,7 @@ const content = {
     title: 'Frequently asked questions',
     subtitle: 'Key information about portal access, official certificates, and academic procedures.',
     calendarCta: 'Enrollment calendar',
+    contactCta: 'Contact the registrar',
     items: [
       {
         question: 'How are official documents accessed?',
@@ -70,6 +73,7 @@ const content = {
     title: 'أسئلة متكررة',
     subtitle: 'معلومات أساسية حول الولوج إلى البوابة والوثائق الرسمية وإجراءات التمدرس.',
     calendarCta: 'رزنامة التسجيل',
+    contactCta: 'التواصل مع مصلحة الشؤون الطلابية',
     items: [
       {
         question: 'كيف يمكن الوصول إلى الوثائق الرسمية؟',
@@ -95,7 +99,7 @@ const content = {
   },
 }
 
-export default function FaqSection({ lang = 'fr', isRTL = false }: FaqSectionProps) {
+export default function FaqSection({ lang = 'fr', isRTL = false, admissionsVisible = false }: FaqSectionProps) {
   const copy = content[lang]
   const [openIndex, setOpenIndex] = useState<number | null>(null)
 
@@ -109,10 +113,10 @@ export default function FaqSection({ lang = 'fr', isRTL = false }: FaqSectionPro
             {copy.subtitle}
           </p>
           <a
-            href="#inscriptions"
+            href={admissionsVisible ? '#inscriptions' : '#contact'}
             className="portal-action portal-action-secondary mt-6"
           >
-            <span>{copy.calendarCta}</span>
+            <span>{admissionsVisible ? copy.calendarCta : copy.contactCta}</span>
             <ArrowRight className={isRTL ? 'h-4 w-4 rotate-180' : 'h-4 w-4'} />
           </a>
         </div>

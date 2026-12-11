@@ -164,6 +164,7 @@ Route::middleware(['auth:sanctum', 'institution.context', 'role:admin|super-admi
     Route::get('/admin/public-support', [PublicSupportController::class, 'index']);
     Route::patch('/admin/public-support/{id}', [PublicSupportController::class, 'update'])->whereNumber('id');
     Route::put('/admin/public-portal', [PublicPortalController::class, 'save']);
+    Route::patch('/admin/public-portal/admissions-visibility', [PublicPortalController::class, 'toggleAdmissionsVisibility']);
     Route::post('/admin/public-portal/attachments', [PublicPortalController::class, 'upload'])->middleware('throttle:uploads');
     Route::get('/admin/public-portal/attachments/{id}', [PublicPortalController::class, 'preview'])->whereUuid('id');
     Route::post('/admin/institution-settings', [InstitutionSettingsController::class, 'updateSettings']);

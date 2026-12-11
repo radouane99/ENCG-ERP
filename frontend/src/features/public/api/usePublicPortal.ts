@@ -16,6 +16,7 @@ export type PortalAnnouncement = {
 export type PortalContent = {
   revision: number
   timezone: string
+  admissions_public_visible?: boolean
   contact: { name: string; email: string | null; phone: string | null; address: string | null; hours: string }
   guides: Record<
     'tafem' | 'cnaem',

@@ -4,6 +4,7 @@ import { cn } from '@shared/lib/utils'
 import api from '@shared/lib/api'
 import { openCustomAttestationPdf } from '@shared/lib/documentAccess'
 import { toast } from 'sonner'
+import AdmissionsPortalVisibilityToggle from '@features/admin/components/AdmissionsPortalVisibilityToggle'
 
 export default function CandidatureList() {
   const [searchQuery, setSearchQuery] = useState('')
@@ -250,6 +251,8 @@ export default function CandidatureList() {
                 }}
               />
             </label>
+
+            <AdmissionsPortalVisibilityToggle variant="compact" />
 
             <button 
               onClick={exportCSV} 

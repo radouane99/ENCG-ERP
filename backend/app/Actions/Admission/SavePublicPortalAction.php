@@ -31,10 +31,47 @@ final class SavePublicPortalAction
                 abort_if(! empty($item['attachment_id']) && ! isset($previous['attachments'][$item['attachment_id']]), 422, __('PDF inconnu pour cet établissement.'));
             }
             unset($item);
-            $settings['public_portal'] = array_merge($previous, $data, ['revision' => $data['revision'] + 1]);
+            $settings['public_portal'] = array_merge(
+                $previous,
+                $data,
+                [
+                    'admissions_public_visible' => array_key_exists('admissions_public_visible', $data)
+                        ? (bool) $data['admissions_public_visible']
+                        : (bool) ($previous['admissions_public_visible'] ?? false),
+                    'revision' => $data['revision'] + 1,
+                ]
+            );
             $institution->settings = $settings;
             $institution->save();
-            activity()->causedBy($actor)->performedOn($institution)->withProperties(['announcements' => count($data['announcements']), 'revision' => $data['revision'] + 1])->log('public_portal_updated');
+            activity()->causedBy($actor)->performedOn($institution)->withProperties([
+                'announcements' => count($data['announcements']),
+                'admissions_public_visible' => $settings['public_portal']['admissions_public_visible'],
+                'revision' => $data['revision'] + 1,
+            ])->log('public_portal_updated');
+
+            return $institution;
+        });
+    }
+
+    public function setAdmissionsVisibility(User $actor, bool $visible): Institution
+    {
+        return DB::transaction(function () use ($actor, $visible) {
+            $institution = Institution::whereKey($actor->institution_id)->lockForUpdate()->firstOrFail();
+            $settings = $institution->settings ?? [];
+            $previous = $settings['public_portal'] ?? [];
+            $nextRevision = (int) ($previous['revision'] ?? 0) + 1;
+
+            $settings['public_portal'] = array_merge($previous, [
+                'admissions_public_visible' => $visible,
+                'revision' => $nextRevision,
+            ]);
+            $institution->settings = $settings;
+            $institution->save();
+
+            activity()->causedBy($actor)->performedOn($institution)->withProperties([
+                'admissions_public_visible' => $visible,
+                'revision' => $nextRevision,
+            ])->log('public_portal_admissions_visibility_updated');
 
             return $institution;
         });

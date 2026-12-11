@@ -23,6 +23,7 @@ final class PublicPortalContent
         }
 
         return ['revision' => (int) ($config['revision'] ?? 0), 'timezone' => config('admissions.timezone'),
+            'admissions_public_visible' => (bool) ($config['admissions_public_visible'] ?? false),
             'contact' => ['name' => $institution->name, 'address' => $institution->address, 'email' => $institution->email, 'phone' => $institution->phone, 'hours' => $config['hours'] ?? ''],
             'guides' => collect(['tafem', 'cnaem'])->mapWithKeys(function ($route) use ($config) {
                 $checklist = array_values(AdmissionEntryRules::physicalChecklist($route));

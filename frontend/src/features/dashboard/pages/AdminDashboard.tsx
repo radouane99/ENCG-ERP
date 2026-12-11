@@ -4,6 +4,7 @@ import React,{ useState } from 'react';
 import { useQuery,useMutation,useQueryClient } from '@tanstack/react-query';
 import api from '@shared/lib/api';
 import { KhatamStar, ZelligeCornerWatermark, ZelligeFrieze } from '@shared/components/layout/FassiZelligeMotifs';
+import AdmissionsPortalVisibilityToggle from '@features/admin/components/AdmissionsPortalVisibilityToggle';
 import { useAuthStore } from '@/stores/authStore';
 import { toast } from 'sonner';
 import {
@@ -281,13 +282,16 @@ export default function AdminDashboard() {
 
               {/* Right: Controls */}
               <div className="flex flex-col gap-2.5 items-end shrink-0">
-                <button
-                  onClick={() => refetch()}
-                  className="flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold text-white bg-white/12 hover:bg-white/20 border border-white/20 transition-colors cursor-pointer"
-                >
-                  <RefreshCcw className={cn("w-3.5 h-3.5 text-[#DFA642]", isLoading && "animate-spin")} />
-                  <span>{t.refreshBtn}</span>
-                </button>
+                <div className="flex flex-wrap items-center justify-end gap-2">
+                  <AdmissionsPortalVisibilityToggle variant="banner" />
+                  <button
+                    onClick={() => refetch()}
+                    className="flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold text-white bg-white/12 hover:bg-white/20 border border-white/20 transition-colors cursor-pointer"
+                  >
+                    <RefreshCcw className={cn("w-3.5 h-3.5 text-[#DFA642]", isLoading && "animate-spin")} />
+                    <span>{t.refreshBtn}</span>
+                  </button>
+                </div>
 
                 {alertsCount > 0 && (
                   <Link
