@@ -98,6 +98,7 @@ const dict = {
     servicesDesc:
       'Le portail réunit l’ensemble des procédures de scolarité dans un cadre sécurisé. Chaque acteur dispose d’un périmètre dédié, tandis que les documents officiels délivrés par l’établissement intègrent un dispositif de vérification.',
     servicesBtn: 'Accéder à mon espace',
+    verifyQrBtn: 'Vérifier un document QR',
     servicesNote:
       'Les décisions académiques, validations de modules et résultats définitifs relèvent exclusivement des jurys de délibération officiels de l’établissement.',
     pillars: [
@@ -216,6 +217,7 @@ const dict = {
     servicesDesc:
       'The portal brings together core academic workflows in a unified environment. Each role has scoped access, and official documents issued by the school carry a verifiable digital reference.',
     servicesBtn: 'Access my space',
+    verifyQrBtn: 'Verify a QR document',
     servicesNote:
       'Official academic standing, module validation, and final graduation decisions remain exclusively under the authority of the institution’s examination boards.',
     pillars: [
@@ -334,6 +336,7 @@ const dict = {
     servicesDesc:
       'توحد البوابة مختلف المساطر البيداغوجية والإدارية في بيئة رقمية مؤمّنة، مع فضاء خاص لكل فئة ونظام تحقق إلكتروني للوثائق الصادرة عن المؤسسة.',
     servicesBtn: 'الولوج إلى فضائي',
+    verifyQrBtn: 'التحقق من وثيقة عبر QR',
     servicesNote:
       'تظل القرارات البيداغوجية والمصادقة على الوحدات والنتائج النهائية من الاختصاص الحصري للجان المداولات الرسمية بالمؤسسة.',
     pillars: [
@@ -682,8 +685,8 @@ export default function LandingPage() {
         </div>
       </nav>
 
-      {/* ── USMBA Official Flash Info Ticker ── */}
-      <FlashInfoTicker lang={lang} />
+      {/* ── USMBA Official Flash Info Ticker (Live Admin Announcements + Fallback) ── */}
+      <FlashInfoTicker lang={lang} announcements={publicPortal.data?.announcements} />
 
       {/* ── Institutional Hero with Fassi Zellij Composition ── */}
       <header
@@ -871,7 +874,7 @@ export default function LandingPage() {
                 {t.servicesDesc}
               </p>
 
-              <div className="mt-7">
+              <div className="mt-7 flex flex-wrap items-center gap-3">
                 <button
                   type="button"
                   onClick={() => navigate(isAuthenticated ? '/dashboard' : '/login')}
@@ -880,6 +883,10 @@ export default function LandingPage() {
                   <span>{t.servicesBtn}</span>
                   <ArrowRight className={cn('h-4 w-4', isRTL && 'rotate-180')} />
                 </button>
+                <Link to="/verify" className="portal-action portal-action-secondary">
+                  <FileCheck2 className="h-4 w-4 text-[var(--portal-teal)]" />
+                  <span>{t.verifyQrBtn}</span>
+                </Link>
               </div>
 
               <div className="mt-7 flex items-start gap-3 rounded-lg border border-[var(--portal-line)] bg-[var(--portal-tint)] p-4 text-xs leading-5 text-[var(--portal-ink-muted)]">

@@ -24,6 +24,7 @@ const SsoCallbackPage = lazy(() => import('@features/auth/pages/SsoCallbackPage'
 const VerifyDocument = lazy(() => import('@features/documents/pages/VerifyDocument'))
 const VerifyPv = lazy(() => import('@features/documents/pages/VerifyPv'))
 const LandingPage = lazy(() => import('@features/public/pages/LandingPage'))
+const PublicQrVerifyPage = lazy(() => import('@features/public/pages/PublicQrVerifyPage'))
 const InscriptionPage = lazy(() => import('@features/public/pages/InscriptionPage'))
 const ModifierDossierPage = lazy(() => import('@features/public/pages/ModifierDossierPage'))
 const InfrastructurePage = lazy(() => import('@features/infrastructure/pages/ClassroomsPage'))
@@ -157,6 +158,7 @@ const AdminInternshipsPage = lazy(() => import('@features/internships/ui/pages/A
 const StudentInternshipsPage = lazy(() => import('@features/internships/ui/pages/StudentInternshipsPage'))
 const AdminConvocationsUIPage = lazy(() => import('@features/exams/ui/pages/AdminConvocationsPage'))
 const AdminMessagesPage = lazy(() => import('@features/admin/pages/AdminMessagesPage'))
+const AdminDossierWithdrawalsPage = lazy(() => import('@features/admin/pages/AdminDossierWithdrawalsPage'))
 const AdminActivityLogsPage = lazy(() => import('@features/admin/pages/AdminActivityLogsPage'))
 const AdminEvaluationsPage = lazy(() => import('@features/admin/pages/AdminEvaluationsPage'))
 const AdminSettingsPage = lazy(() => import('@features/admin/pages/AdminSettingsPage'))
@@ -267,7 +269,9 @@ export default function RootRouter() {
         {/* Public Landing Page */}
         <Route path="/" element={<LandingPage />} />
 
-        {/* Public Verification Route */}
+        {/* Public Verification Routes */}
+        <Route path="/verify" element={<PublicQrVerifyPage />} />
+        <Route path="/verify/:code" element={<PublicQrVerifyPage />} />
         <Route path="/verify-document/:token" element={<PublicDocumentVerification />} />
         <Route path="/conventions/sign/:token" element={<PublicConventionAcceptancePage />} />
         
@@ -297,6 +301,7 @@ export default function RootRouter() {
             <Route path="/admin/tafem" element={<AdminTafem />} />
             <Route path="/academic/enrollments" element={<EnrollmentManager />} />
             <Route path="/admin/reinscriptions" element={<AdminReinscriptionCockpitPage />} />
+            <Route path="/admin/dossier-withdrawals" element={<AdminDossierWithdrawalsPage />} />
           </Route>
           <Route path="/admissions/mon-dossier" element={<InscriptionPage editMode />} />
 

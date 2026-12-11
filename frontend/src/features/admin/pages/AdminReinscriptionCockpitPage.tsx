@@ -61,6 +61,27 @@ export default function AdminReinscriptionCockpitPage() {
   const [reminders, setReminders] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [enoteSyncing, setEnoteSyncing] = useState(false)
+
+  async function handleEnoteCsvImport(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0]
+    if (!file) return
+    setEnoteSyncing(true)
+    try {
+      const fd = new FormData()
+      fd.append('file', file)
+      const res = await api.post('/admin/reinscriptions/import-enote', fd, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      })
+      toast.success(res.data?.message || 'Décisions eNote synchronisées.')
+      await cache.invalidateQueries({ queryKey: ['admin-reinscription-stats'] })
+    } catch (e) {
+      toast.error(errorMessage(e))
+    } finally {
+      setEnoteSyncing(false)
+      event.target.value = ''
+    }
+  }
 
   const cache = useQueryClient()
   const params = { level, status, search, page }
@@ -114,6 +135,16 @@ export default function AdminReinscriptionCockpitPage() {
         subtitle={t('subtitle', { year: data?.academic_year || t('current_year') })}
         actions={
           <>
+            <label className="inline-flex items-center gap-2 rounded-lg bg-[#133A72] hover:bg-[#0B1F3F] px-3.5 py-2 text-xs font-semibold text-white transition-colors cursor-pointer">
+              <span>{enoteSyncing ? 'Synchro eNote…' : 'Synchroniser avec eNote (CSV)'}</span>
+              <input
+                type="file"
+                accept=".csv,.txt"
+                disabled={enoteSyncing}
+                onChange={handleEnoteCsvImport}
+                className="sr-only"
+              />
+            </label>
             <Button variant="outline" disabled={busy} onClick={() => { void query.refetch(); void calendar.refetch() }}>
               {t('refresh')}
             </Button>

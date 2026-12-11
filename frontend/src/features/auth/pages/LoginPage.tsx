@@ -549,9 +549,9 @@ export default function LoginPage() {
           data-testid="login-submit"
           type="submit"
           isLoading={isSubmitting}
-          className="w-full py-3 rounded-lg font-semibold bg-primary text-primary-foreground hover:bg-secondary transition-colors cursor-pointer text-sm"
+          leadingIcon={!isSubmitting ? <LogIn className={cn('w-4 h-4 shrink-0', isAr && 'rotate-180')} /> : undefined}
+          className="w-full py-3 rounded-lg font-semibold bg-[#133A72] text-white hover:bg-[#0B1F3F] dark:bg-[#214A8A] dark:hover:bg-[#2C5BA3] dark:text-white transition-colors cursor-pointer text-sm"
         >
-          {!isSubmitting && <LogIn className={cn('w-4 h-4 me-2', isAr && 'rotate-180')} />}
           {isSubmitting ? t('logging_in') : t('login_button')}
         </Button>
       </form>

@@ -1,9 +1,11 @@
 import { useCallback, useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Upload, Plus, Eye, Edit, Trash2, Users, Loader2, Search, RefreshCw, X, Printer, Award, FileText, Sparkles, UserCheck } from 'lucide-react';
 import { studentsApi } from '@shared/api/students';
 import { academicApi } from '@shared/api/academic';
 import EditStudentModal from '../components/EditStudentModal'
 import AddStudentModal from '../components/AddStudentModal'
+import AcademicEmailsImportPanel from '../components/AcademicEmailsImportPanel'
 import { toast } from 'sonner';
 import { openAuthenticatedUrl, openStudentAttestationPdf } from '@shared/lib/documentAccess';
 
@@ -30,6 +32,8 @@ const [search, setSearch] = useState('');
   const [selectedFiliere, setSelectedFiliere] = useState('');
   const [selectedSemester, setSelectedSemester] = useState('');
   const [selectedGroup, setSelectedGroup] = useState('');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const statusFilter = searchParams.get('status') === 'suspended' ? 'suspended' : 'active';
   const [selectedSubGroup, setSelectedSubGroup] = useState('');
 
   // Modals & Menus
@@ -60,6 +64,7 @@ const [editingStudent, setEditingStudent] = useState<Student | null>(null);
       if (selectedSemester) params.semester = selectedSemester
       if (selectedGroup) params.group_id = selectedGroup
       if (selectedSubGroup) params.sub_group = selectedSubGroup
+      if (statusFilter === 'suspended') params.status = 'suspended'
 
       const res = await studentsApi.getStudents(params)
       setStudents(res.data)
@@ -70,11 +75,11 @@ const [editingStudent, setEditingStudent] = useState<Student | null>(null);
     } finally {
       setLoading(false)
     }
-  }, [setLoading, page, search, selectedFiliere, selectedSemester, selectedGroup, selectedSubGroup, setStudents, setTotalPages, setTotal])
+  }, [setLoading, page, search, selectedFiliere, selectedSemester, selectedGroup, selectedSubGroup, statusFilter, setStudents, setTotalPages, setTotal])
 
   useEffect(() => {
     fetchStudents()
-  }, [page, search, selectedFiliere, selectedSemester, selectedGroup, selectedSubGroup, fetchStudents])
+  }, [page, search, selectedFiliere, selectedSemester, selectedGroup, selectedSubGroup, statusFilter, fetchStudents])
 
   useEffect(() => {
     academicApi.getFilieres().then(setFilieres).catch(console.error)
@@ -263,6 +268,43 @@ const [editingStudent, setEditingStudent] = useState<Student | null>(null);
             <div className="text-2xl font-bold text-amber-600 dark:text-amber-400">100% A4</div>
             <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Exports Relevés & Attestations</div>
           </div>
+        </div>
+      </div>
+
+      {/* Atomic @usmba.ac.ma Academic Emails Bulk Import */}
+      <AcademicEmailsImportPanel onImported={fetchStudents} />
+
+      {/* Active vs Suspended Students Switcher */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="inline-flex rounded-xl border border-border bg-muted/50 p-1 text-xs font-semibold">
+          <button
+            type="button"
+            onClick={() => {
+              setSearchParams({})
+              setPage(1)
+            }}
+            className={`px-4 py-2 rounded-lg transition-colors cursor-pointer ${
+              statusFilter === 'active'
+                ? 'bg-card text-foreground shadow-xs'
+                : 'text-muted-foreground hover:text-foreground'
+            }`}
+          >
+            Étudiants actifs
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setSearchParams({ status: 'suspended' })
+              setPage(1)
+            }}
+            className={`px-4 py-2 rounded-lg transition-colors cursor-pointer ${
+              statusFilter === 'suspended'
+                ? 'bg-[#A31F24] text-white shadow-xs'
+                : 'text-muted-foreground hover:text-foreground'
+            }`}
+          >
+            Étudiants suspendus
+          </button>
         </div>
       </div>
 

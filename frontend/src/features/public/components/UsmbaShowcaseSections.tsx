@@ -142,9 +142,23 @@ const TICKER_ITEMS: Record<Lang, { badge: string; items: { label: string; href: 
   },
 }
 
-export function FlashInfoTicker({ lang }: { lang: Lang }) {
+export function FlashInfoTicker({
+  lang,
+  announcements,
+}: {
+  lang: Lang
+  announcements?: PortalAnnouncement[]
+}) {
   const data = TICKER_ITEMS[lang]
-  const loopItems = [...data.items, ...data.items]
+  const liveItems =
+    Array.isArray(announcements) && announcements.length > 0
+      ? announcements.map((item) => {
+          const title = lang === 'ar' && item.title_ar ? item.title_ar : item.title
+          const prefix = item.starts_on ? `${item.starts_on} · ` : ''
+          return { label: `${prefix}${title}`, href: '#avis-officiels' }
+        })
+      : data.items
+  const loopItems = [...liveItems, ...liveItems]
 
   return (
     <div
@@ -374,7 +388,10 @@ export function HeroCampusSlider({ lang, isRTL }: { lang: Lang; isRTL: boolean }
         </div>
 
         <div className="flex items-center gap-1">
-          <span className="hidden sm:inline-flex items-center rounded bg-[#0B1F3F]/75 backdrop-blur-sm border border-white/15 px-2 py-1 font-mono text-[10px] text-white/85 me-0.5">
+          <span
+            dir="ltr"
+            className="hidden sm:inline-flex items-center rounded bg-[#0B1F3F]/75 backdrop-blur-sm border border-white/15 px-2 py-1 font-mono text-[10px] text-white/85 me-0.5"
+          >
             {slideCounter}
           </span>
           <button
@@ -474,7 +491,7 @@ const ESERVICES: Record<
       { title: 'Guichet Documents', sub: 'Attestations & relevés officiels', to: '/login', icon: Stamp },
       { title: 'Stages & Carrières', sub: 'Offres PFE/PFA & conventions', to: '/login', icon: Briefcase },
       { title: 'Admissions TAFEM', sub: 'Dépôt de dossier & suivi rang', to: '/inscription', icon: FileCheck2 },
-      { title: 'Vérification QR', sub: 'Authentifier un acte ENCG', to: '#ia', icon: QrCode },
+      { title: 'Vérification QR', sub: 'Authentifier un acte ENCG', to: '/verify', icon: QrCode },
     ],
   },
   en: {
@@ -486,7 +503,7 @@ const ESERVICES: Record<
       { title: 'Digital Desk', sub: 'Official certificates & transcripts', to: '/login', icon: Stamp },
       { title: 'Careers & Internships', sub: 'PFE/PFA offers & conventions', to: '/login', icon: Briefcase },
       { title: 'TAFEM Admissions', sub: 'Application file & rank tracking', to: '/inscription', icon: FileCheck2 },
-      { title: 'QR Verification', sub: 'Authenticate an ENCG record', to: '#ia', icon: QrCode },
+      { title: 'QR Verification', sub: 'Authenticate an ENCG record', to: '/verify', icon: QrCode },
     ],
   },
   ar: {
@@ -498,7 +515,7 @@ const ESERVICES: Record<
       { title: 'الشباك الإلكتروني', sub: 'الشواهد وكشوف النقط الموقعة', to: '/login', icon: Stamp },
       { title: 'التداريب والمهن', sub: 'عروض PFE/PFA واتفاقيات التدريب', to: '/login', icon: Briefcase },
       { title: 'الترشيح TAFEM', sub: 'إيداع الملف وتتبع الترتيب', to: '/inscription', icon: FileCheck2 },
-      { title: 'التحقق عبر QR', sub: 'التأكد من صحة الوثائق الرسمية', to: '#ia', icon: QrCode },
+      { title: 'التحقق عبر QR', sub: 'التأكد من صحة الوثائق الرسمية', to: '/verify', icon: QrCode },
     ],
   },
 }

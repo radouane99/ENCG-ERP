@@ -2,6 +2,7 @@
 
 namespace App\Actions\Admission;
 
+use App\Models\AuditLog;
 use App\Models\Institution;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -59,6 +60,7 @@ final class SavePublicPortalAction
             $institution = Institution::whereKey($actor->institution_id)->lockForUpdate()->firstOrFail();
             $settings = $institution->settings ?? [];
             $previous = $settings['public_portal'] ?? [];
+            $previousVisible = (bool) ($previous['admissions_public_visible'] ?? false);
             $nextRevision = (int) ($previous['revision'] ?? 0) + 1;
 
             $settings['public_portal'] = array_merge($previous, [
@@ -72,6 +74,31 @@ final class SavePublicPortalAction
                 'admissions_public_visible' => $visible,
                 'revision' => $nextRevision,
             ])->log('public_portal_admissions_visibility_updated');
+
+            AuditLog::record([
+                'user_id' => $actor->id,
+                'institution_id' => $institution->id,
+                'user_name' => $actor->name,
+                'user_email' => $actor->email,
+                'user_role' => $actor->getRoleNames()->first() ?? 'admin',
+                'auditable_type' => Institution::class,
+                'auditable_id' => $institution->id,
+                'action' => $visible
+                    ? 'Activation de la visibilité des inscriptions publiques'
+                    : 'Masquage des inscriptions sur le portail public',
+                'action_type' => 'PUBLIC_PORTAL',
+                'event' => 'public_portal_admissions_visibility_updated',
+                'description' => $visible
+                    ? 'Affichage du calendrier, du guide TAFEM/CNAEM et de l’admissibilité sur la page d’accueil.'
+                    : 'Clôture et masquage des sections d’inscription sur la page d’accueil publique.',
+                'method' => request()->method(),
+                'url' => request()->path(),
+                'ip_address' => request()->ip() ?? '127.0.0.1',
+                'user_agent' => request()->userAgent(),
+                'old_values' => ['admissions_public_visible' => $previousVisible],
+                'new_values' => ['admissions_public_visible' => $visible],
+                'severity' => 'warning',
+            ]);
 
             return $institution;
         });

@@ -11,6 +11,7 @@ import { cn } from '@/shared/lib/utils';
 import ManualTimetableBoard from './ManualTimetableBoard'
 import OfficialTimetableMatrix from './OfficialTimetableMatrix'
 import SemesterReadinessPanel from '../components/SemesterReadinessPanel'
+import { ZelligeCornerWatermark, ZelligeFrieze } from '@shared/components/layout/FassiZelligeMotifs'
 
 interface ScheduledSession {
   id: number | string
@@ -68,6 +69,7 @@ const STEPS = [
 export default function AdminTimetableEnginePage() {
   const [selectedFiliere, setSelectedFiliere] = useState('');
   const [selectedSemester, setSelectedSemester] = useState('');
+  const [academicSession, setAcademicSession] = useState<'SA' | 'SP'>('SA');
   const [energyWeight, setEnergyWeight] = useState(DEFAULTS.energyWeight);
   const [profAvailWeight, setProfAvailWeight] = useState(DEFAULTS.profAvailWeight);
   const [maxDailyHours, setMaxDailyHours] = useState(DEFAULTS.maxDailyHours);
@@ -334,34 +336,33 @@ export default function AdminTimetableEnginePage() {
     <div className="max-w-[1440px] mx-auto space-y-5 font-sans pb-28">
 
       {/* ══════════════════════════════════════════════════════
-          HERO HEADER
+          HERO HEADER — Institutional Bleu de Fès & Zellige
       ══════════════════════════════════════════════════════ */}
-      <div className="relative overflow-hidden rounded-2xl" style={{ background: 'linear-gradient(135deg, #1a3673 0%, #003087 50%, #1a3673 100%)' }}>
-        <div className="absolute top-0 right-0 w-72 h-72 opacity-10 pointer-events-none" style={{ background: 'radial-gradient(circle, #6366f1 0%, transparent 70%)' }} />
-        <div className="absolute bottom-0 left-1/3 w-48 h-48 opacity-8 pointer-events-none" style={{ background: 'radial-gradient(circle, #06b6d4 0%, transparent 70%)' }} />
+      <div className="relative overflow-hidden rounded-2xl erp-page-banner !border-t-0 text-white">
+        <ZelligeFrieze height={5} className="relative z-20" />
+        <ZelligeCornerWatermark side="end" inverted />
 
         <div className="relative z-10 px-6 py-7 flex flex-col xl:flex-row xl:items-center justify-between gap-5">
           <div className="space-y-2">
             <div className="flex items-center gap-2">
-              <span className="text-[10px] font-bold uppercase tracking-widest text-blue-300/80">Direction des études · ENCG Fès</span>
+              <span className="text-[10px] font-bold uppercase tracking-widest text-[#DFA642]">Direction des études · ENCG Fès</span>
             </div>
             <h1 className="text-white erp-page-title">
-              Génération des Emplois du Temps
+              Gestion &amp; Génération des Emplois du Temps
             </h1>
-            <p className="text-sm text-blue-200/70 font-medium max-w-xl">
-              {workspace?.campaign_label || 'Campagne semestrielle'} · lundi–vendredi · une filière à la fois, puis publication.
+            <p className="text-sm text-blue-100/80 font-medium max-w-xl">
+              {workspace?.campaign_label || 'Campagne semestrielle'} · lundi–vendredi · plannings Automne (SA) et Printemps (SP) conservés séparément.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            {/* Campaign status */}
             <div className={cn(
               'flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold border',
               workspace?.campaign_open
-                ? 'text-emerald-300 border-emerald-500/30'
-                : 'text-amber-300 border-amber-500/30'
-            )} style={{ background: workspace?.campaign_open ? 'rgba(16,185,129,0.12)' : 'rgba(245,158,11,0.12)' }}>
-              <span className={cn('w-2 h-2 rounded-full', workspace?.campaign_open ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400')} />
+                ? 'text-emerald-300 border-emerald-500/30 bg-emerald-500/15'
+                : 'text-amber-300 border-amber-500/30 bg-amber-500/15'
+            )}>
+              <span className={cn('w-2 h-2 rounded-full', workspace?.campaign_open ? 'bg-emerald-400' : 'bg-amber-400')} />
               {workspace?.campaign_open ? 'Campagne ouverte' : 'Campagne fermée'}
             </div>
 
@@ -369,8 +370,7 @@ export default function AdminTimetableEnginePage() {
               <button
                 onClick={() => openCampaignMutation.mutate()}
                 disabled={openCampaignMutation.isPending}
-                className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold text-white transition-all active:scale-95 disabled:opacity-50 cursor-pointer"
-                style={{ background: 'linear-gradient(135deg, #6366f1, #8b5cf6)', boxShadow: '0 4px 15px rgba(99,102,241,0.35)' }}
+                className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold text-[#0B1F3F] bg-[#DFA642] hover:bg-[#e5b359] transition-colors disabled:opacity-50 cursor-pointer"
               >
                 <Zap className="w-4 h-4" />
                 {openCampaignMutation.isPending ? 'Ouverture…' : 'Ouvrir la campagne'}
@@ -378,7 +378,63 @@ export default function AdminTimetableEnginePage() {
             )}
           </div>
         </div>
-        <div className="absolute bottom-0 left-0 right-0 h-px" style={{ background: 'linear-gradient(90deg, transparent, rgba(99,102,241,0.4), transparent)' }} />
+      </div>
+
+      {/* SA (Session d'automne) vs SP (Session de printemps) Selector */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <button
+          type="button"
+          onClick={() => {
+            setAcademicSession('SA');
+            setSelectedSemester('');
+          }}
+          className={cn(
+            'rounded-2xl border p-5 text-start transition-all cursor-pointer',
+            academicSession === 'SA'
+              ? 'bg-[#133A72] text-white border-[#133A72] shadow-sm'
+              : 'bg-card text-foreground border-border hover:border-primary/40'
+          )}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-base font-bold">SA · Session d’automne</span>
+            <span className={cn(
+              'rounded-full px-2.5 py-0.5 text-[10.5px] font-bold uppercase',
+              academicSession === 'SA' ? 'bg-[#DFA642]/20 text-[#DFA642]' : 'bg-muted text-muted-foreground'
+            )}>
+              Semestres impairs
+            </span>
+          </div>
+          <p className={cn('mt-1 text-xs font-mono', academicSession === 'SA' ? 'text-blue-100/85' : 'text-muted-foreground')}>
+            S1, S3, S5, S7, S9 · Plannings d’automne isolés
+          </p>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setAcademicSession('SP');
+            setSelectedSemester('');
+          }}
+          className={cn(
+            'rounded-2xl border p-5 text-start transition-all cursor-pointer',
+            academicSession === 'SP'
+              ? 'bg-[#2A7B76] text-white border-[#2A7B76] shadow-sm'
+              : 'bg-card text-foreground border-border hover:border-[#2A7B76]/40'
+          )}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-base font-bold">SP · Session de printemps</span>
+            <span className={cn(
+              'rounded-full px-2.5 py-0.5 text-[10.5px] font-bold uppercase',
+              academicSession === 'SP' ? 'bg-white/20 text-white' : 'bg-muted text-muted-foreground'
+            )}>
+              Semestres pairs
+            </span>
+          </div>
+          <p className={cn('mt-1 text-xs font-mono', academicSession === 'SP' ? 'text-teal-50/90' : 'text-muted-foreground')}>
+            S2, S4, S6, S8, S10 · Plannings de printemps isolés
+          </p>
+        </button>
       </div>
 
       {workspaceError && <div role="alert" className="rounded-xl border border-red-200 p-4 text-red-700">Le suivi du semestre est indisponible. <button onClick={() => refetchWorkspace()} className="underline">Réessayer</button></div>}

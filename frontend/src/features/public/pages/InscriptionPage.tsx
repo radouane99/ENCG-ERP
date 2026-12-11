@@ -1,16 +1,18 @@
 import '../public-portal.css'
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { Loader2, ShieldCheck, FileCheck2 } from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
+import { Loader2, ShieldCheck, FileCheck2, Lock, ArrowLeft, LogIn } from 'lucide-react'
 import api from '@shared/lib/api'
 import { useAuthStore } from '@stores/authStore'
 import CandidateAdmissionWorkspace from '@features/admissions/components/CandidateAdmissionWorkspace'
 import { useAdmissionCalendar } from '../api/useAdmissionCalendar'
+import { usePublicPortal } from '../api/usePublicPortal'
 import AdmissionCalendarPanel from '../components/AdmissionCalendarPanel'
-import { ZelligeFrieze } from '@shared/components/layout/FassiZelligeMotifs'
+import { KhatamStar, ZelligeFrieze } from '@shared/components/layout/FassiZelligeMotifs'
 import { errorMessage } from '@features/admissions/api/workflow'
 
-export default function InscriptionPage(_props: { editMode?: boolean }) {
+export default function InscriptionPage(props: { editMode?: boolean }) {
+  const publicPortal = usePublicPortal()
   const calendar = useAdmissionCalendar()
   const [selectedCampaign, setSelectedCampaign] = useState(() => new URLSearchParams(window.location.search).get('campaign_id') || '')
   const activeCampaigns = calendar.isError ? [] : (calendar.data?.campaigns.filter(campaign => campaign.state === 'open') || [])
@@ -28,6 +30,60 @@ export default function InscriptionPage(_props: { editMode?: boolean }) {
   const [form, setForm] = useState({ cne: '', cin: '', first_name: '', last_name: '', email: '', password: '', password_confirmation: '' })
   const input = 'mt-1 block min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-900 focus:ring-2 focus:ring-blue-600'
   if (authenticated) return <CandidateAdmissionWorkspace />
+
+  if (!props.editMode && !token && publicPortal.isPending) {
+    return (
+      <main className="public-portal min-h-screen px-4 py-16 flex items-center justify-center text-foreground">
+        <div className="flex items-center gap-3 rounded-xl border border-[var(--portal-line)] bg-[var(--portal-surface-bg)] px-6 py-4 shadow-sm text-sm font-medium text-[var(--portal-ink-muted)]">
+          <Loader2 className="h-4 w-4 animate-spin text-[#133A72] dark:text-[#DFA642]" />
+          <span>Vérification de l’état de la campagne d’inscription…</span>
+        </div>
+      </main>
+    )
+  }
+
+  if (!props.editMode && !token && publicPortal.isSuccess && !publicPortal.data?.admissions_public_visible) {
+    return (
+      <main data-testid="tafem-inscription-closed" className="public-portal min-h-screen px-4 py-12 sm:py-16 text-foreground">
+        <div className="mx-auto max-w-2xl overflow-hidden rounded-2xl border border-[var(--portal-line)] bg-[var(--portal-surface-bg)] shadow-md">
+          <ZelligeFrieze height={6} />
+          <div className="p-7 sm:p-10 text-center space-y-5">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-xl border border-[#C88A1B]/30 bg-[#C88A1B]/10 text-[#133A72] dark:text-[#DFA642]">
+              <Lock className="h-6 w-6" />
+            </div>
+
+            <div className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em] text-[#A31F24] dark:text-[#DFA642]">
+              <KhatamStar size={10} />
+              <span>ENCG Fès · USMBA · Admissions</span>
+            </div>
+
+            <h1 className="portal-serif text-2xl sm:text-3xl font-semibold text-[var(--portal-ink)] leading-snug">
+              Campagne d’inscription clôturée
+            </h1>
+
+            <p className="mx-auto max-w-lg text-sm leading-6 text-[var(--portal-ink-muted)]">
+              La période officielle d’inscription TAFEM / CNAEM est actuellement fermée par l’administration de l’ENCG Fès. Les inscriptions reprendront lors de la prochaine rentrée universitaire.
+            </p>
+
+            <p lang="ar" dir="rtl" className="mx-auto max-w-lg rounded-lg border border-[var(--portal-line)] bg-[var(--portal-tint)] px-4 py-3 text-xs leading-6 text-[var(--portal-ink-muted)]">
+              تم إغلاق فترة التسجيل الرسمية حالياً من طرف إدارة المدرسة الوطنية للتجارة والتسيير بفاس. ستُفتح البوابة مجدداً خلال الدخول الجامعي المقبل. يمكن للطلبة والمترشحين المسجلين مسبقاً الولوج عبر صفحة تسجيل الدخول.
+            </p>
+
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 pt-2">
+              <Link to="/login" className="portal-action portal-action-primary">
+                <LogIn className="h-4 w-4" />
+                <span>Accéder à mon espace (déjà inscrit)</span>
+              </Link>
+              <Link to="/" className="portal-action portal-action-secondary">
+                <ArrowLeft className="h-4 w-4" />
+                <span>Retour à l’accueil</span>
+              </Link>
+            </div>
+          </div>
+        </div>
+      </main>
+    )
+  }
   const submit = async (event: React.FormEvent) => {
     event.preventDefault(); setBusy(true); setError(''); setMessage('')
     try {

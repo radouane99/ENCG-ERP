@@ -26,6 +26,7 @@ use App\Http\Controllers\Api\Admin\LibraryController as AdminLibraryController;
 use App\Http\Controllers\Api\Admin\MobilityPartnerController;
 use App\Http\Controllers\Api\Admin\PublicPortalController;
 use App\Http\Controllers\Api\Admin\PublicSupportController;
+use App\Http\Controllers\Api\Admin\Scolarite360Controller;
 use App\Http\Controllers\Api\Admin\StudentChatbotController;
 use App\Http\Controllers\Api\Admin\TuitionFinanceController;
 use App\Http\Controllers\Api\AdminAiController;
@@ -165,6 +166,16 @@ Route::middleware(['auth:sanctum', 'institution.context', 'role:admin|super-admi
     Route::patch('/admin/public-support/{id}', [PublicSupportController::class, 'update'])->whereNumber('id');
     Route::put('/admin/public-portal', [PublicPortalController::class, 'save']);
     Route::patch('/admin/public-portal/admissions-visibility', [PublicPortalController::class, 'toggleAdmissionsVisibility']);
+    // 🏛️ Scolarité 360° (Cachet Directeur, Retrait Dossiers/Bac, Import Emails @usmba.ac.ma, Sync eNote)
+    Route::get('/admin/director-stamp', [Scolarite360Controller::class, 'getDirectorStamp']);
+    Route::post('/admin/director-stamp', [Scolarite360Controller::class, 'saveDirectorStamp']);
+    Route::get('/admin/dossier-withdrawals', [Scolarite360Controller::class, 'listWithdrawals']);
+    Route::post('/admin/dossier-withdrawals', [Scolarite360Controller::class, 'storeWithdrawal']);
+    Route::patch('/admin/dossier-withdrawals/{id}/return', [Scolarite360Controller::class, 'markWithdrawalReturned'])->whereNumber('id');
+    Route::get('/admin/dossier-withdrawals/{id}/receipt-pdf', [Scolarite360Controller::class, 'withdrawalReceiptPdf'])->whereNumber('id');
+    Route::get('/admin/students/academic-emails-template', [Scolarite360Controller::class, 'downloadAcademicEmailTemplate']);
+    Route::post('/admin/students/import-academic-emails', [Scolarite360Controller::class, 'importAcademicEmails']);
+    Route::post('/admin/reinscriptions/import-enote', [Scolarite360Controller::class, 'importEnoteDecisions']);
     Route::post('/admin/public-portal/attachments', [PublicPortalController::class, 'upload'])->middleware('throttle:uploads');
     Route::get('/admin/public-portal/attachments/{id}', [PublicPortalController::class, 'preview'])->whereUuid('id');
     Route::post('/admin/institution-settings', [InstitutionSettingsController::class, 'updateSettings']);

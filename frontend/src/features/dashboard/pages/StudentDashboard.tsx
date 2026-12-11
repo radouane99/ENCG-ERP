@@ -55,6 +55,32 @@ interface RecentDocument {
   hash: string;
 }
 
+interface StudentConvocationItem {
+  id: number;
+  module: string;
+  code: string;
+  date: string;
+  time: string;
+  duration: string;
+  room: string;
+  seat: string;
+  status: string;
+  qrToken?: string | null;
+}
+
+function parseFrenchDateCountdown(dateStr: string): { daysLeft: number | null; label: string } {
+  const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(dateStr.trim());
+  if (!match) return { daysLeft: null, label: dateStr };
+  const target = new Date(Number(match[3]), Number(match[2]) - 1, Number(match[1]));
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const diffDays = Math.round((target.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+  if (diffDays < 0) return { daysLeft: diffDays, label: 'Passé' };
+  if (diffDays === 0) return { daysLeft: 0, label: 'Aujourd’hui' };
+  if (diffDays === 1) return { daysLeft: 1, label: 'Demain (J-1)' };
+  return { daysLeft: diffDays, label: `J-${diffDays}` };
+}
+
 export default function StudentDashboard() {
   const { user } = useAuthStore();
   const currentDate = new Date().toLocaleDateString('fr-FR', {
@@ -67,6 +93,7 @@ export default function StudentDashboard() {
   const { data: documentTypes } = useDocumentTypes();
   const createRequest = useCreateDocumentRequest();
   const [showPassModal, setShowPassModal] = useState(false);
+  const [examSessionTab, setExamSessionTab] = useState<'ALL' | 'ORDINAIRE' | 'RATTRAPAGE'>('ALL');
 
   // Fetch real student stats from backend
   const { data: statsData, isLoading, refetch, isFetching } = useQuery({
@@ -77,6 +104,25 @@ export default function StudentDashboard() {
     },
     staleTime: 60000,
   });
+
+  // Fetch published exam convocations (Ordinaire & Rattrapage)
+  const { data: convocations = [], isLoading: loadingConvocations } = useQuery<StudentConvocationItem[]>({
+    queryKey: ['student-dashboard-convocations', examSessionTab],
+    queryFn: async () => {
+      const params = examSessionTab === 'ALL' ? undefined : { session_type: examSessionTab };
+      const res = await api.get('/student-portal/convocations', { params, suppressToast: true } as any);
+      return Array.isArray(res.data?.convocations) ? res.data.convocations : [];
+    },
+    staleTime: 60000,
+    refetchOnWindowFocus: false,
+  });
+
+  const upcomingConvocations = convocations.filter((c) => {
+    const cd = parseFrenchDateCountdown(c.date);
+    return cd.daysLeft === null || cd.daysLeft >= 0;
+  });
+  const nextExam = upcomingConvocations[0] || convocations[0] || null;
+  const nextExamCountdown = nextExam ? parseFrenchDateCountdown(nextExam.date) : null;
 
   const statsPayload = statsData && !Array.isArray(statsData) ? statsData : {};
   const stats = {
@@ -481,8 +527,15 @@ export default function StudentDashboard() {
               {/* Examens */}
               <div className="bg-card erp-surface rounded-xl p-5 border border-border border-t-[3px] border-t-[#C88A1B] relative overflow-hidden">
                 <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground block mb-2">Examens à venir</span>
-                <div className="text-[28px] font-bold text-foreground tabular-nums leading-tight">
-                  {stats.upcoming_exams || 3}
+                <div className="flex items-baseline gap-2">
+                  <div className="text-[28px] font-bold text-foreground tabular-nums leading-tight">
+                    {upcomingConvocations.length || stats.upcoming_exams || 0}
+                  </div>
+                  {nextExamCountdown && nextExamCountdown.daysLeft !== null && nextExamCountdown.daysLeft >= 0 && (
+                    <span className="rounded bg-[#C88A1B]/15 px-2 py-0.5 font-mono text-[10.5px] font-bold text-[#9A670E] dark:text-[#DFA642]">
+                      {nextExamCountdown.label}
+                    </span>
+                  )}
                 </div>
                 <Link to="/student/convocations" className="text-[11px] font-semibold text-primary hover:underline mt-2.5 inline-flex items-center gap-1">
                   Convocations PDF →
@@ -531,6 +584,136 @@ export default function StudentDashboard() {
                   </Link>
                 </div>
               </div>
+            </div>
+
+            {/* ── Calendrier des Examens & Rattrapages + Convocation Directe ── */}
+            <div className="bg-card erp-surface rounded-2xl p-6 border border-border space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-3.5 border-b border-border/80">
+                <div>
+                  <h2
+                    className="text-base sm:text-[17px] font-bold text-foreground flex items-center gap-2"
+                    style={{ fontFamily: 'var(--font-academic)' }}
+                  >
+                    <ShieldCheck className="w-4 h-4 text-[#A31F24] dark:text-[#DFA642]" /> Examens, Rattrapages & Convocations
+                  </h2>
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    Compte à rebours, salle assignée, numéro de table et téléchargement direct de votre convocation officielle PDF
+                  </p>
+                </div>
+
+                <div className="inline-flex rounded-lg border border-border bg-muted/50 p-0.5 text-[11px] font-semibold">
+                  {(
+                    [
+                      ['ALL', 'Toutes'],
+                      ['ORDINAIRE', 'Ordinaire'],
+                      ['RATTRAPAGE', 'Rattrapage'],
+                    ] as const
+                  ).map(([key, label]) => (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => setExamSessionTab(key)}
+                      className={cn(
+                        'px-2.5 py-1 rounded-md transition-colors cursor-pointer',
+                        examSessionTab === key
+                          ? 'bg-card text-foreground shadow-xs'
+                          : 'text-muted-foreground hover:text-foreground'
+                      )}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {loadingConvocations ? (
+                <div className="py-8 text-center text-xs text-muted-foreground">
+                  Chargement de vos convocations officielles…
+                </div>
+              ) : convocations.length > 0 ? (
+                <div className="space-y-3">
+                  {convocations.slice(0, 4).map((conv) => {
+                    const countdown = parseFrenchDateCountdown(conv.date);
+                    const isImminent = countdown.daysLeft !== null && countdown.daysLeft >= 0 && countdown.daysLeft <= 3;
+                    return (
+                      <div
+                        key={conv.id}
+                        className={cn(
+                          'p-4 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-colors',
+                          isImminent
+                            ? 'border-[#C88A1B]/45 bg-[#C88A1B]/8 dark:bg-[#C88A1B]/10'
+                            : 'border-border bg-muted/25'
+                        )}
+                      >
+                        <div className="space-y-1 min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-mono text-[11px] font-bold text-primary">
+                              {conv.code}
+                            </span>
+                            <span
+                              className={cn(
+                                'px-2 py-0.5 rounded font-mono text-[10px] font-bold uppercase',
+                                isImminent
+                                  ? 'bg-[#A31F24] text-white'
+                                  : countdown.daysLeft !== null && countdown.daysLeft < 0
+                                    ? 'bg-muted text-muted-foreground'
+                                    : 'bg-[#133A72]/12 text-[#133A72] dark:bg-blue-950/60 dark:text-[#DFA642]'
+                              )}
+                            >
+                              {countdown.label}
+                            </span>
+                            <span className="text-[11px] font-medium text-muted-foreground tabular-nums">
+                              {conv.date} · {conv.time} ({conv.duration})
+                            </span>
+                          </div>
+                          <h3 className="text-sm font-semibold text-foreground truncate">
+                            {conv.module}
+                          </h3>
+                          <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+                            <span className="inline-flex items-center gap-1 font-medium text-foreground">
+                              <MapPin className="w-3.5 h-3.5 text-[#A31F24]" />
+                              {conv.room}
+                            </span>
+                            <span className="inline-flex items-center gap-1 rounded bg-card border border-border px-2 py-0.5 font-mono text-[11px] font-semibold text-foreground">
+                              {conv.seat}
+                            </span>
+                          </div>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() =>
+                            openAuthenticatedUrl(`/api/v1/student-portal/convocations/${conv.id}/download`)
+                          }
+                          className="inline-flex items-center justify-center gap-2 shrink-0 rounded-lg bg-[#133A72] hover:bg-[#0B1F3F] px-3.5 py-2 text-xs font-semibold text-white transition-colors cursor-pointer"
+                        >
+                          <Download className="w-3.5 h-3.5 text-[#DFA642]" />
+                          <span>Convocation PDF</span>
+                        </button>
+                      </div>
+                    );
+                  })}
+
+                  <div className="flex justify-end pt-1">
+                    <Link
+                      to="/student/convocations"
+                      className="text-xs font-semibold text-primary hover:underline inline-flex items-center gap-1"
+                    >
+                      Voir toutes mes convocations ({convocations.length}) →
+                    </Link>
+                  </div>
+                </div>
+              ) : (
+                <div className="p-6 text-center rounded-xl bg-muted/40 border border-border space-y-2">
+                  <CalendarIcon className="w-6 h-6 text-muted-foreground/60 mx-auto" />
+                  <p className="text-xs font-semibold text-foreground">
+                    Aucune convocation publiée pour cette session
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    Vos convocations officielles (salle, numéro de table et QR de contrôle) apparaîtront ici dès leur publication par la scolarité.
+                  </p>
+                </div>
+              )}
             </div>
 
             {/* ── Today's Interactive Timetable Timeline ── */}

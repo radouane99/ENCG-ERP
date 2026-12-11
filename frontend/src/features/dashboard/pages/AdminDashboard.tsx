@@ -23,7 +23,7 @@ import { cn } from '@shared/lib/utils';
 const DICT = {
   fr: {
     welcome: 'Cockpit de Pilotage Stratégique',
-    subtitle: 'École Nationale de Commerce et de Gestion de Fès · Année Académique 2024-2025',
+    subtitle: (yearLabel: string) => `École Nationale de Commerce et de Gestion de Fès · Année Académique ${yearLabel}`,
     liveSystem: 'Système Opérationnel',
     refreshBtn: 'Actualiser',
     filterLabel: 'Filtres :',
@@ -69,7 +69,7 @@ const DICT = {
   },
   ar: {
     welcome: 'مركز القيادة الاستراتيجية',
-    subtitle: 'المدرسة الوطنية للتجارة والتسيير بفاس · السنة الجامعية 2024-2025',
+    subtitle: (yearLabel: string) => `المدرسة الوطنية للتجارة والتسيير بفاس · السنة الجامعية ${yearLabel}`,
     liveSystem: 'النظام قيد التشغيل',
     refreshBtn: 'تحديث',
     filterLabel: 'تصفية :',
@@ -122,6 +122,7 @@ const QUICK_ACTIONS = [
   { label: 'Notes & PV', path: '/admin/grades/pv', icon: FileSpreadsheet, iconBg: 'bg-[#2A7B76]/12 text-[#1F615D] dark:text-[#66C7C1]' },
   { label: 'Convocations', path: '/admin/convocations', icon: CalendarCheck, iconBg: 'bg-[#A31F24]/10 text-[#A31F24] dark:text-[#E57376]' },
   { label: 'Export APOGEE', path: '/admin/exams/pv-archive', icon: Link2, iconBg: 'bg-primary/10 text-primary' },
+  { label: 'Audit CNDP', path: '/admin/activity-logs', icon: ShieldCheck, iconBg: 'bg-[#C88A1B]/12 text-[#9A670E] dark:text-[#DFA642]' },
 ];
 
 export default function AdminDashboard() {
@@ -136,6 +137,18 @@ export default function AdminDashboard() {
 
   const isRTL = lang === 'ar';
   const t = DICT[lang];
+
+  const { data: settingsData } = useQuery({
+    queryKey: ['admin-institution-settings-year'],
+    queryFn: async () => {
+      const res = await api.get('/admin/institution-settings', { suppressToast: true } as any);
+      return res.data as { academic_year?: { label?: string } | null };
+    },
+    staleTime: 5 * 60 * 1000,
+    refetchOnWindowFocus: false,
+  });
+
+  const activeAcademicYear = settingsData?.academic_year?.label || '2026-2027';
 
   const { data: statsData, isLoading, refetch } = useQuery({
     queryKey: ['admin-dashboard-stats', selectedFiliere, selectedSemester],
@@ -239,7 +252,7 @@ export default function AdminDashboard() {
                     Bonjour, {userName}
                   </h1>
                   <p className="mt-2 text-sm text-blue-100/80 font-medium">
-                    {t.subtitle}
+                    {t.subtitle(activeAcademicYear)}
                   </p>
                 </div>
 
@@ -312,7 +325,7 @@ export default function AdminDashboard() {
         {/* ══════════════════════════════════════════════════════════════
             QUICK ACTIONS — Institutional Access Bar
         ══════════════════════════════════════════════════════════════ */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
           {QUICK_ACTIONS.map((action) => (
             <Link
               key={action.path}

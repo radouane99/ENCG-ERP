@@ -17,8 +17,12 @@ X,
 FileCheck2,
 ChevronLeft,
 ChevronRight,
-Database
+Database,
+Clock,
+LayoutList,
+Table as TableIcon
 } from 'lucide-react';
+import { ZelligeCornerWatermark, ZelligeFrieze } from '@shared/components/layout/FassiZelligeMotifs';
 import api from '@/shared/lib/api';
 import { openAuthenticatedUrl } from '@shared/lib/documentAccess';
 import { toast } from 'sonner';
@@ -81,6 +85,7 @@ export default function AdminActivityLogsPage() {
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [selectedActionType, setSelectedActionType] = useState('ALL');
   const [selectedSeverity, setSelectedSeverity] = useState('ALL');
+  const [viewMode, setViewMode] = useState<'timeline' | 'table'>('timeline');
 
   // Modals
   const [selectedLogForDiff, setSelectedLogForDiff] = useState<AuditLogItem | null>(null);
@@ -227,6 +232,7 @@ export default function AdminActivityLogsPage() {
       FINANCE_TRANSACTION: { label: 'Finances & Vacations', bg: 'bg-teal-500/10 dark:bg-teal-950/30', text: 'text-teal-700 dark:text-teal-400' },
       DOCUMENT_REQUEST: { label: 'Guichet Scolarité', bg: 'bg-blue-500/10 dark:bg-blue-950/30', text: 'text-blue-700 dark:text-blue-400' },
       TAFEM_ADMISSION: { label: 'Concours TAFEM', bg: 'bg-orange-500/10 dark:bg-orange-950/30', text: 'text-orange-700 dark:text-orange-400' },
+      PUBLIC_PORTAL: { label: 'Portail Public & Inscriptions', bg: 'bg-[#2A7B76]/12 dark:bg-[#2A7B76]/20', text: 'text-[#1F615D] dark:text-[#66C7C1]' },
     };
 
     const cfg = map[actionType] || { label: actionType || 'Mutation Système', bg: 'bg-slate-500/10', text: 'text-slate-700 dark:text-slate-300' };
@@ -242,24 +248,26 @@ export default function AdminActivityLogsPage() {
     <div className="space-y-8 max-w-[1700px] mx-auto font-sans animate-in fade-in pb-28">
       
       {/* Hero Header Banner */}
-      <div className="p-8 text-white border border-slate-800 flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative overflow-hidden erp-page-banner">
-        <div className="absolute top-0 right-0 w-96 h-96 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none -translate-y-1/2 translate-x-1/3"></div>
+      <div className="relative overflow-hidden rounded-2xl erp-page-banner !border-t-0 text-white">
+        <ZelligeFrieze height={5} className="relative z-20" />
+        <ZelligeCornerWatermark side="end" inverted />
+        <div className="p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative z-10">
         <div className="flex items-center gap-5 relative z-10">
-          <div className="w-16 h-16 bg-gradient-to-br from-indigo-500 via-indigo-600 to-blue-700 rounded-2xl flex items-center justify-center shadow-lg shadow-indigo-500/30 shrink-0">
-            <ShieldCheck className="w-8 h-8 text-white" />
+          <div className="w-14 h-14 bg-white/10 border border-white/15 rounded-xl flex items-center justify-center shrink-0">
+            <ShieldCheck className="w-7 h-7 text-[#DFA642]" />
           </div>
           <div>
             <div className="flex flex-wrap items-center gap-2 mb-1">
-              <span className="bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 px-3 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-widest inline-flex items-center gap-1.5">
+              <span className="bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 px-3 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-widest inline-flex items-center gap-1.5">
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" /> Conforme CNDP (Loi 09-08)
               </span>
-              <span className="bg-indigo-500/20 text-indigo-300 border border-indigo-400/30 px-3 py-0.5 rounded-full text-[10px] font-mono font-bold">
+              <span className="bg-white/10 text-[#DFA642] border border-white/15 px-3 py-0.5 rounded-md text-[10px] font-mono font-bold">
                 Réf: D-W-2025/ENCG-FES-0908
               </span>
             </div>
-            <h1 className="erp-page-title">Journal d'Audit Forensics & Traçabilité 360°</h1>
-            <p className="text-xs md:text-sm text-slate-300 font-medium mt-0.5">
-              Historique complet des mutations, saisies de notes, délibérations APOGEE et décisions avec scellement SHA-256.
+            <h1 className="erp-page-title">Journal d'Audit & Timeline Gouvernance CNDP</h1>
+            <p className="text-xs md:text-sm text-blue-100/80 font-medium mt-0.5">
+              Historique complet des mutations, visibilité du portail public, saisies de notes et délibérations APOGEE avec scellement SHA-256.
             </p>
           </div>
         </div>
@@ -267,24 +275,25 @@ export default function AdminActivityLogsPage() {
         <div className="flex flex-wrap items-center gap-3 relative z-10">
           <button
             onClick={handleVerifyChain}
-            className="px-4 py-2.5 bg-indigo-600/40 hover:bg-indigo-600/60 border border-indigo-400/40 text-indigo-100 rounded-xl text-xs font-bold uppercase tracking-wider transition-all flex items-center gap-2 cursor-pointer shadow-sm"
+            className="px-4 py-2.5 bg-white/12 hover:bg-white/20 border border-white/20 text-white rounded-xl text-xs font-semibold transition-all flex items-center gap-2 cursor-pointer"
           >
             <Lock className="w-4 h-4 text-emerald-400" /> Vérifier Chaîne SHA-256
           </button>
 
           <button
             onClick={handleExportCsv}
-            className="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-white rounded-xl text-xs font-bold transition-all border border-slate-700 flex items-center gap-2 cursor-pointer shadow-sm"
+            className="px-4 py-2.5 bg-white/10 hover:bg-white/18 text-white rounded-xl text-xs font-semibold transition-all border border-white/15 flex items-center gap-2 cursor-pointer"
           >
-            <Download className="w-4 h-4 text-blue-400" /> Export CSV
+            <Download className="w-4 h-4 text-blue-200" /> Export CSV
           </button>
 
           <button
             onClick={handleExportPdf}
-            className="px-5 py-2.5 bg-gradient-to-r from-amber-500 to-amber-600 hover:opacity-95 text-slate-950 font-bold rounded-xl text-xs uppercase tracking-wider transition-all shadow-md flex items-center gap-2 cursor-pointer"
+            className="px-5 py-2.5 bg-[#DFA642] hover:bg-[#e5b359] text-[#0B1F3F] font-semibold rounded-xl text-xs transition-all flex items-center gap-2 cursor-pointer"
           >
             <FileText className="w-4 h-4" /> Rapport PDF Officiel
           </button>
+        </div>
         </div>
       </div>
 
@@ -299,7 +308,7 @@ export default function AdminActivityLogsPage() {
             {stats?.total_logs ? stats.total_logs.toLocaleString('fr-FR') : totalLogsCount}
           </div>
           <div className="text-[11px] text-muted-foreground font-medium flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            <span className="w-2 h-2 rounded-full bg-emerald-600"></span>
             Enregistrements immuables en base PostgreSQL
           </div>
         </div>
@@ -376,6 +385,33 @@ export default function AdminActivityLogsPage() {
               </select>
             </div>
 
+            <div className="inline-flex rounded-xl border border-border bg-muted/50 p-1">
+              <button
+                type="button"
+                onClick={() => setViewMode('timeline')}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                  viewMode === 'timeline'
+                    ? 'bg-card text-foreground shadow-xs'
+                    : 'text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                <LayoutList className="w-3.5 h-3.5" />
+                <span>Timeline</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('table')}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                  viewMode === 'table'
+                    ? 'bg-card text-foreground shadow-xs'
+                    : 'text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                <TableIcon className="w-3.5 h-3.5" />
+                <span>Tableau</span>
+              </button>
+            </div>
+
             <button
               onClick={() => fetchLogs(false)}
               className="p-2.5 bg-muted hover:bg-muted/80 rounded-xl text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
@@ -390,6 +426,7 @@ export default function AdminActivityLogsPage() {
         <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none border-b border-border text-xs font-bold">
           {[
             { id: 'ALL', label: 'Toutes les Actions' },
+            { id: 'PUBLIC_PORTAL', label: 'Portail & Inscriptions' },
             { id: 'GRADE_MUTATION', label: 'Notes & Rattrapages' },
             { id: 'APOGEE_OVERRIDE', label: 'Délibérations APOGEE' },
             { id: 'PARAPHEUR_VISA', label: 'Parapheur & Missions' },
@@ -417,7 +454,113 @@ export default function AdminActivityLogsPage() {
           ))}
         </div>
 
-        {/* Logs Table */}
+        {/* Visual Governance Timeline OR Detailed Table */}
+        {viewMode === 'timeline' ? (
+          <div className="space-y-3">
+            {loading ? (
+              <div className="text-center py-16 text-muted-foreground text-xs">
+                <RefreshCw className="w-6 h-6 animate-spin mx-auto text-primary mb-2" />
+                Chargement de la timeline d’audit certifiée…
+              </div>
+            ) : logs.length === 0 ? (
+              <div className="text-center py-16 text-muted-foreground text-xs">
+                <ShieldCheck className="w-8 h-8 mx-auto text-slate-400 mb-2" />
+                Aucun événement d’audit ne correspond aux filtres sélectionnés.
+              </div>
+            ) : (
+              <ol className="relative border-s-2 border-border ms-3 space-y-4 py-1">
+                {logs.map((log) => {
+                  const dotTone =
+                    log.severity === 'danger'
+                      ? 'bg-[#A31F24] ring-[#A31F24]/20'
+                      : log.severity === 'warning'
+                        ? 'bg-[#C88A1B] ring-[#C88A1B]/25'
+                        : log.severity === 'success'
+                          ? 'bg-[#2A7B76] ring-[#2A7B76]/25'
+                          : 'bg-[#133A72] ring-[#133A72]/20';
+                  return (
+                    <li key={log.id} className="ms-6 relative">
+                      <span
+                        className={`absolute -start-[31px] top-4 h-3.5 w-3.5 rounded-full ring-4 ${dotTone}`}
+                      />
+                      <div className="rounded-xl border border-border bg-card p-4 sm:p-5 hover:border-primary/40 transition-colors">
+                        <div className="flex flex-wrap items-start justify-between gap-3">
+                          <div className="space-y-1.5 min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="font-mono text-[11px] font-bold text-primary">
+                                {log.log_code}
+                              </span>
+                              {getCategoryBadge(log.action_type)}
+                              {getSeverityBadge(log.severity)}
+                            </div>
+                            <h3 className="text-sm font-semibold text-foreground leading-snug">
+                              {log.action}
+                            </h3>
+                            {log.description && (
+                              <p className="text-xs text-muted-foreground leading-5">
+                                {log.description}
+                              </p>
+                            )}
+                          </div>
+
+                          <div className="flex flex-col items-end gap-1.5 shrink-0 text-right">
+                            <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-foreground tabular-nums">
+                              <Clock className="w-3.5 h-3.5 text-muted-foreground" />
+                              {log.created_at}
+                            </span>
+                            <span className="text-[10.5px] text-muted-foreground">
+                              {log.created_at_relative}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="mt-3.5 pt-3 border-t border-border/80 flex flex-wrap items-center justify-between gap-3 text-xs">
+                          <div className="flex flex-wrap items-center gap-2.5">
+                            <span className="inline-flex items-center gap-1.5 font-semibold text-foreground">
+                              <span className="w-5 h-5 rounded-full bg-primary/10 text-primary flex items-center justify-center text-[10px] font-bold">
+                                {log.user_name?.charAt(0) || 'S'}
+                              </span>
+                              {log.user_name}
+                            </span>
+                            <span className="rounded bg-muted px-2 py-0.5 text-[10px] font-semibold uppercase text-muted-foreground">
+                              {log.user_role}
+                            </span>
+                            <span className="font-mono text-[11px] text-muted-foreground">
+                              IP {log.ip_address}
+                            </span>
+                          </div>
+
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setSelectedLogForDiff(log)}
+                              className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-muted/60 hover:bg-muted px-3 py-1.5 text-[11px] font-semibold text-foreground transition-colors cursor-pointer"
+                            >
+                              <Eye className="w-3.5 h-3.5 text-primary" />
+                              <span>Inspecter Diffs & Hash</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => copyToClipboard(log.sha256_hash, String(log.id))}
+                              className="p-1.5 text-muted-foreground hover:text-foreground bg-muted hover:bg-muted/80 rounded-lg transition-colors cursor-pointer"
+                              title="Copier le Hash SHA-256"
+                            >
+                              {copiedHash === String(log.id) ? (
+                                <Check className="w-3.5 h-3.5 text-emerald-600" />
+                              ) : (
+                                <Copy className="w-3.5 h-3.5" />
+                              )}
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ol>
+            )}
+          </div>
+        ) : (
         <div className="overflow-x-auto rounded-2xl border border-border">
           <table className="w-full text-left text-xs">
             <thead className="bg-muted/60 text-muted-foreground uppercase text-[10px] font-bold tracking-wider border-b border-border">
@@ -520,6 +663,7 @@ export default function AdminActivityLogsPage() {
             </tbody>
           </table>
         </div>
+        )}
 
         {/* Pagination Controls */}
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-2 text-xs font-medium text-muted-foreground">
