@@ -15,6 +15,7 @@ import React,{ useEffect,useRef,useCallback,useId } from 'react'
 import { createPortal } from 'react-dom'
 import { cn } from '@shared/lib/utils'
 import { X } from 'lucide-react'
+import { ZelligeFrieze } from '../layout/FassiZelligeMotifs'
 
 // ── Types ────────────────────────────────────────────────────────
 type ModalSize = 'sm' | 'md' | 'lg' | 'xl' | 'full'
@@ -179,7 +180,7 @@ const Modal: React.FC<ModalProps> = ({
           // Surface
           'bg-[var(--card)] text-[var(--card-foreground)]',
           'border border-[var(--border)]',
-          'rounded-2xl shadow-2xl',
+          'rounded-xl shadow-lg overflow-hidden',
           // Entrance animation
           'motion-safe:animate-scale-in',
           // Max height with scroll
@@ -187,6 +188,7 @@ const Modal: React.FC<ModalProps> = ({
           className
         )}
       >
+        <ZelligeFrieze height={4} />
         {/* ── Header ── */}
         {(title || !hideCloseButton) && (
           <div className="flex items-start justify-between gap-4 px-6 py-5 border-b border-[var(--border)] shrink-0">

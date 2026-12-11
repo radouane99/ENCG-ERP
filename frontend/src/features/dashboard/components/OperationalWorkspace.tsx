@@ -112,15 +112,15 @@ function FollowupForm({ row, agents }: { row: FollowupRequest; agents: Agent[] }
         event.preventDefault()
         if (!save.isPending) save.mutate()
       }}
-      className="grid gap-3.5 rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/60 p-4 sm:p-5 sm:grid-cols-2 shadow-xs transition-all hover:border-slate-300 dark:hover:border-slate-700"
+      className="grid gap-3.5 rounded-xl border border-border bg-muted/30 p-4 sm:p-5 sm:grid-cols-2 transition-colors hover:border-primary/35"
     >
-      <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/60 dark:border-slate-800 pb-2.5">
+      <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-2 border-b border-border/80 pb-2.5">
         <div className="flex items-center gap-2">
-          <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300 text-xs font-mono font-bold">
+          <span className="flex h-6 w-6 items-center justify-center rounded-md bg-primary/10 text-primary text-xs font-mono font-semibold tabular-nums">
             #{row.id}
           </span>
-          <span className="text-sm font-black text-slate-900 dark:text-white">{row.person}</span>
-          <span className="text-xs text-slate-500 font-medium">· {row.label}</span>
+          <span className="text-sm font-semibold text-foreground">{row.person}</span>
+          <span className="text-xs text-muted-foreground font-medium">· {row.label}</span>
         </div>
         <span className={cn(
           "inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full border",
@@ -186,8 +186,7 @@ function FollowupForm({ row, agents }: { row: FollowupRequest; agents: Agent[] }
       <div className="sm:col-span-2 flex justify-end pt-1">
         <button
           disabled={save.isPending || reason.trim().length < 10}
-          className="inline-flex items-center gap-2 h-9 px-4 rounded-xl text-xs font-black text-white shadow-md shadow-blue-950/20 transition-all active:scale-95 disabled:opacity-50 cursor-pointer"
-          style={{ background: 'linear-gradient(135deg, #1a3673 0%, #2563eb 100%)' }}
+          className="inline-flex items-center gap-2 h-9 px-4 rounded-lg text-xs font-semibold text-primary-foreground bg-primary hover:bg-secondary transition-colors disabled:opacity-50 cursor-pointer"
         >
           {save.isPending ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
           <span>{save.isPending ? 'Enregistrement…' : 'Enregistrer le suivi'}</span>
@@ -230,49 +229,49 @@ export default function OperationalWorkspace() {
     if (l.includes('délai') || l.includes('retard')) {
       return {
         icon: AlertTriangle,
-        gradient: 'from-rose-500/10 via-rose-500/5 to-transparent',
-        border: 'border-rose-200/80 dark:border-rose-900/30 hover:border-rose-300',
-        iconBg: 'bg-rose-100 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400',
-        textColor: 'text-rose-700 dark:text-rose-300',
+        border: 'border-border border-t-[3px] border-t-[#A31F24] hover:border-[#A31F24]/60',
+        iconBg: 'bg-[#A31F24]/10 text-[#A31F24] dark:text-[#E57376]',
+        textColor: 'text-[#A31F24] dark:text-[#E57376]',
       }
     }
     if (l.includes('traiter') || l.includes('attente') || l.includes('demande')) {
       return {
         icon: Inbox,
-        gradient: 'from-amber-500/10 via-amber-500/5 to-transparent',
-        border: 'border-amber-200/80 dark:border-amber-900/30 hover:border-amber-300',
-        iconBg: 'bg-amber-100 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400',
-        textColor: 'text-amber-700 dark:text-amber-300',
+        border: 'border-border border-t-[3px] border-t-[#C88A1B] hover:border-[#C88A1B]/60',
+        iconBg: 'bg-[#C88A1B]/12 text-[#9A670E] dark:text-[#DFA642]',
+        textColor: 'text-[#9A670E] dark:text-[#DFA642]',
       }
     }
     return {
       icon: Bell,
-      gradient: 'from-blue-500/10 via-blue-500/5 to-transparent',
-      border: 'border-blue-200/80 dark:border-blue-900/30 hover:border-blue-300',
-      iconBg: 'bg-blue-100 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400',
-      textColor: 'text-blue-700 dark:text-blue-300',
+      border: 'border-border border-t-[3px] border-t-[#133A72] hover:border-primary/60',
+      iconBg: 'bg-primary/10 text-primary',
+      textColor: 'text-primary',
     }
   }
 
   return (
     <section
       aria-label="Mon travail à suivre"
-      className="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 p-5 sm:p-7 shadow-sm mb-6 space-y-6 backdrop-blur-sm"
+      className="rounded-2xl border border-border bg-card erp-surface p-5 sm:p-6 mb-6 space-y-5"
     >
       {/* ── Top Header ─────────────────────────────────────────── */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-4">
         <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-[#1a3673] to-blue-700 text-white shadow-md shadow-blue-950/20">
-            <UserCheck className="w-5 h-5 text-amber-300" />
+          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary text-[#DFA642]">
+            <UserCheck className="w-5 h-5" />
           </div>
           <div>
-            <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white flex items-center gap-2">
+            <h2
+              className="text-base sm:text-[17px] font-bold text-foreground flex items-center gap-2"
+              style={{ fontFamily: 'var(--font-academic)' }}
+            >
               <span>{data && !data.staff ? 'Suivi de mes demandes' : 'Mon travail à suivre'}</span>
-              <span className="hidden sm:inline-flex px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+              <span className="hidden sm:inline-flex px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-[0.06em] bg-primary/8 text-primary border border-primary/20">
                 Espace Opérationnel
               </span>
             </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
+            <p className="text-xs text-muted-foreground font-medium">
               Demandes, échéances et alertes administratives de votre espace.
             </p>
           </div>
@@ -281,23 +280,23 @@ export default function OperationalWorkspace() {
         <button
           type="button"
           onClick={() => void refetch()}
-          className="inline-flex items-center gap-2 h-9 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition-all cursor-pointer shadow-xs active:scale-98"
+          className="inline-flex items-center gap-2 h-9 px-3.5 rounded-lg border border-border bg-muted/40 text-xs font-semibold text-foreground hover:bg-muted transition-colors cursor-pointer"
         >
-          <RefreshCw className={cn("w-3.5 h-3.5 text-blue-600 dark:text-blue-400", isPending && "animate-spin")} />
+          <RefreshCw className={cn("w-3.5 h-3.5 text-primary", isPending && "animate-spin")} />
           <span>Actualiser les tâches</span>
         </button>
       </div>
 
       {isPending && (
-        <div className="flex items-center justify-center p-8 text-xs font-bold text-slate-500">
-          <RefreshCw className="w-4 h-4 mr-2 animate-spin text-blue-600" />
+        <div className="flex items-center justify-center p-8 text-xs font-semibold text-muted-foreground">
+          <RefreshCw className="w-4 h-4 mr-2 animate-spin text-primary" />
           <span>Chargement des tâches opérationnelles…</span>
         </div>
       )}
 
       {isError && (
-        <div className="flex items-center gap-3 p-4 rounded-2xl border border-rose-200 dark:border-rose-900/40 bg-rose-50 dark:bg-rose-950/30 text-rose-700 dark:text-rose-300 text-xs font-bold">
-          <AlertCircle className="w-4 h-4 shrink-0 text-rose-500" />
+        <div className="flex items-center gap-3 p-4 rounded-xl border border-destructive/25 bg-destructive/8 text-destructive text-xs font-semibold">
+          <AlertCircle className="w-4 h-4 shrink-0" />
           <span>Le suivi est momentanément indisponible. Cliquez sur « Actualiser les tâches ».</span>
         </div>
       )}
@@ -315,32 +314,31 @@ export default function OperationalWorkspace() {
                     key={task.label}
                     to={task.url}
                     className={cn(
-                      "group relative overflow-hidden rounded-2xl border p-4.5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md bg-gradient-to-br",
-                      style.border,
-                      style.gradient
+                      "group relative overflow-hidden rounded-xl border bg-muted/25 hover:bg-card p-4 transition-colors",
+                      style.border
                     )}
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="space-y-1">
-                        <span className="text-xs font-bold text-slate-500 dark:text-slate-400 block truncate">
+                        <span className="text-xs font-semibold text-muted-foreground block truncate">
                           {task.label}
                         </span>
                         <div className="flex items-baseline gap-2">
-                          <strong className={cn("text-3xl font-black tracking-tight", style.textColor)}>
+                          <strong className={cn("text-2xl sm:text-3xl font-bold tracking-tight tabular-nums", style.textColor)}>
                             {task.count}
                           </strong>
                           {task.count > 0 && (
-                            <span className="text-[11px] font-bold text-slate-400 group-hover:text-slate-600 dark:group-hover:text-slate-300">
+                            <span className="text-[11px] font-medium text-muted-foreground">
                               à vérifier
                             </span>
                           )}
                         </div>
                       </div>
-                      <div className={cn("p-2.5 rounded-xl shrink-0 transition-transform group-hover:scale-110", style.iconBg)}>
-                        <Icon className="w-5 h-5" />
+                      <div className={cn("p-2 rounded-lg shrink-0", style.iconBg)}>
+                        <Icon className="w-4 h-4" />
                       </div>
                     </div>
-                    <div className="mt-3 flex items-center gap-1 text-[11px] font-black text-slate-400 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
+                    <div className="mt-3 flex items-center gap-1 text-[11px] font-semibold text-primary">
                       <span>Accéder au traitement</span>
                       <ArrowUpRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                     </div>

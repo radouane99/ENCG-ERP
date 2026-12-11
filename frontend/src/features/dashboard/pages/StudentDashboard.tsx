@@ -1,5 +1,5 @@
 import UserActionCenter from '@features/dashboard/components/UserActionCenter'
-import { ZelligeCornerWatermark, ZelligeFrieze } from '@shared/components/layout/FassiZelligeMotifs'
+import { KhatamStar, ZelligeCornerWatermark, ZelligeFrieze } from '@shared/components/layout/FassiZelligeMotifs'
 import { useState } from 'react';
 import {
 Calendar as CalendarIcon,
@@ -13,7 +13,6 @@ BookOpen,
 Stamp,
 UserX,
 MailCheck,
-Sparkles,
 ShieldCheck,
 Award,
 Clock,
@@ -139,9 +138,8 @@ export default function StudentDashboard() {
       sublabel: 'Résultats & Recours',
       icon: BookOpen,
       testId: 'cta-student-grades',
-      accent: 'blue',
-      iconBg: 'bg-blue-500/10 text-blue-600 dark:bg-blue-500/20 dark:text-blue-300',
-      border: 'hover:border-blue-500/40',
+      iconBg: 'bg-primary/10 text-primary border border-primary/15',
+      border: 'hover:border-primary/45',
       tag: 'Délibérations',
     },
     {
@@ -150,9 +148,8 @@ export default function StudentDashboard() {
       sublabel: 'Planning & Séances',
       icon: CalendarIcon,
       testId: 'cta-student-schedule',
-      accent: 'emerald',
-      iconBg: 'bg-emerald-500/10 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-300',
-      border: 'hover:border-emerald-500/40',
+      iconBg: 'bg-[#2A7B76]/10 text-[#1F615D] dark:text-[#66C7C1] border border-[#2A7B76]/20',
+      border: 'hover:border-[#2A7B76]/45',
       tag: 'Temps Réel',
     },
     {
@@ -161,9 +158,8 @@ export default function StudentDashboard() {
       sublabel: 'Attestations & Relevés',
       icon: Stamp,
       testId: 'cta-student-documents',
-      accent: 'amber',
-      iconBg: 'bg-amber-500/10 text-amber-600 dark:bg-amber-500/20 dark:text-amber-300',
-      border: 'hover:border-amber-500/40',
+      iconBg: 'bg-[#C88A1B]/12 text-[#9A670E] dark:text-[#DFA642] border border-[#C88A1B]/25',
+      border: 'hover:border-[#C88A1B]/45',
       tag: 'Demandes 1-Clic',
     },
     {
@@ -172,9 +168,8 @@ export default function StudentDashboard() {
       sublabel: 'Dépôt Justificatifs',
       icon: UserX,
       testId: 'cta-student-absences',
-      accent: 'rose',
-      iconBg: 'bg-rose-500/10 text-rose-600 dark:bg-rose-500/20 dark:text-rose-300',
-      border: 'hover:border-rose-500/40',
+      iconBg: 'bg-[#A31F24]/10 text-[#A31F24] dark:text-[#E57376] border border-[#A31F24]/20',
+      border: 'hover:border-[#A31F24]/45',
       tag: 'Régularisation',
     },
     {
@@ -183,9 +178,8 @@ export default function StudentDashboard() {
       sublabel: 'Examens & N° Table',
       icon: MailCheck,
       testId: 'cta-student-convocations',
-      accent: 'purple',
-      iconBg: 'bg-purple-500/10 text-purple-600 dark:bg-purple-500/20 dark:text-purple-300',
-      border: 'hover:border-purple-500/40',
+      iconBg: 'bg-primary/10 text-primary border border-primary/15',
+      border: 'hover:border-primary/45',
       tag: 'Officiel',
     },
     {
@@ -194,9 +188,8 @@ export default function StudentDashboard() {
       sublabel: 'Cours & Supports PDF',
       icon: GraduationCap,
       testId: 'cta-student-classroom',
-      accent: 'indigo',
-      iconBg: 'bg-indigo-500/10 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-300',
-      border: 'hover:border-indigo-500/40',
+      iconBg: 'bg-[#2A7B76]/10 text-[#1F615D] dark:text-[#66C7C1] border border-[#2A7B76]/20',
+      border: 'hover:border-[#2A7B76]/45',
       tag: 'E-Learning',
     },
   ];
@@ -205,15 +198,15 @@ export default function StudentDashboard() {
     <div data-testid="student-dashboard" className="space-y-8 font-sans animate-in fade-in duration-500 text-foreground pb-12">
       
       <UserActionCenter actor="student"/>
-      {/* ── Executive Top Cockpit Header (Matching Admin & Professor Cockpit) ── */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-border dark:border-slate-800/80 pb-5">
+      {/* ── Executive Top Cockpit Header ── */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-border pb-5">
         <div>
-          <div className="flex items-center gap-3">
-            <h1 className="text-[#1a3673] dark:text-white erp-page-title">
-              Cockpit Étudiant · Espace Académique
+          <div className="flex items-center gap-3 flex-wrap">
+            <h1 className="text-foreground erp-page-title">
+              Espace Étudiant · Suivi Académique
             </h1>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[10px] font-semibold uppercase tracking-wider bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
               Système Opérationnel
             </span>
           </div>
@@ -222,11 +215,11 @@ export default function StudentDashboard() {
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5">
           <button
             onClick={() => refetch()}
             disabled={isFetching}
-            className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-card border border-border text-xs font-bold text-slate-700 dark:text-foreground shadow-2xs hover:bg-muted/50 dark:hover:bg-slate-800 transition-all cursor-pointer"
+            className="flex items-center gap-2 px-3.5 py-2 rounded-lg bg-card border border-border text-xs font-semibold text-foreground hover:bg-muted transition-colors cursor-pointer"
           >
             <RefreshCcw className={cn("w-3.5 h-3.5 text-primary", isFetching && "animate-spin")} />
             Actualiser
@@ -234,9 +227,9 @@ export default function StudentDashboard() {
 
           <Link
             to="/student/schedule"
-            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[#1a3673] hover:bg-[#082663] text-white text-xs font-bold uppercase tracking-wider shadow-md transition-all"
+            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-primary hover:bg-secondary text-primary-foreground text-xs font-semibold transition-colors"
           >
-            <CalendarIcon className="w-3.5 h-3.5 text-amber-300" /> Mon Emploi du Temps
+            <CalendarIcon className="w-3.5 h-3.5 text-[#DFA642]" /> Mon Emploi du Temps
           </Link>
         </div>
       </div>
@@ -250,78 +243,86 @@ export default function StudentDashboard() {
           <div className="flex items-center gap-5">
             {/* Avatar Initials Badge */}
             <div className="relative shrink-0">
-              <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-gradient-to-tr from-amber-400 via-amber-500 to-amber-300 p-0.5 shadow-sm flex items-center justify-center">
-                <div className="w-full h-full bg-[#1a3673] rounded-2xl flex items-center justify-center font-bold text-2xl sm:text-3xl text-amber-300 tracking-wider">
+              <div className="w-20 h-20 sm:w-22 sm:h-22 rounded-xl bg-[#0B1F3F] border-2 border-[#DFA642]/60 flex items-center justify-center">
+                <span
+                  className="font-bold text-2xl sm:text-[26px] text-[#DFA642] tracking-wider"
+                  style={{ fontFamily: 'var(--font-academic)' }}
+                >
                   {studentInitials}
-                </div>
+                </span>
               </div>
-              <span className="absolute -bottom-1 -right-1 bg-emerald-500 border-2 border-[#1a3673] w-5 h-5 rounded-full" title="Inscrit & Actif 2026/2027"></span>
+              <span className="absolute -bottom-1 -right-1 bg-[#2A7B76] border-2 border-[#0B1F3F] w-4 h-4 rounded-full" title="Inscrit & Actif 2026/2027" />
             </div>
 
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="px-3 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-widest bg-white/10 backdrop-blur-md text-amber-300 border border-white/10">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[10px] font-semibold uppercase tracking-[0.09em] bg-white/10 text-[#DFA642] border border-white/15">
+                  <KhatamStar size={11} className="text-[#DFA642]" />
                   Étudiant ENCG Fès
                 </span>
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                <span className="px-2.5 py-0.5 rounded-md text-[10px] font-semibold bg-[#2A7B76]/30 text-[#BCEAE6] border border-[#66C7C1]/35 tabular-nums">
                   Année 2026/2027
                 </span>
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-500/20 text-blue-300 border border-blue-500/30">
+                <span className="px-2.5 py-0.5 rounded-md text-[10px] font-semibold bg-white/10 text-white/90 border border-white/15 tabular-nums">
                   {studentGroupName}
                 </span>
               </div>
-              
-              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
+
+              <h2
+                className="text-2xl sm:text-[28px] font-bold tracking-tight text-white leading-tight"
+                style={{ fontFamily: 'var(--font-academic)' }}
+              >
                 {user?.name || 'Étudiant ENCG'}
               </h2>
-              
-              <p className="text-xs sm:text-sm text-blue-200 font-medium flex items-center gap-2">
-                <Building2 className="w-4 h-4 text-blue-300" />
+
+              <p className="text-xs sm:text-sm text-white/80 font-medium flex items-center gap-2">
+                <Building2 className="w-4 h-4 text-[#DFA642] shrink-0" />
                 {studentFiliere}
               </p>
 
               {/* Official ENCG Pedagogical Affectation Compact Badges */}
-              <div className="flex flex-wrap items-center gap-2 pt-1.5">
+              <div className="flex flex-wrap items-center gap-2 pt-1">
                 {/* Section Amphi badge */}
-                <div className="flex items-center gap-1.5 px-3 py-1 rounded-xl bg-amber-400/15 border border-amber-400/30 backdrop-blur-sm shadow-sm">
-                  <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0" />
-                  <span className="text-[10.5px] font-bold text-amber-300 uppercase tracking-wide">Amphi</span>
-                  <span className="text-xs font-bold text-amber-200">{studentSection}</span>
+                <div className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#DFA642]/18 border border-[#DFA642]/40">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#DFA642] shrink-0" />
+                  <span className="text-[10px] font-semibold text-[#F4D28A] uppercase tracking-[0.06em]">Amphi</span>
+                  <span className="text-xs font-bold text-white tabular-nums">{studentSection}</span>
                 </div>
                 {/* Sub-group TD badge */}
-                <div className="flex items-center gap-1.5 px-3 py-1 rounded-xl bg-violet-500/20 border border-violet-400/30 backdrop-blur-sm shadow-sm">
-                  <span className="w-2 h-2 rounded-full bg-violet-400 shrink-0" />
-                  <span className="text-[10.5px] font-bold text-violet-300 uppercase tracking-wide">TD/TP</span>
-                  <span className="text-xs font-bold text-violet-200">{studentSubGroup}</span>
+                <div className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#2A7B76]/35 border border-[#66C7C1]/45">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#7CD3CE] shrink-0" />
+                  <span className="text-[10px] font-semibold text-[#BCEAE6] uppercase tracking-[0.06em]">TD/TP</span>
+                  <span className="text-xs font-bold text-white tabular-nums">{studentSubGroup}</span>
                 </div>
                 {/* CNE & CIN */}
-                <div className="flex items-center gap-2 text-xs text-slate-300 font-mono font-bold">
-                  <span className="bg-white/10 px-2.5 py-0.5 rounded-lg border border-white/10">CNE: {studentCne}</span>
-                  <span className="bg-white/10 px-2.5 py-0.5 rounded-lg border border-white/10">CIN: {studentCin}</span>
+                <div className="flex items-center gap-2 text-[11px] text-white/85 font-mono font-semibold tabular-nums">
+                  <span className="bg-white/10 px-2.5 py-1 rounded-lg border border-white/15">CNE: {studentCne}</span>
+                  <span className="bg-white/10 px-2.5 py-1 rounded-lg border border-white/15">CIN: {studentCin}</span>
                 </div>
               </div>
             </div>
           </div>
 
           {/* Pass Digital QR Fast Access Card */}
-          <div className="w-full lg:w-auto bg-white/10 backdrop-blur-xl p-4 sm:p-5 rounded-2xl border border-white/15 shadow-sm flex items-center justify-between lg:justify-start gap-4">
+          <div className="w-full lg:w-auto bg-[#0B1F3F]/65 backdrop-blur-md p-4 sm:p-5 rounded-xl border border-white/15 flex items-center justify-between lg:justify-start gap-4">
             <div
-              className="bg-card p-2 rounded-2xl shadow-md shrink-0 cursor-pointer hover:scale-105 transition-transform"
+              className="p-2 rounded-xl shrink-0 cursor-pointer hover:opacity-95 transition-opacity"
+              style={{ backgroundColor: '#ffffff' }}
               onClick={() => setShowPassModal(true)}
               title="Agrandir le QR Pass"
             >
-              <img 
-                src={`https://api.qrserver.com/v1/create-qr-code/?size=80x80&data=https://encg-fes.ac.ma/verify-document/student-pass-${studentCne}`} 
-                alt="QR Pass" 
+              <img
+                src={`https://api.qrserver.com/v1/create-qr-code/?size=80x80&data=https://encg-fes.ac.ma/verify-document/student-pass-${studentCne}`}
+                alt="QR Pass"
                 className="w-16 h-16 object-contain"
               />
             </div>
             <div className="space-y-1">
-              <span className="text-[10px] font-bold tracking-widest text-amber-300 uppercase block">Pass Digital Campus</span>
-              <p className="text-xs font-bold text-white">Accès Examens & Bibliothèque</p>
-              <button 
+              <span className="text-[10px] font-semibold tracking-[0.08em] text-[#DFA642] uppercase block">Pass Digital Campus</span>
+              <p className="text-xs font-semibold text-white">Accès Examens & Bibliothèque</p>
+              <button
                 onClick={() => setShowPassModal(true)}
-                className="inline-flex items-center gap-1.5 text-[11px] font-bold text-blue-200 hover:text-white underline cursor-pointer"
+                className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-white/80 hover:text-[#DFA642] underline underline-offset-2 cursor-pointer transition-colors"
               >
                 <Maximize2 className="w-3.5 h-3.5" /> Agrandir & Vérifier
               </button>
@@ -330,7 +331,7 @@ export default function StudentDashboard() {
         </div>
       </div>
 
-      {/* ── Executive Quick Role Actions Navigation (Refined Glass Tiles matching Admin & Professor) ── */}
+      {/* ── Executive Quick Role Actions Navigation ── */}
       <div data-testid="role-quick-actions" className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
         {quickActions.map((action) => {
           const Icon = action.icon;
@@ -340,24 +341,23 @@ export default function StudentDashboard() {
               to={action.to}
               data-testid={action.testId}
               className={cn(
-                "group relative flex flex-col justify-between p-4 rounded-2xl border transition-all duration-200 hover:-translate-y-1 hover:shadow-lg",
-                "bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm border-slate-200/80 dark:border-border shadow-2xs",
+                "group relative flex flex-col justify-between p-4 rounded-xl border border-border bg-card erp-surface transition-colors",
                 action.border
               )}
             >
               <div className="flex items-start justify-between gap-2 mb-3">
-                <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center transition-transform duration-200 group-hover:scale-110", action.iconBg)}>
-                  <Icon size={20} />
+                <div className={cn("w-9 h-9 rounded-lg flex items-center justify-center transition-colors", action.iconBg)}>
+                  <Icon size={18} />
                 </div>
-                <span className="text-[9.5px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-muted dark:bg-card text-muted-foreground">
+                <span className="text-[9.5px] font-semibold uppercase tracking-[0.05em] px-2 py-0.5 rounded bg-muted text-muted-foreground">
                   {action.tag}
                 </span>
               </div>
               <div>
-                <div className="text-xs font-bold text-foreground dark:text-white group-hover:text-[#1a3673] dark:group-hover:text-blue-300 transition-colors">
+                <div className="text-[13px] font-semibold text-foreground group-hover:text-primary transition-colors">
                   {action.label}
                 </div>
-                <div className="text-[10px] font-bold text-slate-400 mt-0.5">
+                <div className="text-[11px] text-muted-foreground mt-0.5">
                   {action.sublabel}
                 </div>
               </div>
@@ -367,160 +367,166 @@ export default function StudentDashboard() {
       </div>
 
       {/* ── Official Pedagogical Affectation Architecture Card ── */}
-      <div className="relative overflow-hidden rounded-2xl border border-slate-200/80 dark:border-border bg-card p-5 sm:p-6 shadow-sm">
-        <div className="flex items-center gap-2 mb-4">
-          <div className="p-2 rounded-xl bg-[#1a3673]/8 dark:bg-blue-500/10 border border-[#1a3673]/10 dark:border-blue-500/20">
-            <GraduationCap className="w-4 h-4 text-[#1a3673] dark:text-blue-400" />
+      <div className="relative overflow-hidden rounded-2xl border border-border bg-card erp-surface p-5 sm:p-6">
+        <div className="flex flex-wrap items-center gap-3 mb-4 pb-3.5 border-b border-border/80">
+          <div className="p-2 rounded-lg bg-primary/10 border border-primary/15">
+            <GraduationCap className="w-4 h-4 text-primary" />
           </div>
           <div>
-            <h3 className="text-sm font-bold text-[#1a3673] dark:text-white">Affectation Pédagogique Officielle</h3>
-            <p className="text-[10.5px] text-slate-400 font-medium">Architecture ENCG Fès — Année Universitaire 2026/2027</p>
+            <h3
+              className="text-base font-bold text-foreground"
+              style={{ fontFamily: 'var(--font-academic)' }}
+            >
+              Affectation Pédagogique Officielle
+            </h3>
+            <p className="text-[11px] text-muted-foreground font-medium">Architecture ENCG Fès — Année Universitaire 2026/2027</p>
           </div>
-          <div className="ml-auto inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200/60 dark:border-emerald-800/40 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold uppercase tracking-wider">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+          <div className="ms-auto inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#2A7B76]/10 border border-[#2A7B76]/25 text-[#1F615D] dark:text-[#66C7C1] text-[10px] font-semibold uppercase tracking-[0.06em]">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#2A7B76]" />
             Statut Actif
           </div>
         </div>
 
         {/* Three-column academic identity grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
           {/* Cours Magistraux Block */}
-          <div className="group relative overflow-hidden rounded-2xl bg-gradient-to-br from-blue-600/5 via-blue-500/5 to-indigo-500/5 dark:from-blue-500/10 dark:to-indigo-500/10 border border-blue-200/60 dark:border-blue-800/50 p-4 hover:shadow-xs transition-all">
+          <div className="rounded-xl bg-muted/35 border border-border border-t-[3px] border-t-[#133A72] p-4">
             <div className="flex items-center gap-2 mb-2">
-              <div className="w-7 h-7 rounded-xl bg-blue-600/10 dark:bg-blue-500/20 border border-blue-300/40 dark:border-blue-700/50 flex items-center justify-center">
-                <Building2 className="w-3.5 h-3.5 text-primary dark:text-blue-300" />
+              <div className="w-7 h-7 rounded-lg bg-primary/10 border border-primary/15 flex items-center justify-center">
+                <Building2 className="w-3.5 h-3.5 text-primary" />
               </div>
-              <span className="text-[10px] font-bold uppercase tracking-wider text-primary dark:text-blue-400">Cours Magistraux (CM)</span>
+              <span className="text-[10.5px] font-semibold uppercase tracking-[0.06em] text-primary">Cours Magistraux (CM)</span>
             </div>
-            <div className="text-xl font-bold text-[#1a3673] dark:text-white">{studentSection}</div>
-            <p className="text-[10.5px] text-muted-foreground font-medium mt-0.5">Section réunie en Amphithéâtre</p>
-            <div className="mt-2.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-primary/10 dark:bg-blue-900/40 text-primary dark:text-blue-300 text-[9.5px] font-bold uppercase tracking-wide">
+            <div className="text-xl font-bold text-foreground tabular-nums">{studentSection}</div>
+            <p className="text-[11px] text-muted-foreground mt-0.5">Section réunie en Amphithéâtre</p>
+            <div className="mt-2.5 inline-flex items-center px-2 py-0.5 rounded bg-primary/10 text-primary text-[10px] font-semibold uppercase tracking-[0.05em] tabular-nums">
               ~100 étudiants
             </div>
           </div>
 
           {/* TD/TP Sub-Group Block */}
-          <div className="group relative overflow-hidden rounded-2xl bg-gradient-to-br from-violet-600/5 via-purple-500/5 to-pink-500/5 dark:from-violet-500/10 dark:to-purple-500/10 border border-violet-200/60 dark:border-violet-800/50 p-4 hover:shadow-xs transition-all">
+          <div className="rounded-xl bg-muted/35 border border-border border-t-[3px] border-t-[#2A7B76] p-4">
             <div className="flex items-center gap-2 mb-2">
-              <div className="w-7 h-7 rounded-xl bg-violet-600/10 dark:bg-violet-500/20 border border-violet-300/40 dark:border-violet-700/50 flex items-center justify-center">
-                <Layers className="w-3.5 h-3.5 text-violet-700 dark:text-violet-300" />
+              <div className="w-7 h-7 rounded-lg bg-[#2A7B76]/12 border border-[#2A7B76]/20 flex items-center justify-center">
+                <Layers className="w-3.5 h-3.5 text-[#1F615D] dark:text-[#66C7C1]" />
               </div>
-              <span className="text-[10px] font-bold uppercase tracking-wider text-violet-600 dark:text-violet-400">Sous-Groupe TD/TP</span>
+              <span className="text-[10.5px] font-semibold uppercase tracking-[0.06em] text-[#1F615D] dark:text-[#66C7C1]">Sous-Groupe TD/TP</span>
             </div>
-            <div className="text-xl font-bold text-violet-900 dark:text-violet-100">{studentSubGroup}</div>
-            <p className="text-[10.5px] text-muted-foreground font-medium mt-0.5">Salle de Travaux Dirigés</p>
-            <div className="mt-2.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-violet-100 dark:bg-violet-900/40 text-violet-700 dark:text-violet-300 text-[9.5px] font-bold uppercase tracking-wide">
+            <div className="text-xl font-bold text-foreground tabular-nums">{studentSubGroup}</div>
+            <p className="text-[11px] text-muted-foreground mt-0.5">Salle de Travaux Dirigés</p>
+            <div className="mt-2.5 inline-flex items-center px-2 py-0.5 rounded bg-[#2A7B76]/12 text-[#1F615D] dark:text-[#66C7C1] text-[10px] font-semibold uppercase tracking-[0.05em]">
               Ordre alphabétique
             </div>
           </div>
 
           {/* Filière Group Block */}
-          <div className="group relative overflow-hidden rounded-2xl bg-gradient-to-br from-amber-500/5 via-orange-400/5 to-amber-300/5 dark:from-amber-500/10 dark:to-orange-500/10 border border-amber-200/60 dark:border-amber-800/50 p-4 hover:shadow-xs transition-all">
+          <div className="rounded-xl bg-muted/35 border border-border border-t-[3px] border-t-[#C88A1B] p-4">
             <div className="flex items-center gap-2 mb-2">
-              <div className="w-7 h-7 rounded-xl bg-amber-500/10 dark:bg-amber-500/20 border border-amber-300/40 dark:border-amber-700/50 flex items-center justify-center">
-                <Users className="w-3.5 h-3.5 text-amber-700 dark:text-amber-300" />
+              <div className="w-7 h-7 rounded-lg bg-[#C88A1B]/12 border border-[#C88A1B]/25 flex items-center justify-center">
+                <Users className="w-3.5 h-3.5 text-[#9A670E] dark:text-[#DFA642]" />
               </div>
-              <span className="text-[10px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">Groupe Filière</span>
+              <span className="text-[10.5px] font-semibold uppercase tracking-[0.06em] text-[#9A670E] dark:text-[#DFA642]">Groupe Filière</span>
             </div>
-            <div className="text-xl font-bold text-amber-900 dark:text-amber-100 font-mono">{studentGroupName}</div>
-            <p className="text-[10.5px] text-muted-foreground font-medium mt-0.5">{studentFiliere.split('•')[1]?.trim() || 'Filière Active'}</p>
-            <div className="mt-2.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 text-[9.5px] font-bold uppercase tracking-wide">
+            <div className="text-xl font-bold text-foreground font-mono tabular-nums">{studentGroupName}</div>
+            <p className="text-[11px] text-muted-foreground mt-0.5">{studentFiliere.split('•')[1]?.trim() || 'Filière Active'}</p>
+            <div className="mt-2.5 inline-flex items-center px-2 py-0.5 rounded bg-[#C88A1B]/12 text-[#9A670E] dark:text-[#DFA642] text-[10px] font-semibold uppercase tracking-[0.05em] tabular-nums">
               2026 / 2027
             </div>
           </div>
         </div>
 
         {/* Info pedagogical note */}
-        <div className="mt-3 flex items-start gap-2 px-3.5 py-2.5 rounded-xl bg-muted/50 dark:bg-slate-800/50 border border-slate-200/60 dark:border-slate-700/40">
-          <Info className="w-3.5 h-3.5 text-slate-400 mt-0.5 shrink-0" />
-          <p className="text-[10.5px] text-muted-foreground font-medium leading-relaxed">
-            Votre sous-groupe TD (<span className="font-bold text-violet-600 dark:text-violet-300">{studentSubGroup}</span>) est attribué automatiquement par ordre alphabétique officiel.
-            Pour les <span className="font-bold">Cours Magistraux (CM)</span> : toute votre section se réunit en Amphithéâtre.
-            Pour les <span className="font-bold">TD/TP</span> : votre sous-groupe occupe une salle dédiée.
+        <div className="mt-3.5 flex items-start gap-2.5 px-3.5 py-2.5 rounded-lg bg-muted/50 border border-border/80">
+          <Info className="w-3.5 h-3.5 text-primary mt-0.5 shrink-0" />
+          <p className="text-[11.5px] text-muted-foreground leading-relaxed">
+            Votre sous-groupe TD (<span className="font-semibold text-foreground tabular-nums">{studentSubGroup}</span>) est attribué automatiquement par ordre alphabétique officiel.
+            Pour les <span className="font-semibold text-foreground">Cours Magistraux (CM)</span> : toute votre section se réunit en Amphithéâtre.
+            Pour les <span className="font-semibold text-foreground">TD/TP</span> : votre sous-groupe occupe une salle dédiée.
           </p>
         </div>
       </div>
 
       {isLoading ? (
-        <div className="flex justify-center items-center py-20 text-slate-400 font-bold animate-pulse">
-          Chargement de votre cockpit académique...
+        <div className="flex justify-center items-center py-20 text-muted-foreground text-sm font-medium">
+          Chargement de votre espace académique…
         </div>
       ) : (
-        <div className="grid grid-cols-1 xl:grid-cols-3 gap-8">
-          
+        <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
+
           {/* ── Left & Center 2 Columns ── */}
-          <div className="xl:col-span-2 space-y-8">
-            
-            {/* KPI Performance Grid */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+          <div className="xl:col-span-2 space-y-6">
+
+            {/* KPI Performance Grid (3 balanced columns) */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               {/* GPA */}
-              <div className="bg-card rounded-2xl p-5 shadow-sm border border-border relative overflow-hidden group hover:shadow-md transition-all">
-                <div className="absolute top-0 right-0 p-3 opacity-5 group-hover:opacity-10 transition-opacity">
-                  <GraduationCap className="w-14 h-14" />
-                </div>
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-2">Moyenne (GPA)</span>
-                <div className="text-3xl font-bold text-[#1a3673] dark:text-white">{stats.gpa}/20</div>
-                <div className={cn("inline-flex items-center gap-1 text-[9px] font-bold px-2 py-0.5 rounded-full border mt-2 uppercase tracking-wider", mention.color)}>
+              <div className="bg-card erp-surface rounded-xl p-5 border border-border border-t-[3px] border-t-[#133A72] relative overflow-hidden">
+                <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground block mb-2">Moyenne (GPA)</span>
+                <div className="text-[28px] font-bold text-foreground tabular-nums leading-tight">{stats.gpa}<span className="text-base font-medium text-muted-foreground">/20</span></div>
+                <div className={cn("inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded border mt-2.5 uppercase tracking-[0.05em]", mention.color)}>
                   <Award className="w-3 h-3" /> {mention.label}
                 </div>
               </div>
 
               {/* Assiduité */}
-              <div className="bg-card rounded-2xl p-5 shadow-sm border border-border relative overflow-hidden group hover:shadow-md transition-all">
-                <div className="absolute top-0 right-0 p-3 opacity-5 group-hover:opacity-10 transition-opacity">
-                  <Clock className="w-14 h-14" />
-                </div>
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-2">Assiduité</span>
-                <div className="text-3xl font-bold text-emerald-600">
+              <div className="bg-card erp-surface rounded-xl p-5 border border-border border-t-[3px] border-t-[#2A7B76] relative overflow-hidden">
+                <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground block mb-2">Assiduité</span>
+                <div className="text-[28px] font-bold text-[#1F615D] dark:text-[#66C7C1] tabular-nums leading-tight">
                   {stats.absences.unjustified === 0 ? '100%' : `${Math.max(0, 100 - stats.absences.unjustified * 5)}%`}
                 </div>
-                <p className="text-[10px] font-bold text-muted-foreground mt-2">
+                <p className="text-[11px] font-medium text-muted-foreground mt-2.5 tabular-nums">
                   {stats.absences.unjustified} non justifiée(s)
                 </p>
               </div>
 
               {/* Examens */}
-              <div className="bg-card rounded-2xl p-5 shadow-sm border border-border relative overflow-hidden group hover:shadow-md transition-all">
-                <div className="absolute top-0 right-0 p-3 opacity-5 group-hover:opacity-10 transition-opacity">
-                  <CalendarIcon className="w-14 h-14 text-primary" />
-                </div>
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-2">Examens</span>
-                <div className="text-3xl font-bold text-primary dark:text-indigo-400">
+              <div className="bg-card erp-surface rounded-xl p-5 border border-border border-t-[3px] border-t-[#C88A1B] relative overflow-hidden">
+                <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground block mb-2">Examens à venir</span>
+                <div className="text-[28px] font-bold text-foreground tabular-nums leading-tight">
                   {stats.upcoming_exams || 3}
                 </div>
-                <Link to="/student/convocations" className="text-[10px] font-bold text-primary hover:underline mt-2 inline-flex items-center gap-1">
+                <Link to="/student/convocations" className="text-[11px] font-semibold text-primary hover:underline mt-2.5 inline-flex items-center gap-1">
                   Convocations PDF →
                 </Link>
               </div>
-              </div>
+            </div>
 
             {/* ── Active Strategic Academic Campaigns Banner ── */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="p-5 rounded-2xl bg-gradient-to-br from-[#1a3673] to-[#0a2f77] text-white shadow-md relative overflow-hidden flex flex-col justify-between">
+              <div className="p-5 rounded-xl bg-gradient-to-br from-[#0B1F3F] to-[#133A72] text-white border border-white/10 relative overflow-hidden flex flex-col justify-between">
                 <div className="space-y-1.5 z-10">
-                  <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-400/20 text-amber-300 text-[10px] font-bold uppercase tracking-wider">
+                  <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded bg-[#DFA642]/20 text-[#DFA642] text-[10px] font-semibold uppercase tracking-[0.07em]">
                     <Compass className="w-3.5 h-3.5" /> Tronc Commun → S6/S7
                   </div>
-                  <h3 className="text-sm font-bold pt-1">Choix de Spécialité au Mérite</h3>
-                  <p className="text-xs text-blue-200 leading-relaxed">GFC, MACG, MCI, MRH, MLOG. Classement automatique au mérite et numerus clausus.</p>
+                  <h3
+                    className="text-base font-bold pt-1 text-white"
+                    style={{ fontFamily: 'var(--font-academic)' }}
+                  >
+                    Choix de Spécialité au Mérite
+                  </h3>
+                  <p className="text-xs text-white/75 leading-relaxed">GFC, MACG, MCI, MRH, MLOG. Classement automatique au mérite et numerus clausus.</p>
                 </div>
                 <div className="pt-4 z-10">
-                  <Link to="/student/specialty-choices" className="inline-flex items-center gap-1.5 px-4 py-2 bg-amber-400 hover:bg-amber-300 text-slate-950 rounded-xl text-xs font-bold uppercase tracking-wider transition-colors shadow-sm">
+                  <Link to="/student/specialty-choices" className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#DFA642] hover:bg-[#e8b454] text-[#0B1F3F] rounded-lg text-xs font-semibold transition-colors">
                     Déposer mes 5 vœux →
                   </Link>
                 </div>
               </div>
 
-              <div className="p-5 rounded-2xl bg-gradient-to-br from-emerald-950 to-teal-900 text-white shadow-md relative overflow-hidden flex flex-col justify-between">
+              <div className="p-5 rounded-xl bg-gradient-to-br from-[#144340] to-[#2A7B76] text-white border border-white/10 relative overflow-hidden flex flex-col justify-between">
                 <div className="space-y-1.5 z-10">
-                  <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-400/20 text-emerald-300 text-[10px] font-bold uppercase tracking-wider">
+                  <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded bg-white/15 text-[#D2F2EF] text-[10px] font-semibold uppercase tracking-[0.07em]">
                     <Scale className="w-3.5 h-3.5" /> Délibérations & Affichages
                   </div>
-                  <h3 className="text-sm font-bold pt-1">Guichet Recours & Réclamations</h3>
-                  <p className="text-xs text-emerald-200 leading-relaxed">Délai légal LMD 48h pour vérification de sommation ou report de note d'examen.</p>
+                  <h3
+                    className="text-base font-bold pt-1 text-white"
+                    style={{ fontFamily: 'var(--font-academic)' }}
+                  >
+                    Guichet Recours & Réclamations
+                  </h3>
+                  <p className="text-xs text-white/80 leading-relaxed">Délai légal LMD 48h pour vérification de sommation ou report de note d'examen.</p>
                 </div>
                 <div className="pt-4 z-10">
-                  <Link to="/student/grades" className="inline-flex items-center gap-1.5 px-4 py-2 bg-emerald-400 hover:bg-emerald-300 text-slate-950 rounded-xl text-xs font-bold uppercase tracking-wider transition-colors shadow-sm">
+                  <Link to="/student/grades" className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#FCFBF8] hover:bg-[#F3EFE6] text-[#144340] rounded-lg text-xs font-semibold transition-colors">
                     Consulter mes notes & Recours →
                   </Link>
                 </div>
@@ -528,15 +534,18 @@ export default function StudentDashboard() {
             </div>
 
             {/* ── Today's Interactive Timetable Timeline ── */}
-            <div className="bg-card rounded-2xl p-6 sm:p-7 shadow-sm border border-border space-y-5">
-              <div className="flex items-center justify-between">
+            <div className="bg-card erp-surface rounded-2xl p-6 border border-border space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-3.5 border-b border-border/80">
                 <div>
-                  <h2 className="text-base font-bold text-[#1a3673] dark:text-white flex items-center gap-2">
-                    <CalendarIcon className="w-5 h-5 text-primary" /> Emploi du Temps du Jour
+                  <h2
+                    className="text-base sm:text-[17px] font-bold text-foreground flex items-center gap-2"
+                    style={{ fontFamily: 'var(--font-academic)' }}
+                  >
+                    <CalendarIcon className="w-4 h-4 text-primary" /> Emploi du Temps du Jour
                   </h2>
-                  <p className="text-xs text-slate-400 mt-0.5">Séances et salles en temps réel pour votre groupe ({studentGroupName} • {studentSubGroup})</p>
+                  <p className="text-xs text-muted-foreground mt-0.5 tabular-nums">Séances et salles en temps réel pour votre groupe ({studentGroupName} • {studentSubGroup})</p>
                 </div>
-                <Link to="/student/schedule" className="px-3.5 py-1.5 bg-primary/5 dark:bg-blue-950/50 hover:bg-primary/10 text-primary dark:text-blue-300 rounded-xl text-xs font-bold uppercase tracking-wider transition-colors">
+                <Link to="/student/schedule" className="px-3 py-1.5 bg-primary/8 hover:bg-primary/15 text-primary rounded-lg text-xs font-semibold transition-colors">
                   Planning Complet →
                 </Link>
               </div>
@@ -547,77 +556,80 @@ export default function StudentDashboard() {
                     const isCurrent = cls.status === 'current';
                     const isDone = cls.status === 'completed';
                     return (
-                      <div 
-                        key={i} 
+                      <div
+                        key={i}
                         className={cn(
-                          "p-4 rounded-2xl border transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4",
-                          isCurrent 
-                            ? "bg-blue-50/80 dark:bg-blue-950/40 border-primary/20 dark:border-primary shadow-sm"
-                            : isDone 
-                            ? "bg-slate-50/60 dark:bg-slate-800/30 border-border opacity-75"
+                          "p-4 rounded-xl border transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-4",
+                          isCurrent
+                            ? "bg-primary/6 border-primary/35"
+                            : isDone
+                            ? "bg-muted/40 border-border opacity-75"
                             : "bg-card border-border"
                         )}
                       >
                         <div className="flex items-start gap-3.5">
                           <div className={cn(
-                            "w-10 h-10 rounded-xl flex items-center justify-center font-bold text-xs shrink-0",
-                            isCurrent ? "bg-primary text-primary-foreground shadow-md shadow-blue-500/20" : isDone ? "bg-slate-200 dark:bg-card text-muted-foreground" : "bg-primary/5 text-primary dark:bg-indigo-950/40 dark:text-indigo-300"
+                            "w-9 h-9 rounded-lg flex items-center justify-center font-semibold text-xs shrink-0",
+                            isCurrent ? "bg-primary text-primary-foreground" : isDone ? "bg-muted text-muted-foreground" : "bg-primary/8 text-primary"
                           )}>
-                            {isDone ? <CheckCircle className="w-5 h-5 text-emerald-600" /> : <Clock className="w-5 h-5" />}
+                            {isDone ? <CheckCircle className="w-4 h-4 text-[#2A7B76]" /> : <Clock className="w-4 h-4" />}
                           </div>
                           <div>
                             <div className="flex items-center gap-2">
-                              <span className="font-mono text-xs font-bold text-primary dark:text-blue-300">{cls.time}</span>
+                              <span className="font-mono text-xs font-semibold text-primary tabular-nums">{cls.time}</span>
                               {isCurrent && (
-                                <span className="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider bg-primary text-primary-foreground animate-pulse">
+                                <span className="px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-[0.06em] bg-primary text-primary-foreground">
                                   En Cours
                                 </span>
                               )}
                             </div>
-                            <h3 className="font-bold text-sm text-foreground mt-0.5">{cls.title}</h3>
-                            <p className="text-xs text-muted-foreground font-medium">{cls.professor}</p>
+                            <h3 className="font-semibold text-sm text-foreground mt-0.5">{cls.title}</h3>
+                            <p className="text-xs text-muted-foreground">{cls.professor}</p>
                           </div>
                         </div>
 
                         <div className="flex items-center gap-2 sm:self-center shrink-0">
-                          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-muted dark:bg-card text-slate-700 dark:text-foreground text-xs font-bold">
-                            <MapPin className="w-3.5 h-3.5 text-rose-500" /> {cls.location}
+                          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-muted text-foreground text-xs font-semibold border border-border">
+                            <MapPin className="w-3.5 h-3.5 text-[#A31F24]" /> {cls.location}
                           </span>
                         </div>
                       </div>
                     );
                   })
                 ) : (
-                  <div className="p-8 text-center rounded-2xl bg-muted/50 dark:bg-slate-800/40 border border-border space-y-2">
-                    <Clock className="w-8 h-8 text-slate-300 dark:text-slate-600 mx-auto" />
-                    <p className="text-xs font-bold text-slate-700 dark:text-foreground">Aucun cours programmé aujourd'hui</p>
-                    <p className="text-[11px] text-slate-400">Consultez votre emploi du temps hebdomadaire complet pour voir vos prochaines séances.</p>
+                  <div className="p-8 text-center rounded-xl bg-muted/40 border border-border space-y-2">
+                    <Clock className="w-7 h-7 text-muted-foreground/60 mx-auto" />
+                    <p className="text-xs font-semibold text-foreground">Aucun cours programmé aujourd'hui</p>
+                    <p className="text-xs text-muted-foreground">Consultez votre emploi du temps hebdomadaire complet pour voir vos prochaines séances.</p>
                   </div>
                 )}
               </div>
             </div>
 
             {/* ── Secrétariat Numérique & Guichet Express ── */}
-            <div className="bg-card rounded-2xl p-6 sm:p-7 shadow-sm border border-border space-y-6">
-              <div className="flex items-center justify-between">
+            <div className="bg-card erp-surface rounded-2xl p-6 border border-border space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-3.5 border-b border-border/80">
                 <div>
-                  <h2 className="text-base font-bold text-[#1a3673] dark:text-white flex items-center gap-2">
-                    <FileText className="w-5 h-5 text-primary" /> Secrétariat Numérique & Guichet Express
+                  <h2
+                    className="text-base sm:text-[17px] font-bold text-foreground flex items-center gap-2"
+                    style={{ fontFamily: 'var(--font-academic)' }}
+                  >
+                    <FileText className="w-4 h-4 text-primary" /> Secrétariat Numérique & Guichet Express
                   </h2>
-                  <p className="text-xs text-slate-400 mt-0.5">Documents officiels avec cachet électronique et QR code de vérification</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">Documents officiels avec cachet électronique et QR code de vérification</p>
                 </div>
-                <Link to="/student/documents" className="text-xs font-bold text-[#1a3673] dark:text-blue-300 hover:underline">
+                <Link to="/student/documents" className="text-xs font-semibold text-primary hover:underline">
                   Voir toutes mes demandes →
                 </Link>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {/* 1-Click Request Box */}
-                <div className="bg-gradient-to-br from-slate-50 to-blue-50/40 dark:from-slate-800/40 dark:to-blue-950/20 p-5 rounded-2xl border border-primary/20 dark:border-blue-900/40 space-y-4">
-                  <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-primary dark:text-blue-300">
+                <div className="bg-muted/35 p-5 rounded-xl border border-border space-y-3.5">
+                  <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.06em] text-primary">
                     <Plus className="w-4 h-4 text-primary" /> Demande Rapide 1-Clic
                   </div>
-                  <p className="text-xs text-muted-foreground dark:text-foreground">
+                  <p className="text-xs text-muted-foreground leading-relaxed">
                     Générez instantanément votre document officiel certifié par l'administration de l'ENCG Fès.
                   </p>
                   <div className="flex flex-wrap gap-2 pt-1">
@@ -626,16 +638,16 @@ export default function StudentDashboard() {
                       data-testid="cta-request-attestation"
                       disabled={createRequest.isPending}
                       onClick={() => requestDocument('attestation')}
-                      className="px-4 py-2.5 bg-[#1a3673] hover:bg-[#07255e] text-white rounded-xl text-xs font-bold uppercase tracking-wider shadow-sm transition-all cursor-pointer flex items-center gap-1.5"
+                      className="px-3.5 py-2 bg-primary hover:bg-secondary text-primary-foreground rounded-lg text-xs font-semibold transition-colors cursor-pointer flex items-center gap-1.5"
                     >
-                      <Stamp className="w-3.5 h-3.5 text-amber-300" /> Attestation de Scolarité
+                      <Stamp className="w-3.5 h-3.5 text-[#DFA642]" /> Attestation de Scolarité
                     </button>
                     <button
                       type="button"
                       data-testid="cta-request-transcript"
                       disabled={createRequest.isPending}
                       onClick={() => requestDocument('releve')}
-                      className="px-4 py-2.5 bg-card border border-slate-300 dark:border-border text-foreground hover:bg-muted/50 rounded-xl text-xs font-bold uppercase tracking-wider transition-all cursor-pointer flex items-center gap-1.5"
+                      className="px-3.5 py-2 bg-card border border-border text-foreground hover:bg-muted rounded-lg text-xs font-semibold transition-colors cursor-pointer flex items-center gap-1.5"
                     >
                       <FileText className="w-3.5 h-3.5 text-primary" /> Relevé de Notes
                     </button>
@@ -643,20 +655,20 @@ export default function StudentDashboard() {
                 </div>
 
                 {/* Recent Signed Documents */}
-                <div className="bg-muted/50 dark:bg-slate-800/50 p-5 rounded-2xl border border-border space-y-3">
-                  <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 block">Dernières Pièces Signées</span>
+                <div className="bg-muted/35 p-5 rounded-xl border border-border space-y-3">
+                  <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground block">Dernières Pièces Signées</span>
                   {stats.recent_documents.length > 0 ? (
                     stats.recent_documents.map((doc: RecentDocument, i: number) => (
-                      <div key={i} className="flex items-center justify-between bg-card p-3 rounded-xl border border-border shadow-2xs">
+                      <div key={i} className="flex items-center justify-between bg-card p-3 rounded-lg border border-border">
                         <div className="space-y-0.5">
-                          <p className="text-xs font-bold text-foreground">{doc.title}</p>
-                          <span className="text-[9px] font-mono text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-1">
+                          <p className="text-xs font-semibold text-foreground">{doc.title}</p>
+                          <span className="text-[10px] font-mono text-[#1F615D] dark:text-[#66C7C1] font-semibold flex items-center gap-1">
                             <ShieldCheck className="w-3 h-3" /> Certifié SHA-256
                           </span>
                         </div>
-                        <button 
+                        <button
                           onClick={() => openAuthenticatedUrl(`/api/v1/student-portal/document-requests/${doc.id}/download`)}
-                          className="p-2 bg-primary/5 dark:bg-blue-950 hover:bg-primary/10 text-primary dark:text-blue-300 rounded-xl transition-colors cursor-pointer"
+                          className="p-2 bg-primary/8 hover:bg-primary/15 text-primary rounded-lg transition-colors cursor-pointer"
                           title="Télécharger le document PDF"
                         >
                           <Download className="w-4 h-4" />
@@ -664,10 +676,10 @@ export default function StudentDashboard() {
                       </div>
                     ))
                   ) : (
-                    <div className="p-4 text-center rounded-xl bg-card border border-border space-y-1">
-                      <FileText className="w-5 h-5 text-slate-300 dark:text-slate-600 mx-auto" />
-                      <p className="text-xs font-bold text-muted-foreground">Aucun document demandé récemment</p>
-                      <p className="text-[10px] text-slate-400">Utilisez la demande 1-Clic pour commander une attestation ou un relevé officiel.</p>
+                    <div className="p-4 text-center rounded-lg bg-card border border-border space-y-1">
+                      <FileText className="w-5 h-5 text-muted-foreground/60 mx-auto" />
+                      <p className="text-xs font-semibold text-foreground">Aucun document demandé récemment</p>
+                      <p className="text-[11px] text-muted-foreground">Utilisez la demande 1-Clic pour commander une attestation ou un relevé officiel.</p>
                     </div>
                   )}
                 </div>
@@ -677,83 +689,89 @@ export default function StudentDashboard() {
           </div>
 
           {/* ── Right Column ── */}
-          <div className="space-y-8">
-            
-            {/* AI Academic Tutor Banner Card */}
-            <div className="bg-gradient-to-br from-indigo-900 via-purple-950 to-slate-950 text-white rounded-2xl p-6 shadow-sm border border-indigo-500/20 relative overflow-hidden space-y-4">
-              <div className="flex items-center justify-between">
-                <span className="px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest bg-purple-500/30 text-purple-200 border border-purple-400/30 flex items-center gap-1.5">
-                  <Sparkles className="w-3 h-3 text-amber-300" /> Assistant IA Tuteur
-                </span>
-                <BrainCircuit className="w-6 h-6 text-purple-400" />
+          <div className="space-y-6">
+
+            {/* Academic Revision Assistant Card (Bleu de Fès & Zellige) */}
+            <div className="erp-page-banner !border-t-0 rounded-2xl overflow-hidden relative">
+              <ZelligeFrieze height={4} className="relative z-10" />
+              <div className="p-6 space-y-4 relative z-10">
+                <div className="flex items-center justify-between">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[10px] font-semibold uppercase tracking-[0.08em] bg-white/10 text-[#DFA642] border border-white/15">
+                    <KhatamStar size={11} className="text-[#DFA642]" /> Tuteur Pédagogique
+                  </span>
+                  <BrainCircuit className="w-5 h-5 text-[#DFA642]/85" />
+                </div>
+                <h3
+                  className="text-base font-bold leading-snug text-white"
+                  style={{ fontFamily: 'var(--font-academic)' }}
+                >
+                  Préparez vos révisions à partir des supports de cours
+                </h3>
+                <p className="text-xs text-white/75 leading-relaxed">
+                  Générez des synthèses de cours, des exercices d'entraînement et vérifiez vos acquis avant les examens.
+                </p>
+                <Link
+                  to="/student/ai-tutor"
+                  className="inline-flex items-center justify-center gap-2 w-full py-2.5 bg-[#DFA642] hover:bg-[#e8b454] text-[#0B1F3F] font-semibold text-xs rounded-lg transition-colors"
+                >
+                  Ouvrir le Tuteur Pédagogique →
+                </Link>
               </div>
-              <h3 className="text-base font-bold leading-snug text-white">
-                Préparez vos révisions et posez vos questions aux supports de cours
-              </h3>
-              <p className="text-xs text-purple-200">
-                Générez des résumés de cours, des quiz d'entraînement et testez vos connaissances avant les examens.
-              </p>
-              <Link 
-                to="/student/ai-tutor"
-                className="inline-flex items-center justify-center gap-2 w-full py-3 bg-card text-indigo-950 font-bold text-xs uppercase tracking-wider rounded-xl hover:bg-purple-50 transition-all shadow-md"
-              >
-                Ouvrir le Tuteur IA →
-              </Link>
             </div>
 
             {/* Assiduité & Absences Detail Card */}
-            <div className="bg-card rounded-2xl p-6 shadow-sm border border-border space-y-5">
+            <div className="bg-card erp-surface rounded-2xl p-6 border border-border space-y-5">
               <div className="flex items-center justify-between">
-                <h3 className="text-xs font-bold uppercase tracking-widest text-slate-400">Assiduité & Absences</h3>
-                <span className="text-xs font-bold text-muted-foreground">Semestre Actif</span>
+                <h3 className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">Assiduité & Absences</h3>
+                <span className="text-xs font-semibold text-foreground">Semestre Actif</span>
               </div>
 
-              <div className="grid grid-cols-3 gap-2 text-center">
-                <div className="bg-muted/50 dark:bg-slate-800/60 p-3 rounded-2xl border border-border">
-                  <span className="text-xl font-bold text-foreground dark:text-white">{stats.absences.total}</span>
-                  <span className="text-[9px] font-bold text-slate-400 block mt-0.5">TOTAL</span>
+              <div className="grid grid-cols-3 gap-2.5 text-center">
+                <div className="bg-muted/45 p-3 rounded-xl border border-border">
+                  <span className="text-xl font-bold text-foreground tabular-nums">{stats.absences.total}</span>
+                  <span className="text-[9.5px] font-semibold text-muted-foreground block mt-0.5 uppercase tracking-[0.05em]">Total</span>
                 </div>
-                <div className="bg-emerald-50 dark:bg-emerald-950/40 p-3 rounded-2xl border border-emerald-100 dark:border-emerald-800">
-                  <span className="text-xl font-bold text-emerald-600 dark:text-emerald-400">{stats.absences.justified}</span>
-                  <span className="text-[9px] font-bold text-emerald-600/70 block mt-0.5">JUSTIFIÉES</span>
+                <div className="bg-[#2A7B76]/8 p-3 rounded-xl border border-[#2A7B76]/25">
+                  <span className="text-xl font-bold text-[#1F615D] dark:text-[#66C7C1] tabular-nums">{stats.absences.justified}</span>
+                  <span className="text-[9.5px] font-semibold text-[#1F615D] dark:text-[#66C7C1] block mt-0.5 uppercase tracking-[0.05em]">Justifiées</span>
                 </div>
-                <div className="bg-rose-50 dark:bg-rose-950/40 p-3 rounded-2xl border border-rose-100 dark:border-rose-800">
-                  <span className="text-xl font-bold text-rose-600 dark:text-rose-400">{stats.absences.unjustified}</span>
-                  <span className="text-[9px] font-bold text-rose-600/70 block mt-0.5">NON JUST.</span>
+                <div className="bg-[#A31F24]/8 p-3 rounded-xl border border-[#A31F24]/25">
+                  <span className="text-xl font-bold text-[#A31F24] dark:text-[#E57376] tabular-nums">{stats.absences.unjustified}</span>
+                  <span className="text-[9.5px] font-semibold text-[#A31F24] dark:text-[#E57376] block mt-0.5 uppercase tracking-[0.05em]">Non just.</span>
                 </div>
               </div>
 
               {stats.absences.unjustified > 0 ? (
-                <div className="bg-rose-50 dark:bg-rose-950/50 p-3 rounded-xl border border-rose-200 text-rose-700 dark:text-rose-300 text-xs font-bold flex items-center gap-2">
+                <div className="bg-[#A31F24]/8 p-3 rounded-lg border border-[#A31F24]/25 text-[#A31F24] dark:text-[#E57376] text-xs font-medium flex items-center gap-2">
                   <AlertTriangle className="w-4 h-4 shrink-0" />
                   Vous avez des absences non justifiées à régulariser.
                 </div>
               ) : (
-                <div className="bg-emerald-50 dark:bg-emerald-950/40 p-3 rounded-xl border border-emerald-200 text-emerald-700 dark:text-emerald-300 text-xs font-bold flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
+                <div className="bg-[#2A7B76]/8 p-3 rounded-lg border border-[#2A7B76]/25 text-[#1F615D] dark:text-[#66C7C1] text-xs font-medium flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-[#2A7B76] shrink-0" />
                   Situation d'assiduité 100% en règle.
                 </div>
               )}
 
               <Link
                 to="/student/absences"
-                className="block w-full text-center bg-[#1a3673] hover:bg-[#07255e] text-white font-bold text-xs py-3.5 rounded-xl uppercase tracking-widest transition-colors shadow-sm"
+                className="block w-full text-center bg-primary hover:bg-secondary text-primary-foreground font-semibold text-xs py-3 rounded-lg transition-colors"
               >
                 Déposer un Justificatif →
               </Link>
             </div>
 
             {/* Fast Access to Convocations */}
-            <div className="bg-gradient-to-br from-amber-500/10 via-amber-500/5 to-transparent rounded-2xl p-6 border border-amber-500/20 space-y-3">
-              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400">
+            <div className="bg-card erp-surface rounded-2xl p-6 border border-border border-s-[3px] border-s-[#C88A1B] space-y-3">
+              <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#9A670E] dark:text-[#DFA642]">
                 <MailCheck className="w-4 h-4" /> Convocations aux Examens
               </div>
-              <p className="text-xs text-muted-foreground dark:text-foreground">
+              <p className="text-xs text-muted-foreground leading-relaxed">
                 Téléchargez votre convocation officielle avec numéro de table et QR code d'émargement.
               </p>
-              <Link 
+              <Link
                 to="/student/convocations"
-                className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-700 dark:text-amber-400 hover:underline"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline"
               >
                 Voir mes convocations PDF <ArrowRight className="w-3.5 h-3.5" />
               </Link>
@@ -766,49 +784,63 @@ export default function StudentDashboard() {
 
       {/* ── Pass Digital QR Fullscreen Modal ── */}
       {showPassModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/70 backdrop-blur-md animate-in fade-in">
-          <div className="bg-card border border-border rounded-2xl w-full max-w-sm shadow-sm overflow-hidden text-center">
-            <div className="p-6 bg-gradient-to-r from-[#1a3673] to-blue-900 text-white flex items-center justify-between">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0B1F3F]/70 backdrop-blur-sm">
+          <div className="bg-card border border-border rounded-2xl w-full max-w-sm overflow-hidden text-center shadow-lg">
+            <ZelligeFrieze height={4} />
+            <div className="p-5 bg-gradient-to-r from-[#0B1F3F] to-[#133A72] text-white flex items-center justify-between text-start">
               <div>
-                <span className="text-[10px] font-bold uppercase tracking-widest text-amber-300">Pass Numérique Étudiant</span>
-                <h2 className="text-base font-bold">Carte de Contrôle Campus</h2>
+                <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[#DFA642]">Pass Numérique Étudiant</span>
+                <h2
+                  className="text-base font-bold text-white"
+                  style={{ fontFamily: 'var(--font-academic)' }}
+                >
+                  Carte de Contrôle Campus
+                </h2>
               </div>
-              <button 
+              <button
                 onClick={() => setShowPassModal(false)}
-                className="w-8 h-8 flex items-center justify-center rounded-xl bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer"
+                className="w-8 h-8 flex items-center justify-center rounded-lg bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             <div className="p-6 space-y-4">
-              <div className="w-48 h-48 mx-auto bg-card p-3 rounded-2xl border-4 border-indigo-500/20 flex flex-col items-center justify-center shadow-lg">
-                <img 
-                  src={`https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=https://encg-fes.ac.ma/verify-document/student-pass-${studentCne}`} 
-                  alt="QR Pass Grand" 
+              <div
+                className="w-48 h-48 mx-auto p-3 rounded-xl border border-border flex flex-col items-center justify-center"
+                style={{ backgroundColor: '#ffffff' }}
+              >
+                <img
+                  src={`https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=https://encg-fes.ac.ma/verify-document/student-pass-${studentCne}`}
+                  alt="QR Pass Grand"
                   className="w-full h-full object-contain"
                 />
               </div>
 
               <div className="space-y-1">
-                <h3 className="text-base font-bold text-foreground dark:text-white">{user?.name || 'Étudiant ENCG'}</h3>
-                <p className="text-xs font-mono font-bold text-muted-foreground">CNE: {studentCne} • CIN: {studentCin}</p>
-                <span className="inline-block mt-2 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 text-[10px] font-bold uppercase tracking-wider border border-emerald-200">
-                  ✓ Statut Certifié ENCG Fès
+                <h3
+                  className="text-base font-bold text-foreground"
+                  style={{ fontFamily: 'var(--font-academic)' }}
+                >
+                  {user?.name || 'Étudiant ENCG'}
+                </h3>
+                <p className="text-xs font-mono font-semibold text-muted-foreground tabular-nums">CNE: {studentCne} • CIN: {studentCin}</p>
+                <span className="inline-block mt-2 px-3 py-1 rounded-md bg-[#2A7B76]/10 text-[#1F615D] dark:text-[#66C7C1] text-[10px] font-semibold uppercase tracking-[0.06em] border border-[#2A7B76]/25">
+                  Statut Certifié ENCG Fès
                 </span>
               </div>
             </div>
 
-            <div className="p-4 border-t border-border bg-muted/50 dark:bg-card flex justify-between items-center">
-              <Link 
+            <div className="p-4 border-t border-border bg-muted/40 flex justify-between items-center">
+              <Link
                 to="/profile/card"
-                className="text-xs font-bold text-primary hover:underline"
+                className="text-xs font-semibold text-primary hover:underline"
               >
                 Voir Carte Complète →
               </Link>
-              <button 
+              <button
                 onClick={() => setShowPassModal(false)}
-                className="px-5 py-2 bg-slate-900 text-white font-bold rounded-xl text-xs hover:bg-slate-800 transition-colors cursor-pointer"
+                className="px-4 py-2 bg-primary hover:bg-secondary text-primary-foreground font-semibold rounded-lg text-xs transition-colors cursor-pointer"
               >
                 Fermer
               </button>

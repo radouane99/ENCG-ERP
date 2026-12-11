@@ -9,6 +9,7 @@ import api from '@/shared/lib/api';
 import { cn } from '@/shared/lib/utils';
 import { useAuthStore } from '@/stores/authStore';
 import { ADMIN_ROLES, userCanAccessRoles } from '@/shared/lib/routeAccess';
+import { ZelligeFrieze } from './FassiZelligeMotifs';
 
 interface GlobalSearchModalProps {
   isOpen: boolean;
@@ -158,28 +159,28 @@ export function GlobalSearchModal({ isOpen, onClose }: GlobalSearchModalProps) {
         onClick={onClose}
       />
       
-      <div className="relative w-full max-w-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl rounded-3xl overflow-hidden flex flex-col max-h-[80vh]">
-        
+      <div className="relative w-full max-w-3xl bg-card border border-border shadow-xl rounded-xl overflow-hidden flex flex-col max-h-[80vh]">
+        <ZelligeFrieze height={4} />
         {/* Search Input Bar */}
-        <div className="flex items-center px-5 py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50">
-          <div className="w-9 h-9 rounded-xl bg-[#1a3673]/10 dark:bg-sky-500/10 flex items-center justify-center text-[#1a3673] dark:text-sky-400 mr-3 shrink-0">
+        <div className="flex items-center px-5 py-4 border-b border-border bg-muted/40">
+          <div className="w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center text-primary me-3 shrink-0">
             <Search className="w-5 h-5" />
           </div>
           <input
             ref={inputRef}
             type="text"
-            className="flex-1 bg-transparent border-none outline-none text-slate-900 dark:text-white placeholder:text-slate-400 text-base font-semibold"
+            className="flex-1 bg-transparent border-none outline-none text-foreground placeholder:text-muted-foreground text-sm sm:text-base font-medium"
             placeholder="Rechercher étudiant (CNE/Nom), module, salle ou action rapide (ex: APOGEE, PV, Notes)..."
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
           {query && (
-            <button onClick={() => setQuery('')} className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-white transition-colors mr-2">
+            <button onClick={() => setQuery('')} className="p-1 text-muted-foreground hover:text-foreground transition-colors me-2 cursor-pointer">
               <X className="w-4 h-4" />
             </button>
           )}
           <div className="flex items-center gap-1">
-            <kbd className="px-2 py-1 bg-slate-200 dark:bg-slate-800 rounded-lg text-[10px] text-slate-500 font-mono font-bold">
+            <kbd className="px-2 py-1 bg-muted border border-border rounded text-[10px] text-muted-foreground font-mono font-semibold">
               ESC
             </kbd>
           </div>

@@ -3,8 +3,8 @@ import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuthStore } from '@stores/authStore';
 import { cn } from '@shared/lib/utils';
-import { ZelligeFrieze } from './FassiZelligeMotifs';
-import { LayoutDashboard, Users, GraduationCap, BookOpen, Calendar, ClipboardList, Award, Settings, ChevronRight, ChevronDown, Briefcase, Clock, UserPlus, Target, ScanLine, CalendarDays, Activity, Kanban, MapPin, Crown, Book, BrainCircuit, Landmark, ShieldCheck, Globe, PlaneTakeoff, Lock, Sparkles, Compass, X, IdCard, Eye, Calculator, TrendingUp, Search, BellRing, UserX, Gavel, CalendarCheck, MailCheck, FileEdit, UserCog, UserCheck, Clock3, DoorOpen, HeartHandshake, CreditCard, Stamp, FilterX, Archive, Key, Mic, ArrowRightLeft, Scale, RefreshCw } from 'lucide-react';
+import { KhatamStar, ZelligeFrieze } from './FassiZelligeMotifs';
+import { LayoutDashboard, Users, GraduationCap, BookOpen, Calendar, ClipboardList, Award, Settings, ChevronRight, ChevronDown, Briefcase, Clock, UserPlus, Target, ScanLine, CalendarDays, Activity, Kanban, MapPin, Crown, Book, BrainCircuit, Landmark, ShieldCheck, Globe, PlaneTakeoff, Lock, Compass, X, IdCard, Eye, Calculator, TrendingUp, Search, BellRing, UserX, Gavel, CalendarCheck, MailCheck, FileEdit, UserCog, UserCheck, Clock3, DoorOpen, HeartHandshake, CreditCard, Stamp, FilterX, Archive, Key, Mic, ArrowRightLeft, Scale, RefreshCw } from 'lucide-react';
 
 interface NavItem {
   label: string
@@ -87,7 +87,7 @@ const navigation: (NavItem | NavGroup)[] = [
     items: [
       { label: 'Corps Enseignant & Vacataires', labelAr: 'هيئة التدريس والأساتذة', href: '/professors', icon: UserCheck, roles: ['super-admin', 'institution-admin', 'hr-officer'] },
       { label: 'Parapheur Électronique', labelAr: 'المحفظة الإلكترونية وأوامر المهمة', href: '/admin/parapheur', icon: Stamp, badge: 'RH', roles: ['super-admin', 'institution-admin', 'director', 'department-head', 'hr-officer'] },
-      { label: 'Affectations Pédagogiques', labelAr: 'التوزيع البيداغوجي للمواد', href: '/admin/professor-assignments', icon: Sparkles, roles: ['super-admin', 'institution-admin', 'department-head', 'director'] },
+      { label: 'Affectations Pédagogiques', labelAr: 'التوزيع البيداغوجي للمواد', href: '/admin/professor-assignments', icon: ClipboardList, roles: ['super-admin', 'institution-admin', 'department-head', 'director'] },
       { label: 'Emplois du Temps & Planification IA', labelAr: 'استعمالات الزمن والتخطيط الذكي', href: '/admin/ai-timetable-scheduler', icon: Calendar, badge: 'IA', roles: ['super-admin', 'institution-admin', 'director', 'department-head', 'filiere-head', 'scolarite'] },
       { label: 'Demandes de changement EDT', labelAr: 'طلبات تغيير استعمال الزمن', href: '/admin/schedule-change-requests', icon: Calendar, roles: ['super-admin', 'institution-admin', 'director', 'department-head', 'filiere-head', 'scolarite'] },
       { label: 'Disponibilités & Conflits', labelAr: 'أوقات التوفر وطلبات التعديل', href: '/admin/professor-availability', icon: Clock3, roles: ['super-admin', 'institution-admin', 'director', 'hr-officer'] },
@@ -383,11 +383,11 @@ const [searchQuery, setSearchQuery] = useState('');
 
       {/* Institution & User Role Badge */}
       {user && !searchQuery && (
-        <div className="mx-4 mt-4 px-3.5 py-2.5 rounded-xl bg-gradient-to-br from-sidebar-accent to-sidebar-background border border-sidebar-border shadow-xs shrink-0">
-          <p className="text-xs font-semibold text-sidebar-foreground truncate">{user.institution_name}</p>
-          <div className="flex items-center gap-2 mt-0.5">
-            <span className="w-1.5 h-1.5 rounded-full bg-amber-400 shadow-[0_0_8px_#f59e0b] animate-pulse" />
-            <p className="text-[10px] text-amber-300 font-bold uppercase tracking-wider">
+        <div className="mx-4 mt-4 px-3.5 py-2.5 rounded-lg bg-white/8 border border-white/12 shrink-0">
+          <p className="text-xs font-semibold text-white truncate">{user.institution_name}</p>
+          <div className="flex items-center gap-2 mt-1">
+            <KhatamStar className="w-3 h-3 shrink-0 text-[#DFA642]" />
+            <p className="text-[10px] text-[#EED08B] font-semibold uppercase tracking-wider truncate">
               {user.admission_pending ? (isRtl ? 'مرشح / قيد التسجيل' : 'CANDIDAT / PRÉINSCRIPTION') : user.roles[0]}
             </p>
           </div>
@@ -455,10 +455,10 @@ const [searchQuery, setSearchQuery] = useState('');
                           onClick={onClose}
                           className={({ isActive }: { isActive: boolean }) =>
                             cn(
-                              'flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium transition-all duration-200 cursor-pointer select-none group relative',
+                              'flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer select-none group relative',
                               isActive 
-                                ? 'bg-sidebar-accent text-white font-semibold'
-                                : 'text-sidebar-foreground/80 hover:text-white hover:bg-white/10 hover:translate-x-0.5'
+                                ? 'bg-white/14 text-white font-semibold'
+                                : 'text-sidebar-foreground/80 hover:text-white hover:bg-white/8'
                             )
                           }
                         >
@@ -466,20 +466,20 @@ const [searchQuery, setSearchQuery] = useState('');
                             <>
                               {/* Active indicator edge bar */}
                               {isActive && (
-                                <div className="absolute start-0 top-1/2 -translate-y-1/2 w-1.5 h-1/2 bg-amber-400 rounded-e-full shadow-[0_0_10px_#f59e0b]" />
+                                <div className="absolute start-0 top-1.5 bottom-1.5 w-[3px] bg-[#DFA642] rounded-e" />
                               )}
                               <item.icon className={cn(
-                                "w-4 h-4 shrink-0 transition-transform duration-200",
-                                isActive ? "text-amber-300 scale-110" : "text-sidebar-foreground/70 group-hover:text-white group-hover:scale-110"
+                                "w-4 h-4 shrink-0 transition-colors",
+                                isActive ? "text-[#DFA642]" : "text-sidebar-foreground/70 group-hover:text-white"
                               )} />
                               <span className={cn(
-                                "flex-1 truncate transition-colors duration-200",
-                                isActive ? "font-bold text-white" : "font-medium"
+                                "flex-1 truncate transition-colors",
+                                isActive ? "font-semibold text-white" : "font-medium"
                               )}>
                                 {navLabel(item)}
                               </span>
                               {item.badge && (
-                                <span className="ms-auto px-1.5 py-0.5 text-[9px] font-black tracking-wider uppercase rounded bg-amber-400/15 text-amber-300 border border-amber-400/30">
+                                <span className="ms-auto px-1.5 py-0.5 text-[9px] font-semibold tracking-wider uppercase rounded bg-white/10 text-[#EED08B] border border-white/15">
                                   {item.badge}
                                 </span>
                               )}
@@ -499,25 +499,25 @@ const [searchQuery, setSearchQuery] = useState('');
                     onClick={onClose}
                     className={({ isActive }: { isActive: boolean }) =>
                       cn(
-                        'flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium transition-all duration-200 cursor-pointer select-none group relative',
+                        'flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer select-none group relative',
                         isActive 
-                          ? 'bg-sidebar-accent text-white font-semibold'
-                          : 'text-sidebar-foreground/80 hover:text-white hover:bg-white/10 hover:translate-x-0.5'
+                          ? 'bg-white/14 text-white font-semibold'
+                          : 'text-sidebar-foreground/80 hover:text-white hover:bg-white/8'
                       )
                     }
                   >
                     {({ isActive }: { isActive: boolean }) => (
                       <>
                         {isActive && (
-                          <div className="absolute start-0 top-1/2 -translate-y-1/2 w-1.5 h-1/2 bg-amber-400 rounded-e-full shadow-[0_0_10px_#f59e0b]" />
+                          <div className="absolute start-0 top-1.5 bottom-1.5 w-[3px] bg-[#DFA642] rounded-e" />
                         )}
                         <navItem.icon className={cn(
-                          "w-4 h-4 shrink-0 transition-transform duration-200",
-                          isActive ? "text-amber-300 scale-110" : "text-sidebar-foreground/70 group-hover:text-white group-hover:scale-110"
+                          "w-4 h-4 shrink-0 transition-colors",
+                          isActive ? "text-[#DFA642]" : "text-sidebar-foreground/70 group-hover:text-white"
                         )} />
                         <span className={cn(
-                          "flex-1 truncate transition-colors duration-200",
-                          isActive ? "font-bold text-white" : "font-medium"
+                          "flex-1 truncate transition-colors",
+                          isActive ? "font-semibold text-white" : "font-medium"
                         )}>
                           {navLabel(navItem)}
                         </span>

@@ -1,12 +1,12 @@
 import React, { useRef, useState } from 'react';
 import UserActionCenter from '@features/dashboard/components/UserActionCenter';
-import { BookOpen, Users, Calendar, CheckCircle, Clock, QrCode, Building2, Eye, Zap, FileSignature, RotateCcw, Sparkles, PenTool, ShieldCheck, Download, X, ArrowRight, BrainCircuit, Mic, ArrowRightLeft, MapPin, TrendingUp, CheckCircle2, GraduationCap, RefreshCcw, FileEdit } from 'lucide-react';
+import { BookOpen, Users, Calendar, CheckCircle, Clock, QrCode, Building2, Eye, Zap, FileSignature, RotateCcw, PenTool, ShieldCheck, Download, X, ArrowRight, BrainCircuit, Mic, ArrowRightLeft, MapPin, TrendingUp, CheckCircle2, GraduationCap, RefreshCcw, FileEdit } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { useAuthStore } from '@stores/authStore';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import api from '@shared/lib/api';
-import { ZelligeCornerWatermark, ZelligeFrieze } from '@shared/components/layout/FassiZelligeMotifs';
+import { KhatamStar, ZelligeCornerWatermark, ZelligeFrieze } from '@shared/components/layout/FassiZelligeMotifs';
 import { ProfAiCopilotModal } from '../components/ProfAiCopilotModal';
 import { QRScannerModal } from '../components/QRScannerModal';
 import { toast } from 'sonner';
@@ -278,19 +278,19 @@ const { data: statsData, isLoading, refetch, isFetching } = useQuery<ProfessorSt
 
   return (
     <div className="space-y-6 font-sans animate-in fade-in duration-500 text-foreground pb-16 max-w-[1600px] mx-auto p-2">
-      {/* ── Top Header Bar (Breadcrumb & Live Actions) ── */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-1">
+      {/* ── Top Header Bar ── */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-border pb-4">
         <div>
-          <div className="flex items-center gap-2.5">
-            <h1 className="text-[#1a3673] dark:text-white flex items-center gap-2 erp-page-title">
-              Cockpit Enseignant-Chercheur
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <h1 className="text-foreground flex items-center gap-2 erp-page-title">
+              Espace Enseignant-Chercheur
             </h1>
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[10px] font-semibold uppercase tracking-wider bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
               Connecté
             </span>
           </div>
-          <p className="text-xs text-muted-foreground mt-0.5 font-medium">
+          <p className="text-xs text-muted-foreground mt-1 font-medium">
             École Nationale de Commerce et de Gestion de Fès · Année 2026–2027 · {currentDate}
           </p>
         </div>
@@ -299,7 +299,7 @@ const { data: statsData, isLoading, refetch, isFetching } = useQuery<ProfessorSt
           <button
             onClick={() => refetch()}
             disabled={isFetching}
-            className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-card border border-border text-xs font-bold text-slate-700 dark:text-foreground shadow-2xs hover:bg-muted/50 transition-all cursor-pointer"
+            className="flex items-center gap-2 px-3.5 py-2 rounded-lg bg-card border border-border text-xs font-semibold text-foreground hover:bg-muted transition-colors cursor-pointer"
             title="Actualiser les données"
           >
             <RefreshCcw className={cn("w-3.5 h-3.5 text-primary", isFetching && "animate-spin")} />
@@ -308,9 +308,9 @@ const { data: statsData, isLoading, refetch, isFetching } = useQuery<ProfessorSt
 
           <Link
             to="/professor/schedules"
-            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[#1a3673] hover:bg-[#082663] text-white text-xs font-bold uppercase tracking-wider shadow-md transition-all cursor-pointer"
+            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-primary hover:bg-secondary text-primary-foreground text-xs font-semibold transition-colors cursor-pointer"
           >
-            <Calendar className="w-3.5 h-3.5 text-amber-300" />
+            <Calendar className="w-3.5 h-3.5 text-[#DFA642]" />
             <span>Mon Emploi du Temps</span>
           </Link>
         </div>
@@ -325,74 +325,81 @@ const { data: statsData, isLoading, refetch, isFetching } = useQuery<ProfessorSt
           {/* Identity & Department Info */}
           <div className="flex items-center gap-4 sm:gap-5">
             <div className="relative shrink-0">
-              <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-tr from-amber-400 via-amber-500 to-amber-300 p-0.5 shadow-lg flex items-center justify-center">
-                <div className="w-full h-full bg-[#1a3673] rounded-[14px] flex items-center justify-center font-bold text-xl sm:text-2xl text-amber-300 tracking-wider">
+              <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl bg-[#0B1F3F] border-2 border-[#DFA642]/60 flex items-center justify-center">
+                <span
+                  className="font-bold text-xl sm:text-2xl text-[#DFA642] tracking-wider"
+                  style={{ fontFamily: 'var(--font-academic)' }}
+                >
                   {profInitials}
-                </div>
+                </span>
               </div>
-              <span className="absolute -bottom-1 -right-1 bg-emerald-500 border-2 border-[#1a3673] w-4 h-4 rounded-full" title="Session Active"></span>
+              <span className="absolute -bottom-1 -right-1 bg-[#2A7B76] border-2 border-[#0B1F3F] w-4 h-4 rounded-full" title="Session Active" />
             </div>
 
-            <div className="space-y-1">
+            <div className="space-y-1.5">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-white/10 backdrop-blur-md text-amber-300 border border-white/10">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[10px] font-semibold uppercase tracking-[0.08em] bg-white/10 text-[#DFA642] border border-white/15">
+                  <KhatamStar size={11} className="text-[#DFA642]" />
                   {stats.has_contract ? 'Enseignant Vacataire' : 'Professeur Permanent'}
                 </span>
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-500/20 text-blue-200 border border-blue-400/20">
+                <span className="px-2.5 py-0.5 rounded-md text-[10px] font-semibold bg-[#2A7B76]/30 text-[#BCEAE6] border border-[#66C7C1]/35">
                   ENCG Fès
                 </span>
               </div>
-              <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-white">
+              <h2
+                className="text-xl sm:text-2xl font-bold tracking-tight text-white"
+                style={{ fontFamily: 'var(--font-academic)' }}
+              >
                 {profName}
               </h2>
-              <p className="text-xs text-blue-200/90 font-medium flex items-center gap-2">
-                <Building2 className="w-3.5 h-3.5 text-blue-300 shrink-0" />
+              <p className="text-xs text-white/80 font-medium flex items-center gap-2">
+                <Building2 className="w-3.5 h-3.5 text-[#DFA642] shrink-0" />
                 <span>{profDepartment}</span>
                 <span>•</span>
-                <span className="text-amber-300 font-bold">{profRank}</span>
+                <span className="text-[#DFA642] font-semibold">{profRank}</span>
               </p>
             </div>
           </div>
 
-          {/* Integrated Ordre de Service Actions (No duplicate banner!) */}
+          {/* Integrated Ordre de Service Actions */}
           <div className="flex flex-wrap items-center gap-2.5 w-full lg:w-auto pt-2 lg:pt-0 border-t lg:border-t-0 border-white/10">
             {hasAcknowledged ? (
-              <div className="flex items-center gap-2">
-                <span className="px-3.5 py-2.5 rounded-xl text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 flex items-center gap-1.5">
-                  <CheckCircle className="w-4 h-4 text-emerald-400" />
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="px-3.5 py-2 rounded-lg text-xs font-semibold bg-[#2A7B76]/30 text-[#BCEAE6] border border-[#66C7C1]/35 flex items-center gap-1.5">
+                  <CheckCircle className="w-4 h-4 text-[#7CD3CE]" />
                   <span>Ordre de Service Signé (SHA-256)</span>
                 </span>
                 <button
                   onClick={() => openMyOrdreDeServicePdf()}
-                  className="px-3 py-2.5 bg-white/10 hover:bg-white/20 text-white rounded-xl text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer border border-white/15"
+                  className="px-3 py-2 bg-white/10 hover:bg-white/20 text-white rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5 cursor-pointer border border-white/15"
                   title="Télécharger l'Ordre de Service Officiel A4"
                 >
-                  <Download className="w-3.5 h-3.5 text-amber-300" />
+                  <Download className="w-3.5 h-3.5 text-[#DFA642]" />
                   <span>PDF A4</span>
                 </button>
                 <button
                   onClick={handleSyncCalendar}
-                  className="px-3 py-2.5 bg-white/10 hover:bg-white/20 text-white rounded-xl text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer border border-white/15"
+                  className="px-3 py-2 bg-white/10 hover:bg-white/20 text-white rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5 cursor-pointer border border-white/15"
                   title="Synchroniser avec votre agenda smartphone (.ics / iCal)"
                 >
-                  <Calendar className="w-3.5 h-3.5 text-blue-300" />
+                  <Calendar className="w-3.5 h-3.5 text-[#BCEAE6]" />
                   <span>iCal</span>
                 </button>
               </div>
             ) : (
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <button
                   onClick={() => setShowSignModal(true)}
-                  className="px-4 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider bg-amber-400 text-[#1a3673] hover:bg-amber-300 hover:scale-102 shadow-lg transition-all flex items-center gap-2 cursor-pointer"
+                  className="px-4 py-2 rounded-lg text-xs font-semibold bg-[#DFA642] text-[#0B1F3F] hover:bg-[#e8b454] transition-colors flex items-center gap-2 cursor-pointer"
                 >
                   <FileSignature className="w-4 h-4" />
                   <span>Signer l’Ordre de Service</span>
                 </button>
                 <button
                   onClick={() => openMyOrdreDeServicePdf()}
-                  className="px-3 py-2.5 bg-white/10 hover:bg-white/20 text-white rounded-xl text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer border border-white/15"
+                  className="px-3 py-2 bg-white/10 hover:bg-white/20 text-white rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5 cursor-pointer border border-white/15"
                 >
-                  <Download className="w-3.5 h-3.5 text-amber-300" />
+                  <Download className="w-3.5 h-3.5 text-[#DFA642]" />
                   <span>Consulter PDF</span>
                 </button>
               </div>
@@ -400,110 +407,112 @@ const { data: statsData, isLoading, refetch, isFetching } = useQuery<ProfessorSt
 
             <Link
               to="/professor/qcm-generator"
-              className="px-3.5 py-2.5 bg-white/10 hover:bg-white/20 text-white rounded-xl text-xs font-bold uppercase tracking-wider border border-white/15 backdrop-blur-md transition-all flex items-center gap-2 shrink-0 cursor-pointer"
+              className="px-3.5 py-2 bg-white/10 hover:bg-white/20 text-white rounded-lg text-xs font-semibold border border-white/15 transition-colors flex items-center gap-2 shrink-0 cursor-pointer"
             >
-              <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-              <span>Générateur QCM IA</span>
+              <FileEdit className="w-3.5 h-3.5 text-[#DFA642]" />
+              <span>Générateur QCM</span>
             </Link>
           </div>
         </div>
       </div>
 
-      {/* ── Key Indicators (4 Modern Balanced KPI Cards) ── */}
+      {/* ── Key Indicators (4 Balanced KPI Cards) ── */}
       {isLoading ? (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 animate-pulse">
           {[1, 2, 3, 4].map((n) => (
-            <div key={n} className="h-32 bg-muted dark:bg-slate-800/60 rounded-2xl border border-border" />
+            <div key={n} className="h-32 bg-muted rounded-xl border border-border" />
           ))}
         </div>
       ) : (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
 
           {/* Card 1: Modules Attribués */}
-          <div className="bg-card rounded-2xl p-5 shadow-xs border border-border border-t-4 border-t-[#1a3673] relative overflow-hidden group hover:shadow-md transition-all">
+          <div className="bg-card erp-surface rounded-xl p-5 border border-border border-t-[3px] border-t-[#133A72] relative overflow-hidden">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Modules Attribués</span>
-              <span className="p-2.5 rounded-xl bg-primary/5 dark:bg-blue-950/60 text-primary dark:text-blue-400">
+              <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">Modules Attribués</span>
+              <span className="p-2 rounded-lg bg-primary/10 text-primary">
                 <BookOpen className="w-4 h-4" />
               </span>
             </div>
-            <div className="text-2xl sm:text-3xl font-bold text-[#1a3673] dark:text-white mt-2">
+            <div className="text-2xl sm:text-[28px] font-bold text-foreground tabular-nums mt-2 leading-tight">
               {stats.total_modules}
             </div>
-            <div className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-widest mt-2.5 flex items-center gap-1.5">
-              <CheckCircle2 className="w-3.5 h-3.5" />
+            <div className="text-[10.5px] font-semibold text-[#1F615D] dark:text-[#66C7C1] mt-2.5 flex items-center gap-1.5 tabular-nums">
+              <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
               <span>{stats.total_groups > 0 ? `${stats.total_groups} Groupes / Sections` : 'Affectations Actives'}</span>
             </div>
           </div>
 
           {/* Card 2: Total Étudiants */}
-          <div className="bg-card rounded-2xl p-5 shadow-xs border border-border border-t-4 border-t-indigo-600 relative overflow-hidden group hover:shadow-md transition-all">
+          <div className="bg-card erp-surface rounded-xl p-5 border border-border border-t-[3px] border-t-[#2A7B76] relative overflow-hidden">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Étudiants Suivis</span>
-              <span className="p-2.5 rounded-xl bg-primary/5 dark:bg-indigo-950/60 text-primary dark:text-indigo-400">
+              <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">Étudiants Suivis</span>
+              <span className="p-2 rounded-lg bg-[#2A7B76]/10 text-[#1F615D] dark:text-[#66C7C1]">
                 <Users className="w-4 h-4" />
               </span>
             </div>
-            <div className="text-2xl sm:text-3xl font-bold text-[#1a3673] dark:text-white mt-2">
+            <div className="text-2xl sm:text-[28px] font-bold text-foreground tabular-nums mt-2 leading-tight">
               {stats.total_students}
             </div>
-            <div className="text-[10px] font-bold text-primary dark:text-indigo-400 uppercase tracking-widest mt-2.5 flex items-center gap-1.5">
-              <TrendingUp className="w-3.5 h-3.5" />
+            <div className="text-[10.5px] font-semibold text-primary mt-2.5 flex items-center gap-1.5">
+              <TrendingUp className="w-3.5 h-3.5 shrink-0" />
               <span>Promotion Active ENCG</span>
             </div>
           </div>
 
           {/* Card 3: Notes Apogée en Attente */}
           <div className={cn(
-            "bg-card rounded-2xl p-5 shadow-xs border border-border border-t-4 relative overflow-hidden group hover:shadow-md transition-all",
-            stats.pending_grades > 0 ? "border-t-rose-500" : "border-t-emerald-500"
+            "bg-card erp-surface rounded-xl p-5 border border-border border-t-[3px] relative overflow-hidden",
+            stats.pending_grades > 0 ? "border-t-[#A31F24]" : "border-t-[#2A7B76]"
           )}>
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Notes à Saisir</span>
+              <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">Notes à Saisir</span>
               <span className={cn(
-                "p-2.5 rounded-xl",
-                stats.pending_grades > 0 ? "bg-rose-50 dark:bg-rose-950/60 text-rose-600" : "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600"
+                "p-2 rounded-lg",
+                stats.pending_grades > 0
+                  ? "bg-[#A31F24]/10 text-[#A31F24] dark:text-[#E57376]"
+                  : "bg-[#2A7B76]/10 text-[#1F615D] dark:text-[#66C7C1]"
               )}>
                 <FileEdit className="w-4 h-4" />
               </span>
             </div>
             <div className={cn(
-              "text-2xl sm:text-3xl font-bold mt-2",
-              stats.pending_grades > 0 ? "text-rose-600" : "text-emerald-600"
+              "text-2xl sm:text-[28px] font-bold tabular-nums mt-2 leading-tight",
+              stats.pending_grades > 0 ? "text-[#A31F24] dark:text-[#E57376]" : "text-[#1F615D] dark:text-[#66C7C1]"
             )}>
               {stats.pending_grades}
             </div>
             <Link
               to="/admin/grades"
               className={cn(
-                "text-[10px] font-bold hover:underline mt-2.5 inline-flex items-center gap-1 uppercase tracking-widest",
-                stats.pending_grades > 0 ? "text-rose-600 dark:text-rose-400" : "text-emerald-600 dark:text-emerald-400"
+                "text-[10.5px] font-semibold hover:underline mt-2.5 inline-flex items-center gap-1",
+                stats.pending_grades > 0 ? "text-[#A31F24] dark:text-[#E57376]" : "text-[#1F615D] dark:text-[#66C7C1]"
               )}
             >
-              {stats.pending_grades > 0 ? 'Saisie des Notes Apogée →' : 'Toutes les notes saisies ✓'}
+              {stats.pending_grades > 0 ? 'Saisie des Notes Apogée →' : 'Toutes les notes saisies'}
             </Link>
           </div>
 
           {/* Card 4: Charge Statutaire RH */}
-          <div className="bg-card rounded-2xl p-5 shadow-xs border border-border border-t-4 border-t-amber-500 relative overflow-hidden group hover:shadow-md transition-all">
+          <div className="bg-card erp-surface rounded-xl p-5 border border-border border-t-[3px] border-t-[#C88A1B] relative overflow-hidden">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Charge Statutaire</span>
-              <span className="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600">
+              <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">Charge Statutaire</span>
+              <span className="p-2 rounded-lg bg-[#C88A1B]/12 text-[#9A670E] dark:text-[#DFA642]">
                 <Clock className="w-4 h-4" />
               </span>
             </div>
-            <div className="text-2xl sm:text-3xl font-bold text-amber-600 dark:text-amber-400 mt-2">
-              {stats.statutory_hours_done}h <span className="text-xs font-bold text-slate-400">/ {stats.statutory_hours_total}h</span>
+            <div className="text-2xl sm:text-[28px] font-bold text-foreground tabular-nums mt-2 leading-tight">
+              {stats.statutory_hours_done}h <span className="text-xs font-medium text-muted-foreground">/ {stats.statutory_hours_total}h</span>
             </div>
-            <div className="w-full bg-slate-100 dark:bg-slate-800 rounded-full h-1.5 overflow-hidden mt-2">
+            <div className="w-full bg-muted rounded-full h-1.5 overflow-hidden mt-2">
               <div
-                className="bg-gradient-to-r from-amber-500 to-amber-400 h-1.5 rounded-full transition-all duration-500"
+                className="bg-[#C88A1B] h-1.5 rounded-full transition-all duration-500"
                 style={{ width: `${statutoryPercent}%` }}
               />
             </div>
-            <div className="mt-1.5 flex items-center justify-between text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
+            <div className="mt-1.5 flex items-center justify-between text-[10.5px] font-semibold text-muted-foreground tabular-nums">
               <span>{statutoryPercent}% Réalisé</span>
-              <Link to="/professor/workload" className="text-amber-700 dark:text-amber-400 hover:underline">
+              <Link to="/professor/workload" className="text-[#9A670E] dark:text-[#DFA642] hover:underline">
                 {stats.has_contract ? 'Détail Vacations →' : 'Détail Charge →'}
               </Link>
             </div>
@@ -516,195 +525,198 @@ const { data: statsData, isLoading, refetch, isFetching } = useQuery<ProfessorSt
       <div className="space-y-4">
         <UserActionCenter actor="professor" />
 
-        <div className="bg-card rounded-2xl p-5 sm:p-6 shadow-xs border border-border space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-border">
-            <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-[#1a3673]/10 dark:bg-blue-950/60 text-[#1a3673] dark:text-amber-300 flex items-center justify-center shrink-0">
+        <div className="bg-card erp-surface rounded-2xl p-5 sm:p-6 border border-border space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3.5 border-b border-border">
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
                 <Zap className="w-4 h-4" />
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <h2 className="text-sm sm:text-base font-bold text-[#1a3673] dark:text-white">
+                  <h2
+                    className="text-base sm:text-[17px] font-bold text-foreground"
+                    style={{ fontFamily: 'var(--font-academic)' }}
+                  >
                     Guichet d'Actions Rapides & Outils de Séance
                   </h2>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20">
+                  <span className="px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-[0.06em] bg-[#C88A1B]/12 text-[#9A670E] dark:text-[#DFA642] border border-[#C88A1B]/25">
                     Accès Direct
                   </span>
                 </div>
-                <p className="text-xs text-muted-foreground">
-                  Lancez vos opérations pédagogiques quotidiennes en un clic (Appel QR, Notes Apogée, Cahier IA, Salles)
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Lancez vos opérations pédagogiques quotidiennes en un clic (Appel QR, Notes Apogée, Cahier, Salles)
                 </p>
               </div>
             </div>
             <Link
               to="/professor/documents"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-muted/70 hover:bg-muted text-xs font-bold text-[#1a3673] dark:text-blue-300 transition-colors self-start sm:self-center"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-muted/60 hover:bg-muted text-xs font-semibold text-primary transition-colors self-start sm:self-center border border-border"
             >
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+              <ShieldCheck className="w-3.5 h-3.5 text-[#2A7B76]" />
               <span>Guichet RH & Attestations →</span>
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3">
             {/* Action 1: Faire l'Appel QR */}
             <Link
               to="/professor/absences"
-              className="group relative flex flex-col justify-between p-4 rounded-2xl bg-gradient-to-br from-slate-50/90 to-blue-50/30 dark:from-slate-900/70 dark:to-blue-950/20 border border-slate-200/80 dark:border-slate-800 hover:border-[#1a3673] dark:hover:border-blue-400 hover:shadow-md hover:-translate-y-0.5 transition-all cursor-pointer overflow-hidden"
+              className="group flex flex-col justify-between p-4 rounded-xl bg-muted/25 border border-border hover:border-primary/50 hover:bg-card transition-colors cursor-pointer"
             >
               <div>
                 <div className="flex items-center justify-between gap-2 mb-3">
-                  <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-[#1a3673] to-blue-600 text-white shadow-sm flex items-center justify-center group-hover:scale-105 transition-transform">
-                    <QrCode className="w-5 h-5 text-amber-300" />
+                  <div className="w-9 h-9 rounded-lg bg-primary text-[#DFA642] flex items-center justify-center">
+                    <QrCode className="w-4 h-4" />
                   </div>
-                  <span className="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider bg-blue-500/10 text-[#1a3673] dark:text-blue-300 border border-blue-500/20">
+                  <span className="px-2 py-0.5 rounded text-[9.5px] font-semibold uppercase tracking-[0.05em] bg-primary/10 text-primary">
                     QR Live
                   </span>
                 </div>
-                <div className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white group-hover:text-[#1a3673] dark:group-hover:text-blue-300 transition-colors">
+                <div className="text-[13px] font-semibold text-foreground group-hover:text-primary transition-colors">
                   Faire l'Appel
                 </div>
-                <p className="text-[11px] text-muted-foreground mt-0.5 line-clamp-2">
+                <p className="text-[11px] text-muted-foreground mt-0.5 line-clamp-2 leading-relaxed">
                   Scanner QR & émargement numérique
                 </p>
               </div>
-              <div className="mt-3 pt-2.5 border-t border-slate-200/60 dark:border-slate-800 flex items-center justify-between text-[10px] font-bold text-[#1a3673] dark:text-blue-400 uppercase tracking-wider">
+              <div className="mt-3 pt-2.5 border-t border-border/70 flex items-center justify-between text-[10.5px] font-semibold text-primary">
                 <span>Ouvrir l'appel</span>
-                <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+                <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
               </div>
             </Link>
 
             {/* Action 2: Saisie Notes CC */}
             <Link
               to="/admin/grades"
-              className="group relative flex flex-col justify-between p-4 rounded-2xl bg-gradient-to-br from-slate-50/90 to-emerald-50/30 dark:from-slate-900/70 dark:to-emerald-950/20 border border-slate-200/80 dark:border-slate-800 hover:border-emerald-600 dark:hover:border-emerald-400 hover:shadow-md hover:-translate-y-0.5 transition-all cursor-pointer overflow-hidden"
+              className="group flex flex-col justify-between p-4 rounded-xl bg-muted/25 border border-border hover:border-[#2A7B76]/55 hover:bg-card transition-colors cursor-pointer"
             >
               <div>
                 <div className="flex items-center justify-between gap-2 mb-3">
-                  <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-emerald-600 to-teal-600 text-white shadow-sm flex items-center justify-center group-hover:scale-105 transition-transform">
-                    <FileEdit className="w-5 h-5 text-emerald-100" />
+                  <div className="w-9 h-9 rounded-lg bg-[#2A7B76]/12 text-[#1F615D] dark:text-[#66C7C1] border border-[#2A7B76]/25 flex items-center justify-center">
+                    <FileEdit className="w-4 h-4" />
                   </div>
-                  <span className="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20">
+                  <span className="px-2 py-0.5 rounded text-[9.5px] font-semibold uppercase tracking-[0.05em] bg-[#2A7B76]/10 text-[#1F615D] dark:text-[#66C7C1]">
                     Apogée
                   </span>
                 </div>
-                <div className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white group-hover:text-emerald-700 dark:group-hover:text-emerald-300 transition-colors">
+                <div className="text-[13px] font-semibold text-foreground group-hover:text-[#1F615D] dark:group-hover:text-[#66C7C1] transition-colors">
                   Saisie Notes CC
                 </div>
-                <p className="text-[11px] text-muted-foreground mt-0.5 line-clamp-2">
+                <p className="text-[11px] text-muted-foreground mt-0.5 line-clamp-2 leading-relaxed">
                   Contrôle continu, TP & PV officiels
                 </p>
               </div>
-              <div className="mt-3 pt-2.5 border-t border-slate-200/60 dark:border-slate-800 flex items-center justify-between text-[10px] font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">
+              <div className="mt-3 pt-2.5 border-t border-border/70 flex items-center justify-between text-[10.5px] font-semibold text-[#1F615D] dark:text-[#66C7C1]">
                 <span>Saisir les notes</span>
-                <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+                <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
               </div>
             </Link>
 
             {/* Action 3: Emploi du Temps */}
             <Link
               to="/professor/schedules"
-              className="group relative flex flex-col justify-between p-4 rounded-2xl bg-gradient-to-br from-slate-50/90 to-amber-50/30 dark:from-slate-900/70 dark:to-amber-950/20 border border-slate-200/80 dark:border-slate-800 hover:border-amber-500 dark:hover:border-amber-400 hover:shadow-md hover:-translate-y-0.5 transition-all cursor-pointer overflow-hidden"
+              className="group flex flex-col justify-between p-4 rounded-xl bg-muted/25 border border-border hover:border-[#C88A1B]/55 hover:bg-card transition-colors cursor-pointer"
             >
               <div>
                 <div className="flex items-center justify-between gap-2 mb-3">
-                  <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-amber-500 to-orange-500 text-white shadow-sm flex items-center justify-center group-hover:scale-105 transition-transform">
-                    <Calendar className="w-5 h-5 text-white" />
+                  <div className="w-9 h-9 rounded-lg bg-[#C88A1B]/12 text-[#9A670E] dark:text-[#DFA642] border border-[#C88A1B]/25 flex items-center justify-center">
+                    <Calendar className="w-4 h-4" />
                   </div>
-                  <span className="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20">
+                  <span className="px-2 py-0.5 rounded text-[9.5px] font-semibold uppercase tracking-[0.05em] bg-[#C88A1B]/10 text-[#9A670E] dark:text-[#DFA642]">
                     Planning
                   </span>
                 </div>
-                <div className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white group-hover:text-amber-700 dark:group-hover:text-amber-300 transition-colors">
+                <div className="text-[13px] font-semibold text-foreground group-hover:text-[#9A670E] dark:group-hover:text-[#DFA642] transition-colors">
                   Emploi du Temps
                 </div>
-                <p className="text-[11px] text-muted-foreground mt-0.5 line-clamp-2">
+                <p className="text-[11px] text-muted-foreground mt-0.5 line-clamp-2 leading-relaxed">
                   Séances CM/TD, salles & permutations
                 </p>
               </div>
-              <div className="mt-3 pt-2.5 border-t border-slate-200/60 dark:border-slate-800 flex items-center justify-between text-[10px] font-bold text-amber-700 dark:text-amber-400 uppercase tracking-wider">
+              <div className="mt-3 pt-2.5 border-t border-border/70 flex items-center justify-between text-[10.5px] font-semibold text-[#9A670E] dark:text-[#DFA642]">
                 <span>Voir le planning</span>
-                <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+                <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
               </div>
             </Link>
 
             {/* Action 4: Surveillance & PV */}
             <Link
               to="/professor/proctoring"
-              className="group relative flex flex-col justify-between p-4 rounded-2xl bg-gradient-to-br from-slate-50/90 to-purple-50/30 dark:from-slate-900/70 dark:to-purple-950/20 border border-slate-200/80 dark:border-slate-800 hover:border-purple-600 dark:hover:border-purple-400 hover:shadow-md hover:-translate-y-0.5 transition-all cursor-pointer overflow-hidden"
+              className="group flex flex-col justify-between p-4 rounded-xl bg-muted/25 border border-border hover:border-primary/50 hover:bg-card transition-colors cursor-pointer"
             >
               <div>
                 <div className="flex items-center justify-between gap-2 mb-3">
-                  <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-purple-600 to-indigo-600 text-white shadow-sm flex items-center justify-center group-hover:scale-105 transition-transform">
-                    <Eye className="w-5 h-5 text-purple-100" />
+                  <div className="w-9 h-9 rounded-lg bg-primary/10 text-primary border border-primary/20 flex items-center justify-center">
+                    <Eye className="w-4 h-4" />
                   </div>
-                  <span className="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider bg-purple-500/10 text-purple-700 dark:text-purple-300 border border-purple-500/20">
+                  <span className="px-2 py-0.5 rounded text-[9.5px] font-semibold uppercase tracking-[0.05em] bg-primary/10 text-primary">
                     Examens
                   </span>
                 </div>
-                <div className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white group-hover:text-purple-700 dark:group-hover:text-purple-300 transition-colors">
+                <div className="text-[13px] font-semibold text-foreground group-hover:text-primary transition-colors">
                   Surveillance
                 </div>
-                <p className="text-[11px] text-muted-foreground mt-0.5 line-clamp-2">
+                <p className="text-[11px] text-muted-foreground mt-0.5 line-clamp-2 leading-relaxed">
                   Convocations d'examens & affectations
                 </p>
               </div>
-              <div className="mt-3 pt-2.5 border-t border-slate-200/60 dark:border-slate-800 flex items-center justify-between text-[10px] font-bold text-purple-700 dark:text-purple-400 uppercase tracking-wider">
+              <div className="mt-3 pt-2.5 border-t border-border/70 flex items-center justify-between text-[10.5px] font-semibold text-primary">
                 <span>Convocations</span>
-                <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+                <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
               </div>
             </Link>
 
-            {/* Action 5: Cahier Vocal IA */}
+            {/* Action 5: Cahier Vocal */}
             <Link
               to="/professor/voice-textbook"
-              className="group relative flex flex-col justify-between p-4 rounded-2xl bg-gradient-to-br from-slate-50/90 to-rose-50/30 dark:from-slate-900/70 dark:to-rose-950/20 border border-slate-200/80 dark:border-slate-800 hover:border-rose-600 dark:hover:border-rose-400 hover:shadow-md hover:-translate-y-0.5 transition-all cursor-pointer overflow-hidden"
+              className="group flex flex-col justify-between p-4 rounded-xl bg-muted/25 border border-border hover:border-[#A31F24]/45 hover:bg-card transition-colors cursor-pointer"
             >
               <div>
                 <div className="flex items-center justify-between gap-2 mb-3">
-                  <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-rose-600 to-pink-600 text-white shadow-sm flex items-center justify-center group-hover:scale-105 transition-transform">
-                    <Mic className="w-5 h-5 text-rose-100" />
+                  <div className="w-9 h-9 rounded-lg bg-[#A31F24]/10 text-[#A31F24] dark:text-[#E57376] border border-[#A31F24]/20 flex items-center justify-center">
+                    <Mic className="w-4 h-4" />
                   </div>
-                  <span className="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider bg-rose-500/10 text-rose-700 dark:text-rose-300 border border-rose-500/20">
-                    IA Vocale
+                  <span className="px-2 py-0.5 rounded text-[9.5px] font-semibold uppercase tracking-[0.05em] bg-[#A31F24]/10 text-[#A31F24] dark:text-[#E57376]">
+                    Syllabus
                   </span>
                 </div>
-                <div className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white group-hover:text-rose-700 dark:group-hover:text-rose-300 transition-colors">
-                  Cahier Vocal
+                <div className="text-[13px] font-semibold text-foreground group-hover:text-[#A31F24] dark:group-hover:text-[#E57376] transition-colors">
+                  Cahier de Texte
                 </div>
-                <p className="text-[11px] text-muted-foreground mt-0.5 line-clamp-2">
+                <p className="text-[11px] text-muted-foreground mt-0.5 line-clamp-2 leading-relaxed">
                   Dictée vocale & suivi du syllabus
                 </p>
               </div>
-              <div className="mt-3 pt-2.5 border-t border-slate-200/60 dark:border-slate-800 flex items-center justify-between text-[10px] font-bold text-rose-700 dark:text-rose-400 uppercase tracking-wider">
-                <span>Dicter séance</span>
-                <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+              <div className="mt-3 pt-2.5 border-t border-border/70 flex items-center justify-between text-[10.5px] font-semibold text-[#A31F24] dark:text-[#E57376]">
+                <span>Saisir séance</span>
+                <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
               </div>
             </Link>
 
             {/* Action 6: Salles Libres */}
             <Link
               to="/professor/rooms/availability"
-              className="group relative flex flex-col justify-between p-4 rounded-2xl bg-gradient-to-br from-slate-50/90 to-teal-50/30 dark:from-slate-900/70 dark:to-teal-950/20 border border-slate-200/80 dark:border-slate-800 hover:border-teal-600 dark:hover:border-teal-400 hover:shadow-md hover:-translate-y-0.5 transition-all cursor-pointer overflow-hidden"
+              className="group flex flex-col justify-between p-4 rounded-xl bg-muted/25 border border-border hover:border-[#2A7B76]/55 hover:bg-card transition-colors cursor-pointer"
             >
               <div>
                 <div className="flex items-center justify-between gap-2 mb-3">
-                  <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-teal-600 to-cyan-600 text-white shadow-sm flex items-center justify-center group-hover:scale-105 transition-transform">
-                    <MapPin className="w-5 h-5 text-teal-100" />
+                  <div className="w-9 h-9 rounded-lg bg-[#2A7B76]/12 text-[#1F615D] dark:text-[#66C7C1] border border-[#2A7B76]/25 flex items-center justify-center">
+                    <MapPin className="w-4 h-4" />
                   </div>
-                  <span className="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider bg-teal-500/10 text-teal-700 dark:text-teal-300 border border-teal-500/20">
+                  <span className="px-2 py-0.5 rounded text-[9.5px] font-semibold uppercase tracking-[0.05em] bg-[#2A7B76]/10 text-[#1F615D] dark:text-[#66C7C1]">
                     Dispo Live
                   </span>
                 </div>
-                <div className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white group-hover:text-teal-700 dark:group-hover:text-teal-300 transition-colors">
+                <div className="text-[13px] font-semibold text-foreground group-hover:text-[#1F615D] dark:group-hover:text-[#66C7C1] transition-colors">
                   Salles Libres
                 </div>
-                <p className="text-[11px] text-muted-foreground mt-0.5 line-clamp-2">
+                <p className="text-[11px] text-muted-foreground mt-0.5 line-clamp-2 leading-relaxed">
                   Réservation séance extra & rattrapage
                 </p>
               </div>
-              <div className="mt-3 pt-2.5 border-t border-slate-200/60 dark:border-slate-800 flex items-center justify-between text-[10px] font-bold text-teal-700 dark:text-teal-400 uppercase tracking-wider">
+              <div className="mt-3 pt-2.5 border-t border-border/70 flex items-center justify-between text-[10.5px] font-semibold text-[#1F615D] dark:text-[#66C7C1]">
                 <span>Trouver salle</span>
-                <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+                <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
               </div>
             </Link>
           </div>
@@ -718,64 +730,67 @@ const { data: statsData, isLoading, refetch, isFetching } = useQuery<ProfessorSt
         <div className="lg:col-span-2 space-y-6">
 
           {/* Section 1: Scheduled Classes & Schedule */}
-          <div className="bg-card rounded-2xl p-5 sm:p-6 shadow-xs border border-border space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-border">
+          <div className="bg-card erp-surface rounded-2xl p-5 sm:p-6 border border-border space-y-4">
+            <div className="flex items-center justify-between pb-3.5 border-b border-border">
               <div>
-                <h2 className="text-base font-bold text-[#1a3673] dark:text-white flex items-center gap-2">
-                  <Calendar className="w-5 h-5 text-primary" />
+                <h2
+                  className="text-base sm:text-[17px] font-bold text-foreground flex items-center gap-2"
+                  style={{ fontFamily: 'var(--font-academic)' }}
+                >
+                  <Calendar className="w-4 h-4 text-primary" />
                   <span>Séances Programmées & Emploi du Temps</span>
                 </h2>
-                <p className="text-xs text-slate-400 mt-0.5">
+                <p className="text-xs text-muted-foreground mt-0.5">
                   Faites l'appel ou lancez le scanner QR de présence pour vos cours
                 </p>
               </div>
               <Link
                 to="/professor/schedules"
-                className="px-3 py-1.5 bg-primary/5 dark:bg-blue-950/50 hover:bg-primary/10 text-primary dark:text-blue-300 rounded-xl text-xs font-bold transition-colors shrink-0"
+                className="px-3 py-1.5 bg-primary/8 hover:bg-primary/15 text-primary rounded-lg text-xs font-semibold transition-colors shrink-0"
               >
                 Planning Complet →
               </Link>
             </div>
 
             {stats.next_classes.length === 0 ? (
-              <div className="py-10 px-4 text-center rounded-2xl bg-muted/50 dark:bg-slate-800/30 border border-dashed border-border">
-                <Calendar className="w-8 h-8 text-slate-300 dark:text-slate-600 mx-auto mb-2" />
-                <p className="text-xs font-bold text-muted-foreground dark:text-foreground">Aucune séance planifiée dans l'immédiat.</p>
-                <p className="text-[11px] text-slate-400 mt-0.5">Votre planning d'enseignement est synchronisé avec l'emploi du temps officiel ENCG.</p>
+              <div className="py-10 px-4 text-center rounded-xl bg-muted/40 border border-dashed border-border">
+                <Calendar className="w-7 h-7 text-muted-foreground/60 mx-auto mb-2" />
+                <p className="text-xs font-semibold text-foreground">Aucune séance planifiée dans l'immédiat.</p>
+                <p className="text-xs text-muted-foreground mt-0.5">Votre planning d'enseignement est synchronisé avec l'emploi du temps officiel ENCG.</p>
               </div>
             ) : (
               <div className="space-y-3">
                 {stats.next_classes.map((cls, i) => (
                   <div
                     key={i}
-                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 p-4 rounded-2xl bg-muted/50 dark:bg-slate-800/40 border border-border hover:border-blue-400 transition-all"
+                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 p-4 rounded-xl bg-muted/35 border border-border hover:border-primary/40 transition-colors"
                   >
                     <div className="flex items-start gap-3.5">
-                      <div className="flex flex-col items-center justify-center w-14 h-14 bg-card rounded-xl shadow-2xs text-center border border-border shrink-0">
-                        <span className="text-[11px] font-bold text-primary dark:text-blue-300 leading-tight">
+                      <div className="flex flex-col items-center justify-center w-14 h-14 bg-card rounded-lg text-center border border-border shrink-0">
+                        <span className="text-[11px] font-semibold text-primary leading-tight">
                           {cls.day_name ? cls.day_name.slice(0, 3).toUpperCase() : 'JOUR'}
                         </span>
-                        <span className="text-[10px] font-mono font-bold text-muted-foreground mt-0.5">
+                        <span className="text-[10.5px] font-mono font-semibold text-muted-foreground mt-0.5 tabular-nums">
                           {cls.time ? cls.time.split(' - ')[0] : '10:30'}
                         </span>
                       </div>
                       <div>
-                        <h3 className="font-bold text-sm text-foreground dark:text-white">
+                        <h3 className="font-semibold text-sm text-foreground">
                           {cls.title}
                         </h3>
                         <div className="flex flex-wrap items-center gap-2 mt-1.5 text-xs">
                           {cls.group && (
-                            <span className="inline-flex items-center gap-1 text-emerald-800 dark:text-emerald-300 bg-emerald-100/70 dark:bg-emerald-950/50 px-2 py-0.5 rounded-md font-bold text-[11px] border border-emerald-300 dark:border-emerald-800">
+                            <span className="inline-flex items-center gap-1 text-[#1F615D] dark:text-[#66C7C1] bg-[#2A7B76]/10 px-2 py-0.5 rounded font-semibold text-[11px] border border-[#2A7B76]/25">
                               <Users className="w-3 h-3" /> {cls.group}
                             </span>
                           )}
                           {(cls.location || cls.room) && (
-                            <span className="inline-flex items-center gap-1 text-slate-700 dark:text-foreground bg-slate-200/70 dark:bg-slate-700/60 px-2 py-0.5 rounded-md font-bold text-[11px]">
-                              <MapPin className="w-3 h-3 text-rose-500" /> {cls.location || cls.room}
+                            <span className="inline-flex items-center gap-1 text-foreground bg-muted px-2 py-0.5 rounded font-semibold text-[11px] border border-border">
+                              <MapPin className="w-3 h-3 text-[#A31F24]" /> {cls.location || cls.room}
                             </span>
                           )}
-                          <span className="text-[11px] text-muted-foreground font-mono">
-                            ⏱️ {cls.time}
+                          <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground font-mono tabular-nums">
+                            <Clock className="w-3 h-3" /> {cls.time}
                           </span>
                         </div>
                       </div>
@@ -784,9 +799,9 @@ const { data: statsData, isLoading, refetch, isFetching } = useQuery<ProfessorSt
                     <div className="flex items-center gap-2 self-end sm:self-center shrink-0">
                       <button
                         onClick={() => setActiveScannerSession(cls)}
-                        className="px-4 py-2 bg-[#1a3673] hover:bg-[#082663] text-white rounded-xl text-xs font-bold uppercase tracking-wider transition-colors shadow-xs cursor-pointer flex items-center gap-1.5"
+                        className="px-3.5 py-2 bg-primary hover:bg-secondary text-primary-foreground rounded-lg text-xs font-semibold transition-colors cursor-pointer flex items-center gap-1.5"
                       >
-                        <QrCode className="w-3.5 h-3.5 text-amber-300" />
+                        <QrCode className="w-3.5 h-3.5 text-[#DFA642]" />
                         <span>Faire l'Appel</span>
                       </button>
                     </div>
@@ -797,22 +812,25 @@ const { data: statsData, isLoading, refetch, isFetching } = useQuery<ProfessorSt
           </div>
 
           {/* Section 2: Teaching Modules & Syllabus Progress */}
-          <div className="bg-card rounded-2xl p-5 sm:p-6 shadow-xs border border-border space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-border">
+          <div className="bg-card erp-surface rounded-2xl p-5 sm:p-6 border border-border space-y-4">
+            <div className="flex items-center justify-between pb-3.5 border-b border-border">
               <div>
-                <h2 className="text-base font-bold text-[#1a3673] dark:text-white flex items-center gap-2">
-                  <BookOpen className="w-5 h-5 text-primary" />
+                <h2
+                  className="text-base sm:text-[17px] font-bold text-foreground flex items-center gap-2"
+                  style={{ fontFamily: 'var(--font-academic)' }}
+                >
+                  <BookOpen className="w-4 h-4 text-primary" />
                   <span>Modules Attribués & Avancement Pédagogique</span>
                 </h2>
-                <p className="text-xs text-slate-400 mt-0.5">
+                <p className="text-xs text-muted-foreground mt-0.5">
                   Taux d'avancement horaire officiel et syllabus par groupe
                 </p>
               </div>
-              <span className="text-xs font-bold text-slate-400">Semestre en cours</span>
+              <span className="text-xs font-semibold text-muted-foreground">Semestre en cours</span>
             </div>
 
             {stats.modules_list.length === 0 ? (
-              <div className="py-8 text-center text-slate-400 text-xs">
+              <div className="py-8 text-center text-muted-foreground text-xs">
                 Aucun module affecté pour le semestre en cours.
               </div>
             ) : (
@@ -820,31 +838,31 @@ const { data: statsData, isLoading, refetch, isFetching } = useQuery<ProfessorSt
                 {stats.modules_list.map((mod) => (
                   <div
                     key={mod.id}
-                    className="p-4 rounded-2xl bg-muted/50 dark:bg-slate-800/40 border border-border space-y-3 hover:border-indigo-400 transition-all"
+                    className="p-4 rounded-xl bg-muted/35 border border-border space-y-3 hover:border-primary/40 transition-colors"
                   >
-                    <div className="flex justify-between items-start">
+                    <div className="flex justify-between items-start gap-2">
                       <div className="space-y-1">
-                        <span className="font-mono text-[10px] font-bold text-primary dark:text-indigo-300 bg-primary/5 dark:bg-indigo-950 px-2 py-0.5 rounded border border-primary/20 dark:border-primary">
+                        <span className="font-mono text-[10px] font-semibold text-primary bg-primary/8 px-2 py-0.5 rounded border border-primary/20">
                           {mod.code}
                         </span>
-                        <h3 className="font-bold text-xs text-foreground pt-0.5">
+                        <h3 className="font-semibold text-[13px] text-foreground pt-0.5">
                           {mod.name}
                         </h3>
-                        <p className="text-[11px] text-muted-foreground font-medium">
+                        <p className="text-[11px] text-muted-foreground">
                           {mod.group_name || mod.filiere || 'Tronc Commun'}
                         </p>
                       </div>
-                      <span className="text-xs font-bold text-primary dark:text-indigo-300 bg-indigo-100/70 dark:bg-indigo-950 px-2 py-0.5 rounded-lg">
+                      <span className="text-xs font-bold text-primary bg-primary/10 px-2 py-0.5 rounded tabular-nums shrink-0">
                         {mod.progress}%
                       </span>
                     </div>
 
                     <div className="space-y-1">
-                      <div className="flex justify-between text-[10px] font-bold text-slate-400">
+                      <div className="flex justify-between text-[10.5px] font-medium text-muted-foreground tabular-nums">
                         <span>Volume horaire</span>
                         <span>{mod.hours_done}h / {mod.hours_total}h</span>
                       </div>
-                      <div className="w-full bg-slate-200 dark:bg-slate-700 rounded-full h-1.5 overflow-hidden">
+                      <div className="w-full bg-muted rounded-full h-1.5 overflow-hidden">
                         <div
                           className="bg-primary h-1.5 rounded-full transition-all duration-500"
                           style={{ width: `${mod.progress}%` }}
@@ -852,18 +870,18 @@ const { data: statsData, isLoading, refetch, isFetching } = useQuery<ProfessorSt
                       </div>
                     </div>
 
-                    <div className="pt-2 border-t border-slate-200/60 dark:border-slate-700/60 flex items-center justify-between text-xs">
+                    <div className="pt-2 border-t border-border/70 flex items-center justify-between text-xs">
                       <Link
                         to="/professor/voice-textbook"
-                        className="text-primary dark:text-blue-400 hover:underline text-[11px] font-bold flex items-center gap-1"
+                        className="text-primary hover:underline text-[11px] font-semibold flex items-center gap-1"
                       >
                         <Mic className="w-3 h-3" /> Cahier de texte
                       </Link>
                       <Link
                         to="/admin/grades"
-                        className="text-emerald-600 dark:text-emerald-400 hover:underline text-[11px] font-bold flex items-center gap-1"
+                        className="text-[#1F615D] dark:text-[#66C7C1] hover:underline text-[11px] font-semibold flex items-center gap-1"
                       >
-                        <Zap className="w-3 h-3" /> Notes CC
+                        <FileEdit className="w-3 h-3" /> Notes CC
                       </Link>
                     </div>
                   </div>
@@ -878,50 +896,50 @@ const { data: statsData, isLoading, refetch, isFetching } = useQuery<ProfessorSt
         <div className="space-y-6">
 
           {/* Widget 1: Encadrements PFE & Stages */}
-          <div className="bg-card rounded-2xl p-5 sm:p-6 shadow-xs border border-border space-y-4">
+          <div className="bg-card erp-surface rounded-2xl p-5 sm:p-6 border border-border space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-border">
               <div>
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                <h3 className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
                   Encadrements PFE & Stages
                 </h3>
-                <p className="text-xs font-bold text-foreground mt-0.5">
+                <p className="text-xs font-semibold text-foreground mt-0.5 tabular-nums">
                   {stats.pfe_list.length} étudiant(s) tutoré(s)
                 </p>
               </div>
-              <Link to="/professor/pfe-evaluation" className="text-xs font-bold text-primary hover:underline">
+              <Link to="/professor/pfe-evaluation" className="text-xs font-semibold text-primary hover:underline">
                 Grilles →
               </Link>
             </div>
 
             {stats.pfe_list.length === 0 ? (
-              <div className="py-6 text-center px-4 rounded-2xl bg-muted/50 dark:bg-slate-800/30 border border-dashed border-border">
-                <GraduationCap className="w-7 h-7 text-slate-300 dark:text-slate-600 mx-auto mb-1.5" />
-                <p className="text-xs font-bold text-muted-foreground">Aucun encadrement PFE actif</p>
-                <p className="text-[10px] text-slate-400 mt-0.5">Les soutenances et mémoires attribués s'afficheront ici.</p>
+              <div className="py-6 text-center px-4 rounded-xl bg-muted/40 border border-dashed border-border">
+                <GraduationCap className="w-7 h-7 text-muted-foreground/60 mx-auto mb-1.5" />
+                <p className="text-xs font-semibold text-foreground">Aucun encadrement PFE actif</p>
+                <p className="text-[11px] text-muted-foreground mt-0.5">Les soutenances et mémoires attribués s'afficheront ici.</p>
               </div>
             ) : (
               <div className="space-y-2.5">
                 {stats.pfe_list.map((pfe) => (
                   <div
                     key={pfe.id}
-                    className="p-3 rounded-2xl bg-muted/50 dark:bg-slate-800/50 border border-border space-y-1"
+                    className="p-3 rounded-xl bg-muted/35 border border-border space-y-1"
                   >
-                    <div className="flex items-center justify-between">
-                      <span className="font-bold text-xs text-foreground dark:text-white">{pfe.student_name}</span>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-semibold text-xs text-foreground">{pfe.student_name}</span>
                       <span className={cn(
-                        "text-[9px] font-bold uppercase px-2 py-0.5 rounded-full border",
+                        "text-[9.5px] font-semibold uppercase px-2 py-0.5 rounded border shrink-0",
                         pfe.status === 'ready_for_defense' || pfe.status === 'soutenu'
-                          ? "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950 dark:text-emerald-300 dark:border-emerald-800"
-                          : "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800"
+                          ? "bg-[#2A7B76]/10 text-[#1F615D] border-[#2A7B76]/25 dark:text-[#66C7C1]"
+                          : "bg-[#C88A1B]/10 text-[#9A670E] border-[#C88A1B]/25 dark:text-[#DFA642]"
                       )}>
                         {pfe.status === 'ready_for_defense' ? 'Prêt Soutenance' : pfe.status === 'soutenu' ? 'Soutenu' : 'En Rédaction'}
                       </span>
                     </div>
-                    <p className="text-[11px] text-muted-foreground dark:text-foreground line-clamp-2 leading-tight font-medium">
+                    <p className="text-[11px] text-muted-foreground line-clamp-2 leading-relaxed">
                       {pfe.title}
                     </p>
-                    <span className="text-[10px] font-mono text-slate-400 block pt-0.5">
-                      🏢 {pfe.company}
+                    <span className="inline-flex items-center gap-1 text-[10.5px] text-muted-foreground pt-0.5">
+                      <Building2 className="w-3 h-3" /> {pfe.company}
                     </span>
                   </div>
                 ))}
@@ -930,7 +948,7 @@ const { data: statsData, isLoading, refetch, isFetching } = useQuery<ProfessorSt
 
             <Link
               to="/professor/pfe-evaluation"
-              className="block w-full text-center bg-muted hover:bg-slate-200 dark:bg-card dark:hover:bg-slate-700 text-foreground font-bold text-xs py-2.5 rounded-xl uppercase tracking-wider transition-colors"
+              className="block w-full text-center bg-muted hover:bg-muted/80 text-foreground font-semibold text-xs py-2.5 rounded-lg border border-border transition-colors"
             >
               Accéder aux Grilles PFE →
             </Link>
@@ -938,96 +956,99 @@ const { data: statsData, isLoading, refetch, isFetching } = useQuery<ProfessorSt
 
           {/* Widget 2: Convocations de Surveillance */}
           {stats.surveillances && stats.surveillances.length > 0 && (
-            <div className="bg-card rounded-2xl p-5 sm:p-6 shadow-xs border border-purple-200 dark:border-purple-900/40 space-y-3">
+            <div className="bg-card erp-surface rounded-2xl p-5 sm:p-6 border border-border border-s-[3px] border-s-[#C88A1B] space-y-3">
               <div className="flex items-center justify-between">
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300">
+                <span className="px-2.5 py-0.5 rounded text-[10px] font-semibold uppercase tracking-[0.06em] bg-[#C88A1B]/12 text-[#9A670E] dark:text-[#DFA642]">
                   Surveillance d'Examens
                 </span>
-                <Link to="/professor/proctoring" className="text-xs font-bold text-purple-600 hover:underline">
+                <Link to="/professor/proctoring" className="text-xs font-semibold text-primary hover:underline">
                   Convocations →
                 </Link>
               </div>
               <div className="space-y-1">
-                <h4 className="text-xs font-bold text-foreground dark:text-white">
+                <h4 className="text-xs font-semibold text-foreground">
                   {stats.surveillances[0]?.session_name || "Session d'Examens"}
                 </h4>
-                <p className="text-xs text-muted-foreground">
+                <p className="text-xs text-muted-foreground tabular-nums">
                   {stats.surveillances[0]?.module_name} · {stats.surveillances[0]?.date} ({stats.surveillances[0]?.time})
                 </p>
-                <p className="text-[11px] text-purple-600 dark:text-purple-400 font-mono font-bold">
-                  📍 {stats.surveillances[0]?.room} · Rôle : {stats.surveillances[0]?.role}
+                <p className="inline-flex items-center gap-1 text-[11px] text-primary font-mono font-semibold">
+                  <MapPin className="w-3 h-3 text-[#A31F24]" /> {stats.surveillances[0]?.room} · Rôle : {stats.surveillances[0]?.role}
                 </p>
               </div>
             </div>
           )}
 
-          {/* Widget 3: Suite d'Excellence & IA ENCG */}
-          <div className="bg-gradient-to-br from-indigo-950 via-[#1a3673] to-slate-950 text-white rounded-2xl p-5 sm:p-6 shadow-lg border border-indigo-500/20 space-y-4">
-            <div className="flex items-center justify-between">
-              <span className="px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest bg-purple-500/30 text-purple-200 border border-purple-400/30 flex items-center gap-1.5">
-                <Sparkles className="w-3 h-3 text-amber-300" />
-                <span>Suite Pédagogique IA</span>
-              </span>
-              <BrainCircuit className="w-5 h-5 text-purple-300" />
-            </div>
-
-            <div className="space-y-2">
-              <Link
-                to="/professor/voice-textbook"
-                className="flex items-center justify-between p-3 rounded-xl bg-white/10 hover:bg-white/15 transition-all text-xs font-bold text-white border border-white/10"
-              >
-                <span className="flex items-center gap-2">
-                  <Mic className="w-4 h-4 text-rose-300" />
-                  <span>Cahier de Texte Vocal (IA)</span>
+          {/* Widget 3: Outils Pédagogiques ENCG (Bleu de Fès & Zellige) */}
+          <div className="erp-page-banner !border-t-0 rounded-2xl overflow-hidden relative">
+            <ZelligeFrieze height={4} className="relative z-10" />
+            <div className="p-5 sm:p-6 space-y-4 relative z-10">
+              <div className="flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[10px] font-semibold uppercase tracking-[0.08em] bg-white/10 text-[#DFA642] border border-white/15">
+                  <KhatamStar size={11} className="text-[#DFA642]" />
+                  <span>Outils Pédagogiques</span>
                 </span>
-                <ArrowRight className="w-3.5 h-3.5 text-purple-300" />
-              </Link>
+                <BrainCircuit className="w-5 h-5 text-[#DFA642]/85" />
+              </div>
 
-              <Link
-                to="/professor/double-grading"
-                className="flex items-center justify-between p-3 rounded-xl bg-white/10 hover:bg-white/15 transition-all text-xs font-bold text-white border border-white/10"
-              >
-                <span className="flex items-center gap-2">
-                  <ArrowRightLeft className="w-4 h-4 text-emerald-300" />
-                  <span>Double Correction Apogée</span>
-                </span>
-                <ArrowRight className="w-3.5 h-3.5 text-purple-300" />
-              </Link>
+              <div className="space-y-2">
+                <Link
+                  to="/professor/voice-textbook"
+                  className="flex items-center justify-between p-3 rounded-lg bg-white/10 hover:bg-white/15 transition-colors text-xs font-semibold text-white border border-white/10"
+                >
+                  <span className="flex items-center gap-2">
+                    <Mic className="w-4 h-4 text-[#DFA642]" />
+                    <span>Cahier de Texte Vocal</span>
+                  </span>
+                  <ArrowRight className="w-3.5 h-3.5 text-white/70" />
+                </Link>
 
-              <Link
-                to="/professor/rooms/availability"
-                className="flex items-center justify-between p-3 rounded-xl bg-white/10 hover:bg-white/15 transition-all text-xs font-bold text-white border border-white/10"
-              >
-                <span className="flex items-center gap-2">
-                  <MapPin className="w-4 h-4 text-amber-300" />
-                  <span>Salles Libres (Rattrapages)</span>
-                </span>
-                <ArrowRight className="w-3.5 h-3.5 text-purple-300" />
-              </Link>
+                <Link
+                  to="/professor/double-grading"
+                  className="flex items-center justify-between p-3 rounded-lg bg-white/10 hover:bg-white/15 transition-colors text-xs font-semibold text-white border border-white/10"
+                >
+                  <span className="flex items-center gap-2">
+                    <ArrowRightLeft className="w-4 h-4 text-[#7CD3CE]" />
+                    <span>Double Correction Apogée</span>
+                  </span>
+                  <ArrowRight className="w-3.5 h-3.5 text-white/70" />
+                </Link>
+
+                <Link
+                  to="/professor/rooms/availability"
+                  className="flex items-center justify-between p-3 rounded-lg bg-white/10 hover:bg-white/15 transition-colors text-xs font-semibold text-white border border-white/10"
+                >
+                  <span className="flex items-center gap-2">
+                    <MapPin className="w-4 h-4 text-[#DFA642]" />
+                    <span>Salles Libres (Rattrapages)</span>
+                  </span>
+                  <ArrowRight className="w-3.5 h-3.5 text-white/70" />
+                </Link>
+              </div>
             </div>
           </div>
 
           {/* Widget 4: Guichet RH, Documents & Permutations */}
-          <div className="bg-card rounded-2xl p-5 sm:p-6 shadow-xs border border-border space-y-4">
+          <div className="bg-card erp-surface rounded-2xl p-5 sm:p-6 border border-border space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-border">
               <div>
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                <h3 className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
                   Guichet Administratif & RH
                 </h3>
-                <p className="text-xs font-bold text-foreground mt-0.5">
+                <p className="text-xs font-semibold text-foreground mt-0.5">
                   {stats.has_contract ? 'Dossier Vacataire & Décomptes CGI' : 'Dossier Statutaire & Permutations'}
                 </p>
               </div>
-              <ShieldCheck className="w-4 h-4 text-emerald-600" />
+              <ShieldCheck className="w-4 h-4 text-[#2A7B76]" />
             </div>
 
             <div className="space-y-2.5">
               <Link
                 to="/professor/documents"
-                className="flex items-center justify-between p-3 rounded-xl bg-muted/50 hover:bg-muted dark:bg-slate-800/40 dark:hover:bg-slate-800 border border-border transition-all text-xs font-bold text-foreground group"
+                className="flex items-center justify-between p-3 rounded-lg bg-muted/40 hover:bg-muted border border-border transition-colors text-xs font-semibold text-foreground group"
               >
                 <span className="flex items-center gap-2.5">
-                  <FileSignature className="w-4 h-4 text-[#1a3673] dark:text-blue-400" />
+                  <FileSignature className="w-4 h-4 text-primary" />
                   <span>{stats.has_contract ? 'Attestations & Ordres de Mission' : 'Attestations & Ordres de Mission RH'}</span>
                 </span>
                 <ArrowRight className="w-3.5 h-3.5 text-muted-foreground group-hover:translate-x-0.5 transition-transform" />
@@ -1035,10 +1056,10 @@ const { data: statsData, isLoading, refetch, isFetching } = useQuery<ProfessorSt
 
               <Link
                 to="/professor/workload"
-                className="flex items-center justify-between p-3 rounded-xl bg-muted/50 hover:bg-muted dark:bg-slate-800/40 dark:hover:bg-slate-800 border border-border transition-all text-xs font-bold text-foreground group"
+                className="flex items-center justify-between p-3 rounded-lg bg-muted/40 hover:bg-muted border border-border transition-colors text-xs font-semibold text-foreground group"
               >
                 <span className="flex items-center gap-2.5">
-                  <Clock className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+                  <Clock className="w-4 h-4 text-[#C88A1B]" />
                   <span>{stats.has_contract ? 'Suivi Vacations & IGR (17%)' : 'Bilan Charge & Service Fait'}</span>
                 </span>
                 <ArrowRight className="w-3.5 h-3.5 text-muted-foreground group-hover:translate-x-0.5 transition-transform" />
@@ -1046,10 +1067,10 @@ const { data: statsData, isLoading, refetch, isFetching } = useQuery<ProfessorSt
 
               <Link
                 to="/professor/schedules"
-                className="flex items-center justify-between p-3 rounded-xl bg-muted/50 hover:bg-muted dark:bg-slate-800/40 dark:hover:bg-slate-800 border border-border transition-all text-xs font-bold text-foreground group"
+                className="flex items-center justify-between p-3 rounded-lg bg-muted/40 hover:bg-muted border border-border transition-colors text-xs font-semibold text-foreground group"
               >
                 <span className="flex items-center gap-2.5">
-                  <ArrowRightLeft className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                  <ArrowRightLeft className="w-4 h-4 text-[#2A7B76]" />
                   <span>Bourse de Permutation de Séances</span>
                 </span>
                 <ArrowRight className="w-3.5 h-3.5 text-muted-foreground group-hover:translate-x-0.5 transition-transform" />
@@ -1117,9 +1138,9 @@ const { data: statsData, isLoading, refetch, isFetching } = useQuery<ProfessorSt
                   <button
                     type="button"
                     onClick={generateStylizedSignature}
-                    className="text-[11px] font-bold text-primary hover:text-primary flex items-center gap-1 cursor-pointer bg-primary/5 px-2.5 py-1 rounded-lg"
+                    className="text-[11px] font-semibold text-primary flex items-center gap-1 cursor-pointer bg-primary/8 hover:bg-primary/15 px-2.5 py-1 rounded-lg transition-colors"
                   >
-                    <Sparkles className="w-3 h-3 text-amber-500" /> Signature Auto
+                    <PenTool className="w-3 h-3 text-[#C88A1B]" /> Signature Auto
                   </button>
                   <button
                     type="button"

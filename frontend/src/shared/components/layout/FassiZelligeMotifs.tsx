@@ -359,9 +359,22 @@ export function ZelligeFrieze({
 /**
  * Crisp 8-pointed Moroccan Khatam star emblem for institutional section markers.
  */
-export function KhatamStar({ className = 'h-3.5 w-3.5' }: { className?: string }) {
+export function KhatamStar({
+  className,
+  size,
+}: {
+  className?: string
+  size?: number
+}) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className={className}>
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      aria-hidden="true"
+      width={size}
+      height={size}
+      className={className ?? (size ? undefined : 'h-3.5 w-3.5')}
+    >
       <polygon points={starPoints(12, 12, 8, 10.5, 7.2, 0)} fill="currentColor" />
       <polygon
         points={starPoints(12, 12, 8, 5.2, 3.6, 22.5)}

@@ -8,7 +8,7 @@ import { useAuthStore } from '@/stores/authStore';
 import { toast } from 'sonner';
 import {
 Users,GraduationCap,CalendarCheck,
-Activity,ChevronRight,Zap,Sparkles,
+Activity,ChevronRight,
 CheckCircle2,ShieldAlert,
 RefreshCcw,FileSpreadsheet,Filter,Check,X,
 BrainCircuit,ShieldCheck,Link2,Calendar,Lock,
@@ -37,15 +37,15 @@ const DICT = {
     attendanceSub: 'Moyenne campus',
     riskTitle: 'Étudiants à Risque',
     riskSub: 'Détection IA active',
-    aiBadge: 'ENCG AI Copilot',
-    aiHeadline: 'Diagnostic Académique & Recommandations Proactives',
+    aiBadge: 'Diagnostic Académique ENCG',
+    aiHeadline: 'Analyse Académique & Recommandations de Pilotage',
     aiAlert1: 'Présence Critique : Surveillance recommandée sur les modules à taux d\'absentéisme > 15%.',
     aiAlert2: 'Délibérations & Rattrapages : Analyse proactive des étudiants nécessitant un soutien.',
-    aiRunBtn: 'Lancer Analyse Neurone',
-    aiAnalyzing: 'Traitement en cours...',
+    aiRunBtn: 'Lancer le Diagnostic',
+    aiAnalyzing: 'Analyse en cours…',
     guichetTitle: 'Guichet Express',
     guichetDesc: 'Approbations 1-Clic',
-    guichetEmpty: 'Aucune demande en attente ! 🎉',
+    guichetEmpty: 'Aucune demande en attente de validation.',
     viewAllGuichet: 'Ouvrir le Guichet Complet',
     examTitle: 'Planification Examens',
     examCountdown: (d: string) => `${d}`,
@@ -91,7 +91,7 @@ const DICT = {
     aiAnalyzing: 'جاري التحليل...',
     guichetTitle: 'الشباك السريع',
     guichetDesc: 'المصادقة الفورية',
-    guichetEmpty: 'لا توجد طلبات معلقة ! 🎉',
+    guichetEmpty: 'لا توجد طلبات معلقة حالياً.',
     viewAllGuichet: 'الشباك الموحد الكامل',
     examTitle: 'برمجة الامتحانات',
     examCountdown: (d: string) => `${d}`,
@@ -116,11 +116,11 @@ const DICT = {
 
 // ── Quick Action Tiles ───────────────────────────────────────────────────
 const QUICK_ACTIONS = [
-  { label: 'Admissions TAFEM / CNAEM', path: '/academic/enrollments', icon: Trophy, accent: '#f59e0b', bg: 'from-amber-500/10 to-orange-500/5', border: 'border-amber-500/20', iconBg: 'bg-amber-500/15 text-amber-500' },
-  { label: 'Guichet Unique', path: '/admin/guichet', icon: Stamp, accent: '#6366f1', bg: 'from-indigo-500/10 to-blue-500/5', border: 'border-indigo-500/20', iconBg: 'bg-indigo-500/15 text-indigo-500' },
-  { label: 'Notes & PV', path: '/admin/grades/pv', icon: FileSpreadsheet, accent: '#10b981', bg: 'from-emerald-500/10 to-teal-500/5', border: 'border-emerald-500/20', iconBg: 'bg-emerald-500/15 text-emerald-500' },
-  { label: 'Convocations', path: '/admin/convocations', icon: CalendarCheck, accent: '#a855f7', bg: 'from-purple-500/10 to-pink-500/5', border: 'border-purple-500/20', iconBg: 'bg-purple-500/15 text-purple-500' },
-  { label: 'Export APOGEE', path: '/admin/exams/pv-archive', icon: Link2, accent: '#64748b', bg: 'from-slate-500/10 to-slate-600/5', border: 'border-slate-500/20', iconBg: 'bg-slate-500/15 text-slate-500' },
+  { label: 'Admissions TAFEM / CNAEM', path: '/academic/enrollments', icon: Trophy, iconBg: 'bg-[#C88A1B]/12 text-[#9A670E] dark:text-[#DFA642]' },
+  { label: 'Guichet Unique', path: '/admin/guichet', icon: Stamp, iconBg: 'bg-primary/10 text-primary' },
+  { label: 'Notes & PV', path: '/admin/grades/pv', icon: FileSpreadsheet, iconBg: 'bg-[#2A7B76]/12 text-[#1F615D] dark:text-[#66C7C1]' },
+  { label: 'Convocations', path: '/admin/convocations', icon: CalendarCheck, iconBg: 'bg-[#A31F24]/10 text-[#A31F24] dark:text-[#E57376]' },
+  { label: 'Export APOGEE', path: '/admin/exams/pv-archive', icon: Link2, iconBg: 'bg-primary/10 text-primary' },
 ];
 
 export default function AdminDashboard() {
@@ -279,24 +279,22 @@ export default function AdminDashboard() {
                 </div>
               </div>
 
-              {/* Right: Controls — lang/theme are global (sidebar + navbar) */}
-              <div className="flex flex-col gap-3 items-end shrink-0">
+              {/* Right: Controls */}
+              <div className="flex flex-col gap-2.5 items-end shrink-0">
                 <button
                   onClick={() => refetch()}
-                  className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold text-white transition-all active:scale-95 cursor-pointer"
-                  style={{ background: 'linear-gradient(135deg, #6366f1, #8b5cf6)', boxShadow: '0 4px 15px rgba(99,102,241,0.4)' }}
+                  className="flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold text-white bg-white/12 hover:bg-white/20 border border-white/20 transition-colors cursor-pointer"
                 >
-                  <RefreshCcw className={cn("w-3.5 h-3.5", isLoading && "animate-spin")} />
+                  <RefreshCcw className={cn("w-3.5 h-3.5 text-[#DFA642]", isLoading && "animate-spin")} />
                   <span>{t.refreshBtn}</span>
                 </button>
 
                 {alertsCount > 0 && (
                   <Link
                     to="/admin/guichet"
-                    className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold text-white transition-all hover:scale-105 cursor-pointer"
-                    style={{ background: 'linear-gradient(135deg, #d97706, #b45309)', boxShadow: '0 4px 15px rgba(217,119,6,0.3)' }}
+                    className="flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold text-[#0B1F3F] bg-[#DFA642] hover:bg-[#e5b359] transition-colors cursor-pointer"
                   >
-                    <Bell className="w-3.5 h-3.5 animate-bounce" />
+                    <Bell className="w-3.5 h-3.5" />
                     <span>{alertsCount} dossiers en attente</span>
                     <ArrowUpRight className="w-3.5 h-3.5" />
                   </Link>
@@ -305,32 +303,22 @@ export default function AdminDashboard() {
 
             </div>
           </div>
-
-          {/* Bottom gradient fade */}
-          <div className="absolute bottom-0 left-0 right-0 h-px" style={{ background: 'linear-gradient(90deg, transparent, rgba(99,102,241,0.3), transparent)' }} />
         </div>
 
         {/* ══════════════════════════════════════════════════════════════
-            QUICK ACTIONS — Premium Icon Grid
+            QUICK ACTIONS — Institutional Access Bar
         ══════════════════════════════════════════════════════════════ */}
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
           {QUICK_ACTIONS.map((action) => (
             <Link
               key={action.path}
               to={action.path}
-              className={cn(
-                "group relative flex flex-col items-center justify-center gap-2.5 p-4 rounded-2xl border transition-all duration-200 hover:-translate-y-1 hover:shadow-lg",
-                "bg-gradient-to-b",
-                action.bg,
-                action.border,
-                "bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm"
-              )}
+              className="group flex flex-col items-center justify-center gap-2.5 p-4 erp-surface hover:border-primary/40 transition-colors"
             >
-              <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center transition-transform duration-200 group-hover:scale-110", action.iconBg)}>
-                <action.icon size={20} />
+              <div className={cn("w-10 h-10 rounded-lg border border-border/60 flex items-center justify-center", action.iconBg)}>
+                <action.icon size={19} />
               </div>
-              <span className="text-xs font-bold text-slate-700 dark:text-foreground text-center leading-snug">{action.label}</span>
-              <div className="absolute inset-0 rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-200" style={{ background: `radial-gradient(circle at 50% 0%, ${action.accent}10 0%, transparent 70%)` }} />
+              <span className="text-xs font-semibold text-foreground text-center leading-snug">{action.label}</span>
             </Link>
           ))}
         </div>
@@ -376,57 +364,57 @@ export default function AdminDashboard() {
         </div>
 
         {/* ══════════════════════════════════════════════════════════════
-            KPI CARDS — 4-Column Premium Grid
+            KPI CARDS — 4-Column Institutional Grid
         ══════════════════════════════════════════════════════════════ */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <KPICard
             value={studentsCount.toLocaleString()}
             label={t.studentsTitle}
             sublabel={pendingStudentsCount > 0 ? `${studentsCount} actifs certifiés · ${pendingStudentsCount} en préinscription` : t.studentsSub}
-            icon={<Users size={20} />}
+            icon={<Users size={19} />}
             trend={pendingStudentsCount > 0 ? `+${pendingStudentsCount} en attente validation` : "+4.2%"}
             trendUp
-            accent="#6366f1"
-            iconBg="bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400"
-            badge={pendingStudentsCount > 0 ? `${pendingStudentsCount} Préinscriptions` : "100% DB"}
-            badgeColor={pendingStudentsCount > 0 ? "bg-amber-100 dark:bg-amber-950/80 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60" : "bg-indigo-100 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-300"}
+            accent="#133A72"
+            iconBg="bg-primary/10 text-primary"
+            badge={pendingStudentsCount > 0 ? `${pendingStudentsCount} Préinscriptions` : "Certifié DB"}
+            badgeColor={pendingStudentsCount > 0 ? "bg-[#C88A1B]/12 text-[#9A670E] dark:text-[#DFA642] border border-[#C88A1B]/25" : "bg-primary/10 text-primary border border-primary/20"}
           />
           <KPICard
             value={String(professorsCount)}
             label={t.professorsTitle}
             sublabel={t.professorsSub(permanentsCount, vacatairesCount)}
-            icon={<GraduationCap size={20} />}
+            icon={<GraduationCap size={19} />}
             trend={`${permanentsCount} perm.`}
             trendUp
-            accent="#10b981"
-            iconBg="bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400"
+            accent="#2A7B76"
+            iconBg="bg-[#2A7B76]/12 text-[#1F615D] dark:text-[#66C7C1]"
             badge={`${vacatairesCount} Vacat.`}
-            badgeColor="bg-emerald-100 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-300"
+            badgeColor="bg-[#2A7B76]/12 text-[#1F615D] dark:text-[#66C7C1] border border-[#2A7B76]/25"
           />
           <KPICard
             value={`${attendanceRate}%`}
             label={t.attendanceTitle}
             sublabel={t.attendanceSub}
-            icon={<Activity size={20} />}
-            trend={attendanceRate >= 85 ? "Excellent" : "À améliorer"}
+            icon={<Activity size={19} />}
+            trend={attendanceRate >= 85 ? "Conforme" : "À améliorer"}
             trendUp={attendanceRate >= 85}
-            accent="#06b6d4"
-            iconBg="bg-cyan-50 dark:bg-cyan-950/60 text-cyan-600 dark:text-cyan-400"
+            accent="#C88A1B"
+            iconBg="bg-[#C88A1B]/12 text-[#9A670E] dark:text-[#DFA642]"
             badge="Assiduité"
-            badgeColor="bg-cyan-100 dark:bg-cyan-950 text-cyan-600 dark:text-cyan-300"
+            badgeColor="bg-[#C88A1B]/12 text-[#9A670E] dark:text-[#DFA642] border border-[#C88A1B]/25"
             progress={attendanceRate}
           />
           <KPICard
             value={String(atRiskCount)}
             label={t.riskTitle}
             sublabel={t.riskSub}
-            icon={<ShieldAlert size={20} />}
+            icon={<ShieldAlert size={19} />}
             trend={atRiskCount > 5 ? "Surveillance" : "Stable"}
             trendUp={atRiskCount <= 5}
-            accent="#f59e0b"
-            iconBg="bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400"
-            badge="Suivi IA"
-            badgeColor="bg-amber-100 dark:bg-amber-950 text-amber-600 dark:text-amber-300"
+            accent="#A31F24"
+            iconBg="bg-[#A31F24]/10 text-[#A31F24] dark:text-[#E57376]"
+            badge="Suivi"
+            badgeColor="bg-[#A31F24]/10 text-[#A31F24] dark:text-[#E57376] border border-[#A31F24]/20"
           />
         </div>
 
@@ -437,30 +425,31 @@ export default function AdminDashboard() {
         <OperationalWorkspace />
 
         {/* ══════════════════════════════════════════════════════════════
-            AI COPILOT BANNER — Premium Neural Style
+            DIAGNOSTIC ACADÉMIQUE BANNER (Bleu de Fès & Zellige)
         ══════════════════════════════════════════════════════════════ */}
-        <div className="relative overflow-hidden rounded-2xl p-6 text-white erp-page-banner" style={{ background: 'linear-gradient(135deg, var(--brand-navy-deep) 0%, var(--brand-navy) 100%)', border: '1px solid rgba(255,255,255,0.15)' }}>
-          <div className="absolute top-0 right-0 w-64 h-64 opacity-20 pointer-events-none" style={{ background: 'radial-gradient(circle, #a855f7 0%, transparent 70%)' }} />
-          <div className="absolute -bottom-8 left-1/4 w-48 h-48 opacity-10 pointer-events-none" style={{ background: 'radial-gradient(circle, #6366f1 0%, transparent 70%)' }} />
+        <div className="relative overflow-hidden rounded-2xl erp-page-banner !border-t-0">
+          <ZelligeFrieze height={4} className="relative z-10" />
+          <ZelligeCornerWatermark side="end" inverted />
 
-          <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5">
+          <div className="relative z-10 p-6 flex flex-col md:flex-row md:items-center justify-between gap-5">
             <div className="space-y-3 flex-1">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ background: 'rgba(168,85,247,0.2)', border: '1px solid rgba(168,85,247,0.3)' }}>
-                  <BrainCircuit size={16} className="text-purple-400 animate-pulse" />
-                </div>
-                <div>
-                  <span className="text-[10px] font-bold uppercase tracking-widest text-purple-400">{t.aiBadge}</span>
-                </div>
+              <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-md bg-white/10 border border-white/15 text-[10px] font-semibold uppercase tracking-[0.09em] text-[#DFA642]">
+                <KhatamStar size={11} className="text-[#DFA642]" />
+                <span>{t.aiBadge}</span>
               </div>
-              <h2 className="text-lg font-bold text-white">{t.aiHeadline}</h2>
+              <h2
+                className="text-lg sm:text-xl font-bold text-white"
+                style={{ fontFamily: 'var(--font-academic)' }}
+              >
+                {t.aiHeadline}
+              </h2>
               <div className="space-y-1.5">
-                <div className="flex items-start gap-2 text-xs text-purple-200/80">
-                  <span className="text-amber-400 shrink-0 mt-0.5">●</span>
+                <div className="flex items-start gap-2 text-xs text-white/80 leading-relaxed">
+                  <span className="text-[#DFA642] shrink-0 mt-0.5">•</span>
                   <span>{t.aiAlert1}</span>
                 </div>
-                <div className="flex items-start gap-2 text-xs text-purple-200/80">
-                  <span className="text-emerald-400 shrink-0 mt-0.5">●</span>
+                <div className="flex items-start gap-2 text-xs text-white/80 leading-relaxed">
+                  <span className="text-[#7CD3CE] shrink-0 mt-0.5">•</span>
                   <span>{t.aiAlert2}</span>
                 </div>
               </div>
@@ -469,10 +458,9 @@ export default function AdminDashboard() {
             <button
               onClick={handleRunAiDiagnostic}
               disabled={isAiRunning}
-              className="flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-xl font-bold text-sm text-white transition-all active:scale-95 shrink-0 cursor-pointer disabled:opacity-60"
-              style={{ background: 'linear-gradient(135deg, #7c3aed, #6366f1)', boxShadow: '0 8px 25px rgba(124,58,237,0.4)' }}
+              className="flex items-center justify-center gap-2 px-5 py-3 rounded-lg font-semibold text-xs sm:text-sm text-[#0B1F3F] bg-[#DFA642] hover:bg-[#e8b454] transition-colors shrink-0 cursor-pointer disabled:opacity-60"
             >
-              <Sparkles className={cn("w-4 h-4", isAiRunning && "animate-spin")} />
+              <BrainCircuit className={cn("w-4 h-4", isAiRunning && "animate-spin")} />
               <span>{isAiRunning ? t.aiAnalyzing : t.aiRunBtn}</span>
             </button>
           </div>
@@ -484,57 +472,62 @@ export default function AdminDashboard() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
 
           {/* Guichet Express Widget */}
-          <div className="rounded-2xl p-6 flex flex-col bg-card border border-slate-200/80 dark:border-border">
-            <div className="flex items-center justify-between mb-5">
+          <div className="rounded-2xl p-6 flex flex-col bg-card erp-surface border border-border">
+            <div className="flex items-center justify-between mb-5 pb-3.5 border-b border-border/80">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400" style={{ border: '1px solid rgba(245,158,11,0.25)' }}>
+                <div className="w-10 h-10 rounded-lg flex items-center justify-center bg-[#C88A1B]/12 text-[#9A670E] dark:text-[#DFA642] border border-[#C88A1B]/25">
                   <Stamp size={18} />
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold text-foreground">{t.guichetTitle}</h3>
-                  <p className="text-[11px] text-slate-400 font-medium">{t.guichetDesc}</p>
+                  <h3
+                    className="text-base font-bold text-foreground"
+                    style={{ fontFamily: 'var(--font-academic)' }}
+                  >
+                    {t.guichetTitle}
+                  </h3>
+                  <p className="text-[11px] text-muted-foreground font-medium">{t.guichetDesc}</p>
                 </div>
               </div>
-              <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 dark:bg-amber-950 text-amber-600 dark:text-amber-400" style={{ border: '1px solid rgba(245,158,11,0.2)' }}>
-                <Zap size={11} className="animate-pulse" />
+              <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold bg-[#C88A1B]/12 text-[#9A670E] dark:text-[#DFA642] border border-[#C88A1B]/25 tabular-nums">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#C88A1B]" />
                 <span>{pendingRequests.length} en attente</span>
               </div>
             </div>
 
             <div className="flex-1">
               {pendingRequests.length === 0 ? (
-                <div className="flex flex-col items-center justify-center py-10 gap-3">
-                  <div className="w-14 h-14 rounded-2xl flex items-center justify-center bg-emerald-50 dark:bg-emerald-950/40 text-emerald-500">
-                    <CheckCircle2 size={28} />
+                <div className="flex flex-col items-center justify-center py-10 gap-2.5">
+                  <div className="w-12 h-12 rounded-xl flex items-center justify-center bg-[#2A7B76]/10 text-[#2A7B76]">
+                    <CheckCircle2 size={24} />
                   </div>
-                  <p className="text-xs text-slate-400 font-bold text-center">{t.guichetEmpty}</p>
+                  <p className="text-xs text-muted-foreground font-semibold text-center">{t.guichetEmpty}</p>
                 </div>
               ) : (
                 <div className="space-y-2.5">
                   {pendingRequests.slice(0, 4).map((req: any) => (
                     <div
                       key={`${req.target_type}-${req.id}`}
-                      className="flex items-center gap-3 p-3 rounded-xl bg-muted/50 dark:bg-slate-800/60 border border-border dark:border-slate-700/60 hover:border-primary/20 dark:hover:border-primary transition-all"
+                      className="flex items-center gap-3 p-3 rounded-xl bg-muted/40 border border-border hover:border-primary/35 transition-colors"
                     >
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="text-xs font-bold text-foreground dark:text-white truncate">{req.name}</span>
-                          <span className="px-1.5 py-0.5 text-[9px] font-bold rounded-md bg-primary/10 dark:bg-indigo-950 text-primary dark:text-indigo-300">{req.filiere}</span>
+                          <span className="text-xs font-semibold text-foreground truncate">{req.name}</span>
+                          <span className="px-1.5 py-0.5 text-[10px] font-semibold rounded bg-primary/10 text-primary">{req.filiere}</span>
                         </div>
-                        <p className="text-[11px] text-slate-400 font-medium mt-0.5 truncate">{req.docType} · {req.time_ago}</p>
+                        <p className="text-[11px] text-muted-foreground mt-0.5 truncate">{req.docType} · {req.time_ago}</p>
                       </div>
                       <div className="flex items-center gap-1.5 shrink-0">
                         <button
                           onClick={() => approveMutation.mutate({ id: req.id, targetType: req.target_type })}
                           disabled={approveMutation.isPending}
-                          className="w-8 h-8 rounded-xl flex items-center justify-center bg-emerald-500 hover:bg-emerald-400 text-white transition-all cursor-pointer disabled:opacity-50 shadow-sm"
+                          className="w-8 h-8 rounded-lg flex items-center justify-center bg-[#2A7B76] hover:bg-[#1F615D] text-white transition-colors cursor-pointer disabled:opacity-50"
                         >
                           <Check size={14} />
                         </button>
                         <button
                           onClick={() => rejectMutation.mutate({ id: req.id, targetType: req.target_type })}
                           disabled={rejectMutation.isPending}
-                          className="w-8 h-8 rounded-xl flex items-center justify-center bg-rose-500 hover:bg-rose-400 text-white transition-all cursor-pointer disabled:opacity-50 shadow-sm"
+                          className="w-8 h-8 rounded-lg flex items-center justify-center bg-[#A31F24] hover:bg-[#84181C] text-white transition-colors cursor-pointer disabled:opacity-50"
                         >
                           <X size={14} />
                         </button>
@@ -546,7 +539,7 @@ export default function AdminDashboard() {
             </div>
 
             <div className="mt-4 pt-4 border-t border-border">
-              <Link to="/admin/guichet" className="flex items-center justify-between text-xs font-bold text-primary dark:text-indigo-400 hover:opacity-80 transition-opacity">
+              <Link to="/admin/guichet" className="flex items-center justify-between text-xs font-semibold text-primary hover:underline">
                 <span>{t.viewAllGuichet}</span>
                 <ChevronRight size={14} />
               </Link>
@@ -554,60 +547,65 @@ export default function AdminDashboard() {
           </div>
 
           {/* Exam Readiness Widget */}
-          <div className="rounded-2xl p-6 flex flex-col bg-card border border-slate-200/80 dark:border-border">
-            <div className="flex items-center justify-between mb-5">
+          <div className="rounded-2xl p-6 flex flex-col bg-card erp-surface border border-border">
+            <div className="flex items-center justify-between mb-5 pb-3.5 border-b border-border/80">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-purple-50 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400" style={{ border: '1px solid rgba(168,85,247,0.25)' }}>
+                <div className="w-10 h-10 rounded-lg flex items-center justify-center bg-primary/10 text-primary border border-primary/20">
                   <Calendar size={18} />
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold text-foreground">{t.examTitle}</h3>
-                  <p className="text-[11px] text-slate-400 font-medium truncate max-w-[180px]">{examStats.sessionTitle}</p>
+                  <h3
+                    className="text-base font-bold text-foreground"
+                    style={{ fontFamily: 'var(--font-academic)' }}
+                  >
+                    {t.examTitle}
+                  </h3>
+                  <p className="text-[11px] text-muted-foreground font-medium truncate max-w-[200px]">{examStats.sessionTitle}</p>
                 </div>
               </div>
-              <div className="px-2.5 py-1 rounded-full text-[11px] font-bold text-purple-600 dark:text-purple-400 animate-pulse" style={{ background: 'rgba(168,85,247,0.1)', border: '1px solid rgba(168,85,247,0.2)' }}>
+              <div className="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-primary/10 text-primary border border-primary/20 tabular-nums">
                 {t.examCountdown(examStats.countdown)}
               </div>
             </div>
 
             <div className="flex-1 space-y-4">
               {/* Room Coverage */}
-              <div className="p-4 rounded-xl" style={{ background: 'rgba(168,85,247,0.05)', border: '1px solid rgba(168,85,247,0.15)' }}>
-                <div className="flex justify-between items-center text-xs font-bold mb-3">
-                  <span className="text-slate-700 dark:text-foreground">{t.examRoomCoverage}</span>
-                  <span className="text-purple-600 dark:text-purple-400 font-bold">{examStats.validRooms}/{examStats.totalRooms} Salles</span>
+              <div className="p-4 rounded-xl bg-muted/35 border border-border">
+                <div className="flex justify-between items-center text-xs font-semibold mb-2.5">
+                  <span className="text-foreground">{t.examRoomCoverage}</span>
+                  <span className="text-primary font-bold tabular-nums">{examStats.validRooms}/{examStats.totalRooms} Salles</span>
                 </div>
-                <div className="w-full h-2 rounded-full bg-muted dark:bg-card overflow-hidden">
+                <div className="w-full h-2 rounded-full bg-muted overflow-hidden">
                   <div
-                    className="h-full rounded-full transition-all duration-700"
-                    style={{ width: `${(examStats.validRooms / Math.max(examStats.totalRooms, 1)) * 100}%`, background: 'linear-gradient(90deg, #7c3aed, #6366f1)' }}
+                    className="h-full rounded-full bg-primary transition-all duration-700"
+                    style={{ width: `${(examStats.validRooms / Math.max(examStats.totalRooms, 1)) * 100}%` }}
                   />
                 </div>
               </div>
 
               {/* Supervisor Coverage */}
-              <div className="p-4 rounded-xl" style={{ background: 'rgba(16,185,129,0.05)', border: '1px solid rgba(16,185,129,0.15)' }}>
-                <div className="flex justify-between items-center text-xs font-bold mb-3">
-                  <span className="text-slate-700 dark:text-foreground">{t.examSupervisorCoverage}</span>
-                  <span className="text-emerald-600 dark:text-emerald-400 font-bold">{examStats.supervisorCoverage}% Assignés</span>
+              <div className="p-4 rounded-xl bg-muted/35 border border-border">
+                <div className="flex justify-between items-center text-xs font-semibold mb-2.5">
+                  <span className="text-foreground">{t.examSupervisorCoverage}</span>
+                  <span className="text-[#1F615D] dark:text-[#66C7C1] font-bold tabular-nums">{examStats.supervisorCoverage}% Assignés</span>
                 </div>
-                <div className="w-full h-2 rounded-full bg-muted dark:bg-card overflow-hidden">
+                <div className="w-full h-2 rounded-full bg-muted overflow-hidden">
                   <div
-                    className="h-full rounded-full transition-all duration-700"
-                    style={{ width: `${examStats.supervisorCoverage}%`, background: 'linear-gradient(90deg, #10b981, #06b6d4)' }}
+                    className="h-full rounded-full bg-[#2A7B76] transition-all duration-700"
+                    style={{ width: `${examStats.supervisorCoverage}%` }}
                   />
                 </div>
               </div>
 
               {/* Exam count badge */}
-              <div className="flex items-center justify-between p-3 rounded-xl bg-muted/50 dark:bg-slate-800/50 border border-border dark:border-slate-700/50">
-                <span className="text-xs font-bold text-muted-foreground dark:text-foreground">{t.upcomingExams}</span>
-                <span className="text-lg font-bold text-purple-600 dark:text-purple-400">{examStats.upcomingCount}</span>
+              <div className="flex items-center justify-between p-3.5 rounded-xl bg-muted/35 border border-border">
+                <span className="text-xs font-semibold text-muted-foreground">{t.upcomingExams}</span>
+                <span className="text-lg font-bold text-foreground tabular-nums">{examStats.upcomingCount}</span>
               </div>
             </div>
 
             <div className="mt-4 pt-4 border-t border-border">
-              <Link to="/admin/exams" className="flex items-center justify-between text-xs font-bold text-purple-600 dark:text-purple-400 hover:opacity-80 transition-opacity">
+              <Link to="/admin/exams" className="flex items-center justify-between text-xs font-semibold text-primary hover:underline">
                 <span>{t.viewExams}</span>
                 <ChevronRight size={14} />
               </Link>
@@ -618,26 +616,29 @@ export default function AdminDashboard() {
         {/* ══════════════════════════════════════════════════════════════
             ANALYTICS SECTION
         ══════════════════════════════════════════════════════════════ */}
-        <div className="rounded-2xl p-6 bg-card border border-slate-200/80 dark:border-border space-y-5">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="rounded-2xl p-6 bg-card erp-surface border border-border space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-3.5 border-b border-border/80">
             <div>
-              <h3 className="text-base font-bold text-foreground flex items-center gap-2">
+              <h3
+                className="text-base sm:text-[17px] font-bold text-foreground flex items-center gap-2"
+                style={{ fontFamily: 'var(--font-academic)' }}
+              >
                 <BarChart3 size={18} className="text-primary" />
                 {t.analyticsTitle}
               </h3>
-              <p className="text-[11px] text-slate-400 font-medium mt-0.5">Métriques en temps réel · Base de données ENCG</p>
+              <p className="text-xs text-muted-foreground mt-0.5">Métriques en temps réel · Base de données ENCG Fès</p>
             </div>
 
-            <div className="flex items-center gap-1 p-1 rounded-xl bg-muted dark:bg-card border border-border self-start sm:self-auto">
+            <div className="flex items-center gap-1 p-1 rounded-lg bg-muted/60 border border-border self-start sm:self-auto">
               {(['enrollment', 'attendance', 'filiere'] as const).map((tab) => (
                 <button
                   key={tab}
                   onClick={() => setChartTab(tab)}
                   className={cn(
-                    "px-3 py-1.5 rounded-lg text-[11px] font-bold transition-all cursor-pointer",
+                    "px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer",
                     chartTab === tab
-                      ? "bg-card dark:bg-slate-700 text-primary dark:text-indigo-400 shadow-sm"
-                      : "text-slate-400 hover:text-slate-700 dark:hover:text-slate-300"
+                      ? "bg-card text-primary shadow-xs"
+                      : "text-muted-foreground hover:text-foreground"
                   )}
                 >
                   {tab === 'enrollment' ? t.tabEnrollment : tab === 'attendance' ? t.tabAttendance : t.tabFiliere}
@@ -648,20 +649,20 @@ export default function AdminDashboard() {
 
           {chartTab === 'enrollment' && (
             <div className="space-y-4">
-              <div className="flex justify-between px-1 text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+              <div className="flex justify-between px-1 text-[10px] font-semibold text-muted-foreground uppercase tracking-[0.08em]">
                 {enrollmentData.map((d: any) => <span key={d.month}>{d.month}</span>)}
               </div>
               <AreaChartSVG data={enrollmentData} />
               <div className="grid grid-cols-3 gap-3">
                 {[
-                  { label: 'Inscrits Validés', value: studentsCount, color: 'text-slate-900 dark:text-white', sub: pendingStudentsCount > 0 ? `+${pendingStudentsCount} préinscrits` : undefined },
-                  { label: 'Taux de Rétention', value: '98.4%', color: 'text-emerald-600 dark:text-emerald-400', sub: undefined },
-                  { label: 'Croissance', value: '+4.2%', color: 'text-indigo-600 dark:text-indigo-400', sub: undefined },
+                  { label: 'Inscrits Validés', value: studentsCount, color: 'text-foreground', sub: pendingStudentsCount > 0 ? `+${pendingStudentsCount} préinscrits` : undefined },
+                  { label: 'Taux de Rétention', value: '98.4%', color: 'text-[#1F615D] dark:text-[#66C7C1]', sub: undefined },
+                  { label: 'Croissance', value: '+4.2%', color: 'text-primary', sub: undefined },
                 ].map(({ label, value, color, sub }) => (
-                  <div key={label} className="p-3 rounded-xl bg-muted/50 dark:bg-slate-800/50 border border-border dark:border-slate-700/50 text-center">
-                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">{label}</p>
-                    <p className={cn("text-xl font-bold mt-0.5", color)}>{value}</p>
-                    {sub && <p className="text-[10px] font-medium text-amber-600 dark:text-amber-400 mt-0.5">{sub}</p>}
+                  <div key={label} className="p-3.5 rounded-xl bg-muted/40 border border-border text-center">
+                    <p className="text-[10.5px] font-semibold text-muted-foreground uppercase tracking-[0.06em]">{label}</p>
+                    <p className={cn("text-xl font-bold tabular-nums mt-0.5", color)}>{value}</p>
+                    {sub && <p className="text-[10px] font-medium text-[#9A670E] dark:text-[#DFA642] mt-0.5 tabular-nums">{sub}</p>}
                   </div>
                 ))}
               </div>
@@ -672,13 +673,13 @@ export default function AdminDashboard() {
             <div className="space-y-4">
               <BarChartSVG data={attendanceByWeek} />
               <div className="grid grid-cols-2 gap-3">
-                <div className="p-4 rounded-xl text-center" style={{ background: 'rgba(16,185,129,0.05)', border: '1px solid rgba(16,185,129,0.15)' }}>
-                  <p className="text-3xl font-bold text-emerald-600 dark:text-emerald-400">{attendanceRate}%</p>
-                  <p className="text-[11px] text-slate-400 font-bold mt-0.5">Moyenne Campus</p>
+                <div className="p-4 rounded-xl text-center bg-[#2A7B76]/8 border border-[#2A7B76]/20">
+                  <p className="text-3xl font-bold text-[#1F615D] dark:text-[#66C7C1] tabular-nums">{attendanceRate}%</p>
+                  <p className="text-[11px] text-muted-foreground font-semibold mt-0.5">Moyenne Campus</p>
                 </div>
-                <div className="p-4 rounded-xl text-center" style={{ background: 'rgba(245,158,11,0.05)', border: '1px solid rgba(245,158,11,0.15)' }}>
-                  <p className="text-3xl font-bold text-amber-600 dark:text-amber-400">{atRiskCount}</p>
-                  <p className="text-[11px] text-slate-400 font-bold mt-0.5">Étudiants à Risque</p>
+                <div className="p-4 rounded-xl text-center bg-[#C88A1B]/8 border border-[#C88A1B]/20">
+                  <p className="text-3xl font-bold text-[#9A670E] dark:text-[#DFA642] tabular-nums">{atRiskCount}</p>
+                  <p className="text-[11px] text-muted-foreground font-semibold mt-0.5">Étudiants à Risque</p>
                 </div>
               </div>
             </div>
@@ -689,14 +690,14 @@ export default function AdminDashboard() {
               <DonutChart data={filiereDist} />
               <div className="space-y-2">
                 {filiereDist.map((f: any) => (
-                  <div key={f.name} className="flex items-center justify-between p-3 rounded-xl bg-muted/50 dark:bg-slate-800/50 border border-border dark:border-slate-700/50 text-xs font-bold">
+                  <div key={f.name} className="flex items-center justify-between p-3 rounded-xl bg-muted/40 border border-border text-xs font-semibold">
                     <div className="flex items-center gap-2.5">
                       <div className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: f.color }} />
-                      <span className="text-slate-700 dark:text-foreground">{f.name}</span>
+                      <span className="text-foreground">{f.name}</span>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-slate-400">({f.count})</span>
-                      <span className="text-foreground dark:text-white font-bold">{f.value}%</span>
+                    <div className="flex items-center gap-2 tabular-nums">
+                      <span className="text-muted-foreground">({f.count})</span>
+                      <span className="text-foreground font-bold">{f.value}%</span>
                     </div>
                   </div>
                 ))}
@@ -711,55 +712,63 @@ export default function AdminDashboard() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
 
           {/* Digital Trust Panel */}
-          <div className="rounded-2xl p-5 bg-card border border-slate-200/80 dark:border-border space-y-4">
+          <div className="rounded-2xl p-5 bg-card erp-surface border border-border space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
-                <ShieldCheck size={16} className="text-emerald-500" />
+              <h3
+                className="text-base font-bold text-foreground flex items-center gap-2"
+                style={{ fontFamily: 'var(--font-academic)' }}
+              >
+                <ShieldCheck size={16} className="text-[#2A7B76]" />
                 {t.trustTitle}
               </h3>
-              <div className="flex items-center gap-1 text-[10px] font-bold text-emerald-500 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-1 rounded-full">
+              <div className="flex items-center gap-1 text-[10px] font-semibold text-[#1F615D] dark:text-[#66C7C1] bg-[#2A7B76]/10 px-2 py-1 rounded-md border border-[#2A7B76]/20">
                 <Wifi size={10} />
                 <span>Sécurisé</span>
               </div>
             </div>
 
-            <div className="p-3.5 rounded-xl space-y-2.5" style={{ background: 'rgba(16,185,129,0.04)', border: '1px solid rgba(16,185,129,0.12)' }}>
+            <div className="p-3.5 rounded-xl space-y-2.5 bg-[#2A7B76]/6 border border-[#2A7B76]/20">
               <div className="flex justify-between items-center">
-                <span className="text-[11px] font-bold text-muted-foreground dark:text-foreground flex items-center gap-1.5">
-                  <Lock size={12} className="text-emerald-500" />
+                <span className="text-[11px] font-semibold text-foreground flex items-center gap-1.5">
+                  <Lock size={12} className="text-[#2A7B76]" />
                   {t.blockchainPV}
                 </span>
-                <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400">Actif</span>
+                <span className="text-[11px] font-semibold text-[#1F615D] dark:text-[#66C7C1]">Actif</span>
               </div>
               <div className="flex justify-between items-center">
-                <span className="text-[11px] font-bold text-muted-foreground dark:text-foreground flex items-center gap-1.5">
+                <span className="text-[11px] font-semibold text-foreground flex items-center gap-1.5 tabular-nums">
                   <Link2 size={12} className="text-primary" />
                   {totalSignedDocs} {t.signedDocs}
                 </span>
-                <span className="text-[11px] font-bold text-primary dark:text-blue-400">Certifié</span>
+                <span className="text-[11px] font-semibold text-primary">Certifié</span>
               </div>
             </div>
 
             <div className="space-y-2">
               {[
-                { label: t.activeModules, value: activeModulesCount, color: 'text-indigo-600 dark:text-indigo-400', icon: <BookOpen size={12} /> },
-                { label: t.upcomingExams, value: examStats.upcomingCount, color: 'text-purple-600 dark:text-purple-400', icon: <Calendar size={12} /> },
-                { label: t.averageGrade, value: `${avgGrade}/20`, color: 'text-emerald-600 dark:text-emerald-400', icon: <Award size={12} /> },
+                { label: t.activeModules, value: activeModulesCount, color: 'text-primary', icon: <BookOpen size={12} /> },
+                { label: t.upcomingExams, value: examStats.upcomingCount, color: 'text-[#9A670E] dark:text-[#DFA642]', icon: <Calendar size={12} /> },
+                { label: t.averageGrade, value: `${avgGrade}/20`, color: 'text-[#1F615D] dark:text-[#66C7C1]', icon: <Award size={12} /> },
               ].map(({ label, value, color, icon }) => (
-                <div key={label} className="flex items-center justify-between p-2.5 rounded-xl bg-muted/50 dark:bg-slate-800/50 border border-border dark:border-slate-700/50 text-xs font-bold">
+                <div key={label} className="flex items-center justify-between p-2.5 rounded-lg bg-muted/40 border border-border text-xs font-semibold">
                   <span className="text-muted-foreground flex items-center gap-1.5">{icon}{label}</span>
-                  <span className={cn("font-bold", color)}>{value}</span>
+                  <span className={cn("font-bold tabular-nums", color)}>{value}</span>
                 </div>
               ))}
             </div>
           </div>
 
           {/* Live Activity Feed */}
-          <div className="rounded-2xl p-5 flex flex-col lg:col-span-2 bg-card border border-slate-200/80 dark:border-border">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-sm font-bold text-foreground">{t.activityTitle}</h3>
-              <div className="flex items-center gap-1.5 text-[10px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-2.5 py-1 rounded-full border border-emerald-200 dark:border-emerald-800">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+          <div className="rounded-2xl p-5 flex flex-col lg:col-span-2 bg-card erp-surface border border-border">
+            <div className="flex items-center justify-between mb-4 pb-3 border-b border-border/80">
+              <h3
+                className="text-base font-bold text-foreground"
+                style={{ fontFamily: 'var(--font-academic)' }}
+              >
+                {t.activityTitle}
+              </h3>
+              <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.06em] text-[#1F615D] dark:text-[#66C7C1] bg-[#2A7B76]/10 px-2.5 py-1 rounded-md border border-[#2A7B76]/25">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#2A7B76]" />
                 <span>{t.liveBadge}</span>
               </div>
             </div>
@@ -767,24 +776,24 @@ export default function AdminDashboard() {
             <div className="flex-1 space-y-2">
               {recentActivities.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-10 gap-2 text-center">
-                  <Target size={32} className="text-slate-300 dark:text-slate-600" />
-                  <p className="text-xs text-slate-400 font-medium">Aucune activité récente</p>
+                  <Target size={28} className="text-muted-foreground/50" />
+                  <p className="text-xs text-muted-foreground font-medium">Aucune activité récente</p>
                 </div>
               ) : (
                 recentActivities.slice(0, 6).map((a: any, i: number) => {
                   const Icon = a.type === 'approve' ? CheckCircle2 : a.type === 'warning' ? ShieldAlert : Activity;
-                  const iconColor = a.type === 'approve' ? 'text-emerald-500' : a.type === 'warning' ? 'text-amber-500' : 'text-blue-500';
+                  const iconColor = a.type === 'approve' ? 'text-[#2A7B76]' : a.type === 'warning' ? 'text-[#C88A1B]' : 'text-primary';
                   return (
                     <div
                       key={i}
-                      className="flex items-start gap-3 p-3 rounded-xl hover:bg-muted/50 dark:hover:bg-slate-800/50 transition-colors"
+                      className="flex items-start gap-3 p-3 rounded-xl hover:bg-muted/40 transition-colors"
                     >
-                      <div className={cn("w-7 h-7 rounded-lg flex items-center justify-center shrink-0 bg-muted dark:bg-card", iconColor)}>
+                      <div className={cn("w-7 h-7 rounded-lg flex items-center justify-center shrink-0 bg-muted border border-border", iconColor)}>
                         <Icon size={14} />
                       </div>
                       <div className="min-w-0 flex-1">
-                        <p className="text-xs text-foreground font-bold leading-snug">{a.message}</p>
-                        <p className="text-[10px] text-slate-400 font-medium mt-0.5">{a.time}</p>
+                        <p className="text-xs text-foreground font-semibold leading-snug">{a.message}</p>
+                        <p className="text-[11px] text-muted-foreground mt-0.5 tabular-nums">{a.time}</p>
                       </div>
                     </div>
                   );
@@ -816,30 +825,30 @@ function KPICard({
   progress?: number;
 }) {
   return (
-    <div className="relative overflow-hidden rounded-2xl p-5 bg-card border border-slate-200/80 dark:border-border hover:shadow-lg transition-all duration-300 hover:-translate-y-0.5 group">
-      {/* Accent line at top */}
-      <div className="absolute top-0 left-0 right-0 h-0.5 rounded-t-2xl" style={{ background: `linear-gradient(90deg, ${accent}80, ${accent}00)` }} />
-
-      <div className="flex items-start justify-between">
-        <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center transition-transform duration-200 group-hover:scale-110", iconBg)}>
+    <div
+      className="relative overflow-hidden rounded-xl p-5 bg-card erp-surface border border-border transition-colors"
+      style={{ borderTopWidth: '3px', borderTopColor: accent }}
+    >
+      <div className="flex items-start justify-between gap-2">
+        <div className={cn("w-9 h-9 rounded-lg flex items-center justify-center shrink-0", iconBg)}>
           {icon}
         </div>
-        <span className={cn("px-2 py-1 rounded-lg text-[10px] font-bold", badgeColor)}>{badge}</span>
+        <span className={cn("px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-[0.04em] tabular-nums", badgeColor)}>{badge}</span>
       </div>
 
-      <div className="mt-4 space-y-0.5">
-        <div className="text-2xl font-bold tracking-tight text-foreground dark:text-white">{value}</div>
-        <div className="text-xs font-bold text-slate-700 dark:text-foreground">{label}</div>
-        <p className="text-[11px] text-slate-400 font-medium truncate">{sublabel}</p>
+      <div className="mt-3.5 space-y-0.5">
+        <div className="text-2xl sm:text-[26px] font-bold tracking-tight text-foreground tabular-nums leading-tight">{value}</div>
+        <div className="text-xs font-semibold text-foreground">{label}</div>
+        <p className="text-[11px] text-muted-foreground truncate">{sublabel}</p>
       </div>
 
       {progress !== undefined && (
-        <div className="mt-3 w-full h-1.5 rounded-full bg-muted dark:bg-card overflow-hidden">
+        <div className="mt-3 w-full h-1.5 rounded-full bg-muted overflow-hidden">
           <div className="h-full rounded-full transition-all duration-700" style={{ width: `${progress}%`, background: accent }} />
         </div>
       )}
 
-      <div className={cn("mt-2.5 flex items-center gap-1 text-[11px] font-bold", trendUp ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500')}>
+      <div className={cn("mt-2.5 flex items-center gap-1 text-[11px] font-semibold tabular-nums", trendUp ? 'text-[#1F615D] dark:text-[#66C7C1]' : 'text-[#A31F24] dark:text-[#E57376]')}>
         {trendUp ? <TrendingUp size={12} /> : <TrendingDown size={12} />}
         <span>{trend}</span>
       </div>
@@ -868,14 +877,14 @@ function AreaChartSVG({ data }: { data: { month: string; effectif: number }[] })
     <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-32 overflow-visible" preserveAspectRatio="none">
       <defs>
         <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#6366f1" stopOpacity="0.4" />
-          <stop offset="100%" stopColor="#6366f1" stopOpacity="0" />
+          <stop offset="0%" stopColor="#133A72" stopOpacity="0.32" />
+          <stop offset="100%" stopColor="#133A72" stopOpacity="0" />
         </linearGradient>
       </defs>
       {areaPath && <path d={areaPath} fill="url(#areaGrad)" />}
-      {linePath && <path d={linePath} fill="none" stroke="#6366f1" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />}
+      {linePath && <path d={linePath} fill="none" stroke="#133A72" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />}
       {points.map((p, i) => (
-        <circle key={i} cx={p.x} cy={p.y} r="4" fill="#6366f1" stroke="#ffffff" strokeWidth="2.5" />
+        <circle key={i} cx={p.x} cy={p.y} r="3.5" fill="#C88A1B" stroke="#ffffff" strokeWidth="2" />
       ))}
     </svg>
   );
@@ -894,12 +903,12 @@ function BarChartSVG({ data }: { data: { day: string; taux: number }[] }) {
           const barH = Math.max((rate / 100) * 58, 4);
           const x = i * (barW + gap) + 8;
           const y = 62 - barH;
-          const color = rate >= 88 ? '#10b981' : rate >= 80 ? '#6366f1' : '#f59e0b';
+          const color = rate >= 88 ? '#2A7B76' : rate >= 80 ? '#133A72' : '#C88A1B';
           return (
             <g key={d.day}>
-              <rect x={x} y={4} width={barW} height={58} rx={6} fill="currentColor" className="text-slate-100 dark:text-slate-800" />
-              <rect x={x} y={y} width={barW} height={barH} rx={6} fill={color} opacity="0.9" />
-              <text x={x + barW / 2} y={76} textAnchor="middle" fill="currentColor" fontSize="8" className="text-slate-400 fill-slate-400 font-bold">{d.day}</text>
+              <rect x={x} y={4} width={barW} height={58} rx={5} fill="currentColor" className="text-muted" />
+              <rect x={x} y={y} width={barW} height={barH} rx={5} fill={color} opacity="0.92" />
+              <text x={x + barW / 2} y={76} textAnchor="middle" fill="currentColor" fontSize="8" className="text-muted-foreground fill-muted-foreground font-semibold">{d.day}</text>
             </g>
           );
         })}
@@ -919,7 +928,7 @@ function DonutChart({ data }: { data: { name: string; value: number; color: stri
   return (
     <div className="relative flex items-center justify-center py-4">
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="rotate-[-90deg]">
-        <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="currentColor" strokeWidth={sw} className="text-slate-100 dark:text-slate-800" />
+        <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="currentColor" strokeWidth={sw} className="text-muted" />
         {valid.map((slice, i) => {
           const dash = `${(slice.value / 100) * circumference} ${circumference}`;
           const offset = -accumulated;
@@ -928,8 +937,8 @@ function DonutChart({ data }: { data: { name: string; value: number; color: stri
         })}
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
-        <span className="text-xl font-bold text-foreground dark:text-white">{valid.reduce((s, d) => s + d.value, 0) || 0}%</span>
-        <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Effectifs</span>
+        <span className="text-xl font-bold text-foreground tabular-nums">{valid.reduce((s, d) => s + d.value, 0) || 0}%</span>
+        <span className="text-[9px] font-semibold text-muted-foreground uppercase tracking-[0.08em]">Effectifs</span>
       </div>
     </div>
   );

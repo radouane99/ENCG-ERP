@@ -4,7 +4,7 @@ import { useNavigate,useLocation } from 'react-router-dom'
 import { useAuthStore } from '@stores/authStore'
 import {
 Search,LogOut,User,Menu,ChevronDown,
-Sparkles,Settings,Command
+Compass,Settings,Command
 } from 'lucide-react'
 import { cn } from '@shared/lib/utils'
 import { ThemeToggle } from './ThemeToggle'
@@ -52,8 +52,8 @@ export default function Header({ onOpenCommand, onOpenSidebar }: HeaderProps) {
 
         {/* Current Active Page Title (Visible on extra-large screens) */}
         {pageTitle && (
-          <div className="hidden 2xl:flex items-center gap-2 text-xs font-bold text-foreground bg-muted px-3 py-1.5 rounded-xl border border-border shrink-0">
-            <span className="w-2 h-2 rounded-full bg-primary shadow-[0_0_8px_var(--primary)]" />
+          <div className="hidden 2xl:flex items-center gap-2 text-xs font-semibold text-foreground bg-muted/70 px-3 py-1.5 rounded-lg border border-border shrink-0">
+            <span className="w-1.5 h-1.5 rotate-45 bg-[#C88A1B]" aria-hidden="true" />
             <span>{pageTitle}</span>
           </div>
         )}
@@ -95,14 +95,14 @@ export default function Header({ onOpenCommand, onOpenSidebar }: HeaderProps) {
       {/* Right side: AI Assistant Shortcut + Utilities + Notifications + User Menu */}
       <div className="flex items-center gap-1 sm:gap-1.5 md:gap-2 shrink-0">
         
-        {/* Quick AI Assistant Trigger */}
+        {/* Quick Command / Assistant Trigger */}
         <button
           onClick={onOpenCommand}
-          className="hidden md:flex items-center gap-1.5 px-2.5 py-1.5 lg:px-3 rounded-xl bg-primary/10 text-primary border border-primary/20 hover:bg-primary/15 text-xs font-bold transition-all shadow-xs hover:scale-[1.02] active:scale-95 cursor-pointer shrink-0"
+          className="hidden md:flex items-center gap-1.5 px-2.5 py-1.5 lg:px-3 rounded-lg bg-primary/10 text-primary border border-primary/20 hover:bg-primary/15 text-xs font-semibold transition-colors cursor-pointer shrink-0"
           aria-label={t('navigation.open_assistant')}
           title={t('navigation.open_assistant')}
         >
-          <Sparkles className="w-3.5 h-3.5 text-primary animate-pulse shrink-0" />
+          <Compass className="w-3.5 h-3.5 text-primary shrink-0" />
           <span className="hidden lg:inline">{t('navigation.assistant')}</span>
         </button>
 
@@ -123,7 +123,7 @@ export default function Header({ onOpenCommand, onOpenSidebar }: HeaderProps) {
             onClick={() => setShowUserMenu(!showUserMenu)}
             aria-label={t('navigation.account')}
             aria-expanded={showUserMenu}
-            className="flex items-center gap-2 p-1 pe-1.5 lg:px-2.5 lg:py-1.5 rounded-full lg:rounded-xl bg-slate-100/80 dark:bg-slate-800/80 hover:bg-slate-200/80 dark:hover:bg-slate-700/80 border border-slate-200/60 dark:border-slate-700/60 transition-all cursor-pointer group"
+            className="flex items-center gap-2 p-1 pe-1.5 lg:px-2.5 lg:py-1.5 rounded-full lg:rounded-lg bg-muted/70 hover:bg-muted border border-border transition-colors cursor-pointer group"
           >
             <div className="w-8 h-8 rounded-full overflow-hidden bg-primary flex items-center justify-center text-primary-foreground text-xs font-bold shadow-inner shrink-0">
               {user?.avatar_path ? (
@@ -155,11 +155,12 @@ export default function Header({ onOpenCommand, onOpenSidebar }: HeaderProps) {
               {/* Backdrop */}
               <div className="fixed inset-0 z-40" onClick={() => setShowUserMenu(false)} />
               
-              <div className="absolute end-0 top-[calc(100%+0.5rem)] w-64 bg-card border border-border rounded-2xl shadow-sm z-50 py-2 motion-safe:animate-scale-in origin-top-right overflow-hidden">
+              <div className="absolute end-0 top-[calc(100%+0.5rem)] w-64 bg-card border border-border rounded-xl shadow-md z-50 motion-safe:animate-scale-in origin-top-right overflow-hidden">
+                <ZelligeFrieze height={3} />
                 {/* User Header Info */}
-                <div className="px-4 py-3 bg-gradient-to-b from-slate-50 to-transparent dark:from-slate-800/50 dark:to-transparent border-b border-border">
+                <div className="px-4 py-3 bg-muted/40 border-b border-border">
                   <div className="flex items-center gap-2 mb-1">
-                    <span className="w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_8px_#10b981]" />
+                    <span className="w-2 h-2 rounded-full bg-emerald-600" />
                     <p className="text-xs font-bold text-foreground truncate">{user?.name}</p>
                   </div>
                   <p className="text-[11px] text-muted-foreground truncate">{user?.email}</p>
