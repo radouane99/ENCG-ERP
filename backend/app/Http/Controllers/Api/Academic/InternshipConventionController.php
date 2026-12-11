@@ -99,6 +99,27 @@ class InternshipConventionController extends Controller
         return response()->json(['success' => true, 'message' => 'Acceptation de l’entreprise enregistrée.', 'reference' => $s->convention_ref]);
     }
 
+    public function publicEvaluateCompany(Request $request, string $token): JsonResponse
+    {
+        $data = $request->validate([
+            'mentor_name' => 'required|string|min:3|max:150',
+            'email' => 'required|email|max:255',
+            'behavior_score' => 'required|numeric|min:0|max:4',
+            'technical_score' => 'required|numeric|min:0|max:6',
+            'initiative_score' => 'required|numeric|min:0|max:5',
+            'report_score' => 'required|numeric|min:0|max:5',
+            'comments' => 'nullable|string|max:2000',
+        ]);
+
+        $evaluation = app(ManageConventionAction::class)->submitCompanyEvaluation($token, $data);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Grille d’évaluation entreprise enregistrée pour le jury ENCG Fès.',
+            'data' => $evaluation,
+        ], 201);
+    }
+
     public function downloadConventionPdf(Request $request, int $id)
     {
         $internship = Internship::with(['student.user', 'student.filiere'])->findOrFail($id);

@@ -104,7 +104,7 @@ use Maatwebsite\Excel\Facades\Excel;
 
 Route::post('/contact', [ContactController::class, 'send'])->middleware('throttle:6,1');
 
-Route::middleware(['auth:sanctum', 'institution.context', 'role:admin|super-admin|super_admin|institution-admin|institution_admin|director|department-head|filiere-head|professor|vacataire|finance-officer|hr-officer|library-manager|discipline-committee'])->group(function () {
+Route::middleware(['auth:sanctum', 'institution.context', 'role:admin|super-admin|super_admin|institution-admin|institution_admin|director|scolarite|pedagogy-officer|pedagogy_officer|department-head|filiere-head|professor|vacataire|finance-officer|hr-officer|library-manager|discipline-committee'])->group(function () {
     Route::get('/user', function (Request $request) {
         return new UserResource($request->user());
     });
@@ -806,7 +806,7 @@ Route::middleware(['auth:sanctum', 'institution.context', 'role:admin|super-admi
 });
 
 // Authenticated document streaming and previously exposed admin endpoints
-$staffRoles = 'role:admin|super-admin|institution-admin|director|department-head|filiere-head|professor|vacataire|finance-officer|hr-officer|library-manager|discipline-committee';
+$staffRoles = 'role:admin|super-admin|institution-admin|director|scolarite|pedagogy-officer|pedagogy_officer|department-head|filiere-head|professor|vacataire|finance-officer|hr-officer|library-manager|discipline-committee';
 
 Route::middleware(['auth:sanctum', 'institution.context', $staffRoles])->group(function () {
     Route::get('/students/{student}/transcript', [StudentTranscriptController::class, 'generateForAdmin']);
@@ -1332,6 +1332,7 @@ Route::middleware('throttle:20,1')->group(function () {
     Route::post('/public/validate-photo-quality', [StudentController::class, 'validatePhotoQuality'])->middleware('throttle:uploads');
     Route::post('/public/scolarbot/chat', [AiScolarBotController::class, 'chat'])->middleware('throttle:10,1');
     Route::post('/public/convention-sign/{token}', [InternshipConventionController::class, 'publicSignCompany']);
+    Route::post('/public/convention-sign/{token}/evaluate', [InternshipConventionController::class, 'publicEvaluateCompany'])->middleware('throttle:10,1');
     Route::get('/public/convention-sign/{token}', [InternshipConventionController::class, 'companyPreview'])->middleware('throttle:20,1');
 });
 

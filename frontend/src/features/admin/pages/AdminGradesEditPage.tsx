@@ -418,6 +418,53 @@ export default function AdminGradesEditPage() {
     );
   }
 
+  const handleExportApogeeCsv = () => {
+    if (!studentsData.length) {
+      toast.warning(isRtl ? 'لا توجد نقط للتصدير' : 'Aucun étudiant chargé pour l’export Apogée.');
+      return;
+    }
+    const sessionCode = assessmentType.includes('rattrapage') ? 'S2_RAT' : 'S1_ORD';
+    const headers = ['CODE_ETAPE', 'CODE_ELEMENT', 'CNE', 'NOM_COMPLET', 'SESSION', 'NOTE_20', 'RESULTAT_LMD'];
+    const csvLines = [
+      headers.join(';'),
+      ...studentsData.map((s: any) => {
+        const entry = grades[s.student_id];
+        const isAbs = Boolean(entry?.absent);
+        const rawVal = entry?.value ?? '';
+        const num = rawVal === '' ? null : parseFloat(rawVal);
+        const result = isAbs
+          ? 'ABS'
+          : num === null || Number.isNaN(num)
+          ? 'EN_ATTENTE'
+          : num >= 10
+          ? 'V'
+          : num < 6
+          ? 'ELIM_RAT'
+          : 'NV';
+        const fullName = `${s.last_name || ''} ${s.first_name || s.name || ''}`.trim();
+        return [
+          `"${filiereName.replace(/"/g, '""')}"`,
+          `"${moduleCode}"`,
+          `"${s.cne || s.apogee_code || s.student_id}"`,
+          `"${fullName.replace(/"/g, '""')}"`,
+          sessionCode,
+          isAbs ? 'ABS' : num !== null && !Number.isNaN(num) ? num.toFixed(2) : '',
+          result,
+        ].join(';');
+      }),
+    ];
+    const blob = new Blob(['\uFEFF' + csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `APOGEE_USMBA_${moduleCode}_${sessionCode}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.URL.revokeObjectURL(url);
+    toast.success(`Export APOGEE USMBA (${moduleCode} · ${sessionCode}) généré.`);
+  };
+
   const moduleTitle = moduleDetails?.name || 'Statistiques et Probabilités';
   const moduleCode = moduleDetails?.code || 'TC-S2-M01';
   const filiereName = moduleDetails?.filiere?.name || moduleDetails?.filiere_name || 'Tronc Commun';
@@ -477,9 +524,19 @@ export default function AdminGradesEditPage() {
               <span>Historique Audit</span>
             </button>
 
+            <button
+              type="button"
+              onClick={handleExportApogeeCsv}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#2A7B76]/12 hover:bg-[#2A7B76]/20 text-xs font-semibold text-[#1F615D] dark:text-[#66C7C1] transition-colors cursor-pointer border border-[#2A7B76]/25"
+              title="Exporter au format normalisé APOGEE USMBA (CSV)"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>Export APOGEE (CSV)</span>
+            </button>
+
             <Link
               to={`/admin/grades/pv?filiere_id=${filiereId || ''}&semester=${semesterParam || ''}&module_id=${moduleId}`}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-muted/60 hover:bg-muted text-xs font-bold text-[#1a3673] dark:text-blue-300 transition-all cursor-pointer border border-border"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-muted/60 hover:bg-muted text-xs font-semibold text-primary transition-colors cursor-pointer border border-border"
             >
               <FileText className="w-3.5 h-3.5 text-primary" />
               <span>Consulter le PV</span>

@@ -6,9 +6,11 @@ import AuthLayout from '@shared/components/layout/AuthLayout'
 import LoadingScreen from '@shared/components/ui/LoadingScreen'
 import {
   ADMIN_ROLES,
+  SCOLARITE_ROLES,
   ACADEMIC_ROLES,
   TEACHING_ROLES,
   HR_ROLES,
+  HR_AND_ACADEMIC_ROLES,
   STAFF_ROLES,
   userCanAccessRoles,
 } from '@shared/lib/routeAccess'
@@ -355,20 +357,25 @@ export default function RootRouter() {
           </Route>
 
           {/* Academic */}
+          <Route element={<ProtectedRoute roles={HR_AND_ACADEMIC_ROLES} />}>
+            <Route path="/admin/parapheur" element={<AdminParapheurPage />} />
+            <Route path="/professors" element={<ProfessorsListPage />} />
+            <Route path="/admin/professor-availability" element={<AdminProfessorAvailabilityPage />} />
+          </Route>
+
           <Route element={<ProtectedRoute roles={ACADEMIC_ROLES} />}>
             <Route path="/academic/years" element={<AcademicYearsPage />} />
             <Route path="/admin/academic" element={<AcademicYearSettingsPage />} />
             <Route path="/admin/professor-assignments" element={<AcademicYearSettingsPage />} />
             <Route path="/admin/textbooks" element={<TextbooksPage />} />
             <Route path="/admin/substitutions" element={<DepartmentSubstitutionsPage />} />
-            <Route path="/admin/parapheur" element={<AdminParapheurPage />} />
+            <Route path="/admin/evaluations" element={<AdminEvaluationsPage />} />
             <Route path="/academic/architecture" element={<AcademicArchitecturePage />} />
             <Route path="/academic/groups" element={<AcademicArchitecturePage />} />
             <Route path="/academic/filieres" element={<AcademicArchitecturePage />} />
             <Route path="/academic/departments" element={<AcademicArchitecturePage />} />
             <Route path="/academic/modules" element={<ModulesListPage />} />
             <Route path="/academic/deliberations" element={<DeliberationManager />} />
-            <Route path="/professors" element={<ProfessorsListPage />} />
             <Route path="/admin/specialty-allocation" element={<AdminSpecialtyAllocationPage />} />
             <Route path="/admin/ai-timetable-scheduler" element={<AdminAiTimetableSchedulerPage />} />
             <Route path="/admin/schedules/engine" element={<AdminAiTimetableSchedulerPage />} />
@@ -502,10 +509,37 @@ export default function RootRouter() {
           <Route path="/chat" element={<ChatPage />} />
           <Route path="/faq" element={<FAQPage />} />
 
+          {/* Scolarité & Opérations Quotidiennes */}
+          <Route element={<ProtectedRoute roles={SCOLARITE_ROLES} />}>
+            <Route path="/admin/guichet" element={<AdminGuichetPage />} />
+            <Route path="/admin/requests" element={<AdminGuichetPage />} />
+            <Route path="/admin/students" element={<AdminStudentsPage />} />
+            <Route path="/admin/students/:id" element={<AdminStudentDetailPage />} />
+            <Route path="/admin/absences" element={<AdminAbsencesPage />} />
+            <Route path="/admin/students-credits" element={<StudentsCreditsPage />} />
+            <Route path="/admin/students-credits/:id/manage" element={<ManageStudentCreditPage />} />
+            <Route path="/admin/reservistes" element={<AdminReservistesPage />} />
+            <Route path="/admin/students-risk" element={<StudentsRiskPage />} />
+            <Route path="/admin/reservations" element={<ReservationsPage />} />
+            <Route path="/admin/reservations/create" element={<ReservationCreatePage />} />
+            <Route path="/admin/reservations/:id/edit" element={<ReservationEditPage />} />
+            <Route path="/admin/exams" element={<AdminExamsPage />} />
+            <Route path="/admin/exams/sessions" element={<ExamSessionsPage />} />
+            <Route path="/admin/exams/sessions/:sessionId/live" element={<AdminExamGlobalLiveDashboardPage />} />
+            <Route path="/admin/exams/:id/edit" element={<AdminExamEditPage />} />
+            <Route path="/admin/exams/:id/display-list" element={<AdminExamDisplayListPage />} />
+            <Route path="/admin/exams/:id/attendance-sheet" element={<AdminExamAttendanceSheetPage />} />
+            <Route path="/admin/exams/:id/live-attendance" element={<AdminExamLiveAttendancePage />} />
+            <Route path="/admin/exams/:id/live-attendance/report" element={<AdminExamLiveAttendanceReportPage />} />
+            <Route path="/admin/retake" element={<AdminRetakePage />} />
+            <Route path="/admin/convocations" element={<AdminConvocationsPage />} />
+            <Route path="/admin/exams/scan" element={<AdminExamScanPage />} />
+            <Route path="/admin/convocations/print-professors" element={<AdminPrintProfessorsConvocationPage />} />
+          </Route>
+
           {/* Administration */}
           <Route element={<ProtectedRoute roles={ADMIN_ROLES} />}>
             <Route path="/admin/roles-permissions" element={<AdminRolesPermissionsPage />} />
-            <Route path="/admin/evaluations" element={<AdminEvaluationsPage />} />
             <Route path="/admin/clubs" element={<AdminClubsPage />} />
             <Route path="/admin/clubs/calendar" element={<AdminClubsCalendarPage />} />
             <Route path="/admin/clubs-room-requests" element={<AdminClubsRoomRequestsPage />} />
@@ -520,20 +554,9 @@ export default function RootRouter() {
             <Route path="/admin/users/create" element={<AddUserPage />} />
             <Route path="/admin/users/:id/edit" element={<EditUserPage />} />
             <Route path="/admin/users/:id" element={<ViewUserPage />} />
-            <Route path="/admin/students" element={<AdminStudentsPage />} />
-            <Route path="/admin/students/:id" element={<AdminStudentDetailPage />} />
             <Route path="/admin/timetable/ai-scheduler" element={<AdminAiTimetableSchedulerPage />} />
             <Route path="/admin/schedules" element={<AdminAiTimetableSchedulerPage />} />
             <Route path="/admin/schedules/create" element={<CreateSchedulePage />} />
-            <Route path="/admin/reservations" element={<ReservationsPage />} />
-            <Route path="/admin/reservations/create" element={<ReservationCreatePage />} />
-            <Route path="/admin/reservations/:id/edit" element={<ReservationEditPage />} />
-            <Route path="/admin/students-credits" element={<StudentsCreditsPage />} />
-            <Route path="/admin/students-credits/:id/manage" element={<ManageStudentCreditPage />} />
-            <Route path="/admin/reservistes" element={<AdminReservistesPage />} />
-            <Route path="/admin/absences" element={<AdminAbsencesPage />} />
-            <Route path="/admin/students-risk" element={<StudentsRiskPage />} />
-            <Route path="/admin/requests" element={<AdminGuichetPage />} />
             <Route path="/admin/messages" element={<AdminMessagesPage />} />
             <Route path="/admin/activity-logs" element={<AdminActivityLogsPage />} />
             <Route path="/admin/alerts" element={<AdminAlertsPage />} />
@@ -549,21 +572,7 @@ export default function RootRouter() {
             <Route path="/admin/blockchain-diplomas" element={<AdminBlockchainDiplomas />} />
             <Route path="/admin/alumni" element={<AlumniNetwork />} />
             <Route path="/admin/pilotage" element={<PilotagePage />} />
-            <Route path="/admin/exams" element={<AdminExamsPage />} />
-            <Route path="/admin/exams/sessions" element={<ExamSessionsPage />} />
-            <Route path="/admin/exams/sessions/:sessionId/live" element={<AdminExamGlobalLiveDashboardPage />} />
-            <Route path="/admin/exams/:id/edit" element={<AdminExamEditPage />} />
-            <Route path="/admin/exams/:id/display-list" element={<AdminExamDisplayListPage />} />
-            <Route path="/admin/exams/:id/attendance-sheet" element={<AdminExamAttendanceSheetPage />} />
-            <Route path="/admin/exams/:id/live-attendance" element={<AdminExamLiveAttendancePage />} />
-            <Route path="/admin/exams/:id/live-attendance/report" element={<AdminExamLiveAttendanceReportPage />} />
-            <Route path="/admin/retake" element={<AdminRetakePage />} />
-            <Route path="/admin/convocations" element={<AdminConvocationsPage />} />
-            <Route path="/admin/exams/scan" element={<AdminExamScanPage />} />
-            <Route path="/admin/convocations/print-professors" element={<AdminPrintProfessorsConvocationPage />} />
-            <Route path="/admin/professor-availability" element={<AdminProfessorAvailabilityPage />} />
             <Route path="/admin/analytics" element={<AdminAnalyticsDashboard />} />
-            <Route path="/admin/guichet" element={<AdminGuichetPage />} />
           </Route>
           <Route path="/classroom" element={<ClassroomPage />} />
           <Route path="/classroom/:id" element={<ClassroomShowPage />} />

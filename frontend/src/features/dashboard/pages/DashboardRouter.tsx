@@ -1,41 +1,54 @@
-import React,{ Suspense,lazy } from 'react';
-import { useAuthStore } from '@/stores/authStore';
-import LoadingScreen from '@/shared/components/ui/LoadingScreen';
+import React, { Suspense, lazy } from 'react'
+import { useAuthStore } from '@/stores/authStore'
+import LoadingScreen from '@shared/components/ui/LoadingScreen'
+import { resolveDashboardVariant } from '@shared/lib/routeAccess'
 
-const AdminDashboard = lazy(() => import('./AdminDashboard'));
-const StudentDashboard = lazy(() => import('./StudentDashboard'));
-const ProfessorDashboard = lazy(() => import('@features/professor-portal/pages/ProfessorDashboard'));
-const ExecutiveDashboard = lazy(() => import('./ExecutiveDashboard'));
-const CandidateDossierPortal = lazy(() => import('@features/public/components/CandidateDossierPortal'));
+const AdminDashboard = lazy(() => import('./AdminDashboard'))
+const ExecutiveDashboard = lazy(() => import('./ExecutiveDashboard'))
+const ScolariteDashboard = lazy(() => import('./ScolariteDashboard'))
+const DepartmentHeadDashboard = lazy(() => import('./DepartmentHeadDashboard'))
+const HrOfficerDashboard = lazy(() => import('./HrOfficerDashboard'))
+const StudentDashboard = lazy(() => import('./StudentDashboard'))
+const ProfessorDashboard = lazy(() => import('@features/professor-portal/pages/ProfessorDashboard'))
+const AdminLibraryPage = lazy(() => import('@features/admin/pages/AdminLibraryPage'))
+const DisciplinePage = lazy(() => import('@features/discipline/pages/DisciplinePage'))
+const CandidateDossierPortal = lazy(() => import('@features/public/components/CandidateDossierPortal'))
 
 const DashboardRouter: React.FC = () => {
-  const { user } = useAuthStore();
+  const { user, activeRole } = useAuthStore()
 
-  if (!user) return <LoadingScreen />;
+  if (!user) return <LoadingScreen />
 
-  const roles = (user.roles ?? []).map((r: any) => (typeof r === 'string' ? r : r.name || '').toLowerCase());
-
-  const isAdmin = roles.some(r => ['admin', 'super-admin', 'super_admin', 'institution-admin', 'institution_admin', 'scolarite'].includes(r));
-  const isDirector = roles.some(r => ['director', 'directeur'].includes(r));
-  const isProfessor = roles.some(r => ['professor', 'professeur', 'vacataire'].includes(r));
-  const isEnrolledStudent = !user.admission_pending && roles.some(r => ['student', 'etudiant'].includes(r));
+  const variant = resolveDashboardVariant(user.roles, {
+    activeRole,
+    admissionPending: user.admission_pending,
+  })
 
   return (
     <Suspense fallback={<LoadingScreen />}>
-      {isAdmin ? (
+      {variant === 'admin' ? (
         <AdminDashboard />
-      ) : isDirector ? (
+      ) : variant === 'director' ? (
         <ExecutiveDashboard />
-      ) : isProfessor ? (
+      ) : variant === 'scolarite' ? (
+        <ScolariteDashboard />
+      ) : variant === 'department-head' ? (
+        <DepartmentHeadDashboard />
+      ) : variant === 'hr-officer' ? (
+        <HrOfficerDashboard />
+      ) : variant === 'library-manager' ? (
+        <AdminLibraryPage />
+      ) : variant === 'discipline-committee' ? (
+        <DisciplinePage />
+      ) : variant === 'professor' ? (
         <ProfessorDashboard />
-      ) : isEnrolledStudent ? (
+      ) : variant === 'student' ? (
         <StudentDashboard />
       ) : (
         <CandidateDossierPortal />
       )}
     </Suspense>
-  );
-};
+  )
+}
 
-
-export default DashboardRouter;
+export default DashboardRouter

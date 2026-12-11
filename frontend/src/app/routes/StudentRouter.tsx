@@ -1,5 +1,5 @@
-import { Routes,Route } from 'react-router-dom';
-import { lazy } from 'react';
+import { Routes, Route } from 'react-router-dom'
+import { lazy } from 'react'
 
 const StudentDashboard = lazy(() => import('@features/dashboard/pages/StudentDashboard'))
 const StudentGrades = lazy(() => import('@features/students/pages/StudentGrades'))
@@ -23,6 +23,8 @@ const StudentReinscriptionPage = lazy(() => import('@features/students/pages/Stu
 const DigitalCardPage = lazy(() => import('@features/students/pages/DigitalCardPage'))
 const StudentOrientationAdvisorPage = lazy(() => import('@features/academic/pages/StudentOrientationAdvisorPage'))
 const StudentSpecialtyOrientationPage = lazy(() => import('@features/students/pages/StudentSpecialtyOrientationPage'))
+const StudentLmdSimulatorPage = lazy(() => import('@features/students/pages/StudentLmdSimulatorPage'))
+const StudentCareersPage = lazy(() => import('@features/students/pages/StudentCareersPage'))
 const ClassroomPage = lazy(() => import('@features/classroom/pages/ClassroomPage'))
 const ClassroomShowPage = lazy(() => import('@features/classroom/pages/ClassroomShowPage'))
 
@@ -32,6 +34,8 @@ export default function StudentRouter() {
       <Route path="dashboard" element={<StudentDashboard />} />
       <Route path="card" element={<DigitalCardPage />} />
       <Route path="grades" element={<StudentGrades />} />
+      <Route path="lmd-simulator" element={<StudentLmdSimulatorPage />} />
+      <Route path="careers" element={<StudentCareersPage />} />
       <Route path="specialty-choices" element={<StudentSpecialtyOrientationPage />} />
       <Route path="specialty-wishes" element={<StudentSpecialtyOrientationPage />} />
       <Route path="orientation" element={<StudentOrientationAdvisorPage />} />
@@ -59,5 +63,5 @@ export default function StudentRouter() {
       <Route path="classroom/:id" element={<ClassroomShowPage />} />
       <Route path="courses" element={<ClassroomPage />} />
     </Routes>
-  );
+  )
 }

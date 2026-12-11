@@ -114,6 +114,7 @@ $studentPortalRoutes = function () {
 
     // Job Offers & Market
     Route::get('/job-offers', [JobOfferController::class, 'index']);
+    Route::post('/job-offers/{jobOffer}/apply', [JobOfferController::class, 'apply'])->middleware('throttle:20,1');
 
     // Clubs & Vie associative
     Route::prefix('clubs')->group(function () {

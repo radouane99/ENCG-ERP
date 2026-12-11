@@ -270,8 +270,8 @@ export default function StudentSchedule() {
             <h1 className="text-[#1a3673] dark:text-white erp-page-title">
               Cockpit Étudiant · Emploi du Temps
             </h1>
-            <span className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full text-[10px] sm:text-[11px] font-bold bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20 shadow-2xs">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+            <span className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-md text-[10px] sm:text-[11px] font-semibold bg-[#2A7B76]/10 text-[#1F615D] dark:text-[#66C7C1] border border-[#2A7B76]/25">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#2A7B76]" />
               Planning Validé & Publié
             </span>
           </div>
@@ -309,10 +309,10 @@ export default function StudentSchedule() {
           <button
             onClick={handleDownloadPdf}
             disabled={isGeneratingPdf}
-            className="inline-flex items-center justify-center gap-2 h-10 px-3 sm:px-4.5 rounded-xl bg-[#1a3673] hover:bg-[#082663] text-white text-xs font-bold shadow-sm hover:shadow-md transition-all cursor-pointer disabled:opacity-50 border border-white/10"
+            className="inline-flex items-center justify-center gap-2 h-10 px-3 sm:px-4 rounded-lg bg-primary hover:bg-secondary text-primary-foreground text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
           >
-            <Download className={cn("w-4 h-4 text-amber-300", isGeneratingPdf && "animate-bounce")} />
-            <span className="truncate">{isGeneratingPdf ? 'Génération...' : 'Télécharger PDF'}</span>
+            <Download className="w-4 h-4 text-[#DFA642]" />
+            <span className="truncate">{isGeneratingPdf ? 'Génération…' : 'Télécharger PDF'}</span>
           </button>
 
           <button

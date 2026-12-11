@@ -25,9 +25,9 @@ import { ocrPrefill } from '../model/ocrPrefill'
 import { useAdmissionDossier, errorMessage } from '../api/workflow'
 import { dateText, dayText, profileLabels, documentLabels, documentLabelsAr, documentTypes, statusLabels, statusLabelsAr, workflowBase, type AdmissionDossier, type DocumentType, type OcrRun } from '../model/workflow'
 
-const inputClass = 'w-full min-h-11 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 transition-all placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-indigo-400'
-const buttonClass = 'min-h-11 rounded-xl bg-gradient-to-r from-blue-700 via-indigo-700 to-indigo-800 px-5 py-2.5 text-sm font-bold text-white shadow-md shadow-indigo-500/20 transition-all hover:opacity-95 hover:shadow-lg hover:shadow-indigo-500/30 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer inline-flex items-center justify-center gap-2'
-const panelClass = 'rounded-3xl border border-slate-200/90 bg-white p-6 shadow-sm transition-all dark:border-slate-800 dark:bg-slate-900/90'
+const inputClass = 'w-full min-h-11 rounded-lg border border-border bg-background px-3.5 py-2.5 text-sm text-foreground transition-colors placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20'
+const buttonClass = 'min-h-11 rounded-lg bg-primary hover:bg-secondary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition-colors disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer inline-flex items-center justify-center gap-2'
+const panelClass = 'rounded-2xl border border-border bg-card erp-surface p-6 transition-colors'
 
 const getDocIcon = (type: string) => {
   switch (type) {
@@ -246,15 +246,53 @@ export default function CandidateAdmissionWorkspace() {
             <span>{stateLabels[app.eligibility]}</span>
             <span className="font-bold text-indigo-200">{complete} / {requiredDocuments.length} pièces déposées</span>
           </div>
-          <div className="w-full h-2 rounded-full bg-white/10 overflow-hidden">
+          <div className="w-full h-2 rounded-full bg-white/15 overflow-hidden">
             <div
-              className="h-full rounded-full bg-gradient-to-r from-indigo-500 via-purple-500 to-emerald-400 transition-all duration-500"
+              className="h-full rounded-full bg-[#DFA642] transition-all duration-500"
               style={{ width: `${(complete / Math.max(requiredDocuments.length, 1)) * 100}%` }}
             />
           </div>
         </div>
       </div>
     </header>
+    {/* ── Suivi Officiel Liste Principale / Liste d'Attente TAFEM-CNAEM ── */}
+    <section className="rounded-2xl border border-border bg-card erp-surface p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
+      <div className="space-y-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+            {ar ? 'وضعية الترتيب والاستحقاق' : 'Statut Liste Officielle TAFEM / CNAEM'}
+          </span>
+          <span className={`px-2.5 py-0.5 rounded-md text-[11px] font-semibold border ${
+            app.eligibility === 'main' || app.eligibility === 'invited'
+              ? 'bg-[#2A7B76]/12 text-[#1F615D] border-[#2A7B76]/25 dark:text-[#66C7C1]'
+              : 'bg-[#C88A1B]/12 text-[#9A670E] border-[#C88A1B]/25 dark:text-[#DFA642]'
+          }`}>
+            {stateLabels[app.eligibility] || app.eligibility}
+          </span>
+          {(app as any).merit_rank && (
+            <span className="px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-primary/10 text-primary border border-primary/20 tabular-nums">
+              {ar ? `الرتبة : #${(app as any).merit_rank}` : `Rang officiel : #${(app as any).merit_rank}`}
+            </span>
+          )}
+        </div>
+        <p className="text-xs text-muted-foreground">
+          {app.eligibility === 'main' || app.eligibility === 'invited'
+            ? (ar
+                ? 'أنت مدعو لإيداع ملفك الرقمي وحجز موعد الشباك قبل انتهاء الأجل.'
+                : 'Vous êtes appelé à compléter votre dossier et réserver votre créneau de dépôt physique au guichet.')
+            : (ar
+                ? 'ملفك مسجل في لائحة الانتظار؛ سيتم إشعارك تلقائياً فور فتح الدور الموالي.'
+                : 'Votre dossier est positionné sur la liste d’attente ; une notification automatique vous sera adressée dès l’appel de votre rang.')}
+        </p>
+      </div>
+      {app.invitation_expires_at && (
+        <div className="px-3.5 py-2 rounded-lg bg-[#C88A1B]/10 border border-[#C88A1B]/25 text-xs font-semibold text-[#9A670E] dark:text-[#DFA642] tabular-nums">
+          {invitationExpired
+            ? (ar ? 'انتهت مهلة التأكيد' : 'Délai d’appel expiré')
+            : (ar ? `آخر أجل : ${dateText(app.invitation_expires_at)}` : `Date limite : ${dateText(app.invitation_expires_at)}`)}
+        </div>
+      )}
+    </section>
     {app.invitation_expires_at && <p className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">{invitationExpired ? 'Votre invitation a expiré. Contactez le service admissions pour examiner les possibilités de renouvellement.' : `Confirmez et soumettez votre dossier avant le ${dateText(app.invitation_expires_at)}.`}</p>}
     {draft.error && <div role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950"><p>{copy.saveFailed} {draft.error}</p><button className="me-4 mt-2 min-h-11 underline" onClick={() => draft.conflict ? void reloadDraft() : draft.retry()}>{draft.conflict ? copy.reload : copy.retry}</button></div>}
     {error && <div role="alert" className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-red-900"><AlertCircle className="shrink-0"/><div>{error}<button className="ms-3 underline" onClick={() => void reloadDraft()}>{tr("Actualiser")}</button></div></div>}

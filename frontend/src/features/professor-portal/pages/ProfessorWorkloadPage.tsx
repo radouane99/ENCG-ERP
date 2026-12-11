@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
 Clock,
 Download,
@@ -18,6 +19,7 @@ import { useQuery } from '@tanstack/react-query';
 import api from '@/shared/lib/api';
 import { useAuthStore } from '@stores/authStore';
 import { openAuthenticatedUrl } from '@shared/lib/documentAccess';
+import { KhatamStar, ZelligeCornerWatermark, ZelligeFrieze } from '@shared/components/layout/FassiZelligeMotifs';
 import { toast } from 'sonner';
 
 export default function ProfessorWorkloadPage() {
@@ -51,15 +53,15 @@ export default function ProfessorWorkloadPage() {
   const handleDownloadWorkloadPdf = () => {
     openAuthenticatedUrl('/api/professor-portal/workload-pdf');
     toast.success(
-      isVacataire 
-        ? '📄 Téléchargement du Bordereau de Vacation Officiel & Décompte pour Paiement !'
-        : '📄 Téléchargement du Bordereau Annuel des Services Pédagogiques & Attestation de Service Fait !'
+      isVacataire
+        ? 'Téléchargement du Bordereau de Vacation Officiel & Décompte pour Paiement.'
+        : 'Téléchargement du Bordereau Annuel des Services Pédagogiques & Attestation de Service Fait.'
     );
   };
 
   const handleDownloadAnnualActivityPdf = () => {
     openAuthenticatedUrl('/api/professor-portal/annual-activity-report/pdf');
-    toast.success('🎓 Téléchargement du Bilan Annuel d\'Activité Universitaire (Dossier de Promotion CNU / MESRSFC) !');
+    toast.success('Téléchargement du Bilan Annuel d’Activité Universitaire (Dossier de Promotion CNU / MESRSFC).');
   };
 
   // Loading Skeleton Screen
@@ -149,75 +151,131 @@ export default function ProfessorWorkloadPage() {
         )}
       </div>
 
-      {/* ── Executive Header Banner ── */}
-      <div className={cn(
-        "rounded-2xl p-8 md:p-10 text-white shadow-sm border flex flex-col md:flex-row md:items-center justify-between gap-6 relative overflow-hidden transition-all duration-300",
-        isVacataire
-          ? "bg-gradient-to-br from-[#1e293b] via-[#0f172a] to-[#1e1b4b] border-amber-500/20"
-          : "bg-gradient-to-br from-[#1a3673] via-[#082663] to-[#0d1d3d] border-white/10"
-      )}>
-        <div className="absolute top-0 right-0 w-96 h-96 bg-blue-500/10 rounded-full blur-3xl pointer-events-none -mr-20 -mt-20"></div>
-        <div className="absolute bottom-0 left-1/3 w-64 h-64 bg-amber-500/10 rounded-full blur-3xl pointer-events-none"></div>
+      {/* ── Executive Header Banner (Bleu de Fès & Zellige) ── */}
+      <div className="erp-page-banner !border-t-0 rounded-2xl relative overflow-hidden">
+        <ZelligeFrieze height={5} className="relative z-20" />
+        <ZelligeCornerWatermark side="end" inverted />
 
-        <div className="flex items-center gap-5 relative z-10">
-          <div className={cn(
-            "w-16 h-16 rounded-2xl flex items-center justify-center shadow-sm shrink-0 font-bold",
-            isVacataire 
-              ? "bg-gradient-to-br from-amber-400 to-amber-500 shadow-amber-500/20 text-[#1a3673]" 
-              : "bg-gradient-to-br from-emerald-400 to-teal-500 shadow-emerald-500/20 text-[#1a3673]"
-          )}>
-            {isVacataire ? <CreditCard className="w-8 h-8" /> : <Clock className="w-8 h-8" />}
+        <div className="relative z-10 p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="flex items-center gap-5">
+            <div className="w-14 h-14 rounded-xl bg-[#0B1F3F] border border-[#DFA642]/50 text-[#DFA642] flex items-center justify-center shrink-0">
+              {isVacataire ? <CreditCard className="w-7 h-7" /> : <Clock className="w-7 h-7" />}
+            </div>
+            <div className="space-y-1.5">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[10px] font-semibold uppercase tracking-[0.09em] bg-white/10 text-[#DFA642] border border-white/15">
+                <KhatamStar size={11} className="text-[#DFA642]" />
+                {isVacataire ? 'Gestion RH & Décompte Vacations (CGI Art. 73-II-F)' : 'Service Pédagogique & Charge Statutaire'}
+              </span>
+              <h1 className="erp-page-title text-white">
+                {isVacataire
+                  ? 'Décompte des Heures de Vacation & Rémunération'
+                  : 'Suivi des Enseignements & Charge Statutaire'}
+              </h1>
+              <p className="text-xs md:text-sm text-white/80 font-medium max-w-2xl">
+                {isVacataire
+                  ? 'Suivi transparent de vos volumes horaires de vacation réalisés, retenue fiscale IGR (17 %) et ordonnancement de paiement.'
+                  : 'Suivi certifié des heures d’enseignement (CM, TD, TP), séances validées au cahier de textes et avancement statutaire.'}
+              </p>
+            </div>
           </div>
-          <div className="space-y-1">
-            <span className={cn(
-              "px-3 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-widest inline-flex items-center gap-1 border",
-              isVacataire
-                ? "bg-amber-500/20 text-amber-300 border-amber-400/30"
-                : "bg-emerald-500/20 text-emerald-300 border-emerald-400/30"
-            )}>
-              {isVacataire ? (
-                <>
-                  <CreditCard className="w-3.5 h-3.5 text-amber-400" /> Gestion RH & Décompte des Vacations
-                </>
-              ) : (
-                <>
-                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" /> Service Pédagogique & Suivi des Séances
-                </>
-              )}
-            </span>
-            <h1 className="erp-page-title">
-              {isVacataire 
-                ? "Décompte des Heures de Vacation & Rémunération" 
-                : "Suivi des Enseignements & Charge Statutaire"}
-            </h1>
-            <p className="text-xs md:text-sm text-blue-200 font-medium max-w-2xl">
-              {isVacataire
-                ? "Suivi transparent de vos volumes horaires de vacation réalisés, décomptes mensuels et ordonnancement de paiement."
-                : "Suivi certifié des heures d'enseignement (CM, TD, TP), séances validées au cahier de textes et avancement statutaire."}
-            </p>
-          </div>
-        </div>
 
-        <div className="flex flex-wrap items-center gap-3 shrink-0">
-          <button
-            onClick={handleDownloadWorkloadPdf}
-            className="px-5 py-3.5 rounded-2xl text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-all shadow-lg shrink-0 cursor-pointer bg-white/15 hover:bg-white/25 text-white border border-white/20 backdrop-blur-sm"
-          >
-            <Download className="w-4 h-4 text-amber-300" /> 
-            {isVacataire ? "Bordereau de Vacation (PDF)" : "Attestation Service Fait (PDF)"}
-          </button>
-
-          {!isVacataire && (
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
             <button
-              onClick={handleDownloadAnnualActivityPdf}
-              className="px-5 py-3.5 rounded-2xl text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-all shadow-lg shrink-0 cursor-pointer bg-amber-400 hover:bg-amber-300 text-[#1a3673] shadow-amber-400/20"
+              onClick={handleDownloadWorkloadPdf}
+              className="px-4 py-2.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition-colors shrink-0 cursor-pointer bg-white/12 hover:bg-white/20 text-white border border-white/20"
             >
-              <GraduationCap className="w-4 h-4" /> 
-              Bilan Annuel d'Activité (PDF CNU)
+              <Download className="w-4 h-4 text-[#DFA642]" />
+              {isVacataire ? 'Bordereau de Vacation (PDF)' : 'Attestation Service Fait (PDF)'}
             </button>
-          )}
+
+            {!isVacataire && (
+              <button
+                onClick={handleDownloadAnnualActivityPdf}
+                className="px-4 py-2.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition-colors shrink-0 cursor-pointer bg-[#DFA642] hover:bg-[#e8b454] text-[#0B1F3F]"
+              >
+                <GraduationCap className="w-4 h-4" />
+                Bilan Annuel d'Activité (PDF CNU)
+              </button>
+            )}
+          </div>
         </div>
       </div>
+
+      {/* ── Vacataire Dossier Legal Completeness & Payment Pipeline (CGI Art. 73-II-F) ── */}
+      {isVacataire && (() => {
+        const docs = [
+          { key: 'rib', label: 'RIB Bancaire Certifié', ok: Boolean(w?.dossier?.rib || w?.rib || (user as any)?.rib) },
+          { key: 'auth', label: 'Autorisation d’enseigner', ok: Boolean(w?.dossier?.employer_authorization || w?.has_contract) },
+          { key: 'diploma', label: 'Copie Diplôme le plus élevé', ok: Boolean(w?.dossier?.diploma || w?.has_contract) },
+          { key: 'cin', label: 'Carte Nationale (CIN) valide', ok: Boolean(w?.dossier?.cin || (user as any)?.cin || w?.cin) },
+        ];
+        const completedCount = docs.filter((d) => d.ok).length;
+        const pct = Math.round((completedCount / docs.length) * 100);
+        return (
+          <div className="bg-card erp-surface rounded-2xl p-5 sm:p-6 border border-border space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-3.5 border-b border-border/80">
+              <div>
+                <h2 className="text-base sm:text-lg font-bold text-foreground" style={{ fontFamily: 'var(--font-academic)' }}>
+                  Conformité Dossier Administratif & Circuit de Liquidation
+                </h2>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Les 4 pièces réglementaires requises avant transmission à la Trésorerie · Retenue libératoire IGR de 17 % (CGI Art. 73-II-F).
+                </p>
+              </div>
+              <div className="flex items-center gap-2.5">
+                <span className="px-2.5 py-1 rounded-md text-xs font-semibold bg-[#2A7B76]/10 text-[#1F615D] dark:text-[#66C7C1] border border-[#2A7B76]/25 tabular-nums">
+                  Complétude : {completedCount}/4 ({pct}%)
+                </span>
+                <Link
+                  to="/professor/documents"
+                  className="px-3 py-1.5 rounded-lg bg-primary text-primary-foreground hover:bg-secondary text-xs font-semibold transition-colors"
+                >
+                  Mes documents fiscaux →
+                </Link>
+              </div>
+            </div>
+
+            <div className="w-full h-2 rounded-full bg-muted overflow-hidden">
+              <div className="h-full bg-[#2A7B76] rounded-full transition-all duration-500" style={{ width: `${pct}%` }} />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              {docs.map((doc) => (
+                <div
+                  key={doc.key}
+                  className={`flex items-center justify-between p-3.5 rounded-xl border ${
+                    doc.ok
+                      ? 'bg-[#2A7B76]/6 border-[#2A7B76]/25 text-foreground'
+                      : 'bg-[#C88A1B]/6 border-[#C88A1B]/25 text-foreground'
+                  }`}
+                >
+                  <span className="text-xs font-semibold">{doc.label}</span>
+                  {doc.ok ? (
+                    <CheckCircle2 className="w-4 h-4 text-[#2A7B76] shrink-0" />
+                  ) : (
+                    <AlertCircle className="w-4 h-4 text-[#C88A1B] shrink-0" />
+                  )}
+                </div>
+              ))}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1 text-xs">
+              <div className="p-3 rounded-lg bg-muted/40 border border-border flex items-center justify-between">
+                <span className="font-semibold text-foreground">1. Visa Chef de Département</span>
+                <span className="text-[10px] font-semibold uppercase tracking-[0.05em] text-[#2A7B76]">Heures certifiées</span>
+              </div>
+              <div className="p-3 rounded-lg bg-muted/40 border border-border flex items-center justify-between">
+                <span className="font-semibold text-foreground">2. Signature Direction / SG</span>
+                <span className="text-[10px] font-semibold uppercase tracking-[0.05em] text-primary">Ordonnancement</span>
+              </div>
+              <div className="p-3 rounded-lg bg-muted/40 border border-border flex items-center justify-between">
+                <span className="font-semibold text-foreground">3. Liquidation Trésorerie</span>
+                <span className="text-[10px] font-semibold uppercase tracking-[0.05em] text-[#9A670E] dark:text-[#DFA642]">Net après IGR 17%</span>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* ── AUTOMATIC VIEW SWITCHING: PERMANENT vs VACATAIRE ── */}
       {!isVacataire ? (

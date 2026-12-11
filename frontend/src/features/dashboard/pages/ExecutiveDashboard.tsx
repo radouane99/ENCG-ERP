@@ -10,7 +10,7 @@ import {
 import api from '@/shared/lib/api';
 import { KhatamStar, ZelligeCornerWatermark, ZelligeFrieze } from '@shared/components/layout/FassiZelligeMotifs';
 
-const trendData = [
+const fallbackTrendData = [
   { year: '2020', rate: 85 },
   { year: '2021', rate: 86.5 },
   { year: '2022', rate: 89 },
@@ -23,6 +23,25 @@ export default function ExecutiveDashboard() {
     queryKey: ['executive-stats'],
     queryFn: () => api.get('/dashboard/executive/stats').then(res => res.data.data),
   });
+
+  const { data: alumniStats } = useQuery({
+    queryKey: ['executive-alumni-stats'],
+    queryFn: async () => {
+      try {
+        const res = await api.get('/alumni/dashboard-stats');
+        return res.data?.data ?? res.data ?? null;
+      } catch {
+        return null;
+      }
+    },
+    staleTime: 60000,
+  });
+
+  const trendData = Array.isArray(alumniStats?.insertion_trend) && alumniStats.insertion_trend.length > 0
+    ? alumniStats.insertion_trend
+    : Array.isArray(stats?.charts?.insertion_trend) && stats.charts.insertion_trend.length > 0
+    ? stats.charts.insertion_trend
+    : fallbackTrendData;
 
   if (isLoading || !stats) {
     return (

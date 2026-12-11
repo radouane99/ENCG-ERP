@@ -4,6 +4,7 @@ namespace App\Actions\Internship;
 
 use App\Models\AcademicYear;
 use App\Models\Internship;
+use App\Models\InternshipEvaluation;
 use App\Models\Student;
 use App\Models\User;
 use Carbon\Carbon;
@@ -66,6 +67,72 @@ final class ManageConventionAction
             activity()->performedOn($stage)->withProperties(['company_acceptance' => true])->log('company_convention_accepted');
 
             return $stage;
+        });
+    }
+
+    public function submitCompanyEvaluation(string $token, array $data): InternshipEvaluation
+    {
+        return DB::transaction(function () use ($token, $data) {
+            $stage = Internship::where(fn ($q) => $q->where('company_token_hash', hash('sha256', $token))->orWhere('security_token', $token))
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            abort_unless(
+                $stage->company_token_hash
+                && $stage->status->value !== 'cancelled'
+                && $stage->school_signed_by
+                && $stage->insurance_verified_by,
+                422,
+                'Lien d’évaluation invalide ou convention annulée.'
+            );
+
+            abort_unless(
+                strtolower(trim((string) $stage->supervisor_email)) === strtolower(trim((string) $data['email'])),
+                422,
+                'L’adresse email ne correspond pas au contact entreprise enregistré sur la convention.'
+            );
+
+            $behavior = (float) $data['behavior_score'];
+            $technical = (float) $data['technical_score'];
+            $initiative = (float) $data['initiative_score'];
+            $report = (float) $data['report_score'];
+            $finalScore = round(min(20, max(0, $behavior + $technical + $initiative + $report)), 2);
+
+            $mention = $finalScore >= 16
+                ? 'Très Bien'
+                : ($finalScore >= 14
+                    ? 'Bien'
+                    : ($finalScore >= 12
+                        ? 'Assez Bien'
+                        : ($finalScore >= 10 ? 'Passable' : 'Insuffisant')));
+
+            $formattedComments = trim(
+                'Encadrant entreprise : '.trim((string) $data['mentor_name'])
+                .(empty($data['comments']) ? '' : "\n".trim((string) $data['comments']))
+            );
+
+            $evaluation = InternshipEvaluation::updateOrCreate(
+                [
+                    'internship_id' => $stage->id,
+                    'evaluator_type' => 'company',
+                ],
+                [
+                    'behavior_score' => $behavior,
+                    'technical_score' => $technical,
+                    'initiative_score' => $initiative,
+                    'report_score' => $report,
+                    'final_score' => $finalScore,
+                    'mention' => $mention,
+                    'comments' => $formattedComments,
+                ]
+            );
+
+            activity()
+                ->performedOn($stage)
+                ->withProperties(['final_score' => $finalScore, 'mention' => $mention, 'mentor_name' => $data['mentor_name']])
+                ->log('company_trainee_evaluated');
+
+            return $evaluation;
         });
     }
 }
