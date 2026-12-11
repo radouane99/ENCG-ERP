@@ -134,24 +134,39 @@ export default function AdmissionCalendarPanel({
               </p>
             )}
             {calendar.data.campaigns.length > 0 && (
-              <div className={`mt-5 grid gap-4 ${compact ? '' : 'md:grid-cols-2'}`}>
+              <div
+                className={`mt-5 grid gap-4 ${
+                  compact || calendar.data.campaigns.length === 1 ? 'grid-cols-1' : 'md:grid-cols-2'
+                }`}
+              >
                 {calendar.data.campaigns.map((campaign) => (
-                  <article key={campaign.id} className="portal-notice">
-                    <p className="font-mono text-xs font-semibold uppercase tracking-wide text-[var(--portal-ink-muted)]">
-                      {campaign.entry_route.toUpperCase()} · S{campaign.entry_semester} ·{' '}
-                      {t[campaign.state]}
-                    </p>
-                    <h3 className="mt-2 text-base font-semibold text-[var(--portal-ink)]">
-                      {campaign.name}
-                    </h3>
-                    <p className="mt-1.5 text-sm text-[var(--portal-ink-muted)]">
-                      {t.dates} {format(campaign.open_date)} {t.until}{' '}
-                      {format(campaign.close_date)}
-                    </p>
+                  <article
+                    key={campaign.id}
+                    className={`portal-notice ${
+                      !compact && calendar.data.campaigns.length === 1
+                        ? 'flex flex-col md:flex-row md:items-center md:justify-between gap-4'
+                        : ''
+                    }`}
+                  >
+                    <div>
+                      <p className="font-mono text-xs font-semibold uppercase tracking-wide text-[var(--portal-ink-muted)]">
+                        {campaign.entry_route.toUpperCase()} · S{campaign.entry_semester} ·{' '}
+                        {t[campaign.state]}
+                      </p>
+                      <h3 className="mt-2 text-base font-semibold text-[var(--portal-ink)]">
+                        {campaign.name}
+                      </h3>
+                      <p className="mt-1.5 text-sm text-[var(--portal-ink-muted)]">
+                        {t.dates} {format(campaign.open_date)} {t.until}{' '}
+                        {format(campaign.close_date)}
+                      </p>
+                    </div>
                     {campaign.state === 'open' && !compact && (
                       <Link
                         to={`/inscription?campaign_id=${campaign.id}`}
-                        className="portal-action portal-action-primary mt-4"
+                        className={`portal-action portal-action-primary shrink-0 ${
+                          calendar.data.campaigns.length === 1 ? 'mt-2 md:mt-0' : 'mt-4'
+                        }`}
                       >
                         <span>{t.register}</span>
                         <ArrowRight

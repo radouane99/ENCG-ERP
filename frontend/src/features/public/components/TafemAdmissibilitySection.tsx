@@ -62,9 +62,11 @@ export default function TafemAdmissibilitySection({ isRtl = false }: { isRtl?: b
             }
           }}
         >
-          <label className="text-sm font-medium text-[var(--portal-ink)]">
+          <label htmlFor="tafem-session" className="text-sm font-medium text-[var(--portal-ink)]">
             Session
             <select
+              id="tafem-session"
+              name="campaign_id"
               aria-label="Session admissibilité"
               value={campaignId}
               onChange={(event) => {
@@ -81,9 +83,11 @@ export default function TafemAdmissibilitySection({ isRtl = false }: { isRtl?: b
             </select>
           </label>
 
-          <label className="text-sm font-medium text-[var(--portal-ink)]">
+          <label htmlFor="tafem-cne" className="text-sm font-medium text-[var(--portal-ink)]">
             Code Massar
             <input
+              id="tafem-cne"
+              name="cne"
               required
               value={cne}
               onChange={(e) => setCne(e.target.value.toUpperCase())}
@@ -91,9 +95,11 @@ export default function TafemAdmissibilitySection({ isRtl = false }: { isRtl?: b
             />
           </label>
 
-          <label className="text-sm font-medium text-[var(--portal-ink)]">
+          <label htmlFor="tafem-cin" className="text-sm font-medium text-[var(--portal-ink)]">
             Numéro CNIE
             <input
+              id="tafem-cin"
+              name="cin"
               required
               value={cin}
               onChange={(e) => setCin(e.target.value.toUpperCase())}

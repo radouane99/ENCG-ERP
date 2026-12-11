@@ -416,6 +416,136 @@
   line-height: 1.4;
 }
 
+/* ── USMBA-inspired institutional motion, ticker & refined hover system ── */
+
+/* Subtle architectural nav link underline sweep */
+.portal-nav-link {
+  position: relative;
+  padding-block: 0.25rem;
+  transition: color 0.18s ease;
+}
+
+.portal-nav-link::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  bottom: -2px;
+  height: 2px;
+  background: linear-gradient(90deg, var(--portal-navy), var(--portal-ochre));
+  transform: scaleX(0);
+  transform-origin: start;
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.portal-nav-link:hover::after,
+.portal-nav-link:focus-visible::after {
+  transform: scaleX(1);
+}
+
+/* Official USMBA Flash Info horizontal ticker */
+@keyframes portal-marquee-ltr {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes portal-marquee-rtl {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(50%, 0, 0);
+  }
+}
+
+.portal-ticker-viewport {
+  overflow: hidden;
+  mask-image: linear-gradient(to right, transparent 0%, #000 3%, #000 97%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 3%, #000 97%, transparent 100%);
+}
+
+.portal-ticker-track {
+  display: flex;
+  width: max-content;
+  align-items: center;
+  gap: 2.5rem;
+  animation: portal-marquee-ltr 38s linear infinite;
+}
+
+[dir="rtl"] .portal-ticker-track {
+  animation-name: portal-marquee-rtl;
+}
+
+.portal-ticker-viewport:hover .portal-ticker-track,
+.portal-ticker-viewport:focus-within .portal-ticker-track {
+  animation-play-state: paused;
+}
+
+/* Subtle Ken Burns slow zoom for hero campus slides */
+@keyframes portal-ken-burns {
+  0% {
+    transform: scale(1);
+  }
+  100% {
+    transform: scale(1.055);
+  }
+}
+
+.portal-slide-ken-burns {
+  animation: portal-ken-burns 8s ease-out forwards;
+}
+
+/* Restrained card lift + animated top architectural rule */
+.portal-card-lift {
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.2s ease,
+    box-shadow 0.22s ease;
+}
+
+.portal-card-lift::before {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--portal-navy), var(--portal-teal), var(--portal-ochre));
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[dir="rtl"] .portal-card-lift::before {
+  transform-origin: right;
+}
+
+.portal-card-lift:hover {
+  transform: translateY(-3px);
+  border-color: var(--portal-navy);
+  box-shadow: 0 12px 28px -18px rgb(19 58 114 / 28%);
+}
+
+.portal-card-lift:hover::before {
+  transform: scaleX(1);
+}
+
+/* Subtle intersection scroll-reveal */
+.portal-reveal {
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.portal-reveal[data-visible="true"] {
+  opacity: 1;
+  transform: translateY(0);
+}
+
 @media (max-width: 640px) {
   .portal-notice,
   .portal-help {
@@ -424,6 +554,15 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .portal-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .portal-ticker-track {
+    animation: none !important;
+  }
+
   .public-portal *,
   .public-portal *::before,
   .public-portal *::after {

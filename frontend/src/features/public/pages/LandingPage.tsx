@@ -39,17 +39,26 @@ import {
   ZelligeFrieze,
   ZelligeHeroArt,
 } from '../components/FassiZelligeMotifs';
+import {
+  EncgFiguresAndFormations,
+  FlashInfoTicker,
+  HeroCampusSlider,
+  OfficialNoticesGrid,
+  ScrollProgressAndTopButton,
+  UsmbaEservicesStrip,
+} from '../components/UsmbaShowcaseSections';
 
 const dict = {
   fr: {
     utilityAffiliation: 'Université Sidi Mohamed Ben Abdellah — Fès · Royaume du Maroc',
     utilityShort: 'USMBA · Fès',
-    officialSiteShort: 'encgf-usmba.ac.ma',
-    navAdmissions: 'Admissions & calendrier',
-    navGuide: 'Comment s’inscrire ?',
-    navSpaces: 'Espaces utilisateurs',
-    navServices: 'Services numériques',
-    navFaq: 'Questions fréquentes',
+    officialSiteShort: 'www.encg.usmba.ac.ma',
+    navAdmissions: 'Admissions',
+    navFormations: 'Formations',
+    navGuide: 'Inscription',
+    navSpaces: 'Espaces',
+    navServices: 'Services',
+    navFaq: 'FAQ',
     navContact: 'Contact',
     navDash: 'Tableau de bord',
     navLogin: 'Connexion',
@@ -111,9 +120,9 @@ const dict = {
     address: 'Adresse',
     phone: 'Téléphone',
     email: 'Email',
-    unknownAddress: 'Route d’Immouzer, B.P. A81 — 30000 Fès, Maroc',
-    unknownPhone: 'Téléphone non renseigné',
-    unknownEmail: 'Email institutionnel non renseigné',
+    unknownAddress: 'ENCG Fès, Route d’Immouzer, B.P. A81 — 30000 Fès, Maroc',
+    unknownPhone: '0535 62 29 32 / 0535 62 46 66',
+    unknownEmail: 'communication.encg@usmba.ac.ma',
     sent: 'Demande enregistrée',
     keepRef: 'Conservez votre référence',
     refHelp: 'Le service concerné pourra retrouver votre demande.',
@@ -155,11 +164,12 @@ const dict = {
   en: {
     utilityAffiliation: 'Sidi Mohamed Ben Abdellah University — Fes · Kingdom of Morocco',
     utilityShort: 'USMBA · Fes',
-    officialSiteShort: 'encgf-usmba.ac.ma',
-    navAdmissions: 'Admissions & calendar',
+    officialSiteShort: 'www.encg.usmba.ac.ma',
+    navAdmissions: 'Admissions',
+    navFormations: 'Programs',
     navGuide: 'How to enroll',
-    navSpaces: 'User spaces',
-    navServices: 'Digital services',
+    navSpaces: 'Spaces',
+    navServices: 'Services',
     navFaq: 'FAQ',
     navContact: 'Contact',
     navDash: 'Dashboard',
@@ -222,9 +232,9 @@ const dict = {
     address: 'Address',
     phone: 'Phone',
     email: 'Email',
-    unknownAddress: 'Route d’Immouzer, P.O. Box A81 — 30000 Fes, Morocco',
-    unknownPhone: 'Phone number unavailable',
-    unknownEmail: 'Institutional email unavailable',
+    unknownAddress: 'ENCG Fes, Route d’Immouzer, P.O. Box A81 — 30000 Fes, Morocco',
+    unknownPhone: '+212 535 62 29 32 / 0535 62 46 66',
+    unknownEmail: 'communication.encg@usmba.ac.ma',
     sent: 'Request recorded',
     keepRef: 'Keep your reference',
     refHelp: 'The relevant department can use it to find your request.',
@@ -266,12 +276,13 @@ const dict = {
   ar: {
     utilityAffiliation: 'جامعة سيدي محمد بن عبد الله — فاس · المملكة المغربية',
     utilityShort: 'جامعة سيدي محمد بن عبد الله · فاس',
-    officialSiteShort: 'encgf-usmba.ac.ma',
-    navAdmissions: 'القبول والتسجيل',
-    navGuide: 'كيف أسجل؟',
-    navSpaces: 'فضاءات المستخدمين',
-    navServices: 'الخدمات الرقمية',
-    navFaq: 'الأسئلة الشائعة',
+    officialSiteShort: 'www.encg.usmba.ac.ma',
+    navAdmissions: 'القبول',
+    navFormations: 'التكوينات',
+    navGuide: 'التسجيل',
+    navSpaces: 'الفضاءات',
+    navServices: 'الخدمات',
+    navFaq: 'الأسئلة',
     navContact: 'التواصل',
     navDash: 'لوحة التحكم',
     navLogin: 'تسجيل الدخول',
@@ -333,9 +344,9 @@ const dict = {
     address: 'العنوان',
     phone: 'الهاتف',
     email: 'البريد الإلكتروني',
-    unknownAddress: 'طريق إيموزار، ص.ب A81 — 30000 فاس، المغرب',
-    unknownPhone: 'رقم الهاتف غير متاح',
-    unknownEmail: 'البريد الإلكتروني للمؤسسة غير متاح',
+    unknownAddress: 'المدرسة الوطنية للتجارة والتسيير بفاس، طريق إيموزار، ص.ب A81 — 30000 فاس، المغرب',
+    unknownPhone: '0535 62 29 32 / 0535 62 46 66',
+    unknownEmail: 'communication.encg@usmba.ac.ma',
     sent: 'تم تسجيل الطلب',
     keepRef: 'احتفظ بمرجع طلبك',
     refHelp: 'يستطيع القسم المعني العثور على طلبك بهذا المرجع.',
@@ -442,6 +453,9 @@ export default function LandingPage() {
       dir={isRTL ? 'rtl' : 'ltr'}
       className="public-portal min-h-screen font-sans antialiased selection:bg-[#13294B] selection:text-white"
     >
+      {/* ── Top Reading Progress Bar & Floating Back-to-Top ── */}
+      <ScrollProgressAndTopButton lang={lang} />
+
       {/* ── Institutional Header & Navigation ── */}
       <nav
         onKeyDown={(event) => {
@@ -467,7 +481,7 @@ export default function LandingPage() {
 
             <div className="flex shrink-0 items-center gap-3">
               <a
-                href="https://encgf-usmba.ac.ma"
+                href="https://www.encg.usmba.ac.ma/"
                 target="_blank"
                 rel="noreferrer"
                 className="hidden lg:inline-flex items-center gap-1 text-slate-300 hover:text-white transition-colors"
@@ -520,14 +534,14 @@ export default function LandingPage() {
 
         {/* Main Institutional Header */}
         <div className="bg-[#FCFBF8]/95 dark:bg-[#0A1526]/95 backdrop-blur-md border-b border-[var(--portal-line)]">
-          <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 py-3">
+          <div className="mx-auto flex max-w-7xl items-center justify-between gap-6 px-4 sm:px-6 py-3">
             {/* Official Crest & Wordmark */}
-            <a href="#vision" className="flex min-w-0 items-center gap-3 focus-visible:rounded">
-              <div className="flex h-11 sm:h-12 items-center rounded bg-white px-1.5 py-0.5 dark:ring-1 dark:ring-white/15">
+            <a href="#vision" className="flex shrink-0 items-center gap-3 focus-visible:rounded">
+              <div className="flex h-12 sm:h-14 items-center rounded bg-white px-2 py-1 dark:ring-1 dark:ring-white/15">
                 <img
                   src="/logo-encg.png"
                   alt="ENCG Fès — USMBA"
-                  className="h-full w-auto max-w-[165px] sm:max-w-[210px] object-contain"
+                  className="h-full w-auto max-w-[180px] sm:max-w-[225px] object-contain"
                   onError={(e) => {
                     (e.currentTarget as HTMLImageElement).style.display = 'none';
                   }}
@@ -535,24 +549,27 @@ export default function LandingPage() {
               </div>
             </a>
 
-            {/* Primary Navigation Links */}
-            <div className="hidden xl:flex items-center gap-7 text-[0.875rem] font-medium text-[var(--portal-ink-muted)]">
-              <a href="#inscriptions" className="hover:text-[var(--portal-ink)] transition-colors">
+            {/* Primary Navigation Links — Guaranteed Single-Line */}
+            <div className="hidden xl:flex items-center gap-6 text-[0.875rem] font-medium text-[var(--portal-ink-muted)] whitespace-nowrap">
+              <a href="#inscriptions" className="portal-nav-link whitespace-nowrap hover:text-[var(--portal-ink)]">
                 {t.navAdmissions}
               </a>
-              <a href="#guide-inscription" className="hover:text-[var(--portal-ink)] transition-colors">
+              <a href="#formations" className="portal-nav-link whitespace-nowrap hover:text-[var(--portal-ink)]">
+                {t.navFormations}
+              </a>
+              <a href="#guide-inscription" className="portal-nav-link whitespace-nowrap hover:text-[var(--portal-ink)]">
                 {t.navGuide}
               </a>
-              <a href="#ecosystem" className="hover:text-[var(--portal-ink)] transition-colors">
+              <a href="#ecosystem" className="portal-nav-link whitespace-nowrap hover:text-[var(--portal-ink)]">
                 {t.navSpaces}
               </a>
-              <a href="#ia" className="hover:text-[var(--portal-ink)] transition-colors">
+              <a href="#ia" className="portal-nav-link whitespace-nowrap hover:text-[var(--portal-ink)]">
                 {t.navServices}
               </a>
-              <a href="#questions-frequentes" className="hover:text-[var(--portal-ink)] transition-colors">
+              <a href="#questions-frequentes" className="portal-nav-link whitespace-nowrap hover:text-[var(--portal-ink)]">
                 {t.navFaq}
               </a>
-              <a href="#contact" className="hover:text-[var(--portal-ink)] transition-colors">
+              <a href="#contact" className="portal-nav-link whitespace-nowrap hover:text-[var(--portal-ink)]">
                 {t.navContact}
               </a>
             </div>
@@ -600,6 +617,7 @@ export default function LandingPage() {
               <div className="mx-auto grid max-w-7xl gap-1 text-sm sm:grid-cols-2">
                 {[
                   ['#inscriptions', t.navAdmissions],
+                  ['#formations', t.navFormations],
                   ['#guide-inscription', t.navGuide],
                   ['#ecosystem', t.navSpaces],
                   ['#ia', t.navServices],
@@ -640,6 +658,9 @@ export default function LandingPage() {
           )}
         </div>
       </nav>
+
+      {/* ── USMBA Official Flash Info Ticker ── */}
+      <FlashInfoTicker lang={lang} />
 
       {/* ── Institutional Hero with Fassi Zellij Composition ── */}
       <header
@@ -705,17 +726,7 @@ export default function LandingPage() {
             <div className="lg:col-span-5">
               <div className="portal-surface shadow-md shadow-[#0B1F3F]/8 dark:shadow-black/35">
                 <ZelligeFrieze height={5} />
-                <div className="relative aspect-[16/10] w-full overflow-hidden bg-slate-100 dark:bg-slate-900">
-                  <img
-                    src="/login-bg.png"
-                    alt={t.campusCaptionTitle}
-                    className="h-full w-full object-cover object-center"
-                  />
-                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#0B1F3F]/92 via-[#0B1F3F]/55 to-transparent px-5 pb-4 pt-10 text-white">
-                    <div className="text-sm font-semibold leading-snug">{t.campusCaptionTitle}</div>
-                    <div className="mt-0.5 text-xs text-slate-200/90">{t.campusCaptionSub}</div>
-                  </div>
-                </div>
+                <HeroCampusSlider lang={lang} isRTL={isRTL} />
 
                 {/* Structured Direct Access List */}
                 <div className="divide-y divide-[var(--portal-line)] bg-[var(--portal-surface-bg)]">
@@ -776,10 +787,23 @@ export default function LandingPage() {
       </header>
 
       <main>
+        {/* ── USMBA Plateformes & E-Services Ribbon ── */}
+        <UsmbaEservicesStrip lang={lang} isRTL={isRTL} />
+
+        {/* ── Official Notices & Updates Grid (FLS-Inspired) ── */}
+        <OfficialNoticesGrid
+          lang={lang}
+          isRTL={isRTL}
+          announcements={publicPortal.data?.announcements}
+        />
+
         {/* ── Admissions Calendar, Official Notices & Registration Guide ── */}
         <AdmissionCalendarPanel lang={lang} />
         <PublicAdmissionsInformation lang={lang} />
         <TafemAdmissibilitySection isRtl={isRTL} />
+
+        {/* ── ENCG Fès en Chiffres (Animated) & Formations Accréditées ── */}
+        <EncgFiguresAndFormations lang={lang} isRTL={isRTL} />
 
         {/* ── User Spaces / Roles ── */}
         <div id="ecosystem" className="scroll-mt-28">
@@ -1165,7 +1189,7 @@ export default function LandingPage() {
               <ul className="space-y-2.5 text-sm">
                 <li>
                   <a
-                    href="https://encgf-usmba.ac.ma"
+                    href="https://www.encg.usmba.ac.ma/"
                     target="_blank"
                     rel="noreferrer"
                     className="inline-flex items-center gap-1.5 text-slate-300 hover:text-white transition-colors"
