@@ -70,7 +70,6 @@ class EncgFullJourneyE2ETest extends TestCase
 
         $token = 'ENCG-CARD-'.Str::upper(Str::random(12));
         StudentCard::create([
-            'institution_id' => 1,
             'student_id' => $studentUser->id,
             'card_number' => 'ENCG-2026-901',
             'qr_token' => $token,
@@ -86,10 +85,11 @@ class EncgFullJourneyE2ETest extends TestCase
             ->assertJsonPath('success', true);
 
         // 2. Public verifier checks student card QR code via Universal Verify
-        $verify = $this->getJson("/api/documents/universal-verify?code={$token}");
+        $verify = $this->postJson('/api/documents/universal-verify', ['code' => $token]);
         $verify->assertOk()
-            ->assertJsonPath('valid', true)
-            ->assertJsonPath('document.card_number', 'ENCG-2026-901');
+            ->assertJsonPath('is_valid', true)
+            ->assertJsonPath('data.digital_identifier', 'ENCG-2026-901')
+            ->assertJsonPath('data.cne', 'N130990011');
     }
 
     public function test_permanent_vs_vacataire_strict_legal_document_segregation(): void
