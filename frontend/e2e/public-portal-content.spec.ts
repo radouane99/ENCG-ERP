@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test'
 import { mockApi, seedSession } from './helpers'
 
 const portal = {
-  revision: 0, timezone: 'Africa/Casablanca', contact: { name: 'ENCG Synthetic', email: 'official@example.test', phone: '0000000000', address: 'Synthetic official address', hours: 'Synthetic reception hours' },
+  revision: 0, timezone: 'Africa/Casablanca', admissions_public_visible: true, contact: { name: 'ENCG Synthetic', email: 'official@example.test', phone: '0000000000', address: 'Synthetic official address', hours: 'Synthetic reception hours' },
   guides: { tafem: { instructions: 'TAFEM official instructions', documents: ['bac', 'cnie', 'releve_notes', 'photo'], physical_checklist: ['Baccalauréat original contrôlé'] }, cnaem: { instructions: 'CNAEM official instructions', documents: ['bac', 'cnie', 'photo', 'attestation_admission', 'releve_parcours'], physical_checklist: ['Attestation officielle d’admission CNAEM contrôlée'] } },
   announcements: [] as { id: string; title: string; body: string; status: string; starts_on: string; ends_on: string; attachment_id?: string | null }[], attachments: [],
 }
@@ -22,7 +22,7 @@ test('candidate guide distinguishes CNAEM, keeps closed calendar and links prote
   await expect(page.getByText('Attestation officielle d’admission CNAEM', { exact: true })).toBeVisible()
   await expect(page.getByTestId('public-admission-calendar').getByRole('status')).toHaveText('Inscriptions fermées')
   await page.locator('#guide-inscription').screenshot({ path: 'test-results/public-design-guide-desktop.png' })
-  await page.getByRole('link', { name: 'Suivre mon dossier', exact: true }).click()
+  await page.locator('#guide-inscription').getByRole('link', { name: 'Suivre mon dossier', exact: true }).click()
   await expect(page).toHaveURL(/login/)
 })
 
@@ -30,7 +30,7 @@ test('public support records a reference and uses institution contact data', asy
   let sent: any = null
   await page.route('**/api/contact', route => { sent = route.request().postDataJSON(); return route.fulfill({ json: { success: true, reference: 'DEM-000042', department: 'admissions' } }) })
   await page.goto('/', { waitUntil: 'domcontentloaded' })
-  await expect(page.getByText('Synthetic reception hours')).toBeVisible()
+  await expect(page.locator('#contact').getByText('Synthetic reception hours')).toBeVisible()
   await page.locator('#public-contact-name').fill('Synthetic Candidate')
   await page.locator('#public-contact-email').fill('person@example.test')
   await page.locator('#public-contact-subject').selectOption('documents')
@@ -95,7 +95,7 @@ test('published notice and official PDF stay usable on a mobile screen', async (
   const attachment = 'd970b8d5-d586-4d13-9838-09b73f711192'
   await page.route('**/public/admissions/portal', route => route.fulfill({ json: { data: { ...portal, announcements: [{ id: 'notice', title: 'Communiqué officiel de l’établissement', body: 'Présentation des pièces selon le calendrier officiel.', status: 'published', starts_on: '2026-10-01', ends_on: '2026-12-31', attachment_id: attachment }] } } }))
   await page.goto('/', { waitUntil: 'domcontentloaded' })
-  await expect(page.getByRole('heading', { name: 'Communiqué officiel de l’établissement', exact: true })).toBeVisible()
+  await expect(page.locator('#guide-inscription').getByRole('heading', { name: 'Communiqué officiel de l’établissement', exact: true })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Télécharger le communiqué officiel' })).toHaveAttribute('href', new RegExp(`/announcements/${attachment}/pdf$`))
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true)
   await page.screenshot({ path: 'test-results/public-portal-notice-mobile.png', fullPage: true })
@@ -121,7 +121,7 @@ test('tablet and mobile navigation keep the registration guide reachable', async
   await page.goto('/', { waitUntil: 'domcontentloaded' })
   await expect(page.getByRole('heading', { name: 'Comment s’inscrire ?' })).toBeVisible()
   await page.getByRole('button', { name: 'Ouvrir la navigation' }).click()
-  await page.locator('#public-mobile-navigation').getByRole('link', { name: 'Comment s’inscrire ?', exact: true }).click()
+  await page.locator('#public-mobile-navigation').locator('a[href="#guide-inscription"]').click()
   await expect(page).toHaveURL(/#guide-inscription$/)
   await expect(page.getByRole('button', { name: 'Ouvrir la navigation' })).toHaveAttribute('aria-expanded', 'false')
   await page.setViewportSize({ width: 390, height: 844 })

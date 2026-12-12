@@ -2,7 +2,25 @@ import { test, expect } from '@playwright/test'
 import { mockApi } from './helpers'
 
 const campaign = { id: 71, name: 'TAFEM — Campagne officielle', entry_route: 'tafem', entry_semester: 1, open_date: '2026-11-01', close_date: '2026-11-10', state: 'open' }
-test.beforeEach(async ({ page }) => { await mockApi(page) })
+test.beforeEach(async ({ page }) => {
+  await mockApi(page)
+  await page.route('**/public/admissions/portal', route => route.fulfill({
+    json: {
+      data: {
+        revision: 0,
+        timezone: 'Africa/Casablanca',
+        admissions_public_visible: true,
+        contact: { name: 'ENCG Fès', email: 'contact@encg.test', phone: '0535600000', address: 'Route Imouzzer, Fès', hours: 'Lun-Ven 08h30-16h30' },
+        guides: {
+          tafem: { instructions: 'TAFEM', documents: ['bac', 'cnie'], physical_checklist: [] },
+          cnaem: { instructions: 'CNAEM', documents: ['bac', 'cnie'], physical_checklist: [] },
+        },
+        announcements: [],
+        attachments: [],
+      },
+    },
+  }))
+})
 
 test('closed landing has no permanent open-session popup and keeps existing dossier access', async ({ page }) => {
   await page.route('**/public/admissions/calendar', route => route.fulfill({ json: { data: { state: 'closed', campaigns: [], timezone: 'Africa/Casablanca', server_now: '2026-10-26T12:00:00Z' } } }))
