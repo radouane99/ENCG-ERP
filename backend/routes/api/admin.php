@@ -283,6 +283,7 @@ Route::middleware(['auth:sanctum', 'institution.context', 'role:admin|super-admi
     Route::get('student-cards', [StudentCardController::class, 'index']);
     Route::patch('student-cards/{id}/status', [StudentCardController::class, 'updateStatus']);
     Route::post('student-cards/bulk', [StudentCardController::class, 'bulkStore']);
+    Route::post('student-cards/export-pdf', [StudentCardController::class, 'exportBatchPdf']);
     Route::post('student-cards/{studentId}/photo', [StudentCardController::class, 'uploadPhoto'])->whereNumber('studentId');
     Route::get('/groups/{id}/students', [GroupController::class, 'getGroupStudents']);
     Route::post('/groups/{id}/assign-delegate', [GroupController::class, 'assignDelegate']);

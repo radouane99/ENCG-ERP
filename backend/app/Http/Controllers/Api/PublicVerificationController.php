@@ -15,6 +15,7 @@ use App\Models\Professor;
 use App\Models\ProfessorDocumentRequest;
 use App\Models\Room;
 use App\Models\Student;
+use App\Models\StudentCard;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -413,6 +414,54 @@ class PublicVerificationController extends Controller
                         'sha256_hash' => $issued ? $recordByToken->file_sha256 : null,
                     ],
                 ], $issued ? 200 : 404);
+            }
+        }
+
+        // 1.c Vérification Carte d'Étudiant PVC / Digitale ENCG Fès (CARD-..., ENCG-..., ou TOTP CARD-....<hmac>)
+        if ($code !== '') {
+            $staticToken = str_contains($code, '.') ? explode('.', $code, 2)[0] : $code;
+            $providedTotp = str_contains($code, '.') ? explode('.', $code, 2)[1] : null;
+            $studentCard = StudentCard::with(['student.institution', 'student.student.latestPathway.filiere'])
+                ->where('qr_token', $staticToken)
+                ->orWhere('card_number', $code)
+                ->first();
+
+            if ($studentCard) {
+                if ($providedTotp) {
+                    $windowNow = (int) floor(time() / 30);
+                    $windowPrev = $windowNow - 1;
+                    $totpNow = substr(hash_hmac('sha256', $studentCard->qr_token.'-'.$windowNow, config('app.key', 'encg-erp-secret')), 0, 8);
+                    $totpPrev = substr(hash_hmac('sha256', $studentCard->qr_token.'-'.$windowPrev, config('app.key', 'encg-erp-secret')), 0, 8);
+                    if (! hash_equals($totpNow, $providedTotp) && ! hash_equals($totpPrev, $providedTotp)) {
+                        return response()->json([
+                            'success' => false,
+                            'is_valid' => false,
+                            'message' => 'Code QR anti-fraude (TOTP) expiré. Demandez à l’étudiant d’actualiser sa carte digitale.',
+                        ], 403);
+                    }
+                }
+
+                $isExpired = $studentCard->expires_at && $studentCard->expires_at->isPast();
+                $isValid = $studentCard->status === 'active' && ! $isExpired;
+                $studentProfile = $studentCard->student?->student;
+
+                return response()->json([
+                    'success' => $isValid,
+                    'is_valid' => $isValid,
+                    'message' => $isValid
+                        ? 'Carte d’étudiant officielle ENCG Fès authentique et active.'
+                        : ($isExpired ? 'Cette carte d’étudiant est expirée.' : "Cette carte d’étudiant n’est pas active (statut : {$studentCard->status})."),
+                    'data' => [
+                        'document_type' => 'Carte d’Étudiant Officielle ENCG Fès',
+                        'digital_identifier' => $studentCard->card_number,
+                        'student_name' => $studentCard->student?->name,
+                        'cne' => $studentProfile?->cne,
+                        'filiere' => $studentProfile?->latestPathway?->filiere?->name ?? 'Tronc Commun (AP)',
+                        'academic_year' => $studentCard->academic_year,
+                        'status' => $isValid ? 'active' : ($isExpired ? 'expired' : $studentCard->status),
+                        'issued_at' => $studentCard->created_at?->toIso8601String(),
+                    ],
+                ], $isValid ? 200 : 403);
             }
         }
 

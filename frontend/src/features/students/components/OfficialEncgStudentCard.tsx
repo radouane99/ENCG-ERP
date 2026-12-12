@@ -2,6 +2,13 @@ import QRCode from 'react-qr-code'
 import { KhatamStar, ZelligeFrieze } from '@shared/components/layout/FassiZelligeMotifs'
 import { cn } from '@shared/lib/utils'
 
+export interface EnrollmentHistoryCell {
+  year: string
+  level: string
+  filiere?: string
+  group?: string
+}
+
 export interface OfficialCardStudent {
   id?: number
   name: string
@@ -18,6 +25,10 @@ export interface OfficialCardStudent {
   sub_group?: string | null
   semester?: string | null
   first_enrollment_year?: string | null
+  enrollment_history?: {
+    ap_cells: EnrollmentHistoryCell[]
+    dencg_cells: EnrollmentHistoryCell[]
+  }
 }
 
 export interface OfficialCardStamp {
@@ -391,6 +402,34 @@ export function OfficialEncgCardVerso({
     ? new Date(expiresAt).toLocaleDateString('fr-FR')
     : `31/08/${new Date().getFullYear() + 1}`
 
+  const apCells =
+    student.enrollment_history &&
+    (student.enrollment_history.ap_cells.length > 0 || student.enrollment_history.dencg_cells.length > 0)
+      ? student.enrollment_history.ap_cells
+      : isPrep
+        ? [
+            {
+              year: academicYear,
+              level: student.semester || '1ère année · S1-S2',
+              group: student.sub_group || student.group,
+            },
+          ]
+        : []
+
+  const dencgCells =
+    student.enrollment_history &&
+    (student.enrollment_history.ap_cells.length > 0 || student.enrollment_history.dencg_cells.length > 0)
+      ? student.enrollment_history.dencg_cells
+      : !isPrep
+        ? [
+            {
+              year: academicYear,
+              level: student.semester || 'DENCG',
+              filiere: student.filiere,
+            },
+          ]
+        : []
+
   return (
     <div
       className={cn(
@@ -440,7 +479,7 @@ export function OfficialEncgCardVerso({
           isPrint ? 'px-2.5 py-1.5 gap-1.5' : 'px-4 py-3 gap-3'
         )}
       >
-        {/* Row 1: Filières AP (3 cases) */}
+        {/* Row 1: Filières AP (3 dynamic cells) */}
         <div className="flex items-center gap-2">
           <span
             className={cn(
@@ -451,31 +490,36 @@ export function OfficialEncgCardVerso({
             Filières AP :
           </span>
           <div className="grid grid-cols-3 flex-1 border border-[#133A72] bg-white/85 rounded-xs overflow-hidden">
-            <div
-              className={cn(
-                'border-r border-[#133A72] flex flex-col items-center justify-center text-center px-1',
-                isPrint ? 'h-[12.5mm] text-[5.2px]' : 'h-[62px] text-[9.5px]',
-                isPrep && 'bg-[#133A72]/6'
-              )}
-            >
-              {isPrep ? (
-                <>
-                  <span className="font-bold text-[#0B1F3F]">{academicYear}</span>
-                  <span className="font-semibold text-[#2A7B76]">{student.semester || 'S1-S2'}</span>
-                  <span className="text-[#4B596E] truncate max-w-full">
-                    {student.sub_group || student.group}
-                  </span>
-                </>
-              ) : (
-                <span className="text-[#2A7B76] font-bold">Validé AP</span>
-              )}
-            </div>
-            <div className={cn('border-r border-[#133A72]', isPrint ? 'h-[12.5mm]' : 'h-[62px]')} />
-            <div className={cn(isPrint ? 'h-[12.5mm]' : 'h-[62px]')} />
+            {[0, 1, 2].map((idx) => {
+              const cell = apCells[idx]
+              return (
+                <div
+                  key={idx}
+                  className={cn(
+                    idx < 2 && 'border-r border-[#133A72]',
+                    'flex flex-col items-center justify-center text-center px-1',
+                    isPrint ? 'h-[12.5mm] text-[5px]' : 'h-[62px] text-[9px]',
+                    cell && 'bg-[#133A72]/6'
+                  )}
+                >
+                  {cell && (
+                    <>
+                      <span className="font-bold text-[#0B1F3F]">{cell.year}</span>
+                      <span className="font-semibold text-[#2A7B76] leading-tight truncate max-w-full">
+                        {cell.level}
+                      </span>
+                      {cell.group && (
+                        <span className="text-[#4B596E] truncate max-w-full">{cell.group}</span>
+                      )}
+                    </>
+                  )}
+                </div>
+              )
+            })}
           </div>
         </div>
 
-        {/* Row 2: Filières DENCG (4 cases) */}
+        {/* Row 2: Filières DENCG (4 dynamic cells) */}
         <div className="flex items-center gap-2">
           <span
             className={cn(
@@ -486,25 +530,32 @@ export function OfficialEncgCardVerso({
             Filières DENCG :
           </span>
           <div className="grid grid-cols-4 flex-1 border border-[#133A72] bg-white/85 rounded-xs overflow-hidden">
-            <div
-              className={cn(
-                'border-r border-[#133A72] flex flex-col items-center justify-center text-center px-0.5',
-                isPrint ? 'h-[12.5mm] text-[5px]' : 'h-[62px] text-[9px]',
-                !isPrep && 'bg-[#2A7B76]/8'
-              )}
-            >
-              {!isPrep && (
-                <>
-                  <span className="font-bold text-[#0B1F3F]">{academicYear}</span>
-                  <span className="font-semibold text-[#2A7B76] truncate max-w-full">
-                    {student.semester || 'DENCG'}
-                  </span>
-                </>
-              )}
-            </div>
-            <div className={cn('border-r border-[#133A72]', isPrint ? 'h-[12.5mm]' : 'h-[62px]')} />
-            <div className={cn('border-r border-[#133A72]', isPrint ? 'h-[12.5mm]' : 'h-[62px]')} />
-            <div className={cn(isPrint ? 'h-[12.5mm]' : 'h-[62px]')} />
+            {[0, 1, 2, 3].map((idx) => {
+              const cell = dencgCells[idx]
+              return (
+                <div
+                  key={idx}
+                  className={cn(
+                    idx < 3 && 'border-r border-[#133A72]',
+                    'flex flex-col items-center justify-center text-center px-0.5',
+                    isPrint ? 'h-[12.5mm] text-[4.8px]' : 'h-[62px] text-[8.5px]',
+                    cell && 'bg-[#2A7B76]/8'
+                  )}
+                >
+                  {cell && (
+                    <>
+                      <span className="font-bold text-[#0B1F3F]">{cell.year}</span>
+                      {cell.filiere && (
+                        <span className="font-semibold text-[#133A72] truncate max-w-full">
+                          {cell.filiere}
+                        </span>
+                      )}
+                      <span className="text-[#2A7B76] truncate max-w-full">{cell.level}</span>
+                    </>
+                  )}
+                </div>
+              )
+            })}
           </div>
         </div>
       </div>

@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\AcademicYear;
+use App\Models\Institution;
 use App\Models\StudentCard;
 use App\Models\User;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -15,11 +17,71 @@ use Illuminate\Support\Str;
 class StudentCardController extends Controller
 {
     /**
+     * Build dynamic 7-cell Verso academic history (3 AP cells + 4 DENCG cells)
+     * from the student's multi-year pathways.
+     */
+    private function buildEnrollmentHistory($studentProfile, ?string $fallbackYear): array
+    {
+        $apCells = [];
+        $dencgCells = [];
+
+        $pathways = $studentProfile?->pathways
+            ? $studentProfile->pathways->sortBy('academic_year_id')->values()
+            : collect();
+
+        foreach ($pathways as $pw) {
+            $yearLabel = $pw->academicYear?->label ?? $fallbackYear ?? '2026-2027';
+            $sem = (int) ($pw->current_semester ?? 1);
+            $filiereName = $pw->filiere?->name ?? '';
+            $filiereCode = $pw->filiere?->code ?? '';
+            $isAp = $sem <= 4 || str_contains(strtolower($filiereName), 'prépa') || str_contains(strtolower($filiereName), 'tronc') || strtoupper($filiereCode) === 'TC';
+
+            $semPair = match (true) {
+                $sem <= 2 => '1ère année · S1-S2',
+                $sem <= 4 => '2ème année · S3-S4',
+                $sem <= 6 => '3ème année · S5-S6',
+                $sem <= 8 => '4ème année · S7-S8',
+                default => '5ème année · S9-S10',
+            };
+
+            $entry = [
+                'year' => $yearLabel,
+                'level' => $semPair,
+                'filiere' => $filiereCode ?: $filiereName,
+                'group' => $pw->sub_group ?: ($pw->group?->name ?? ''),
+            ];
+
+            if ($isAp) {
+                if (count($apCells) < 3) {
+                    $apCells[] = $entry;
+                }
+            } else {
+                if (count($dencgCells) < 4) {
+                    $dencgCells[] = $entry;
+                }
+            }
+        }
+
+        return [
+            'ap_cells' => $apCells,
+            'dencg_cells' => $dencgCells,
+        ];
+    }
+
+    /**
      * Display a listing of the student cards with search and filters (admin only).
      */
     public function index(Request $request): JsonResponse
     {
-        $query = User::whereHas('student')->with(['studentCard', 'student.latestPathway.group', 'student.latestPathway.filiere', 'institution']);
+        $query = User::whereHas('student')->with([
+            'studentCard',
+            'student.latestPathway.group',
+            'student.latestPathway.filiere',
+            'student.pathways.academicYear',
+            'student.pathways.filiere',
+            'student.pathways.group',
+            'institution',
+        ]);
 
         // Filter by status
         if ($request->filled('status')) {
@@ -118,6 +180,7 @@ class StudentCardController extends Controller
                     'sub_group' => $studentProfile?->sub_group ?? null,
                     'semester' => $pathway?->current_semester ? 'S'.$pathway->current_semester : 'S1-S2',
                     'first_enrollment_year' => $studentProfile?->first_enrollment_year ?? ($card?->academic_year ?? '2026-2027'),
+                    'enrollment_history' => $this->buildEnrollmentHistory($studentProfile, $card?->academic_year ?? '2026-2027'),
                 ],
                 'institution' => [
                     'name' => $user->institution->name ?? 'ENCG Fès',
@@ -160,6 +223,7 @@ class StudentCardController extends Controller
             ], 200);
         }
 
+        $user->loadMissing(['student.pathways.academicYear', 'student.pathways.filiere', 'student.pathways.group', 'institution']);
         $studentProfile = $user->student;
         $pathway = $studentProfile?->latestPathway;
 
@@ -197,6 +261,7 @@ class StudentCardController extends Controller
                     'sub_group' => $studentProfile?->sub_group ?? null,
                     'semester' => $pathway?->current_semester ? 'S'.$pathway->current_semester : 'S1-S2',
                     'first_enrollment_year' => $studentProfile?->first_enrollment_year ?? ($card->academic_year ?? '2026-2027'),
+                    'enrollment_history' => $this->buildEnrollmentHistory($studentProfile, $card->academic_year ?? '2026-2027'),
                 ],
                 'institution' => [
                     'name' => $institution?->name ?? 'ENCG Fès',
@@ -542,6 +607,93 @@ class StudentCardController extends Controller
                 'status' => $card->status,
             ],
         ]);
+    }
+
+    /**
+     * Export a calibrated ISO CR80 (86x54mm) A4 PDF batch sheet of student cards.
+     */
+    public function exportBatchPdf(Request $request)
+    {
+        $validated = $request->validate([
+            'student_ids' => 'required|array|min:1|max:60',
+            'student_ids.*' => 'integer|exists:users,id',
+            'print_mode' => 'sometimes|in:full,verso_only',
+        ]);
+
+        $printMode = $validated['print_mode'] ?? 'full';
+        $users = User::with([
+            'studentCard',
+            'student.latestPathway.filiere',
+            'student.latestPathway.group',
+            'student.pathways.academicYear',
+            'student.pathways.filiere',
+            'student.pathways.group',
+            'institution',
+        ])->whereIn('id', $validated['student_ids'])->get();
+
+        $institution = Institution::find($request->user()->institution_id ?? 1);
+        $stamp = $institution?->settings['director_stamp'] ?? [];
+
+        $toDataUri = function (?string $diskPath): ?string {
+            if (! $diskPath || ! Storage::disk('public')->exists($diskPath)) {
+                return null;
+            }
+            $raw = Storage::disk('public')->get($diskPath);
+            $ext = strtolower(pathinfo($diskPath, PATHINFO_EXTENSION)) ?: 'png';
+            $mime = $ext === 'jpg' ? 'image/jpeg' : "image/{$ext}";
+
+            return "data:{$mime};base64,".base64_encode($raw);
+        };
+
+        $cards = $users->map(function (User $u) use ($toDataUri) {
+            $card = $u->studentCard;
+            $studentProfile = $u->student;
+            $pathway = $studentProfile?->latestPathway;
+            $year = $card?->academic_year ?? '2026-2027';
+            $history = $this->buildEnrollmentHistory($studentProfile, $year);
+            $apCells = $history['ap_cells'];
+            $dencgCells = $history['dencg_cells'];
+            if (empty($apCells) && empty($dencgCells)) {
+                $apCells[] = [
+                    'year' => $year,
+                    'level' => $pathway?->current_semester ? 'S'.$pathway->current_semester : 'S1-S2',
+                    'filiere' => $pathway?->filiere?->code ?? 'AP',
+                    'group' => $studentProfile?->sub_group ?: ($pathway?->group?->name ?? 'G1'),
+                ];
+            }
+
+            $parts = preg_split('/\s+/', trim((string) $u->name)) ?: ['ETUDIANT'];
+            $last = strtoupper($u->last_name ?: $parts[0]);
+            $first = strtoupper($u->first_name ?: (implode(' ', array_slice($parts, 1)) ?: $parts[0]));
+
+            return [
+                'card_number' => $card?->card_number ?? 'ENCG-'.now()->year.'-'.str_pad((string) $u->id, 5, '0', STR_PAD_LEFT),
+                'short_token' => Str::limit($card?->qr_token ?? ('CNE-'.($studentProfile?->cne ?? $u->id)), 14, ''),
+                'academic_year' => $year,
+                'first_enrollment_year' => $studentProfile?->first_enrollment_year ?? $year,
+                'expires_at' => $card?->expires_at ? Carbon::parse($card->expires_at)->format('d/m/Y') : '31/08/'.(now()->year + 1),
+                'last_name' => $last,
+                'first_name' => $first,
+                'initials' => substr($last, 0, 1).substr($first, 0, 1),
+                'cne' => $studentProfile?->cne ?? 'N/A',
+                'cin' => $u->cin ?? '—',
+                'filiere' => Str::limit($pathway?->filiere?->name ?? 'Tronc Commun (AP)', 28),
+                'photo_data_uri' => $toDataUri($card?->photo_url),
+                'ap_cells' => $apCells,
+                'dencg_cells' => $dencgCells,
+            ];
+        })->values()->all();
+
+        $pdf = Pdf::loadView('pdf.student-cards-sheet', [
+            'cards' => $cards,
+            'printMode' => $printMode,
+            'directorTitle' => $stamp['director_title'] ?? 'Le Directeur',
+            'directorName' => $stamp['director_name'] ?? ($institution?->director_name ?: 'Pr. EDDAKIR ABDELLATIF'),
+            'stampDataUri' => $toDataUri($stamp['stamp_path'] ?? null),
+            'signatureDataUri' => $toDataUri($stamp['signature_path'] ?? null),
+        ])->setPaper('a4', 'portrait');
+
+        return $pdf->download('planche-cartes-encg-fes-'.now()->format('Ymd-His').'.pdf');
     }
 
     /**

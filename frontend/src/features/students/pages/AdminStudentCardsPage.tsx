@@ -17,6 +17,10 @@ import {
   Eye,
   Camera,
   RotateCw,
+  FileDown,
+  AlertTriangle,
+  ShieldCheck,
+  Loader2,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import api from '@/shared/lib/api';
@@ -68,6 +72,7 @@ export default function AdminStudentCardsPage() {
   const [previewFlipped, setPreviewFlipped] = useState(false);
   const [cropTarget, setCropTarget] = useState<{ studentId: number; name: string; file: File } | null>(null);
   const [singlePrintCards, setSinglePrintCards] = useState<StudentCardItem[] | null>(null);
+  const [exportingPdf, setExportingPdf] = useState(false);
 
   const { data: directorStamp } = useQuery<DirectorStampData>({
     queryKey: ['admin-director-stamp'],
@@ -138,6 +143,61 @@ export default function AdminStudentCardsPage() {
 
   const activePrintQueue = singlePrintCards ?? printableCards;
   const featuredCard = previewCard || printableCards[0] || cardsData[0] || null;
+
+  // Pre-Print Quality Control Gate for selected batch
+  const batchQc = useMemo(() => {
+    const missingPhoto = printableCards.filter((c) => !c.photo_url);
+    const missingArabic = printableCards.filter(
+      (c) => !c.student.first_name_ar?.trim() || !c.student.last_name_ar?.trim()
+    );
+    const missingCin = printableCards.filter(
+      (c) => !c.student.cin || c.student.cin === 'N/A' || c.student.cin === '—'
+    );
+    return {
+      missingPhoto,
+      missingArabic,
+      missingCin,
+      isClean: missingPhoto.length === 0 && missingArabic.length === 0 && missingCin.length === 0,
+    };
+  }, [printableCards]);
+
+  const handleExportCalibratedPdf = async (cards: StudentCardItem[]) => {
+    if (cards.length === 0) {
+      toast.error('Sélectionnez au moins une carte à exporter en PDF.');
+      return;
+    }
+    setExportingPdf(true);
+    try {
+      const res = await api.post(
+        '/student-cards/export-pdf',
+        {
+          student_ids: cards.map((c) => c.student_id),
+          print_mode: printMode,
+        },
+        { responseType: 'blob' }
+      );
+      const url = URL.createObjectURL(res.data);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `planche-cartes-encg-fes-${printMode}.pdf`;
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 30000);
+      toast.success(`Planche PDF CR80 générée (${cards.length} carte(s), calibrée 86 × 54 mm).`);
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || 'Erreur lors de la génération de la planche PDF.');
+    } finally {
+      setExportingPdf(false);
+    }
+  };
+
+  const handleExcludeMissingPhotos = () => {
+    const cnesToExclude = batchQc.missingPhoto
+      .map((c) => c.student.cne)
+      .filter((cne) => cne && cne !== 'N/A');
+    if (cnesToExclude.length === 0) return;
+    setExcludedCnesText((prev) => [prev.trim(), ...cnesToExclude].filter(Boolean).join('\n'));
+    toast.info(`${cnesToExclude.length} dossier(s) sans photo exclu(s) du lot d’impression.`);
+  };
 
   const uploadPhotoMutation = useMutation({
     mutationFn: async ({ studentId, file }: { studentId: number; file: File }) => {
@@ -632,33 +692,98 @@ export default function AdminStudentCardsPage() {
           </div>
         </div>
 
-        {/* Floating Bulk Actions Bar */}
+        {/* Floating Bulk Actions Bar + Pre-Print Quality Control Gate */}
         {printableCards.length > 0 && (
-          <div className="bg-primary/5 border border-primary/20 p-3.5 rounded-xl flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
-              <span className="inline-flex px-2 py-0.5 rounded bg-primary text-primary-foreground text-xs font-bold font-mono">
-                {printableCards.length}
-              </span>
-              <span className="text-sm font-semibold text-foreground">
-                carte(s) prête(s) ({printMode === 'full' ? 'Recto + Verso' : 'Case verso uniquement'})
-              </span>
+          <div className="bg-primary/5 border border-primary/20 p-4 rounded-xl space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <span className="inline-flex px-2 py-0.5 rounded bg-primary text-primary-foreground text-xs font-bold font-mono">
+                  {printableCards.length}
+                </span>
+                <span className="text-sm font-semibold text-foreground">
+                  carte(s) prête(s) ({printMode === 'full' ? 'Recto + Verso' : 'Case verso uniquement'})
+                </span>
+              </div>
+
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  variant="outline"
+                  onClick={() => setShowBulkModal(true)}
+                  className="flex items-center gap-2 border-primary/30 text-primary hover:bg-primary/10"
+                >
+                  <Check className="w-4 h-4" /> Générer/Activer
+                </Button>
+                <button
+                  type="button"
+                  disabled={exportingPdf}
+                  onClick={() => handleExportCalibratedPdf(printableCards)}
+                  className="inline-flex items-center gap-2 rounded-lg bg-[#133A72] hover:bg-[#0B1F3F] px-3.5 py-2 text-xs font-semibold text-white transition-colors cursor-pointer disabled:opacity-60"
+                >
+                  {exportingPdf ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <FileDown className="w-4 h-4 text-[#DFA642]" />
+                  )}
+                  <span>Exporter Planche PDF A4 (CR80)</span>
+                </button>
+                <Button
+                  variant="outline"
+                  onClick={() => triggerPrint(printableCards)}
+                  className="flex items-center gap-2 bg-card hover:bg-muted"
+                >
+                  <Printer className="w-4 h-4" /> Imprimer ({printableCards.length})
+                </Button>
+              </div>
             </div>
 
-            <div className="flex gap-2">
-              <Button
-                variant="outline"
-                onClick={() => setShowBulkModal(true)}
-                className="flex items-center gap-2 border-primary/30 text-primary hover:bg-primary/10"
-              >
-                <Check className="w-4 h-4" /> Générer/Activer en masse
-              </Button>
-              <Button
-                variant="outline"
-                onClick={() => triggerPrint(printableCards)}
-                className="flex items-center gap-2 bg-card hover:bg-muted"
-              >
-                <Printer className="w-4 h-4" /> Imprimer le lot ({printableCards.length})
-              </Button>
+            {/* Pre-Print Quality Control Gate */}
+            <div
+              className={`rounded-lg border px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs ${
+                batchQc.isClean
+                  ? 'border-emerald-300 bg-emerald-50/70 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/35 dark:text-emerald-300'
+                  : 'border-amber-300 bg-amber-50/80 text-amber-900 dark:border-amber-800/70 dark:bg-amber-950/35 dark:text-amber-200'
+              }`}
+            >
+              <div className="flex flex-wrap items-center gap-2">
+                {batchQc.isClean ? (
+                  <>
+                    <ShieldCheck className="h-4 w-4 text-emerald-600 shrink-0" />
+                    <span className="font-semibold">
+                      Contrôle Qualité Pré-Impression : Lot 100 % conforme (photos, noms FR/AR et CNIE complets).
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0" />
+                    <span className="font-semibold">Contrôle Qualité Pré-Impression :</span>
+                    {batchQc.missingPhoto.length > 0 && (
+                      <span className="rounded bg-[#A31F24]/12 px-2 py-0.5 font-semibold text-[#A31F24] dark:text-red-300">
+                        {batchQc.missingPhoto.length} sans photo
+                      </span>
+                    )}
+                    {batchQc.missingArabic.length > 0 && (
+                      <span className="rounded bg-amber-500/15 px-2 py-0.5 font-semibold">
+                        {batchQc.missingArabic.length} nom(s) arabe(s) manquant(s)
+                      </span>
+                    )}
+                    {batchQc.missingCin.length > 0 && (
+                      <span className="rounded bg-amber-500/15 px-2 py-0.5 font-semibold">
+                        {batchQc.missingCin.length} CNIE manquante(s)
+                      </span>
+                    )}
+                  </>
+                )}
+              </div>
+
+              {batchQc.missingPhoto.length > 0 && (
+                <button
+                  type="button"
+                  onClick={handleExcludeMissingPhotos}
+                  className="rounded-md border border-amber-500/40 bg-card px-2.5 py-1 text-[11px] font-bold text-foreground hover:bg-muted transition-colors cursor-pointer"
+                >
+                  Exclure les {batchQc.missingPhoto.length} sans photo
+                </button>
+              )}
             </div>
           </div>
         )}
