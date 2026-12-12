@@ -62,6 +62,7 @@ export default function AdminStudentCardsPage() {
   const [perPage, setPerPage] = useState(25);
   const [photoFilter, setPhotoFilter] = useState<'all' | 'with_photo' | 'without_photo'>('all');
   const [printMode, setPrintMode] = useState<'full' | 'verso_only'>('full');
+  const [printLayout, setPrintLayout] = useState<'cr80_duplex' | 'a4_sheet'>('cr80_duplex');
   const [excludedCnesText, setExcludedCnesText] = useState('');
 
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
@@ -173,16 +174,24 @@ export default function AdminStudentCardsPage() {
         {
           student_ids: cards.map((c) => c.student_id),
           print_mode: printMode,
+          layout: printLayout,
         },
         { responseType: 'blob' }
       );
       const url = URL.createObjectURL(res.data);
       const link = document.createElement('a');
       link.href = url;
-      link.download = `planche-cartes-encg-fes-${printMode}.pdf`;
+      link.download =
+        printLayout === 'cr80_duplex'
+          ? `cartes-pvc-cr80-paysage-${printMode}.pdf`
+          : `planche-a4-paysage-cartes-${printMode}.pdf`;
       link.click();
       window.setTimeout(() => URL.revokeObjectURL(url), 30000);
-      toast.success(`Planche PDF CR80 générée (${cards.length} carte(s), calibrée 86 × 54 mm).`);
+      toast.success(
+        printLayout === 'cr80_duplex'
+          ? `PDF Imprimante PVC généré (${cards.length} carte(s) · 1 face/page Paysage CR80 : P1 Recto, P2 Verso…).`
+          : `Planche PDF A4 Paysage générée (${cards.length} carte(s)).`
+      );
     } catch (err: any) {
       toast.error(err?.response?.data?.message || 'Erreur lors de la génération de la planche PDF.');
     } finally {
@@ -349,22 +358,72 @@ export default function AdminStudentCardsPage() {
     <>
       <style>{`
         @media print {
-          @page { size: A4 portrait; margin: 8mm; }
-          body * { visibility: hidden !important; }
-          .print-cards-grid, .print-cards-grid * { visibility: visible !important; }
-          .print-cards-grid {
-            position: fixed !important;
+          ${
+            printLayout === 'cr80_duplex'
+              ? `@page { size: 85.6mm 54mm; margin: 0 !important; }`
+              : `@page { size: A4 landscape; margin: 10mm !important; }`
+          }
+          html, body {
+            margin: 0 !important;
+            padding: 0 !important;
+            background: #ffffff !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+          }
+          body * {
+            visibility: hidden !important;
+          }
+          .print-cards-deck, .print-cards-deck * {
+            visibility: visible !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+          }
+          .print-cards-deck {
+            position: absolute !important;
             left: 0 !important;
             top: 0 !important;
-            width: 100vw !important;
-            background: white !important;
             z-index: 99999999 !important;
-            display: grid !important;
-            grid-template-columns: repeat(2, 86mm) !important;
-            gap: 6mm !important;
-            padding: 6mm !important;
-            align-content: start !important;
-            justify-content: start !important;
+            background: #ffffff !important;
+            ${
+              printLayout === 'cr80_duplex'
+                ? `
+                  width: 85.6mm !important;
+                  display: block !important;
+                  margin: 0 !important;
+                  padding: 0 !important;
+                `
+                : `
+                  width: 100% !important;
+                  display: grid !important;
+                  grid-template-columns: repeat(2, 85.6mm) !important;
+                  gap: 8mm !important;
+                  justify-content: center !important;
+                  align-content: start !important;
+                `
+            }
+          }
+          .pvc-print-face {
+            width: 85.6mm !important;
+            height: 54mm !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            overflow: hidden !important;
+            break-inside: avoid !important;
+            page-break-inside: avoid !important;
+            ${
+              printLayout === 'cr80_duplex'
+                ? `
+                  break-after: page !important;
+                  page-break-after: always !important;
+                `
+                : `
+                  border: 0.25mm dashed #94A3B8 !important;
+                `
+            }
+          }
+          .pvc-print-face:last-child {
+            break-after: auto !important;
+            page-break-after: auto !important;
           }
         }
       `}</style>
@@ -485,14 +544,27 @@ export default function AdminStudentCardsPage() {
                   Modèle officiel PVC ENCG Fès (86 × 54 mm) avec frise Zellige Fassi, filigrane de sécurité 12 branches et cachet du Directeur.
                 </p>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  disabled={exportingPdf}
+                  onClick={() => handleExportCalibratedPdf([featuredCard])}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#133A72] hover:bg-[#0B1F3F] px-3.5 py-2 text-xs font-semibold text-white transition-colors cursor-pointer disabled:opacity-60"
+                >
+                  {exportingPdf ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin text-[#DFA642]" />
+                  ) : (
+                    <FileDown className="h-3.5 w-3.5 text-[#DFA642]" />
+                  )}
+                  <span>Télécharger PDF Paysage (P1 Recto · P2 Verso)</span>
+                </button>
                 <button
                   type="button"
                   onClick={() => triggerPrint([featuredCard])}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#133A72] hover:bg-[#0B1F3F] px-3.5 py-2 text-xs font-semibold text-white transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card hover:bg-muted px-3.5 py-2 text-xs font-semibold text-foreground transition-colors cursor-pointer"
                 >
-                  <Printer className="h-3.5 w-3.5 text-[#DFA642]" />
-                  <span>Imprimer cette carte</span>
+                  <Printer className="h-3.5 w-3.5 text-[#133A72]" />
+                  <span>Imprimer direct</span>
                 </button>
               </div>
             </div>
@@ -548,6 +620,34 @@ export default function AdminStudentCardsPage() {
                 }`}
               >
                 Case verso uniquement (Réinscription)
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground me-1">
+                Format PDF / Impression :
+              </span>
+              <button
+                type="button"
+                onClick={() => setPrintLayout('cr80_duplex')}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
+                  printLayout === 'cr80_duplex'
+                    ? 'bg-[#0B1F3F] text-[#F4D37E] border-[#0B1F3F]'
+                    : 'bg-muted/40 text-foreground border-border hover:bg-muted'
+                }`}
+              >
+                Imprimante PVC Paysage (P1 Recto · P2 Verso)
+              </button>
+              <button
+                type="button"
+                onClick={() => setPrintLayout('a4_sheet')}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
+                  printLayout === 'a4_sheet'
+                    ? 'bg-[#133A72] text-white border-[#133A72]'
+                    : 'bg-muted/40 text-foreground border-border hover:bg-muted'
+                }`}
+              >
+                Planche A4 Paysage
               </button>
             </div>
 
@@ -724,7 +824,11 @@ export default function AdminStudentCardsPage() {
                   ) : (
                     <FileDown className="w-4 h-4 text-[#DFA642]" />
                   )}
-                  <span>Exporter Planche PDF A4 (CR80)</span>
+                  <span>
+                    {printLayout === 'cr80_duplex'
+                      ? 'Exporter PDF PVC Paysage (P1 Recto · P2 Verso)'
+                      : 'Exporter Planche PDF A4 Paysage'}
+                  </span>
                 </button>
                 <Button
                   variant="outline"
@@ -1097,15 +1201,21 @@ export default function AdminStudentCardsPage() {
         )}
       </div>
 
-      {/* Exact ISO CR80 (86mm x 54mm) Zellige Print Sheet */}
+      {/* Direct ISO CR80 (85.6mm x 54mm) Landscape Duplex Print Deck (Page 1 Recto, Page 2 Verso...) */}
       {activePrintQueue.length > 0 && (
-        <div className="print-cards-grid hidden print:grid print:grid-cols-2 print:gap-4 print:p-2">
+        <div className="print-cards-deck hidden print:block">
           {activePrintQueue.map((cardData) => {
             const props = buildCardProps(cardData);
             return (
               <React.Fragment key={cardData.student_id}>
-                {printMode === 'full' && <OfficialEncgCardRecto {...props} size="print" />}
-                <OfficialEncgCardVerso {...props} size="print" />
+                {printMode === 'full' && (
+                  <div className="pvc-print-face">
+                    <OfficialEncgCardRecto {...props} size="print" />
+                  </div>
+                )}
+                <div className="pvc-print-face">
+                  <OfficialEncgCardVerso {...props} size="print" />
+                </div>
               </React.Fragment>
             );
           })}

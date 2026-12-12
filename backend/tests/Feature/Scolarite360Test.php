@@ -302,13 +302,29 @@ class Scolarite360Test extends TestCase
             'expires_at' => now()->addYear(),
         ]);
 
+        // 1. Default direct PVC CR80 landscape duplex (Page 1 = Recto, Page 2 = Verso)
         $response = $this->post('/api/student-cards/export-pdf', [
             'student_ids' => [$student->user_id],
             'print_mode' => 'full',
+            'layout' => 'cr80_duplex',
         ]);
 
         $response->assertOk();
         $this->assertStringContainsString('application/pdf', (string) $response->headers->get('content-type'));
-        $this->assertStringStartsWith('%PDF', $response->getContent());
+        $pdfContent = $response->getContent();
+        $this->assertStringStartsWith('%PDF', $pdfContent);
+        // Exactly 2 pages (Page 1 Recto, Page 2 Verso) in CR80 landscape dimensions, without A4 footer stamp overlay
+        $this->assertSame(2, preg_match_all('/\/Type\s*\/Page\b/', $pdfContent));
+        $this->assertStringContainsString('242.65', $pdfContent);
+        $this->assertStringNotContainsString('ID PDF :', $pdfContent);
+
+        // 2. A4 landscape cut-sheet layout
+        $a4Response = $this->post('/api/student-cards/export-pdf', [
+            'student_ids' => [$student->user_id],
+            'print_mode' => 'full',
+            'layout' => 'a4_sheet',
+        ]);
+        $a4Response->assertOk();
+        $this->assertStringStartsWith('%PDF', $a4Response->getContent());
     }
 }

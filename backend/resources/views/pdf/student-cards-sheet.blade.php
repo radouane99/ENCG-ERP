@@ -2,207 +2,521 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<title>Planche Officielle Cartes Étudiants PVC — ENCG Fès</title>
+<title>Cartes Étudiants Officielles PVC — ENCG Fès (USMBA)</title>
 <style>
-  @page { size: A4 portrait; margin: 8mm; }
-  body { font-family: DejaVu Sans, sans-serif; margin: 0; padding: 0; color: #0B1F3F; background: #ffffff; }
+  @if($layout === 'cr80_duplex')
+  @page { margin: 0; padding: 0; }
+  html, body {
+    margin: 0; padding: 0;
+    font-family: DejaVu Sans, sans-serif; color: #0A1E3D; background: #F8F4EA;
+  }
+  .face-page {
+    width: 85.6mm; height: 53.6mm; overflow: hidden; position: relative;
+    background: #F8F4EA;
+  }
+  .face-break { page-break-after: always; }
+  @else
+  @page { size: A4 landscape; margin: 8mm; }
+  html, body {
+    margin: 0; padding: 0;
+    font-family: DejaVu Sans, sans-serif; color: #0A1E3D; background: #ffffff;
+  }
   .sheet-header {
-    font-size: 8.5px; color: #4B596E; border-bottom: 1px solid #DFD8CA;
-    padding-bottom: 3mm; margin-bottom: 5mm; display: flex; justify-content: space-between;
+    font-size: 8.5px; color: #4B596E; border-bottom: 1.5px solid #12386E;
+    padding-bottom: 2.5mm; margin-bottom: 4.5mm;
   }
-  .cards-table { width: 100%; border-collapse: separate; border-spacing: 5mm 5mm; }
-  .cards-table td { width: 86mm; vertical-align: top; padding: 0; }
-  .card {
-    width: 86mm; height: 54mm; border: 0.4mm solid #B7B0A1; border-radius: 2.5mm;
-    overflow: hidden; background: #FCFBF8; position: relative; box-sizing: border-box;
-    page-break-inside: avoid;
+  .cards-table { width: 100%; border-collapse: separate; border-spacing: 6mm 5mm; }
+  .cards-table td.card-slot { width: 85.6mm; vertical-align: top; padding: 0; }
+  .face-page {
+    width: 85.6mm; height: 53.6mm; overflow: hidden; position: relative;
+    background: #F8F4EA; border: 0.35mm dashed #94A3B8; page-break-inside: avoid;
   }
-  .zellige-bar { width: 100%; height: 2mm; border-collapse: collapse; }
-  .zellige-bar td { padding: 0; height: 2mm; width: auto; }
-  .header-strip {
-    background: #ffffff; border-bottom: 0.4mm solid #133A72;
-    padding: 1.5mm 2.5mm; font-size: 6px;
+  @endif
+
+  /* Full-bleed Fassi Zellige SVG Art Canvas (matches Studio preview 1:1) */
+  .card-bg-svg {
+    position: absolute;
+    top: 0; left: 0;
+    width: 85.6mm; height: 53.6mm;
+    z-index: 0;
   }
-  .header-strip .school { font-weight: bold; color: #133A72; font-size: 6.5px; text-transform: uppercase; }
-  .header-strip .univ { color: #4B596E; font-size: 5.2px; }
-  .title-bar {
-    background: #133A72; color: #ffffff; padding: 1mm 2.5mm;
-    border-bottom: 0.5mm solid #DFA642; font-size: 6.5px; font-weight: bold;
-    letter-spacing: 0.08em; text-transform: uppercase;
+  .card-layer {
+    position: relative;
+    z-index: 2;
+    width: 85.6mm;
+    height: 53.6mm;
   }
-  .title-bar .num { float: right; color: #DFA642; font-family: DejaVu Sans Mono, monospace; font-size: 6px; }
-  .body-table { width: 100%; border-collapse: collapse; padding: 1.5mm 2mm; }
-  .spine-cell {
-    width: 19mm; background: #0B1F3F; padding: 1.5mm; text-align: center; vertical-align: top;
+
+  /* ── RECTO LAYOUT (aligned to SVG coordinates 856x540 -> 85.6x53.6mm) ── */
+  .recto-header {
+    position: absolute;
+    top: 2.2mm; left: 0; right: 0; height: 8mm;
   }
-  .photo-box {
-    width: 15.5mm; height: 19.5mm; border: 0.4mm solid #DFA642; background: #FCFBF8;
-    margin: 0 auto 1.2mm; overflow: hidden; text-align: center; line-height: 19.5mm;
-    font-size: 10px; font-weight: bold; color: #133A72;
+  .recto-header table { width: 100%; height: 8mm; border-collapse: collapse; }
+  .recto-header td { vertical-align: middle; }
+  .logo-img { height: 5.8mm; width: auto; display: block; }
+  .kicker-kingdom { font-size: 4.1px; font-weight: bold; color: #8A6216; text-transform: uppercase; letter-spacing: 0.03em; line-height: 1.2; }
+  .school-name { font-size: 5.7px; font-weight: bold; color: #0D2A54; text-transform: uppercase; line-height: 1.2; }
+  .year-badge {
+    display: inline-block; background: #0B1F3F; color: #F4D37E;
+    border: 0.35mm solid #DFA642; border-radius: 1.4mm;
+    padding: 0.65mm 1.9mm; font-size: 5.5px; font-weight: bold;
   }
-  .photo-box img { width: 15.5mm; height: 19.5mm; object-fit: cover; }
-  .qr-tag {
-    background: #ffffff; color: #133A72; font-size: 4.5px; font-weight: bold;
-    padding: 1mm 0.5mm; border-radius: 1mm; font-family: DejaVu Sans Mono, monospace;
+
+  .recto-title {
+    position: absolute;
+    top: 10.1mm; left: 0; right: 0; height: 3.6mm;
   }
-  .info-cell { padding: 1.5mm 2.5mm; vertical-align: top; }
-  .info-row { border-bottom: 0.2mm solid #E6DFD2; padding: 0.7mm 0; font-size: 6.5px; }
-  .info-label { color: #4B596E; font-weight: normal; }
-  .info-val { font-weight: bold; color: #0B1F3F; }
-  .meta-pill {
-    display: inline-block; margin-top: 1.2mm; padding: 0.6mm 2mm;
-    border: 0.25mm solid #C88A1B; background: #FDF7EA; color: #825610;
-    border-radius: 2mm; font-size: 5.5px; font-weight: bold;
+  .recto-title table { width: 100%; height: 3.6mm; border-collapse: collapse; color: #ffffff; }
+  .recto-title td { vertical-align: middle; padding: 0 2.6mm; }
+  .title-fr { font-size: 6px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.12em; width: 38%; }
+  .title-num { font-size: 5.4px; font-weight: bold; color: #F4D37E; font-family: DejaVu Sans Mono, monospace; text-align: center; width: 32%; }
+  .title-ar { font-size: 6.4px; font-weight: bold; color: #ffffff; text-align: right; width: 30%; }
+
+  /* Left Biometric Pillar Content (SVG pillar x=22..192 -> 2.2..19.2mm, y=155..513 -> 15.4..51.0mm) */
+  .pillar-photo {
+    position: absolute;
+    top: 16.6mm; left: 3.5mm; width: 14.4mm; height: 19.6mm;
+    border: 0.38mm solid #E6B856; border-radius: 0.9mm; background: #FDFBF6;
+    overflow: hidden;
   }
+  .pillar-photo img { width: 14.4mm; height: 19.6mm; object-fit: cover; display: block; }
+  .pillar-photo-fallback { width: 14.4mm; height: 19.6mm; border-collapse: collapse; }
+  .pillar-photo-fallback td { text-align: center; vertical-align: middle; }
+  .initials-txt { font-size: 11px; font-weight: bold; color: #12386E; display: block; line-height: 1.1; }
+  .photo-hint { font-size: 3.8px; font-weight: bold; color: #64748B; text-transform: uppercase; display: block; margin-top: 0.8mm; }
+
+  .pillar-qr {
+    position: absolute;
+    top: 38.4mm; left: 5.1mm; width: 11.2mm; height: 11.2mm;
+    background: #ffffff; border: 0.28mm solid #E6B856; border-radius: 0.8mm;
+    padding: 0.5mm; box-sizing: border-box; text-align: center;
+  }
+  .pillar-qr img { width: 10.2mm; height: 10.2mm; display: block; margin: 0 auto; }
+  .pillar-qr-label {
+    position: absolute;
+    top: 49.9mm; left: 2.2mm; width: 17mm; text-align: center;
+    color: #F4D37E; font-size: 3.5px; font-weight: bold; letter-spacing: 0.1em;
+    font-family: DejaVu Sans Mono, monospace;
+  }
+
+  /* Right Bilingual Identity Panel (x=21.2..83.2mm, y=15.4..51.2mm) */
+  .identity-panel {
+    position: absolute;
+    top: 15.6mm; left: 21.4mm; right: 2.4mm; bottom: 2.2mm;
+  }
+  .name-table { width: 100%; border-collapse: collapse; border-bottom: 0.2mm solid #D8CEB9; margin-bottom: 1.1mm; }
+  .name-table td { padding: 0.5mm 0 0.9mm; vertical-align: baseline; }
+  .lbl-fr { color: #5A6A80; font-size: 4.8px; text-transform: uppercase; font-weight: bold; }
+  .val-fr { color: #0A1E3D; font-size: 7px; font-weight: bold; }
+  .val-ar { color: #12386E; font-size: 6.4px; font-weight: bold; text-align: right; }
+
+  .ids-table { width: 100%; border-collapse: separate; border-spacing: 1.5mm 0; margin: 1.2mm -1.5mm 1.4mm; }
+  .id-box {
+    background: #F1ECE0; border: 0.25mm solid #D4C7AD; border-radius: 1mm;
+    padding: 0.9mm 1.6mm;
+  }
+  .id-inner { width: 100%; border-collapse: collapse; }
+  .id-k { color: #5A6A80; font-weight: bold; font-size: 4.6px; text-align: left; }
+  .id-v { color: #0A1E3D; font-weight: bold; font-size: 6px; font-family: DejaVu Sans Mono, monospace; text-align: right; }
+
+  .pills-table { width: 100%; border-collapse: collapse; margin-top: 1mm; }
   .filiere-pill {
-    display: inline-block; margin-top: 1.2mm; padding: 0.6mm 2mm;
-    border: 0.25mm solid #2A7B76; background: #EDF7F5; color: #1F615D;
-    border-radius: 2mm; font-size: 5.5px; font-weight: bold;
+    display: inline-block; padding: 0.65mm 2mm;
+    border: 0.28mm solid #1E6B66; background: #EAF6F4; color: #145550;
+    border-radius: 2.4mm; font-size: 5.1px; font-weight: bold;
   }
-  .director-row { margin-top: 1.5mm; text-align: right; font-size: 5.2px; color: #133A72; }
-  .director-row img { height: 7mm; vertical-align: middle; margin-right: 1mm; }
-  .verso-title {
-    background: #ffffff; border-bottom: 0.3mm solid #DFD8CA;
-    padding: 1.5mm 2.5mm; font-size: 6px; font-weight: bold; color: #133A72; text-transform: uppercase;
+  .meta-pill {
+    display: inline-block; padding: 0.65mm 2mm;
+    border: 0.28mm solid #C88A1B; background: #FDF5E2; color: #85540E;
+    border-radius: 2.4mm; font-size: 5.1px; font-weight: bold;
   }
-  .verso-grid-wrap { padding: 2.5mm 2.5mm 1.5mm; }
-  .verso-row-label { font-size: 6px; font-weight: bold; color: #133A72; width: 17mm; vertical-align: middle; }
-  .stamp-grid { width: 100%; border-collapse: collapse; margin-bottom: 2mm; }
+
+  .recto-footer {
+    position: absolute;
+    left: 0; right: 0; bottom: 0.4mm;
+    border-top: 0.2mm solid #D8CEB9;
+    padding-top: 0.9mm;
+  }
+  .recto-footer table { width: 100%; border-collapse: collapse; }
+  .recto-footer td { vertical-align: bottom; }
+  .addr-txt { font-size: 4.5px; color: #4B596E; line-height: 1.32; }
+  .addr-txt strong { color: #0D2A54; font-size: 5px; }
+  .dir-seal-circle {
+    display: inline-block; width: 7.4mm; height: 7.4mm;
+    border-radius: 3.7mm; border: 0.28mm dashed #133A72; background: #EEF3FA;
+    text-align: center; vertical-align: middle; margin-right: 1.4mm;
+    font-size: 3.2px; font-weight: bold; color: #133A72; line-height: 1.25;
+    padding-top: 2mm; box-sizing: border-box;
+  }
+  .dir-stamp-img { height: 7.6mm; width: auto; vertical-align: middle; margin-right: 1.2mm; }
+  .dir-sig-img { height: 3.4mm; width: auto; display: block; margin: 0.3mm auto; }
+  .dir-meta { display: inline-block; text-align: center; vertical-align: middle; line-height: 1.22; }
+  .dir-title { font-style: italic; font-weight: bold; color: #12386E; font-size: 4.7px; display: block; }
+  .dir-sub { font-style: italic; color: #4B596E; font-size: 4.3px; display: block; }
+  .dir-name { font-weight: bold; color: #0A1E3D; font-size: 4.8px; text-transform: uppercase; display: block; }
+
+  /* ── VERSO LAYOUT (aligned to SVG coordinates 856x540 -> 85.6x53.6mm) ── */
+  .verso-header {
+    position: absolute;
+    top: 2.2mm; left: 0; right: 0; height: 4.8mm;
+  }
+  .verso-header table { width: 100%; height: 4.8mm; border-collapse: collapse; color: #ffffff; }
+  .verso-header td { vertical-align: middle; padding: 0 2.8mm; }
+  .verso-h-title { font-size: 5.9px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.1em; }
+  .verso-h-cne { font-size: 5.5px; font-weight: bold; color: #F4D37E; font-family: DejaVu Sans Mono, monospace; text-align: right; }
+
+  .verso-grid-wrap {
+    position: absolute;
+    top: 9.6mm; left: 2.8mm; right: 2.8mm;
+  }
+  .stamp-grid { width: 100%; border-collapse: collapse; margin-bottom: 2.6mm; }
+  .verso-row-label { font-size: 5.8px; font-weight: bold; color: #0D2A54; width: 16.5mm; vertical-align: middle; line-height: 1.28; }
+  .verso-row-sub { display: block; font-size: 4.5px; color: #5A6A80; font-weight: normal; }
   .stamp-grid td.cell {
-    border: 0.35mm solid #133A72; height: 13mm; text-align: center; vertical-align: middle;
-    font-size: 5.3px; background: #ffffff; padding: 0.5mm;
+    border: 0.32mm solid #12386E; height: 13.4mm; text-align: center; vertical-align: middle;
+    font-size: 5.2px; background: #ffffff; padding: 0.5mm;
   }
-  .cell-active { background: #F0F5FA !important; }
-  .cell-yr { font-weight: bold; color: #0B1F3F; display: block; }
-  .cell-lv { color: #2A7B76; font-weight: bold; display: block; }
-  .verso-meta { padding: 0 2.5mm 1.2mm; font-size: 5.4px; color: #4B596E; }
-  .verso-footer {
-    position: absolute; left: 0; right: 0; bottom: 0;
-    background: #0B1F3F; color: #DFA642; border-top: 0.5mm solid #DFA642;
-    padding: 1.2mm 2.5mm; font-size: 5.5px; font-weight: bold;
+  .cell-ap-active { background: #EBF2FA !important; }
+  .cell-dn-active { background: #E9F6F4 !important; }
+  .cell-yr { font-weight: bold; color: #0A1E3D; display: block; }
+  .cell-lv { color: #1E6B66; font-weight: bold; display: block; }
+  .cell-empty { color: #CBD5E1; font-size: 4px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.08em; }
+
+  .verso-meta-bar {
+    position: absolute;
+    left: 2.8mm; right: 2.8mm; bottom: 5.7mm;
   }
+  .verso-meta-bar table { width: 100%; border-collapse: collapse; font-size: 5.2px; color: #4B596E; }
+
+  .verso-bottom-bar {
+    position: absolute;
+    left: 0; right: 0; bottom: 1.2mm; height: 3.9mm;
+  }
+  .verso-bottom-bar table { width: 100%; height: 3.9mm; border-collapse: collapse; }
+  .verso-bottom-bar td { vertical-align: middle; padding: 0 2.8mm; font-size: 5px; }
 </style>
 </head>
 <body>
+
+@if($layout === 'cr80_duplex')
+  {{-- DIRECT PVC PRINTER MODE: 1 Landscape CR80 Face Per Page (Page 1 Recto, Page 2 Verso, Page 3 Recto, Page 4 Verso...) --}}
+  @foreach($faces as $face)
+    @php $item = $face['card']; @endphp
+    <div class="face-page {{ ! $loop->last ? 'face-break' : '' }}">
+      <img class="card-bg-svg" src="{{ $face['side'] === 'recto' ? $rectoBgSvg : $versoBgSvg }}" alt="">
+      <div class="card-layer">
+        @if($face['side'] === 'recto')
+          {{-- RECTO HEADER --}}
+          <div class="recto-header">
+            <table>
+              <tr>
+                <td style="width:13.5mm;padding-left:2.4mm;padding-right:1mm;">
+                  @if($logoDataUri)<img src="{{ $logoDataUri }}" class="logo-img" alt="USMBA ENCG">@endif
+                </td>
+                <td>
+                  <div class="kicker-kingdom">Royaume du Maroc · Université Sidi Mohamed Ben Abdellah</div>
+                  <div class="school-name">École Nationale de Commerce et de Gestion — Fès</div>
+                </td>
+                <td style="text-align:right;width:19mm;padding-right:2.4mm;">
+                  <span class="year-badge">{{ $item['academic_year'] }}</span>
+                </td>
+              </tr>
+            </table>
+          </div>
+
+          {{-- ROYAL TITLE RIBBON (FR · N° · AR) --}}
+          <div class="recto-title">
+            <table>
+              <tr>
+                <td class="title-fr">Carte d’Étudiant</td>
+                <td class="title-num">{{ $item['card_number'] }}</td>
+                <td class="title-ar">{{ $arCardTitle }}</td>
+              </tr>
+            </table>
+          </div>
+
+          {{-- LEFT BIOMETRIC PILLAR (PHOTO 35x45 + SCANNABLE QR) --}}
+          <div class="pillar-photo">
+            @if($item['photo_data_uri'])
+              <img src="{{ $item['photo_data_uri'] }}" alt="Photo">
+            @else
+              <table class="pillar-photo-fallback">
+                <tr>
+                  <td>
+                    <span class="initials-txt">{{ $item['initials'] }}</span>
+                    <span class="photo-hint">Photo 35×45</span>
+                  </td>
+                </tr>
+              </table>
+            @endif
+          </div>
+
+          <div class="pillar-qr">
+            @if($item['qr_data_uri'])
+              <img src="{{ $item['qr_data_uri'] }}" alt="QR">
+            @else
+              <div style="font-size:4px;padding-top:3mm;color:#12386E;font-weight:bold;">QR</div>
+            @endif
+          </div>
+          <div class="pillar-qr-label">QR · VÉRIFIER</div>
+
+          {{-- RIGHT BILINGUAL IDENTITY PANEL --}}
+          <div class="identity-panel">
+            <table class="name-table">
+              <tr>
+                <td><span class="lbl-fr">Nom · </span><span class="val-fr">{{ $item['last_name'] }}</span></td>
+                <td class="val-ar">{{ $item['last_name_ar_pdf'] }}</td>
+              </tr>
+            </table>
+
+            <table class="name-table">
+              <tr>
+                <td><span class="lbl-fr">Prénom · </span><span class="val-fr">{{ $item['first_name'] }}</span></td>
+                <td class="val-ar">{{ $item['first_name_ar_pdf'] }}</td>
+              </tr>
+            </table>
+
+            <table class="ids-table">
+              <tr>
+                <td style="width:50%;">
+                  <div class="id-box">
+                    <table class="id-inner"><tr><td class="id-k">CNE</td><td class="id-v">{{ $item['cne'] }}</td></tr></table>
+                  </div>
+                </td>
+                <td style="width:50%;">
+                  <div class="id-box">
+                    <table class="id-inner"><tr><td class="id-k">CNIE</td><td class="id-v">{{ $item['cin'] }}</td></tr></table>
+                  </div>
+                </td>
+              </tr>
+            </table>
+
+            <table class="pills-table">
+              <tr>
+                <td><span class="filiere-pill">{{ $item['filiere'] }}{{ $item['group_label'] ? ' · '.$item['group_label'] : '' }}</span></td>
+                <td style="text-align:right;"><span class="meta-pill">1re inscr. : {{ $item['first_enrollment_year'] }}</span></td>
+              </tr>
+            </table>
+
+            <div class="recto-footer">
+              <table>
+                <tr>
+                  <td class="addr-txt" style="width:48%;">
+                    <strong>ENCG Fès · USMBA</strong><br>
+                    Route d’Immouzer, B.P. A81 — Fès<br>
+                    <span style="color:#8A6216;font-weight:bold;">Loi 53-05 · Titre Officiel</span>
+                  </td>
+                  <td style="width:52%;text-align:right;">
+                    @if($stampDataUri)
+                      <img src="{{ $stampDataUri }}" class="dir-stamp-img" alt="">
+                    @else
+                      <span class="dir-seal-circle">USMBA<br>ENCG</span>
+                    @endif
+                    <div class="dir-meta">
+                      <span class="dir-title">{{ $directorTitle }}</span>
+                      @if($signatureDataUri)
+                        <img src="{{ $signatureDataUri }}" class="dir-sig-img" alt="">
+                      @else
+                        <span class="dir-sub">Direction ENCG</span>
+                      @endif
+                      <span class="dir-name">{{ $directorName }}</span>
+                    </div>
+                  </td>
+                </tr>
+              </table>
+            </div>
+          </div>
+        @else
+          {{-- VERSO HEADER --}}
+          <div class="verso-header">
+            <table>
+              <tr>
+                <td class="verso-h-title">Suivi des Inscriptions Annuelles</td>
+                <td class="verso-h-cne">CNE : {{ $item['cne'] }}</td>
+              </tr>
+            </table>
+          </div>
+
+          {{-- OFFICIAL 7-CELL AP & DENCG STAMP GRID --}}
+          <div class="verso-grid-wrap">
+            <table class="stamp-grid">
+              <tr>
+                <td class="verso-row-label">Filières AP<span class="verso-row-sub">1A – 2A</span></td>
+                @for($i = 0; $i < 3; $i++)
+                  @php $ap = $item['ap_cells'][$i] ?? null; @endphp
+                  <td class="cell {{ $ap ? 'cell-ap-active' : '' }}" style="width:21mm;">
+                    @if($ap)
+                      <span class="cell-yr">{{ $ap['year'] }}</span>
+                      <span class="cell-lv">{{ $ap['level'] }}</span>
+                      <span>{{ $ap['group'] }}</span>
+                    @else
+                      <span class="cell-empty">Cachet AP</span>
+                    @endif
+                  </td>
+                @endfor
+              </tr>
+            </table>
+
+            <table class="stamp-grid">
+              <tr>
+                <td class="verso-row-label">Filières DENCG<span class="verso-row-sub">3A – 5A</span></td>
+                @for($i = 0; $i < 4; $i++)
+                  @php $dn = $item['dencg_cells'][$i] ?? null; @endphp
+                  <td class="cell {{ $dn ? 'cell-dn-active' : '' }}" style="width:15.75mm;">
+                    @if($dn)
+                      <span class="cell-yr">{{ $dn['year'] }}</span>
+                      <span class="cell-lv">{{ $dn['filiere'] }}</span>
+                      <span>{{ $dn['level'] }}</span>
+                    @else
+                      <span class="cell-empty">DENCG</span>
+                    @endif
+                  </td>
+                @endfor
+              </tr>
+            </table>
+          </div>
+
+          {{-- VERSO LEGAL & VALIDITY ROW --}}
+          <div class="verso-meta-bar">
+            <table>
+              <tr>
+                <td><strong style="color:#0A1E3D;">VA : TAFEM / CNAEM</strong></td>
+                <td style="text-align:center;font-family:DejaVu Sans Mono,monospace;color:#12386E;font-weight:bold;">N° {{ $item['card_number'] }}</td>
+                <td style="text-align:right;">Validité : {{ $item['expires_at'] }}</td>
+              </tr>
+            </table>
+          </div>
+
+          {{-- VERSO ROYAL BLUE BOTTOM BAND --}}
+          <div class="verso-bottom-bar">
+            <table>
+              <tr>
+                <td style="color:#F4D37E;font-weight:bold;">www.encg.usmba.ac.ma</td>
+                <td style="text-align:right;color:#CBD5E1;">Carte strictement personnelle · Conformité CNDP 09-08</td>
+              </tr>
+            </table>
+          </div>
+        @endif
+      </div>
+    </div>
+  @endforeach
+@else
+  {{-- A4 LANDSCAPE CUT-SHEET MODE --}}
   <div class="sheet-header">
-    <strong>ENCG Fès · USMBA — Planche d’Impression PVC Calibrée ISO CR80 (86 × 54 mm)</strong>
+    <strong style="color:#0D2A54;">ENCG Fès · USMBA — Planche A4 Paysage Calibrée ISO CR80 (85,6 × 54 mm)</strong>
     &nbsp;·&nbsp; Mode : {{ $printMode === 'verso_only' ? 'Réinscription (Verso seul)' : '1re Inscription (Recto + Verso)' }}
-    &nbsp;·&nbsp; Lot de {{ count($cards) }} étudiant(s) · Généré le {{ now()->format('d/m/Y H:i') }}
+    &nbsp;·&nbsp; Lot : {{ count($cards) }} étudiant(s) · Généré le {{ now()->format('d/m/Y H:i') }}
   </div>
 
   <table class="cards-table">
     @foreach($cards as $item)
       <tr>
         @if($printMode === 'full')
-        <td>
-          <div class="card">
-            <table class="zellige-bar"><tr>
-              <td style="background:#133A72;"></td><td style="background:#2A7B76;"></td>
-              <td style="background:#C88A1B;"></td><td style="background:#A31F24;"></td>
-              <td style="background:#133A72;"></td><td style="background:#2A7B76;"></td>
-              <td style="background:#C88A1B;"></td><td style="background:#A31F24;"></td>
-            </tr></table>
-            <div class="header-strip">
-              <div class="school">ENCG Fès — École Nationale de Commerce et de Gestion</div>
-              <div class="univ">Université Sidi Mohamed Ben Abdellah · Fès · Royaume du Maroc</div>
+        <td class="card-slot">
+          <div class="face-page">
+            <img class="card-bg-svg" src="{{ $rectoBgSvg }}" alt="">
+            <div class="card-layer">
+              <div class="recto-header">
+                <table>
+                  <tr>
+                    <td style="width:13.5mm;padding-left:2.4mm;padding-right:1mm;">@if($logoDataUri)<img src="{{ $logoDataUri }}" class="logo-img" alt="">@endif</td>
+                    <td>
+                      <div class="kicker-kingdom">Royaume du Maroc · Université Sidi Mohamed Ben Abdellah</div>
+                      <div class="school-name">École Nationale de Commerce et de Gestion — Fès</div>
+                    </td>
+                    <td style="text-align:right;width:19mm;padding-right:2.4mm;"><span class="year-badge">{{ $item['academic_year'] }}</span></td>
+                  </tr>
+                </table>
+              </div>
+              <div class="recto-title">
+                <table>
+                  <tr>
+                    <td class="title-fr">Carte d’Étudiant</td>
+                    <td class="title-num">{{ $item['card_number'] }}</td>
+                    <td class="title-ar">{{ $arCardTitle }}</td>
+                  </tr>
+                </table>
+              </div>
+              <div class="pillar-photo">
+                @if($item['photo_data_uri'])
+                  <img src="{{ $item['photo_data_uri'] }}" alt="Photo">
+                @else
+                  <table class="pillar-photo-fallback"><tr><td><span class="initials-txt">{{ $item['initials'] }}</span><span class="photo-hint">Photo 35×45</span></td></tr></table>
+                @endif
+              </div>
+              <div class="pillar-qr">@if($item['qr_data_uri'])<img src="{{ $item['qr_data_uri'] }}" alt="QR">@endif</div>
+              <div class="pillar-qr-label">QR · VÉRIFIER</div>
+              <div class="identity-panel">
+                <table class="name-table"><tr><td><span class="lbl-fr">Nom · </span><span class="val-fr">{{ $item['last_name'] }}</span></td><td class="val-ar">{{ $item['last_name_ar_pdf'] }}</td></tr></table>
+                <table class="name-table"><tr><td><span class="lbl-fr">Prénom · </span><span class="val-fr">{{ $item['first_name'] }}</span></td><td class="val-ar">{{ $item['first_name_ar_pdf'] }}</td></tr></table>
+                <table class="ids-table"><tr>
+                  <td style="width:50%;"><div class="id-box"><table class="id-inner"><tr><td class="id-k">CNE</td><td class="id-v">{{ $item['cne'] }}</td></tr></table></div></td>
+                  <td style="width:50%;"><div class="id-box"><table class="id-inner"><tr><td class="id-k">CNIE</td><td class="id-v">{{ $item['cin'] }}</td></tr></table></div></td>
+                </tr></table>
+                <table class="pills-table"><tr>
+                  <td><span class="filiere-pill">{{ $item['filiere'] }}{{ $item['group_label'] ? ' · '.$item['group_label'] : '' }}</span></td>
+                  <td style="text-align:right;"><span class="meta-pill">1re inscr. : {{ $item['first_enrollment_year'] }}</span></td>
+                </tr></table>
+                <div class="recto-footer">
+                  <table><tr>
+                    <td class="addr-txt" style="width:48%;"><strong>ENCG Fès · USMBA</strong><br>Route d’Immouzer, B.P. A81 — Fès<br><span style="color:#8A6216;font-weight:bold;">Loi 53-05 · Titre Officiel</span></td>
+                    <td style="width:52%;text-align:right;">
+                      @if($stampDataUri)<img src="{{ $stampDataUri }}" class="dir-stamp-img" alt="">@else<span class="dir-seal-circle">USMBA<br>ENCG</span>@endif
+                      <div class="dir-meta">
+                        <span class="dir-title">{{ $directorTitle }}</span>
+                        @if($signatureDataUri)<img src="{{ $signatureDataUri }}" class="dir-sig-img" alt="">@else<span class="dir-sub">Direction ENCG</span>@endif
+                        <span class="dir-name">{{ $directorName }}</span>
+                      </div>
+                    </td>
+                  </tr></table>
+                </div>
+              </div>
             </div>
-            <div class="title-bar">
-              <span class="num">{{ $item['card_number'] }}</span>
-              Carte d’Étudiant · {{ $item['academic_year'] }}
-            </div>
-            <table class="body-table">
-              <tr>
-                <td class="spine-cell">
-                  <div class="photo-box">
-                    @if($item['photo_data_uri'])
-                      <img src="{{ $item['photo_data_uri'] }}" alt="Photo">
-                    @else
-                      {{ $item['initials'] }}
-                    @endif
-                  </div>
-                  <div class="qr-tag">QR VERIFY<br>{{ $item['short_token'] }}</div>
-                </td>
-                <td class="info-cell">
-                  <div class="info-row"><span class="info-label">Nom : </span><span class="info-val">{{ $item['last_name'] }}</span></div>
-                  <div class="info-row"><span class="info-label">Prénom : </span><span class="info-val">{{ $item['first_name'] }}</span></div>
-                  <div class="info-row">
-                    <span class="info-label">CNE : </span><span class="info-val">{{ $item['cne'] }}</span>
-                    &nbsp;|&nbsp;
-                    <span class="info-label">CNIE : </span><span class="info-val">{{ $item['cin'] }}</span>
-                  </div>
-                  <div>
-                    <span class="filiere-pill">{{ $item['filiere'] }}</span>
-                    <span class="meta-pill">1re inscr. : {{ $item['first_enrollment_year'] }}</span>
-                  </div>
-                  <div class="director-row">
-                    @if($stampDataUri)<img src="{{ $stampDataUri }}" alt="">@endif
-                    @if($signatureDataUri)<img src="{{ $signatureDataUri }}" alt="">@endif
-                    <div style="display:inline-block;text-align:center;">
-                      <em>{{ $directorTitle }}</em><br>
-                      <strong>{{ $directorName }}</strong>
-                    </div>
-                  </div>
-                </td>
-              </tr>
-            </table>
           </div>
         </td>
         @endif
-
-        <td>
-          <div class="card">
-            <table class="zellige-bar"><tr>
-              <td style="background:#133A72;"></td><td style="background:#2A7B76;"></td>
-              <td style="background:#C88A1B;"></td><td style="background:#A31F24;"></td>
-              <td style="background:#133A72;"></td><td style="background:#2A7B76;"></td>
-              <td style="background:#C88A1B;"></td><td style="background:#A31F24;"></td>
-            </tr></table>
-            <div class="verso-title">
-              Suivi des Inscriptions Annuelles · CNE : {{ $item['cne'] }}
-            </div>
-            <div class="verso-grid-wrap">
-              <table class="stamp-grid">
-                <tr>
-                  <td class="verso-row-label">Filières AP :</td>
+        <td class="card-slot">
+          <div class="face-page">
+            <img class="card-bg-svg" src="{{ $versoBgSvg }}" alt="">
+            <div class="card-layer">
+              <div class="verso-header"><table><tr><td class="verso-h-title">Suivi des Inscriptions Annuelles</td><td class="verso-h-cne">CNE : {{ $item['cne'] }}</td></tr></table></div>
+              <div class="verso-grid-wrap">
+                <table class="stamp-grid"><tr>
+                  <td class="verso-row-label">Filières AP<span class="verso-row-sub">1A – 2A</span></td>
                   @for($i = 0; $i < 3; $i++)
                     @php $ap = $item['ap_cells'][$i] ?? null; @endphp
-                    <td class="cell {{ $ap ? 'cell-active' : '' }}" style="width:21mm;">
-                      @if($ap)
-                        <span class="cell-yr">{{ $ap['year'] }}</span>
-                        <span class="cell-lv">{{ $ap['level'] }}</span>
-                        <span>{{ $ap['group'] }}</span>
-                      @endif
+                    <td class="cell {{ $ap ? 'cell-ap-active' : '' }}" style="width:21mm;">
+                      @if($ap)<span class="cell-yr">{{ $ap['year'] }}</span><span class="cell-lv">{{ $ap['level'] }}</span><span>{{ $ap['group'] }}</span>@else<span class="cell-empty">Cachet AP</span>@endif
                     </td>
                   @endfor
-                </tr>
-              </table>
-
-              <table class="stamp-grid">
-                <tr>
-                  <td class="verso-row-label">Filières DENCG :</td>
+                </tr></table>
+                <table class="stamp-grid"><tr>
+                  <td class="verso-row-label">Filières DENCG<span class="verso-row-sub">3A – 5A</span></td>
                   @for($i = 0; $i < 4; $i++)
                     @php $dn = $item['dencg_cells'][$i] ?? null; @endphp
-                    <td class="cell {{ $dn ? 'cell-active' : '' }}" style="width:15.75mm;">
-                      @if($dn)
-                        <span class="cell-yr">{{ $dn['year'] }}</span>
-                        <span class="cell-lv">{{ $dn['filiere'] }}</span>
-                        <span>{{ $dn['level'] }}</span>
-                      @endif
+                    <td class="cell {{ $dn ? 'cell-dn-active' : '' }}" style="width:15.75mm;">
+                      @if($dn)<span class="cell-yr">{{ $dn['year'] }}</span><span class="cell-lv">{{ $dn['filiere'] }}</span><span>{{ $dn['level'] }}</span>@else<span class="cell-empty">DENCG</span>@endif
                     </td>
                   @endfor
-                </tr>
-              </table>
-            </div>
-            <div class="verso-meta">
-              <strong>VA : TAFEM / CNAEM</strong> &nbsp;·&nbsp; N° {{ $item['card_number'] }} &nbsp;·&nbsp; Validité : {{ $item['expires_at'] }}
-            </div>
-            <div class="verso-footer">
-              www.encg.usmba.ac.ma &nbsp;·&nbsp; ENCG Fès — Carte personnelle (CNDP 09-08)
+                </tr></table>
+              </div>
+              <div class="verso-meta-bar"><table><tr>
+                <td><strong style="color:#0A1E3D;">VA : TAFEM / CNAEM</strong></td>
+                <td style="text-align:center;font-family:DejaVu Sans Mono,monospace;color:#12386E;font-weight:bold;">N° {{ $item['card_number'] }}</td>
+                <td style="text-align:right;">Validité : {{ $item['expires_at'] }}</td>
+              </tr></table></div>
+              <div class="verso-bottom-bar"><table><tr>
+                <td style="color:#F4D37E;font-weight:bold;">www.encg.usmba.ac.ma</td>
+                <td style="text-align:right;color:#CBD5E1;">Carte strictement personnelle · Conformité CNDP 09-08</td>
+              </tr></table></div>
             </div>
           </div>
         </td>
       </tr>
     @endforeach
   </table>
+@endif
+
 </body>
 </html>

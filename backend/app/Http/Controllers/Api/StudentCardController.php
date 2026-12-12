@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Helpers\ArabicGlyphReshaper;
 use App\Http\Controllers\Controller;
 use App\Models\AcademicYear;
 use App\Models\Institution;
@@ -13,6 +14,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use SimpleSoftwareIO\QrCode\Facades\QrCode;
 
 class StudentCardController extends Controller
 {
@@ -610,7 +612,113 @@ class StudentCardController extends Controller
     }
 
     /**
-     * Export a calibrated ISO CR80 (86x54mm) A4 PDF batch sheet of student cards.
+     * Generate a 100% DomPDF-compatible explicit-primitive Fassi Zellige SVG art canvas
+     * matching the React Studio card (OfficialEncgStudentCard.tsx) pixel-for-pixel.
+     */
+    private function buildZelligeCardSvg(string $side): string
+    {
+        $parts = [];
+        $parts[] = '<svg xmlns="http://www.w3.org/2000/svg" width="856" height="540" viewBox="0 0 856 540">';
+
+        // Warm Gebs Pearl Ivory PVC Base
+        $parts[] = '<rect x="0" y="0" width="856" height="540" fill="#F8F4EA"/>';
+
+        // Subtle 8-point Fassi Zellige Guilloche Lattice
+        $yStart = $side === 'recto' ? 144 : 74;
+        $yEnd = $side === 'recto' ? 526 : 486;
+        for ($y = $yStart; $y < $yEnd; $y += 54) {
+            for ($x = 0; $x < 856; $x += 54) {
+                $cx = $x + 27;
+                $cy = $y + 27;
+                $pts = sprintf(
+                    '%d,%d %d,%d %d,%d %d,%d %d,%d %d,%d %d,%d %d,%d',
+                    $cx, $y + 3, $cx + 7, $cy - 7, $x + 51, $cy, $cx + 7, $cy + 7,
+                    $cx, $y + 51, $cx - 7, $cy + 7, $x + 3, $cy, $cx - 7, $cy - 7
+                );
+                $parts[] = '<polygon points="'.$pts.'" fill="none" stroke="#133A72" stroke-opacity="0.065" stroke-width="1"/>';
+                $parts[] = '<circle cx="'.$cx.'" cy="'.$cy.'" r="6" fill="none" stroke="#C88A1B" stroke-opacity="0.09" stroke-width="0.9"/>';
+            }
+        }
+
+        // Large Engraved 12-Point Fassi Khatam Rosette Medallion (pre-computed vertices for DomPDF)
+        $rcx = $side === 'recto' ? 635 : 428;
+        $rcy = $side === 'recto' ? 330 : 280;
+        $rOuter = $side === 'recto' ? 132 : 142;
+        $rBox = $side === 'recto' ? 92 : 100;
+        $parts[] = '<circle cx="'.$rcx.'" cy="'.$rcy.'" r="'.$rOuter.'" fill="none" stroke="#133A72" stroke-opacity="0.09" stroke-width="2.2"/>';
+        $parts[] = '<circle cx="'.$rcx.'" cy="'.$rcy.'" r="'.($rOuter - 16).'" fill="none" stroke="#C88A1B" stroke-opacity="0.11" stroke-width="1.3"/>';
+        foreach ([0, 30, 60, 90, 120, 150] as $deg) {
+            $rad = deg2rad($deg);
+            $corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+            $poly = [];
+            foreach ($corners as [$sx, $sy]) {
+                $px = $rcx + ($sx * $rBox * 0.72 * cos($rad) - $sy * $rBox * 0.72 * sin($rad));
+                $py = $rcy + ($sx * $rBox * 0.72 * sin($rad) + $sy * $rBox * 0.72 * cos($rad));
+                $poly[] = round($px, 1).','.round($py, 1);
+            }
+            $parts[] = '<polygon points="'.implode(' ', $poly).'" fill="none" stroke="#133A72" stroke-opacity="0.08" stroke-width="1.5"/>';
+        }
+        $parts[] = '<circle cx="'.$rcx.'" cy="'.$rcy.'" r="40" fill="none" stroke="#2A7B76" stroke-opacity="0.10" stroke-width="1.6"/>';
+        $parts[] = '<circle cx="'.$rcx.'" cy="'.$rcy.'" r="13" fill="#C88A1B" fill-opacity="0.09"/>';
+
+        // Helper for Fassi Ceramic Diamond Mosaic Strip (interlocking cobalt, emerald, gold, terracotta)
+        $buildMosaic = function (int $topY, int $h): string {
+            $half = $h / 2;
+            $out = '<rect x="0" y="'.$topY.'" width="856" height="'.$h.'" fill="#0B1F3F"/>';
+            for ($x = 0; $x < 864; $x += 48) {
+                $x12 = $x + 12;
+                $x24 = $x + 24;
+                $x36 = $x + 36;
+                $x48 = $x + 48;
+                $midY = $topY + $half;
+                $botY = $topY + $h;
+                $out .= '<polygon points="'.$x.','.$midY.' '.$x12.','.$topY.' '.$x24.','.$midY.' '.$x12.','.$botY.'" fill="#133A72" stroke="#F8F4EA" stroke-width="0.9"/>';
+                $out .= '<polygon points="'.$x24.','.$midY.' '.$x36.','.$topY.' '.$x48.','.$midY.' '.$x36.','.$botY.'" fill="#2A7B76" stroke="#F8F4EA" stroke-width="0.9"/>';
+                $out .= '<polygon points="'.$x12.','.($topY + 4).' '.($x12 + 5).','.$midY.' '.$x12.','.($botY - 4).' '.($x12 - 5).','.$midY.'" fill="#DFA642"/>';
+                $out .= '<polygon points="'.$x36.','.($topY + 4).' '.($x36 + 5).','.$midY.' '.$x36.','.($botY - 4).' '.($x36 - 5).','.$midY.'" fill="#A31F24"/>';
+                $out .= '<circle cx="'.$x24.'" cy="'.$midY.'" r="2.1" fill="#F8F4EA"/>';
+            }
+
+            return $out;
+        };
+
+        // Top Ceramic Zellige Mosaic Frieze + Gold Foil Fillet
+        $parts[] = $buildMosaic(0, 18);
+        $parts[] = '<rect x="0" y="18" width="856" height="3.5" fill="#DFA642"/>';
+
+        if ($side === 'recto') {
+            // Institutional White Crest Band + subtle diagonal navy accent
+            $parts[] = '<rect x="0" y="21.5" width="856" height="80.5" fill="#FFFFFF"/>';
+            $parts[] = '<polygon points="635,21.5 672,102 856,102 856,21.5" fill="#0D2A54" fill-opacity="0.05"/>';
+            // Royal Bleu de Fes Title Ribbon + Gold Foil Trim
+            $parts[] = '<rect x="0" y="102" width="856" height="36" fill="#0F3061"/>';
+            $parts[] = '<rect x="0" y="138" width="856" height="3.5" fill="#DFA642"/>';
+            // Left Deep Bleu de Fes Biometric Pillar + Gold Foil Border
+            $parts[] = '<rect x="22" y="155" width="170" height="358" rx="13" ry="13" fill="#0B1F3F" stroke="#DFA642" stroke-width="2.4"/>';
+            $parts[] = '<line x1="38" y1="378" x2="176" y2="378" stroke="#DFA642" stroke-opacity="0.45" stroke-width="1.2"/>';
+            // Delicate Corner Filigree Bottom-Right
+            $parts[] = '<polyline points="814,520 842,520 842,492" fill="none" stroke="#C88A1B" stroke-width="2.2" stroke-opacity="0.65"/>';
+            $parts[] = '<polyline points="824,510 834,510 834,500" fill="none" stroke="#133A72" stroke-width="1.4" stroke-opacity="0.45"/>';
+            // Bottom Ceramic Zellige Frieze
+            $parts[] = $buildMosaic(528, 12);
+        } else {
+            // Royal Bleu de Fes Verso Header + Gold Foil Trim
+            $parts[] = '<rect x="0" y="21.5" width="856" height="48.5" fill="#0F3061"/>';
+            $parts[] = '<rect x="0" y="70" width="856" height="3.5" fill="#DFA642"/>';
+            // Bottom Royal Bleu de Fes Institutional Band + Gold Foil Trim + Zellige Frieze
+            $parts[] = '<rect x="0" y="484" width="856" height="3.5" fill="#DFA642"/>';
+            $parts[] = '<rect x="0" y="487.5" width="856" height="40.5" fill="#0B1F3F"/>';
+            $parts[] = $buildMosaic(528, 12);
+        }
+
+        $parts[] = '</svg>';
+
+        return 'data:image/svg+xml;base64,'.base64_encode(implode('', $parts));
+    }
+
+    /**
+     * Export a calibrated ISO CR80 (85.6x54mm) PVC Landscape PDF (1 face per page: P1 Recto, P2 Verso...)
+     * or an A4 Landscape sheet with cut guides.
      */
     public function exportBatchPdf(Request $request)
     {
@@ -618,9 +726,11 @@ class StudentCardController extends Controller
             'student_ids' => 'required|array|min:1|max:60',
             'student_ids.*' => 'integer|exists:users,id',
             'print_mode' => 'sometimes|in:full,verso_only',
+            'layout' => 'sometimes|in:cr80_duplex,a4_sheet',
         ]);
 
         $printMode = $validated['print_mode'] ?? 'full';
+        $layout = $validated['layout'] ?? 'cr80_duplex';
         $users = User::with([
             'studentCard',
             'student.latestPathway.filiere',
@@ -645,7 +755,15 @@ class StudentCardController extends Controller
             return "data:{$mime};base64,".base64_encode($raw);
         };
 
-        $cards = $users->map(function (User $u) use ($toDataUri) {
+        $logoDataUri = null;
+        $logoPath = public_path('logo-encg.png');
+        if (is_file($logoPath)) {
+            $logoDataUri = 'data:image/png;base64,'.base64_encode((string) file_get_contents($logoPath));
+        }
+
+        $frontendBase = rtrim((string) config('app.frontend_url', config('app.url', 'https://encg-fes.ac.ma')), '/');
+
+        $cards = $users->map(function (User $u) use ($toDataUri, $frontendBase) {
             $card = $u->studentCard;
             $studentProfile = $u->student;
             $pathway = $studentProfile?->latestPathway;
@@ -665,35 +783,79 @@ class StudentCardController extends Controller
             $parts = preg_split('/\s+/', trim((string) $u->name)) ?: ['ETUDIANT'];
             $last = strtoupper($u->last_name ?: $parts[0]);
             $first = strtoupper($u->first_name ?: (implode(' ', array_slice($parts, 1)) ?: $parts[0]));
+            $qrToken = $card?->qr_token ?? ('STUDENT-'.$u->id.'-'.($studentProfile?->cne ?? 'NA'));
+            $verifyUrl = $frontendBase.'/verify/'.rawurlencode($qrToken);
+
+            $qrDataUri = null;
+            try {
+                $svg = (string) QrCode::format('svg')->size(100)->margin(0)->generate($verifyUrl);
+                if ($svg !== '') {
+                    $qrDataUri = 'data:image/svg+xml;base64,'.base64_encode($svg);
+                }
+            } catch (\Throwable) {
+                $qrDataUri = null;
+            }
+
+            $lastArRaw = trim((string) ($studentProfile?->last_name_ar ?? ''));
+            $firstArRaw = trim((string) ($studentProfile?->first_name_ar ?? ''));
 
             return [
                 'card_number' => $card?->card_number ?? 'ENCG-'.now()->year.'-'.str_pad((string) $u->id, 5, '0', STR_PAD_LEFT),
-                'short_token' => Str::limit($card?->qr_token ?? ('CNE-'.($studentProfile?->cne ?? $u->id)), 14, ''),
+                'short_token' => Str::limit($qrToken, 14, ''),
+                'qr_data_uri' => $qrDataUri,
                 'academic_year' => $year,
                 'first_enrollment_year' => $studentProfile?->first_enrollment_year ?? $year,
                 'expires_at' => $card?->expires_at ? Carbon::parse($card->expires_at)->format('d/m/Y') : '31/08/'.(now()->year + 1),
                 'last_name' => $last,
                 'first_name' => $first,
+                'last_name_ar_pdf' => $lastArRaw !== '' ? ArabicGlyphReshaper::reshape('النسب : '.$lastArRaw) : ArabicGlyphReshaper::reshape('النسب : —'),
+                'first_name_ar_pdf' => $firstArRaw !== '' ? ArabicGlyphReshaper::reshape('الاسم : '.$firstArRaw) : ArabicGlyphReshaper::reshape('الاسم : —'),
                 'initials' => substr($last, 0, 1).substr($first, 0, 1),
                 'cne' => $studentProfile?->cne ?? 'N/A',
                 'cin' => $u->cin ?? '—',
                 'filiere' => Str::limit($pathway?->filiere?->name ?? 'Tronc Commun (AP)', 28),
+                'group_label' => $studentProfile?->sub_group ?: ($pathway?->group?->name ?? ''),
                 'photo_data_uri' => $toDataUri($card?->photo_url),
                 'ap_cells' => $apCells,
                 'dencg_cells' => $dencgCells,
             ];
         })->values()->all();
 
+        // Build ordered duplex faces list for CR80 1-face-per-page direct PVC printing:
+        // Page 1 = Student 1 Recto, Page 2 = Student 1 Verso, Page 3 = Student 2 Recto, Page 4 = Student 2 Verso...
+        $faces = [];
+        foreach ($cards as $cardItem) {
+            if ($printMode === 'full') {
+                $faces[] = ['side' => 'recto', 'card' => $cardItem];
+            }
+            $faces[] = ['side' => 'verso', 'card' => $cardItem];
+        }
+
         $pdf = Pdf::loadView('pdf.student-cards-sheet', [
             'cards' => $cards,
+            'faces' => $faces,
             'printMode' => $printMode,
+            'layout' => $layout,
+            'logoDataUri' => $logoDataUri,
+            'rectoBgSvg' => $this->buildZelligeCardSvg('recto'),
+            'versoBgSvg' => $this->buildZelligeCardSvg('verso'),
+            'arCardTitle' => ArabicGlyphReshaper::reshape('بطاقة الطالب'),
             'directorTitle' => $stamp['director_title'] ?? 'Le Directeur',
             'directorName' => $stamp['director_name'] ?? ($institution?->director_name ?: 'Pr. EDDAKIR ABDELLATIF'),
             'stampDataUri' => $toDataUri($stamp['stamp_path'] ?? null),
             'signatureDataUri' => $toDataUri($stamp['signature_path'] ?? null),
-        ])->setPaper('a4', 'portrait');
+        ]);
 
-        return $pdf->download('planche-cartes-encg-fes-'.now()->format('Ymd-His').'.pdf');
+        if ($layout === 'cr80_duplex') {
+            // Exact ISO CR80 Landscape: 85.6mm = 242.65pt wide × 54mm = 153.07pt tall
+            $pdf->setPaper([0, 0, 242.65, 153.07], 'portrait');
+            $filename = 'cartes-pvc-cr80-paysage-'.now()->format('Ymd-His').'.pdf';
+        } else {
+            $pdf->setPaper('a4', 'landscape');
+            $filename = 'planche-a4-paysage-cartes-encg-fes-'.now()->format('Ymd-His').'.pdf';
+        }
+
+        return $pdf->download($filename);
     }
 
     /**

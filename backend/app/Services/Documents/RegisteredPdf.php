@@ -96,7 +96,7 @@ class RegisteredPdf extends PDF
         $this->record = app(PdfDocumentRegistry::class)->reserve($fingerprint, $this->institutionId, $this->sourceView, $label, $this->actorId);
         $landscape = $this->dompdf->getPaperOrientation() === 'landscape' || str_contains($this->sourceView ?? '', 'emploi_du_temps');
         $paper = $this->dompdf->getPaperSize();
-        $compact = $this->sourceView === 'pdf.carte_etudiant_cr80' || max($paper[2], $paper[3]) < 320;
+        $compact = in_array($this->sourceView, ['pdf.carte_etudiant_cr80', 'pdf.student-cards-sheet'], true) || max($paper[2], $paper[3]) < 320;
         $html = app(PdfPresentationService::class)->prepare($this->sourceHtml, $this->sourceView, $landscape, $this->paperConfigured ? $paper : null, $compact);
         parent::loadHTML($html, 'UTF-8');
         parent::render();
@@ -106,7 +106,9 @@ class RegisteredPdf extends PDF
         $this->dompdf->add_info('Title', $label);
         $this->dompdf->add_info('Subject', 'Identifiant numérique '.$this->record->digital_identifier);
         $this->dompdf->add_info('Creator', 'ENCG - Registre documentaire');
-        app(PdfPresentationService::class)->stamp($this->dompdf, $this->record);
+        if ($this->sourceView !== 'pdf.student-cards-sheet') {
+            app(PdfPresentationService::class)->stamp($this->dompdf, $this->record);
+        }
     }
 
     public function output(array $options = []): string
