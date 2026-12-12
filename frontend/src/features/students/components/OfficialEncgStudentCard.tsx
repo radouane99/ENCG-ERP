@@ -364,16 +364,16 @@ export function OfficialEncgCardRecto({
           <div className="min-w-0 leading-tight">
             <div
               className={cn(
-                'font-bold uppercase tracking-[0.06em] text-[#8A6216] truncate',
-                isPrint ? 'text-[3.8pt]' : 'text-[7px]'
+                'font-bold uppercase tracking-[0.03em] text-[#8A6216] whitespace-nowrap',
+                isPrint ? 'text-[3.4pt]' : 'text-[6.6px]'
               )}
             >
               Royaume du Maroc · Université Sidi Mohamed Ben Abdellah
             </div>
             <div
               className={cn(
-                'font-extrabold uppercase tracking-[0.03em] text-[#0D2A54] truncate',
-                isPrint ? 'text-[5.2pt]' : 'text-[9.5px]'
+                'font-extrabold uppercase tracking-[0.015em] text-[#0D2A54] whitespace-nowrap',
+                isPrint ? 'text-[4.55pt]' : 'text-[8.8px]'
               )}
             >
               École Nationale de Commerce et de Gestion — Fès

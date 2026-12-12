@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   IdCard,
@@ -296,10 +297,28 @@ export default function AdminStudentCardsPage() {
       return;
     }
     setSinglePrintCards(cards);
-    setTimeout(() => {
-      window.print();
-      setSinglePrintCards(null);
-    }, 250);
+    // Wait for portal render + any image load/error fallback before opening print dialog
+    window.setTimeout(() => {
+      const deck = document.querySelector('.print-cards-deck');
+      const imgs = deck ? Array.from(deck.querySelectorAll('img')) : [];
+      const waitImg = (img: HTMLImageElement) =>
+        img.complete
+          ? Promise.resolve()
+          : new Promise<void>((resolve) => {
+              const done = () => resolve();
+              img.addEventListener('load', done, { once: true });
+              img.addEventListener('error', done, { once: true });
+              window.setTimeout(done, 800);
+            });
+      Promise.all(imgs.map(waitImg)).then(() => {
+        window.requestAnimationFrame(() => {
+          window.setTimeout(() => {
+            window.print();
+            setSinglePrintCards(null);
+          }, 80);
+        });
+      });
+    }, 120);
   };
 
   const handleBulkGenerate = () => {
@@ -366,12 +385,15 @@ export default function AdminStudentCardsPage() {
           html, body {
             margin: 0 !important;
             padding: 0 !important;
+            width: auto !important;
+            height: auto !important;
+            overflow: visible !important;
             background: #ffffff !important;
             -webkit-print-color-adjust: exact !important;
             print-color-adjust: exact !important;
           }
-          body * {
-            visibility: hidden !important;
+          #root {
+            display: none !important;
           }
           .print-cards-deck, .print-cards-deck * {
             visibility: visible !important;
@@ -379,10 +401,7 @@ export default function AdminStudentCardsPage() {
             print-color-adjust: exact !important;
           }
           .print-cards-deck {
-            position: absolute !important;
-            left: 0 !important;
-            top: 0 !important;
-            z-index: 99999999 !important;
+            position: static !important;
             background: #ffffff !important;
             ${
               printLayout === 'cr80_duplex'
@@ -1201,26 +1220,29 @@ export default function AdminStudentCardsPage() {
         )}
       </div>
 
-      {/* Direct ISO CR80 (85.6mm x 54mm) Landscape Duplex Print Deck (Page 1 Recto, Page 2 Verso...) */}
-      {activePrintQueue.length > 0 && (
-        <div className="print-cards-deck hidden print:block">
-          {activePrintQueue.map((cardData) => {
-            const props = buildCardProps(cardData);
-            return (
-              <React.Fragment key={cardData.student_id}>
-                {printMode === 'full' && (
+      {/* Direct ISO CR80 (85.6mm x 54mm) Landscape Duplex Print Deck via body portal (fixes Chrome multi-page pagination!) */}
+      {activePrintQueue.length > 0 &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div className="print-cards-deck hidden print:block">
+            {activePrintQueue.map((cardData) => {
+              const props = buildCardProps(cardData);
+              return (
+                <React.Fragment key={cardData.student_id}>
+                  {printMode === 'full' && (
+                    <div className="pvc-print-face">
+                      <OfficialEncgCardRecto {...props} size="print" />
+                    </div>
+                  )}
                   <div className="pvc-print-face">
-                    <OfficialEncgCardRecto {...props} size="print" />
+                    <OfficialEncgCardVerso {...props} size="print" />
                   </div>
-                )}
-                <div className="pvc-print-face">
-                  <OfficialEncgCardVerso {...props} size="print" />
-                </div>
-              </React.Fragment>
-            );
-          })}
-        </div>
-      )}
+                </React.Fragment>
+              );
+            })}
+          </div>,
+          document.body
+        )}
     </>
   );
 }
