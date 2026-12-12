@@ -105,4 +105,13 @@ class SecurityPerformanceHardeningTest extends TestCase
             ->assertJsonPath('data.has_contract', true)
             ->assertJsonMissingPath('error_debug');
     }
+
+    public function test_sanctum_tokens_have_finite_expiration_window(): void
+    {
+        $expiration = config('sanctum.expiration');
+
+        $this->assertIsInt($expiration);
+        $this->assertGreaterThan(0, $expiration);
+        $this->assertLessThanOrEqual(1440, $expiration);
+    }
 }

@@ -4,10 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ENCG Fès ERP — Présentation Exécutive & Soutenance</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="./assets/chart.umd.min.js"></script>
   <style>
     :root {
       --bleu-deep: #0B1F3F;
@@ -437,6 +434,51 @@
       .slide-deck { width: 100vw; height: 100vh; aspect-ratio: auto; border-radius: 0; }
       .slide-body { padding: 18px 20px 52px; overflow-y: auto; }
       .grid-2, .grid-3, .grid-4, .grid-12, .cover-kpis { grid-template-columns: 1fr; }
+    }
+
+    /* Export PDF 1 slide = 1 page A4 Paysage (100% fidèle hors-ligne) */
+    @media print {
+      @page { size: A4 landscape; margin: 0; }
+      html, body {
+        width: 297mm;
+        height: auto;
+        overflow: visible !important;
+        background: #FFFFFF !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .progress-track, .slide-footer { display: none !important; }
+      .deck-stage {
+        position: static !important;
+        display: block !important;
+        padding: 0 !important;
+      }
+      .slide-deck {
+        position: static !important;
+        width: 297mm !important;
+        aspect-ratio: auto !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        overflow: visible !important;
+        background: transparent !important;
+      }
+      .slide {
+        position: relative !important;
+        inset: auto !important;
+        width: 297mm !important;
+        height: 210mm !important;
+        opacity: 1 !important;
+        visibility: visible !important;
+        transform: none !important;
+        break-after: page;
+        page-break-after: always;
+        overflow: hidden !important;
+      }
+      .slide:last-of-type {
+        break-after: auto;
+        page-break-after: auto;
+      }
+      .slide-body { padding: 26px 42px 26px !important; }
     }
   </style>
 </head>
@@ -872,6 +914,7 @@
           <span id="counter" style="min-width:44px; text-align:right; color:#DFA642;">1 / 10</span>
           <button class="nav-btn" id="prevBtn" title="Précédent (←)">← Préc.</button>
           <button class="nav-btn" id="nextBtn" title="Suivant (→)">Suiv. →</button>
+          <button class="nav-btn" id="printBtn" title="Exporter en PDF (Ctrl+P)">PDF</button>
           <button class="nav-btn" id="fsBtn" title="Plein écran (F)">⛶</button>
         </div>
       </div>
@@ -905,6 +948,7 @@
 
     document.getElementById('prevBtn').onclick = () => goTo(current - 1);
     document.getElementById('nextBtn').onclick = () => goTo(current + 1);
+    document.getElementById('printBtn').onclick = () => window.print();
     document.getElementById('fsBtn').onclick = () => {
       if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
       else document.exitFullscreen?.();
