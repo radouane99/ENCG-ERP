@@ -302,7 +302,7 @@ class FollowUpSecurityRegressionTest extends TestCase
         $ledger = app(CryptoLedgerService::class);
         $record = $ledger->signOfficialDocument('attestation', 'AUDIT-DATABASE-CACHE', 'Synthetic Holder', 'SYNTHETIC');
         OfficialDocumentSignature::query()->delete();
-        config(['cache.default' => 'audit_database', 'cache.stores.audit_database' => ['driver' => 'database', 'connection' => 'sqlite', 'table' => 'cache', 'prefix' => 'audit-'.bin2hex(random_bytes(8)).'-']]);
+        config(['cache.default' => 'audit_database', 'cache.stores.audit_database' => ['driver' => 'database', 'connection' => config('database.default'), 'table' => 'cache', 'prefix' => 'audit-'.bin2hex(random_bytes(8)).'-']]);
         app('cache')->forgetDriver('audit_database');
         try {
             Cache::put('official_doc_registry:'.$record['signature_code'], $record, 600);

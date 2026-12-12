@@ -8,6 +8,7 @@ use App\Models\Module;
 use App\Models\Professor;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
@@ -45,6 +46,18 @@ class ProfessorAiCopilotIntegrationTest extends TestCase
             'semester_number' => 1,
             'name' => 'Section 1',
             'capacity' => 60,
+        ]);
+
+        DB::table('module_professor')->insert([
+            'module_id' => $this->module->id,
+            'academic_year_id' => $academicYear->id,
+            'group_id' => $this->group->id,
+            'professor_id' => $this->professor->id,
+            'professor_type' => Professor::class,
+            'session_type' => 'cm',
+            'assigned_hours' => 36,
+            'created_at' => now(),
+            'updated_at' => now(),
         ]);
     }
 
