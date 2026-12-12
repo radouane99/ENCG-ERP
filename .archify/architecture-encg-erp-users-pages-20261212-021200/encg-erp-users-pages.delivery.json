@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "50a6d4fa-c852-4360-a03d-86edbba85c4e",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "D:\\Desktop\\ENCG-ERP-V1\\.archify\\architecture-encg-erp-users-pages-20261212-021200\\candidate.json",
+  "output": "D:\\Desktop\\ENCG-ERP-V1\\.archify\\architecture-encg-erp-users-pages-20261212-021200\\encg-erp-users-pages.html",
+  "specification": {
+    "sha256": "df320a3b0865ee374690f7bff5f1fa35cef4c7df3b9ba8773f0b07d5c2225d2e",
+    "bytes": 78681
+  },
+  "artifact": {
+    "sha256": "1047baf23480da45f3576e26ee6e6a5b4899df154ace587ea675c2dec467cdd8",
+    "bytes": 976790
+  }
+}

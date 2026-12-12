@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "833c7b2b-e96a-4a03-9920-e9d2f6858b8c",
+  "status": "current",
+  "command": "deliver",
+  "type": "workflow",
+  "input": "D:\\Desktop\\ENCG-ERP-V1\\.archify\\workflows-encg-erp-20261212\\workflow-examens-deliberations.json",
+  "output": "D:\\Desktop\\ENCG-ERP-V1\\.archify\\workflows-encg-erp-20261212\\workflow-examens-deliberations.html",
+  "specification": {
+    "sha256": "c941c2d6910ea7e1941842e11aa5ee2a2ef7dd78e91269a9080c2cea677a0d19",
+    "bytes": 41733
+  },
+  "artifact": {
+    "sha256": "fe8e8dcea0b6a78399c39c3ab0ff3eb9492f5d31ef066e04d09f4e7c9f5b3bf0",
+    "bytes": 952484
+  }
+}

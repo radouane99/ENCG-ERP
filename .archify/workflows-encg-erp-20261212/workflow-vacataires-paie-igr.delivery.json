@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "42957f54-0af1-47a3-9dd8-760f98264cb0",
+  "status": "current",
+  "command": "deliver",
+  "type": "workflow",
+  "input": "D:\\Desktop\\ENCG-ERP-V1\\.archify\\workflows-encg-erp-20261212\\workflow-vacataires-paie-igr.json",
+  "output": "D:\\Desktop\\ENCG-ERP-V1\\.archify\\workflows-encg-erp-20261212\\workflow-vacataires-paie-igr.html",
+  "specification": {
+    "sha256": "1def0c53c9d32ba9d416c69dd106cf2803cba07445030c91fa533035ca367545",
+    "bytes": 40946
+  },
+  "artifact": {
+    "sha256": "a5a9348de4dba1f3132c988490125349c531e03b61b4e8126ef61476c07a4c63",
+    "bytes": 949435
+  }
+}

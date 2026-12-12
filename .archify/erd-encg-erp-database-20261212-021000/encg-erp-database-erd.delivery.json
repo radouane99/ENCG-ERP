@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "6973f118-c1f5-454c-bc4e-6f32d60be17c",
+  "status": "current",
+  "command": "deliver",
+  "type": "erd",
+  "input": "D:\\Desktop\\ENCG-ERP-V1\\.archify\\erd-encg-erp-database-20261212-021000\\candidate.json",
+  "output": "D:\\Desktop\\ENCG-ERP-V1\\.archify\\erd-encg-erp-database-20261212-021000\\encg-erp-database-erd.html",
+  "specification": {
+    "sha256": "149856e85802fa368751d8a296d97cd5c684630def01099a09be993671424271",
+    "bytes": 93802
+  },
+  "artifact": {
+    "sha256": "036dcb3f8ead7f18cc44a19b264e4ca8f8100f23b35d5f02a6a51df6be8a029c",
+    "bytes": 1006046
+  }
+}

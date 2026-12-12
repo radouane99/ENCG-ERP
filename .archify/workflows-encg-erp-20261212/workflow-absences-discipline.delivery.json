@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "7712d8ae-204b-4032-8818-ed72f0b919b5",
+  "status": "current",
+  "command": "deliver",
+  "type": "workflow",
+  "input": "D:\\Desktop\\ENCG-ERP-V1\\.archify\\workflows-encg-erp-20261212\\workflow-absences-discipline.json",
+  "output": "D:\\Desktop\\ENCG-ERP-V1\\.archify\\workflows-encg-erp-20261212\\workflow-absences-discipline.html",
+  "specification": {
+    "sha256": "fb7a6ada23445048f92dc372708d187a5c7f16abf4e72834b68dba77a4dd7162",
+    "bytes": 41573
+  },
+  "artifact": {
+    "sha256": "67c1dc878ef64c06798bf4f5ad7af1b48301266fd611ab7010db51465799e2da",
+    "bytes": 952697
+  }
+}

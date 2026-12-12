@@ -1,0 +1,1320 @@
+{
+  "schema_version": 1,
+  "repository": {
+    "revision": null,
+    "baseRevision": "a7f42e0686de0e9ba9a0af8e979cf4abebb97712",
+    "sourceKind": "working-tree",
+    "root": ".",
+    "url": "https://github.com/radouane99/ENCG-ERP.git",
+    "language": "ts",
+    "adapter": "typescript@5.9.3",
+    "adapterRevision": 30,
+    "snapshotId": "7eb32eaadd48990f2e12348869eee49d8a9df55b018da591edc0425e06311d25"
+  },
+  "grouping": {
+    "depth": 2,
+    "packageBoundaries": true,
+    "groups": [],
+    "typescript": "nested-source-roots-v2"
+  },
+  "excluded": {
+    "roles": [
+      "generated",
+      "test"
+    ],
+    "files": 93
+  },
+  "modules": [
+    {
+      "id": "agents-skills",
+      "label": ".agents/skills",
+      "path": ".agents/skills",
+      "files": 7,
+      "loc": 1875,
+      "fanIn": 0,
+      "fanOut": 0,
+      "instability": null,
+      "entry": [
+        ".agents/skills/brand/scripts/extract-colors.cjs",
+        ".agents/skills/brand/scripts/inject-brand-context.cjs",
+        ".agents/skills/brand/scripts/sync-brand-to-tokens.cjs"
+      ]
+    },
+    {
+      "id": "backend",
+      "label": "backend",
+      "path": "backend",
+      "files": 3,
+      "loc": 47,
+      "fanIn": 0,
+      "fanOut": 0,
+      "instability": null,
+      "entry": [
+        "backend/resources/js/app.js",
+        "backend/resources/js/echo.js",
+        "backend/vite.config.js"
+      ]
+    },
+    {
+      "id": "docs",
+      "label": "docs",
+      "path": "docs",
+      "files": 1,
+      "loc": 864,
+      "fanIn": 0,
+      "fanOut": 0,
+      "instability": null,
+      "entry": [
+        "docs/enrollment_prev.tsx"
+      ]
+    },
+    {
+      "id": "frontend",
+      "label": "frontend",
+      "path": "frontend",
+      "files": 7,
+      "loc": 4958,
+      "fanIn": 0,
+      "fanOut": 0,
+      "instability": null,
+      "entry": [
+        "frontend/dev-dist/sw.js",
+        "frontend/dev-dist/workbox-25613826.js",
+        "frontend/e2e/helpers.ts"
+      ]
+    },
+    {
+      "id": "frontend-src",
+      "label": "frontend/src",
+      "path": "frontend/src",
+      "files": 3,
+      "loc": 64,
+      "fanIn": 0,
+      "fanOut": 3,
+      "instability": 1,
+      "entry": [
+        "frontend/src/main.tsx",
+        "frontend/src/App.tsx",
+        "frontend/src/i18n.ts"
+      ]
+    },
+    {
+      "id": "frontend-src-api",
+      "label": "frontend/src/api",
+      "path": "frontend/src/api",
+      "files": 1,
+      "loc": 3,
+      "fanIn": 2,
+      "fanOut": 1,
+      "instability": 0.333,
+      "entry": [
+        "frontend/src/api/axios.ts"
+      ]
+    },
+    {
+      "id": "frontend-src-app",
+      "label": "frontend/src/app",
+      "path": "frontend/src/app",
+      "files": 4,
+      "loc": 778,
+      "fanIn": 3,
+      "fanOut": 3,
+      "instability": 0.5,
+      "entry": [
+        "frontend/src/app/i18n.ts",
+        "frontend/src/app/routes/RootRouter.tsx",
+        "frontend/src/app/routes/ProfessorRouter.tsx"
+      ]
+    },
+    {
+      "id": "frontend-src-features",
+      "label": "frontend/src/features",
+      "path": "frontend/src/features",
+      "files": 356,
+      "loc": 130840,
+      "fanIn": 2,
+      "fanOut": 7,
+      "instability": 0.778,
+      "entry": [
+        "frontend/src/features/admin/pages/AdminGradesPage.tsx",
+        "frontend/src/features/admin/pages/TextbooksPage.tsx",
+        "frontend/src/features/classroom/pages/ClassroomPage.tsx"
+      ]
+    },
+    {
+      "id": "frontend-src-schemas",
+      "label": "frontend/src/schemas",
+      "path": "frontend/src/schemas",
+      "files": 4,
+      "loc": 122,
+      "fanIn": 2,
+      "fanOut": 1,
+      "instability": 0.333,
+      "entry": [
+        "frontend/src/schemas/internship.schema.ts",
+        "frontend/src/schemas/student.schema.ts",
+        "frontend/src/schemas/grade.schema.ts"
+      ]
+    },
+    {
+      "id": "frontend-src-services",
+      "label": "frontend/src/services",
+      "path": "frontend/src/services",
+      "files": 2,
+      "loc": 71,
+      "fanIn": 1,
+      "fanOut": 3,
+      "instability": 0.75,
+      "entry": [
+        "frontend/src/services/internship.service.ts",
+        "frontend/src/services/students.service.ts"
+      ]
+    },
+    {
+      "id": "frontend-src-shared",
+      "label": "frontend/src/shared",
+      "path": "frontend/src/shared",
+      "files": 73,
+      "loc": 8133,
+      "fanIn": 5,
+      "fanOut": 4,
+      "instability": 0.444,
+      "entry": [
+        "frontend/src/shared/lib/api.ts",
+        "frontend/src/shared/lib/utils.ts",
+        "frontend/src/shared/components/ui/Button.tsx"
+      ]
+    },
+    {
+      "id": "frontend-src-stores",
+      "label": "frontend/src/stores",
+      "path": "frontend/src/stores",
+      "files": 1,
+      "loc": 213,
+      "fanIn": 4,
+      "fanOut": 1,
+      "instability": 0.2,
+      "entry": [
+        "frontend/src/stores/authStore.ts"
+      ]
+    },
+    {
+      "id": "frontend-src-types",
+      "label": "frontend/src/types",
+      "path": "frontend/src/types",
+      "files": 1,
+      "loc": 237,
+      "fanIn": 4,
+      "fanOut": 0,
+      "instability": 0,
+      "entry": [
+        "frontend/src/types/models.ts"
+      ]
+    }
+  ],
+  "fileModules": {
+    ".agents/skills/brand/scripts/extract-colors.cjs": "agents-skills",
+    ".agents/skills/brand/scripts/inject-brand-context.cjs": "agents-skills",
+    ".agents/skills/brand/scripts/sync-brand-to-tokens.cjs": "agents-skills",
+    ".agents/skills/brand/scripts/validate-asset.cjs": "agents-skills",
+    ".agents/skills/design-system/scripts/embed-tokens.cjs": "agents-skills",
+    ".agents/skills/design-system/scripts/generate-tokens.cjs": "agents-skills",
+    ".agents/skills/design-system/scripts/validate-tokens.cjs": "agents-skills",
+    "backend/resources/js/app.js": "backend",
+    "backend/resources/js/echo.js": "backend",
+    "backend/vite.config.js": "backend",
+    "docs/enrollment_prev.tsx": "docs",
+    "frontend/dev-dist/sw.js": "frontend",
+    "frontend/dev-dist/workbox-25613826.js": "frontend",
+    "frontend/e2e/helpers.ts": "frontend",
+    "frontend/scripts/build-stats.mjs": "frontend",
+    "frontend/scripts/remove-unused-imports.mjs": "frontend",
+    "frontend/scripts/unify-interface-design.mjs": "frontend",
+    "frontend/src/App.tsx": "frontend-src",
+    "frontend/src/api/axios.ts": "frontend-src-api",
+    "frontend/src/app/i18n.ts": "frontend-src-app",
+    "frontend/src/app/routes/ProfessorRouter.tsx": "frontend-src-app",
+    "frontend/src/app/routes/RootRouter.tsx": "frontend-src-app",
+    "frontend/src/app/routes/StudentRouter.tsx": "frontend-src-app",
+    "frontend/src/features/absences/api/absencesApi.ts": "frontend-src-features",
+    "frontend/src/features/absences/model/types.ts": "frontend-src-features",
+    "frontend/src/features/absences/ui/pages/AdminAbsencesPage.tsx": "frontend-src-features",
+    "frontend/src/features/absences/ui/pages/ProfessorAbsencesView.tsx": "frontend-src-features",
+    "frontend/src/features/absences/ui/pages/StudentAbsencesPage.tsx": "frontend-src-features",
+    "frontend/src/features/academic/components/AssignmentCarryForwardPanel.tsx": "frontend-src-features",
+    "frontend/src/features/academic/components/DepartmentList.tsx": "frontend-src-features",
+    "frontend/src/features/academic/components/FiliereList.tsx": "frontend-src-features",
+    "frontend/src/features/academic/model/assignmentSuggestions.ts": "frontend-src-features",
+    "frontend/src/features/academic/pages/AcademicArchitecturePage.tsx": "frontend-src-features",
+    "frontend/src/features/academic/pages/AcademicYearSettingsPage.tsx": "frontend-src-features",
+    "frontend/src/features/academic/pages/AcademicYearsPage.tsx": "frontend-src-features",
+    "frontend/src/features/academic/pages/CreditsAndDerogations.tsx": "frontend-src-features",
+    "frontend/src/features/academic/pages/DeliberationManager.tsx": "frontend-src-features",
+    "frontend/src/features/academic/pages/EnrollmentManager.tsx": "frontend-src-features",
+    "frontend/src/features/academic/pages/ExamAttendanceSheet.tsx": "frontend-src-features",
+    "frontend/src/features/academic/pages/ExamDisplayList.tsx": "frontend-src-features",
+    "frontend/src/features/academic/pages/ExamLivePresence.tsx": "frontend-src-features",
+    "frontend/src/features/academic/pages/GroupsPage.tsx": "frontend-src-features",
+    "frontend/src/features/academic/pages/HolidayManager.tsx": "frontend-src-features",
+    "frontend/src/features/academic/pages/ProfessorConvocationPdf.tsx": "frontend-src-features",
+    "frontend/src/features/academic/pages/ProfessorScannerApp.tsx": "frontend-src-features",
+    "frontend/src/features/academic/pages/StudentConvocationPdf.tsx": "frontend-src-features",
+    "frontend/src/features/academic/pages/StudentOrientationAdvisorPage.tsx": "frontend-src-features",
+    "frontend/src/features/academic/pages/TimetableAdminView.tsx": "frontend-src-features",
+    "frontend/src/features/admin/api/tuitionFinance.ts": "frontend-src-features",
+    "frontend/src/features/admin/api/usePvWorkflow.ts": "frontend-src-features",
+    "frontend/src/features/admin/components/AcademicEmailsImportPanel.tsx": "frontend-src-features",
+    "frontend/src/features/admin/components/AcademicIntegrityPanel.tsx": "frontend-src-features",
+    "frontend/src/features/admin/components/AccountSecurityPanel.tsx": "frontend-src-features",
+    "frontend/src/features/admin/components/AddStudentModal.tsx": "frontend-src-features",
+    "frontend/src/features/admin/components/AdmissionsPortalVisibilityToggle.tsx": "frontend-src-features",
+    "frontend/src/features/admin/components/DirectorStampPanel.tsx": "frontend-src-features",
+    "frontend/src/features/admin/components/EditStudentModal.tsx": "frontend-src-features",
+    "frontend/src/features/admin/components/PublicPortalManager.tsx": "frontend-src-features",
+    "frontend/src/features/admin/components/PublicSupportInbox.tsx": "frontend-src-features",
+    "frontend/src/features/admin/components/PvFilterBar.tsx": "frontend-src-features",
+    "frontend/src/features/admin/components/PvFilterSelect.tsx": "frontend-src-features",
+    "frontend/src/features/admin/components/PvGroupComparison.tsx": "frontend-src-features",
+    "frontend/src/features/admin/components/PvMeetingForm.tsx": "frontend-src-features",
+    "frontend/src/features/admin/components/PvSignatureDialog.tsx": "frontend-src-features",
+    "frontend/src/features/admin/components/RenewalCampaignPanel.tsx": "frontend-src-features",
+    "frontend/src/features/admin/components/SemesterReadinessPanel.tsx": "frontend-src-features",
+    "frontend/src/features/admin/components/SignaturePad.tsx": "frontend-src-features",
+    "frontend/src/features/admin/model/pvStatistics.ts": "frontend-src-features",
+    "frontend/src/features/admin/pages/AddUserPage.tsx": "frontend-src-features",
+    "frontend/src/features/admin/pages/AdminAbsencesPage.tsx": "frontend-src-features",
+    "frontend/src/features/admin/pages/AdminAcademicArchivingPage.tsx": "frontend-src-features",
+    "frontend/src/features/admin/pages/AdminAcademicCalendarPage.tsx": "frontend-src-features",
+    "frontend/src/features/admin/pages/AdminActivityLogsPage.tsx": "frontend-src-features",
+    "frontend/src/features/admin/pages/AdminAlertsPage.tsx": "frontend-src-features",
+    "frontend/src/features/admin/pages/AdminBlockchainDiplomas.tsx": "frontend-src-features",
+    "frontend/src/features/admin/pages/AdminClubFinancePage.tsx": "frontend-src-features",
+    "frontend/src/features/admin/pages/AdminClubsCalendarPage.tsx": "frontend-src-features",
+    "frontend/src/features/admin/pages/AdminClubsPage.tsx": "frontend-src-features",
+    "frontend/src/features/admin/pages/AdminClubsRoomRequestsPage.tsx": "frontend-src-features",
+    "frontend/src/features/admin/pages/AdminDossierWithdrawalsPage.tsx": "frontend-src-features",
+    "frontend/src/features/admin/pages/AdminEvaluationsPage.tsx": "frontend-src-features",
+    "frontend/src/features/admin/pages/AdminFinanceDashboard.tsx": "frontend-src-features",
+    "frontend/src/features/admin/pages/AdminGradeAppealsPage.tsx": "frontend-src-features",
+    "frontend/src/features/admin/pages/AdminGradesEditPage.tsx": "frontend-src-features",
+    "frontend/src/features/admin/pages/AdminGradesPVPage.tsx": "frontend-src-features",
+    "frontend/src/features/admin/pages/AdminGradesPage.tsx": "frontend-src-features",
+    "frontend/src/features/admin/pages/AdminGuichetPage.tsx": "frontend-src-features",
+    "frontend/src/features/admin/pages/AdminLibraryPage.tsx": "frontend-src-features",
+    "frontend/src/features/admin/pages/AdminMessagesPage.tsx": "frontend-src-features",
+    "frontend/src/features/admin/pages/AdminMinistryReportPage.tsx": "frontend-src-features",
+    "frontend/src/features/admin/pages/AdminMobility.tsx": "frontend-src-features",
+    "frontend/src/features/admin/pages/AdminPFEWorkflowPage.tsx": "frontend-src-features",
+    "frontend/src/features/admin/pages/AdminPredictiveAnalytics.tsx": "frontend-src-features",
+    "frontend/src/features/admin/pages/AdminPwaPushHubPage.tsx": "frontend-src-features",
+    "frontend/src/features/admin/pages/AdminReinscriptionCockpitPage.tsx": "frontend-src-features",
+    "frontend/src/features/admin/pages/AdminReservistesPage.tsx": "frontend-src-features",
+    "frontend/src/features/admin/pages/AdminRolesPermissionsPage.tsx": "frontend-src-features",
+    "frontend/src/features/admin/pages/AdminRoomAvailabilityPage.tsx": "frontend-src-features",
+    "frontend/src/features/admin/pages/AdminSettingsPage.tsx": "frontend-src-features",
+    "frontend/src/features/admin/pages/AdminSmartCampus.tsx": "frontend-src-features",
+    "frontend/src/features/admin/pages/AdminSpecialtyAllocationPage.tsx": "frontend-src-features",
+    "frontend/src/features/admin/pages/AdminStudentDetailPage.tsx": "frontend-src-features",
+    "frontend/src/features/admin/pages/AdminStudentsPage.tsx": "frontend-src-features",
+    "frontend/src/features/admin/pages/AdminTafem.tsx": "frontend-src-features",
+    "frontend/src/features/admin/pages/AdminTimetableEnginePage.tsx": "frontend-src-features",
+    "frontend/src/features/admin/pages/AdminWorkflowBuilder.tsx": "frontend-src-features",
+    "frontend/src/features/admin/pages/AlumniNetwork.tsx": "frontend-src-features",
+    "frontend/src/features/admin/pages/ClubsPage.tsx": "frontend-src-features",
+    "frontend/src/features/admin/pages/CreateSchedulePage.tsx": "frontend-src-features",
+    "frontend/src/features/admin/pages/DepartmentSubstitutionsPage.tsx": "frontend-src-features",
+    "frontend/src/features/admin/pages/EditUserPage.tsx": "frontend-src-features",
+    "frontend/src/features/admin/pages/ExamLockingPage.tsx": "frontend-src-features",
+    "frontend/src/features/admin/pages/InteractiveCalendarPage.tsx": "frontend-src-features",
+    "frontend/src/features/admin/pages/ManageStudentCreditPage.tsx": "frontend-src-features",
+    "frontend/src/features/admin/pages/ManualTimetableBoard.tsx": "frontend-src-features",
+    "frontend/src/features/admin/pages/OfficialTimetableMatrix.tsx": "frontend-src-features",
+    "frontend/src/features/admin/pages/PilotagePage.tsx": "frontend-src-features",
+    "frontend/src/features/admin/pages/ReservationCreatePage.tsx": "frontend-src-features",
+    "frontend/src/features/admin/pages/ReservationEditPage.tsx": "frontend-src-features",
+    "frontend/src/features/admin/pages/ReservationsPage.tsx": "frontend-src-features",
+    "frontend/src/features/admin/pages/StaffProfessorsPage.tsx": "frontend-src-features",
+    "frontend/src/features/admin/pages/StudentsCreditsPage.tsx": "frontend-src-features",
+    "frontend/src/features/admin/pages/StudentsRiskPage.tsx": "frontend-src-features",
+    "frontend/src/features/admin/pages/TextbooksPage.tsx": "frontend-src-features",
+    "frontend/src/features/admin/pages/ViewUserPage.tsx": "frontend-src-features",
+    "frontend/src/features/admin/utils/clubDocumentGenerator.ts": "frontend-src-features",
+    "frontend/src/features/admin/utils/printPfeConvocation.ts": "frontend-src-features",
+    "frontend/src/features/admissions/api/ocrEvaluation.ts": "frontend-src-features",
+    "frontend/src/features/admissions/api/operations.ts": "frontend-src-features",
+    "frontend/src/features/admissions/api/workflow.ts": "frontend-src-features",
+    "frontend/src/features/admissions/components/AdmissionAdminWorkbench.tsx": "frontend-src-features",
+    "frontend/src/features/admissions/components/AdmissionAdministrativeSummary.tsx": "frontend-src-features",
+    "frontend/src/features/admissions/components/AdmissionCampaignSettings.tsx": "frontend-src-features",
+    "frontend/src/features/admissions/components/AdmissionConsistencyAlerts.tsx": "frontend-src-features",
+    "frontend/src/features/admissions/components/AdmissionDeskArrival.tsx": "frontend-src-features",
+    "frontend/src/features/admissions/components/AdmissionDeskQueue.tsx": "frontend-src-features",
+    "frontend/src/features/admissions/components/AdmissionDossierOperations.tsx": "frontend-src-features",
+    "frontend/src/features/admissions/components/AdmissionEnrollments.tsx": "frontend-src-features",
+    "frontend/src/features/admissions/components/AdmissionFinalReview.tsx": "frontend-src-features",
+    "frontend/src/features/admissions/components/AdmissionOcrSettings.tsx": "frontend-src-features",
+    "frontend/src/features/admissions/components/AdmissionOperationsBoard.tsx": "frontend-src-features",
+    "frontend/src/features/admissions/components/CandidateAdmissionWorkspace.tsx": "frontend-src-features",
+    "frontend/src/features/admissions/components/CandidateProfileFields.tsx": "frontend-src-features",
+    "frontend/src/features/admissions/components/CandidatureList.tsx": "frontend-src-features",
+    "frontend/src/features/admissions/components/CnieUploadFields.tsx": "frontend-src-features",
+    "frontend/src/features/admissions/components/OcrEvaluationPanel.tsx": "frontend-src-features",
+    "frontend/src/features/admissions/components/PrepareDocumentImage.tsx": "frontend-src-features",
+    "frontend/src/features/admissions/hooks/useAdmissionDraftAutosave.ts": "frontend-src-features",
+    "frontend/src/features/admissions/hooks/useAdmissionOcrPolling.ts": "frontend-src-features",
+    "frontend/src/features/admissions/model/admissionCopy.ts": "frontend-src-features",
+    "frontend/src/features/admissions/model/candidateProfileFields.ts": "frontend-src-features",
+    "frontend/src/features/admissions/model/imageQuality.ts": "frontend-src-features",
+    "frontend/src/features/admissions/model/moroccanGeography.ts": "frontend-src-features",
+    "frontend/src/features/admissions/model/ocrPrefill.ts": "frontend-src-features",
+    "frontend/src/features/admissions/model/workflow.ts": "frontend-src-features",
+    "frontend/src/features/admissions/pages/AdmissionCampaignManager.tsx": "frontend-src-features",
+    "frontend/src/features/admissions/pages/ApplicationsPage.tsx": "frontend-src-features",
+    "frontend/src/features/ai/pages/AiAssistantPage.tsx": "frontend-src-features",
+    "frontend/src/features/alumni/components/GraduateRegister.tsx": "frontend-src-features",
+    "frontend/src/features/alumni/pages/AlumniDashboard.tsx": "frontend-src-features",
+    "frontend/src/features/analytics/api/analyticsApi.ts": "frontend-src-features",
+    "frontend/src/features/analytics/model/types.ts": "frontend-src-features",
+    "frontend/src/features/analytics/pages/PredictiveDashboard.tsx": "frontend-src-features",
+    "frontend/src/features/analytics/ui/AdminAnalyticsDashboard.tsx": "frontend-src-features",
+    "frontend/src/features/attendance/pages/AttendancePage.tsx": "frontend-src-features",
+    "frontend/src/features/attendance/pages/ProfessorAttendanceView.tsx": "frontend-src-features",
+    "frontend/src/features/attendance/pages/QRScannerPage.tsx": "frontend-src-features",
+    "frontend/src/features/auth/api/sso.ts": "frontend-src-features",
+    "frontend/src/features/auth/model/admissionReturnPath.ts": "frontend-src-features",
+    "frontend/src/features/auth/model/rememberMeStorage.ts": "frontend-src-features",
+    "frontend/src/features/auth/pages/ForgotPasswordPage.tsx": "frontend-src-features",
+    "frontend/src/features/auth/pages/LoginPage.tsx": "frontend-src-features",
+    "frontend/src/features/auth/pages/ResetPasswordPage.tsx": "frontend-src-features",
+    "frontend/src/features/auth/pages/SsoCallbackPage.tsx": "frontend-src-features",
+    "frontend/src/features/auth/pages/TwoFactorPage.tsx": "frontend-src-features",
+    "frontend/src/features/calendar/api/calendarApi.ts": "frontend-src-features",
+    "frontend/src/features/calendar/components/EventContent.tsx": "frontend-src-features",
+    "frontend/src/features/calendar/pages/InteractiveCalendarPage.tsx": "frontend-src-features",
+    "frontend/src/features/cedoc/pages/DoctorantDashboard.tsx": "frontend-src-features",
+    "frontend/src/features/classroom/components/CourseWorkPanel.tsx": "frontend-src-features",
+    "frontend/src/features/classroom/pages/ClassroomPage.tsx": "frontend-src-features",
+    "frontend/src/features/classroom/pages/ClassroomShowPage.tsx": "frontend-src-features",
+    "frontend/src/features/clubs/pages/ClubsPage.tsx": "frontend-src-features",
+    "frontend/src/features/communication/pages/AnnouncementsPage.tsx": "frontend-src-features",
+    "frontend/src/features/communication/pages/MessagesPage.tsx": "frontend-src-features",
+    "frontend/src/features/dashboard/api/actionCenter.ts": "frontend-src-features",
+    "frontend/src/features/dashboard/components/AdminDashboard.tsx": "frontend-src-features",
+    "frontend/src/features/dashboard/components/OperationalWorkspace.tsx": "frontend-src-features",
+    "frontend/src/features/dashboard/components/StudentDashboard.tsx": "frontend-src-features",
+    "frontend/src/features/dashboard/components/UserActionCenter.tsx": "frontend-src-features",
+    "frontend/src/features/dashboard/pages/AdminDashboard.tsx": "frontend-src-features",
+    "frontend/src/features/dashboard/pages/DashboardRouter.tsx": "frontend-src-features",
+    "frontend/src/features/dashboard/pages/DepartmentHeadDashboard.tsx": "frontend-src-features",
+    "frontend/src/features/dashboard/pages/ExecutiveDashboard.tsx": "frontend-src-features",
+    "frontend/src/features/dashboard/pages/HrOfficerDashboard.tsx": "frontend-src-features",
+    "frontend/src/features/dashboard/pages/ProfessorDashboard.tsx": "frontend-src-features",
+    "frontend/src/features/dashboard/pages/ScolariteDashboard.tsx": "frontend-src-features",
+    "frontend/src/features/dashboard/pages/StudentDashboard.tsx": "frontend-src-features",
+    "frontend/src/features/deliberation/pages/DeliberationJuryPage.tsx": "frontend-src-features",
+    "frontend/src/features/discipline/pages/DisciplinePage.tsx": "frontend-src-features",
+    "frontend/src/features/documents/api/documentsClient.ts": "frontend-src-features",
+    "frontend/src/features/documents/api/useDocumentRequests.ts": "frontend-src-features",
+    "frontend/src/features/documents/api/useDocumentTypes.ts": "frontend-src-features",
+    "frontend/src/features/documents/components/DocumentStatusBadge.tsx": "frontend-src-features",
+    "frontend/src/features/documents/components/templates/AttestationTravailTemplate.tsx": "frontend-src-features",
+    "frontend/src/features/documents/components/templates/ConventionStageTemplate.tsx": "frontend-src-features",
+    "frontend/src/features/documents/components/templates/OrdreMissionTemplate.tsx": "frontend-src-features",
+    "frontend/src/features/documents/components/templates/ReleveNotesTemplate.tsx": "frontend-src-features",
+    "frontend/src/features/documents/model/types.ts": "frontend-src-features",
+    "frontend/src/features/documents/pages/AdminDocumentRequestsPage.tsx": "frontend-src-features",
+    "frontend/src/features/documents/pages/DiplomasPage.tsx": "frontend-src-features",
+    "frontend/src/features/documents/pages/DocumentCenter.tsx": "frontend-src-features",
+    "frontend/src/features/documents/pages/DocumentPreviewPage.tsx": "frontend-src-features",
+    "frontend/src/features/documents/pages/DocumentRegistryPage.tsx": "frontend-src-features",
+    "frontend/src/features/documents/pages/DocumentRequestsPage.tsx": "frontend-src-features",
+    "frontend/src/features/documents/pages/DocumentTemplatesPage.tsx": "frontend-src-features",
+    "frontend/src/features/documents/pages/DocumentsAttestationsPage.tsx": "frontend-src-features",
+    "frontend/src/features/documents/pages/PublicDocumentVerification.tsx": "frontend-src-features",
+    "frontend/src/features/documents/pages/RegisteredDocumentVerification.tsx": "frontend-src-features",
+    "frontend/src/features/documents/pages/VerifyDocument.tsx": "frontend-src-features",
+    "frontend/src/features/documents/pages/VerifyPv.tsx": "frontend-src-features",
+    "frontend/src/features/exams/api/useConvocationsAdmin.ts": "frontend-src-features",
+    "frontend/src/features/exams/components/ApogeeExportModal.tsx": "frontend-src-features",
+    "frontend/src/features/exams/components/ExamWorkflowPanel.tsx": "frontend-src-features",
+    "frontend/src/features/exams/components/GradeEntry.tsx": "frontend-src-features",
+    "frontend/src/features/exams/components/LegacyResitPanel.tsx": "frontend-src-features",
+    "frontend/src/features/exams/components/ManualProctorAssignmentModal.tsx": "frontend-src-features",
+    "frontend/src/features/exams/components/ProctorCombobox.tsx": "frontend-src-features",
+    "frontend/src/features/exams/model/GradeSaveQueue.ts": "frontend-src-features",
+    "frontend/src/features/exams/model/types.ts": "frontend-src-features",
+    "frontend/src/features/exams/pages/AdminConvocationsPage.tsx": "frontend-src-features",
+    "frontend/src/features/exams/pages/AdminExamAnalyticsPage.tsx": "frontend-src-features",
+    "frontend/src/features/exams/pages/AdminExamAttendanceSheetPage.tsx": "frontend-src-features",
+    "frontend/src/features/exams/pages/AdminExamDisplayListPage.tsx": "frontend-src-features",
+    "frontend/src/features/exams/pages/AdminExamEditPage.tsx": "frontend-src-features",
+    "frontend/src/features/exams/pages/AdminExamGlobalLiveDashboardPage.tsx": "frontend-src-features",
+    "frontend/src/features/exams/pages/AdminExamLiveAttendancePage.tsx": "frontend-src-features",
+    "frontend/src/features/exams/pages/AdminExamLiveAttendanceReportPage.tsx": "frontend-src-features",
+    "frontend/src/features/exams/pages/AdminExamPvArchivePage.tsx": "frontend-src-features",
+    "frontend/src/features/exams/pages/AdminExamScanPage.tsx": "frontend-src-features",
+    "frontend/src/features/exams/pages/AdminExamSurveillanceHubPage.tsx": "frontend-src-features",
+    "frontend/src/features/exams/pages/AdminExamsPage.tsx": "frontend-src-features",
+    "frontend/src/features/exams/pages/AdminPrintProfessorsConvocationPage.tsx": "frontend-src-features",
+    "frontend/src/features/exams/pages/AdminProfessorAvailabilityPage.tsx": "frontend-src-features",
+    "frontend/src/features/exams/pages/AdminRetakePage.tsx": "frontend-src-features",
+    "frontend/src/features/exams/pages/AdminScheduleChangeRequestsPage.tsx": "frontend-src-features",
+    "frontend/src/features/exams/pages/ExamSessionsPage.tsx": "frontend-src-features",
+    "frontend/src/features/exams/ui/components/ConvocationStatusBadge.tsx": "frontend-src-features",
+    "frontend/src/features/exams/ui/pages/AdminConvocationsPage.tsx": "frontend-src-features",
+    "frontend/src/features/exams/ui/pages/StudentConvocationsPage.tsx": "frontend-src-features",
+    "frontend/src/features/finalprojects/pages/FinalProjectsPage.tsx": "frontend-src-features",
+    "frontend/src/features/guichet/api/guichetApi.ts": "frontend-src-features",
+    "frontend/src/features/guichet/model/types.ts": "frontend-src-features",
+    "frontend/src/features/guichet/pages/StudentGuichetPage.tsx": "frontend-src-features",
+    "frontend/src/features/guichet/ui/request-form/DocumentRequestForm.tsx": "frontend-src-features",
+    "frontend/src/features/guichet/ui/requests-list/StudentRequestsList.tsx": "frontend-src-features",
+    "frontend/src/features/hr/pages/AdminParapheurPage.tsx": "frontend-src-features",
+    "frontend/src/features/hr/pages/VacatairesManager.tsx": "frontend-src-features",
+    "frontend/src/features/infrastructure/pages/ClassroomsPage.tsx": "frontend-src-features",
+    "frontend/src/features/infrastructure/pages/RoomAvailabilityHubPage.tsx": "frontend-src-features",
+    "frontend/src/features/infrastructure/utils/roomDocumentGenerator.ts": "frontend-src-features",
+    "frontend/src/features/internships/api/useInternshipsStudent.ts": "frontend-src-features",
+    "frontend/src/features/internships/model/types.ts": "frontend-src-features",
+    "frontend/src/features/internships/pages/InternshipsPage.tsx": "frontend-src-features",
+    "frontend/src/features/internships/ui/components/DocumentUploadModal.tsx": "frontend-src-features",
+    "frontend/src/features/internships/ui/components/InternshipConversation.tsx": "frontend-src-features",
+    "frontend/src/features/internships/ui/components/InternshipDocuments.tsx": "frontend-src-features",
+    "frontend/src/features/internships/ui/components/InternshipStatusBadge.tsx": "frontend-src-features",
+    "frontend/src/features/internships/ui/pages/AdminInternshipsPage.tsx": "frontend-src-features",
+    "frontend/src/features/internships/ui/pages/ProfessorSupervisionPage.tsx": "frontend-src-features",
+    "frontend/src/features/internships/ui/pages/PublicConventionAcceptancePage.tsx": "frontend-src-features",
+    "frontend/src/features/internships/ui/pages/StudentInternshipsPage.tsx": "frontend-src-features",
+    "frontend/src/features/lms/pages/AssignmentsPage.tsx": "frontend-src-features",
+    "frontend/src/features/lms/pages/CourseDetailPage.tsx": "frontend-src-features",
+    "frontend/src/features/lms/pages/CoursesPage.tsx": "frontend-src-features",
+    "frontend/src/features/modules/pages/ModulesListPage.tsx": "frontend-src-features",
+    "frontend/src/features/notifications/pages/NotificationsPage.tsx": "frontend-src-features",
+    "frontend/src/features/professor-portal/components/ProfAiCopilotModal.tsx": "frontend-src-features",
+    "frontend/src/features/professor-portal/components/QRScannerModal.tsx": "frontend-src-features",
+    "frontend/src/features/professor-portal/components/TimetableChangePanel.tsx": "frontend-src-features",
+    "frontend/src/features/professor-portal/hooks/useAttendanceQrSession.ts": "frontend-src-features",
+    "frontend/src/features/professor-portal/pages/ProfessorAiCopilotPage.tsx": "frontend-src-features",
+    "frontend/src/features/professor-portal/pages/ProfessorAnalytics.tsx": "frontend-src-features",
+    "frontend/src/features/professor-portal/pages/ProfessorAvailability.tsx": "frontend-src-features",
+    "frontend/src/features/professor-portal/pages/ProfessorCall.tsx": "frontend-src-features",
+    "frontend/src/features/professor-portal/pages/ProfessorClassroom.tsx": "frontend-src-features",
+    "frontend/src/features/professor-portal/pages/ProfessorDashboard.tsx": "frontend-src-features",
+    "frontend/src/features/professor-portal/pages/ProfessorDocumentsPage.tsx": "frontend-src-features",
+    "frontend/src/features/professor-portal/pages/ProfessorDoubleGradingPage.tsx": "frontend-src-features",
+    "frontend/src/features/professor-portal/pages/ProfessorInternships.tsx": "frontend-src-features",
+    "frontend/src/features/professor-portal/pages/ProfessorPfeEvaluationPage.tsx": "frontend-src-features",
+    "frontend/src/features/professor-portal/pages/ProfessorProctoring.tsx": "frontend-src-features",
+    "frontend/src/features/professor-portal/pages/ProfessorProjectsKanban.tsx": "frontend-src-features",
+    "frontend/src/features/professor-portal/pages/ProfessorQCMGenerator.tsx": "frontend-src-features",
+    "frontend/src/features/professor-portal/pages/ProfessorRecommendationsPage.tsx": "frontend-src-features",
+    "frontend/src/features/professor-portal/pages/ProfessorResearchPage.tsx": "frontend-src-features",
+    "frontend/src/features/professor-portal/pages/ProfessorReservations.tsx": "frontend-src-features",
+    "frontend/src/features/professor-portal/pages/ProfessorScanner.tsx": "frontend-src-features",
+    "frontend/src/features/professor-portal/pages/ProfessorSchedulePage.tsx": "frontend-src-features",
+    "frontend/src/features/professor-portal/pages/ProfessorSmartGrading.tsx": "frontend-src-features",
+    "frontend/src/features/professor-portal/pages/ProfessorStudentRosterPage.tsx": "frontend-src-features",
+    "frontend/src/features/professor-portal/pages/ProfessorVoiceTextbook.tsx": "frontend-src-features",
+    "frontend/src/features/professor-portal/pages/ProfessorWorkloadPage.tsx": "frontend-src-features",
+    "frontend/src/features/professors/hooks/useReverbNotifications.ts": "frontend-src-features",
+    "frontend/src/features/professors/pages/ClassroomPage.tsx": "frontend-src-features",
+    "frontend/src/features/professors/pages/ProfessorDashboard.tsx": "frontend-src-features",
+    "frontend/src/features/professors/pages/ProfessorsListPage.tsx": "frontend-src-features",
+    "frontend/src/features/profile/components/DsarPanel.tsx": "frontend-src-features",
+    "frontend/src/features/profile/components/SessionManager.tsx": "frontend-src-features",
+    "frontend/src/features/profile/pages/ProfilePage.tsx": "frontend-src-features",
+    "frontend/src/features/public/api/useAdmissionCalendar.ts": "frontend-src-features",
+    "frontend/src/features/public/api/usePublicPortal.ts": "frontend-src-features",
+    "frontend/src/features/public/components/AdmissionCalendarPanel.tsx": "frontend-src-features",
+    "frontend/src/features/public/components/BenefitsSection.tsx": "frontend-src-features",
+    "frontend/src/features/public/components/CandidateDossierPortal.tsx": "frontend-src-features",
+    "frontend/src/features/public/components/ConversionSection.tsx": "frontend-src-features",
+    "frontend/src/features/public/components/FaqSection.tsx": "frontend-src-features",
+    "frontend/src/features/public/components/FassiZelligeMotifs.tsx": "frontend-src-features",
+    "frontend/src/features/public/components/ImpactSection.tsx": "frontend-src-features",
+    "frontend/src/features/public/components/MvpRoadmapSection.tsx": "frontend-src-features",
+    "frontend/src/features/public/components/PublicAdmissionsInformation.tsx": "frontend-src-features",
+    "frontend/src/features/public/components/RegistrationFields.tsx": "frontend-src-features",
+    "frontend/src/features/public/components/RoleJourneySection.tsx": "frontend-src-features",
+    "frontend/src/features/public/components/TafemAdmissibilitySection.tsx": "frontend-src-features",
+    "frontend/src/features/public/components/TestimonialsSection.tsx": "frontend-src-features",
+    "frontend/src/features/public/components/UsmbaShowcaseSections.tsx": "frontend-src-features",
+    "frontend/src/features/public/model/registrationTypes.ts": "frontend-src-features",
+    "frontend/src/features/public/pages/InscriptionPage.tsx": "frontend-src-features",
+    "frontend/src/features/public/pages/LandingPage.tsx": "frontend-src-features",
+    "frontend/src/features/public/pages/ModifierDossierPage.tsx": "frontend-src-features",
+    "frontend/src/features/public/pages/PublicQrVerifyPage.tsx": "frontend-src-features",
+    "frontend/src/features/settings/pages/SettingsPage.tsx": "frontend-src-features",
+    "frontend/src/features/students/api/renewal.ts": "frontend-src-features",
+    "frontend/src/features/students/api/renewalCampaign.ts": "frontend-src-features",
+    "frontend/src/features/students/api/specialty.ts": "frontend-src-features",
+    "frontend/src/features/students/components/Barcode.tsx": "frontend-src-features",
+    "frontend/src/features/students/components/InternshipApplyForm.tsx": "frontend-src-features",
+    "frontend/src/features/students/components/LmdWhatIfSimulatorModal.tsx": "frontend-src-features",
+    "frontend/src/features/students/components/OfficialEncgStudentCard.tsx": "frontend-src-features",
+    "frontend/src/features/students/components/StudentCardCreator.tsx": "frontend-src-features",
+    "frontend/src/features/students/model/lmdSimulator.ts": "frontend-src-features",
+    "frontend/src/features/students/pages/AdminStudentCardsPage.tsx": "frontend-src-features",
+    "frontend/src/features/students/pages/ConvocationPDFView.tsx": "frontend-src-features",
+    "frontend/src/features/students/pages/DigitalCardPage.tsx": "frontend-src-features",
+    "frontend/src/features/students/pages/StudentAiTutorPage.tsx": "frontend-src-features",
+    "frontend/src/features/students/pages/StudentCareersPage.tsx": "frontend-src-features",
+    "frontend/src/features/students/pages/StudentClubsHub.tsx": "frontend-src-features",
+    "frontend/src/features/students/pages/StudentConvocations.tsx": "frontend-src-features",
+    "frontend/src/features/students/pages/StudentCourseAnalysisPage.tsx": "frontend-src-features",
+    "frontend/src/features/students/pages/StudentCreatePage.tsx": "frontend-src-features",
+    "frontend/src/features/students/pages/StudentDashboard.tsx": "frontend-src-features",
+    "frontend/src/features/students/pages/StudentDetailPage.tsx": "frontend-src-features",
+    "frontend/src/features/students/pages/StudentDigitalLibrary.tsx": "frontend-src-features",
+    "frontend/src/features/students/pages/StudentEvaluations.tsx": "frontend-src-features",
+    "frontend/src/features/students/pages/StudentExams.tsx": "frontend-src-features",
+    "frontend/src/features/students/pages/StudentGamification.tsx": "frontend-src-features",
+    "frontend/src/features/students/pages/StudentGrades.tsx": "frontend-src-features",
+    "frontend/src/features/students/pages/StudentGuichetPage.tsx": "frontend-src-features",
+    "frontend/src/features/students/pages/StudentInternships.tsx": "frontend-src-features",
+    "frontend/src/features/students/pages/StudentLmdSimulatorPage.tsx": "frontend-src-features",
+    "frontend/src/features/students/pages/StudentMobility.tsx": "frontend-src-features",
+    "frontend/src/features/students/pages/StudentPortfolio.tsx": "frontend-src-features",
+    "frontend/src/features/students/pages/StudentProjectsMarket.tsx": "frontend-src-features",
+    "frontend/src/features/students/pages/StudentRecommendationsPage.tsx": "frontend-src-features",
+    "frontend/src/features/students/pages/StudentReinscriptionPage.tsx": "frontend-src-features",
+    "frontend/src/features/students/pages/StudentSchedule.tsx": "frontend-src-features",
+    "frontend/src/features/students/pages/StudentSpecialtyOrientationPage.tsx": "frontend-src-features",
+    "frontend/src/features/students/pages/StudentsPage.tsx": "frontend-src-features",
+    "frontend/src/features/support/pages/TicketsPage.tsx": "frontend-src-features",
+    "frontend/src/features/timetable/lib/timetablePerformanceStrategy.ts": "frontend-src-features",
+    "frontend/src/features/timetable/pages/AdminAiTimetableSchedulerPage.tsx": "frontend-src-features",
+    "frontend/src/features/timetable/pages/ModernTimetable.tsx": "frontend-src-features",
+    "frontend/src/features/timetable/pages/TimetablePage.tsx": "frontend-src-features",
+    "frontend/src/features/tools/pages/CalendarPage.tsx": "frontend-src-features",
+    "frontend/src/features/tools/pages/ChatPage.tsx": "frontend-src-features",
+    "frontend/src/features/tools/pages/FAQPage.tsx": "frontend-src-features",
+    "frontend/src/features/vacataire/components/VacataireList.tsx": "frontend-src-features",
+    "frontend/src/features/vacataire/pages/VacataireContractPage.tsx": "frontend-src-features",
+    "frontend/src/features/vacataire/pages/VacatairesListPage.tsx": "frontend-src-features",
+    "frontend/src/i18n.ts": "frontend-src",
+    "frontend/src/main.tsx": "frontend-src",
+    "frontend/src/schemas/grade.schema.ts": "frontend-src-schemas",
+    "frontend/src/schemas/internship.schema.ts": "frontend-src-schemas",
+    "frontend/src/schemas/professor.schema.ts": "frontend-src-schemas",
+    "frontend/src/schemas/student.schema.ts": "frontend-src-schemas",
+    "frontend/src/services/internship.service.ts": "frontend-src-services",
+    "frontend/src/services/students.service.ts": "frontend-src-services",
+    "frontend/src/shared/api/absences.ts": "frontend-src-shared",
+    "frontend/src/shared/api/academic.ts": "frontend-src-shared",
+    "frontend/src/shared/api/ai.ts": "frontend-src-shared",
+    "frontend/src/shared/api/analytics.ts": "frontend-src-shared",
+    "frontend/src/shared/api/blockchain.ts": "frontend-src-shared",
+    "frontend/src/shared/api/exams.ts": "frontend-src-shared",
+    "frontend/src/shared/api/grades.ts": "frontend-src-shared",
+    "frontend/src/shared/api/students.ts": "frontend-src-shared",
+    "frontend/src/shared/components/academic/LmdBadge.tsx": "frontend-src-shared",
+    "frontend/src/shared/components/academic/LmdLegend.tsx": "frontend-src-shared",
+    "frontend/src/shared/components/i18n/GlobalLanguageDock.tsx": "frontend-src-shared",
+    "frontend/src/shared/components/i18n/I18nRoot.tsx": "frontend-src-shared",
+    "frontend/src/shared/components/layout/AppShell.tsx": "frontend-src-shared",
+    "frontend/src/shared/components/layout/AuthLayout.tsx": "frontend-src-shared",
+    "frontend/src/shared/components/layout/AuthenticatedQueryProvider.tsx": "frontend-src-shared",
+    "frontend/src/shared/components/layout/FassiZelligeMotifs.tsx": "frontend-src-shared",
+    "frontend/src/shared/components/layout/GlobalSearchModal.tsx": "frontend-src-shared",
+    "frontend/src/shared/components/layout/Header.tsx": "frontend-src-shared",
+    "frontend/src/shared/components/layout/InstallPWAPrompt.tsx": "frontend-src-shared",
+    "frontend/src/shared/components/layout/LanguageSwitcher.tsx": "frontend-src-shared",
+    "frontend/src/shared/components/layout/MobileBottomNav.tsx": "frontend-src-shared",
+    "frontend/src/shared/components/layout/NotificationBell.tsx": "frontend-src-shared",
+    "frontend/src/shared/components/layout/PageHeader.tsx": "frontend-src-shared",
+    "frontend/src/shared/components/layout/RoleContextSwitcher.tsx": "frontend-src-shared",
+    "frontend/src/shared/components/layout/Sidebar.tsx": "frontend-src-shared",
+    "frontend/src/shared/components/layout/ThemeProvider.tsx": "frontend-src-shared",
+    "frontend/src/shared/components/layout/ThemeToggle.tsx": "frontend-src-shared",
+    "frontend/src/shared/components/layout/theme-context.ts": "frontend-src-shared",
+    "frontend/src/shared/components/layout/useTheme.ts": "frontend-src-shared",
+    "frontend/src/shared/components/ui/Alert.tsx": "frontend-src-shared",
+    "frontend/src/shared/components/ui/ArabicKeyboardPopover.tsx": "frontend-src-shared",
+    "frontend/src/shared/components/ui/Badge.tsx": "frontend-src-shared",
+    "frontend/src/shared/components/ui/Button.tsx": "frontend-src-shared",
+    "frontend/src/shared/components/ui/Card.tsx": "frontend-src-shared",
+    "frontend/src/shared/components/ui/ChatbotWidget.tsx": "frontend-src-shared",
+    "frontend/src/shared/components/ui/CndpPrivacyModal.tsx": "frontend-src-shared",
+    "frontend/src/shared/components/ui/CustomSelect.tsx": "frontend-src-shared",
+    "frontend/src/shared/components/ui/DatePicker.tsx": "frontend-src-shared",
+    "frontend/src/shared/components/ui/DocumentViewerModal.tsx": "frontend-src-shared",
+    "frontend/src/shared/components/ui/EmptyState.tsx": "frontend-src-shared",
+    "frontend/src/shared/components/ui/ErrorBoundary.tsx": "frontend-src-shared",
+    "frontend/src/shared/components/ui/ExcelActions.tsx": "frontend-src-shared",
+    "frontend/src/shared/components/ui/Input.tsx": "frontend-src-shared",
+    "frontend/src/shared/components/ui/LanguageSwitcher.tsx": "frontend-src-shared",
+    "frontend/src/shared/components/ui/LoadingScreen.tsx": "frontend-src-shared",
+    "frontend/src/shared/components/ui/MassImportView.tsx": "frontend-src-shared",
+    "frontend/src/shared/components/ui/Modal.tsx": "frontend-src-shared",
+    "frontend/src/shared/components/ui/PhotoCropperModal.tsx": "frontend-src-shared",
+    "frontend/src/shared/components/ui/Spinner.tsx": "frontend-src-shared",
+    "frontend/src/shared/components/ui/StatCard.tsx": "frontend-src-shared",
+    "frontend/src/shared/components/ui/Table.tsx": "frontend-src-shared",
+    "frontend/src/shared/components/ui/alertVariants.ts": "frontend-src-shared",
+    "frontend/src/shared/components/ui/badgeVariants.ts": "frontend-src-shared",
+    "frontend/src/shared/components/ui/buttonVariants.ts": "frontend-src-shared",
+    "frontend/src/shared/components/ui/index.ts": "frontend-src-shared",
+    "frontend/src/shared/design-system/tokens.ts": "frontend-src-shared",
+    "frontend/src/shared/lib/api.ts": "frontend-src-shared",
+    "frontend/src/shared/lib/documentAccess.ts": "frontend-src-shared",
+    "frontend/src/shared/lib/escapeHtml.ts": "frontend-src-shared",
+    "frontend/src/shared/lib/fileUpload.ts": "frontend-src-shared",
+    "frontend/src/shared/lib/htmlSafe.ts": "frontend-src-shared",
+    "frontend/src/shared/lib/i18n.ts": "frontend-src-shared",
+    "frontend/src/shared/lib/lmd.ts": "frontend-src-shared",
+    "frontend/src/shared/lib/locale.ts": "frontend-src-shared",
+    "frontend/src/shared/lib/offlineAttendanceStore.ts": "frontend-src-shared",
+    "frontend/src/shared/lib/offlineExamVault.ts": "frontend-src-shared",
+    "frontend/src/shared/lib/offlineJustificatifStore.ts": "frontend-src-shared",
+    "frontend/src/shared/lib/offlineQueue.ts": "frontend-src-shared",
+    "frontend/src/shared/lib/pwaPush.ts": "frontend-src-shared",
+    "frontend/src/shared/lib/queryClient.ts": "frontend-src-shared",
+    "frontend/src/shared/lib/routeAccess.ts": "frontend-src-shared",
+    "frontend/src/shared/lib/sentry.ts": "frontend-src-shared",
+    "frontend/src/shared/lib/utils.ts": "frontend-src-shared",
+    "frontend/src/stores/authStore.ts": "frontend-src-stores",
+    "frontend/src/types/models.ts": "frontend-src-types",
+    "frontend/vite.config.ts": "frontend"
+  },
+  "edges": [
+    {
+      "from": "frontend-src",
+      "to": "frontend-src-app",
+      "weight": 3,
+      "kinds": {
+        "eager": 3,
+        "export": 1,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "frontend/src/App.tsx",
+          "line": 4,
+          "to": "frontend/src/app/routes/RootRouter.tsx"
+        },
+        {
+          "file": "frontend/src/i18n.ts",
+          "line": 1,
+          "to": "frontend/src/app/i18n.ts"
+        },
+        {
+          "file": "frontend/src/main.tsx",
+          "line": 11,
+          "to": "frontend/src/app/i18n.ts"
+        }
+      ]
+    },
+    {
+      "from": "frontend-src",
+      "to": "frontend-src-shared",
+      "weight": 7,
+      "kinds": {
+        "eager": 7,
+        "static": 7
+      },
+      "evidence": [
+        {
+          "file": "frontend/src/App.tsx",
+          "line": 3,
+          "to": "frontend/src/shared/components/ui/LoadingScreen.tsx"
+        },
+        {
+          "file": "frontend/src/App.tsx",
+          "line": 5,
+          "to": "frontend/src/shared/components/ui/ErrorBoundary.tsx"
+        },
+        {
+          "file": "frontend/src/App.tsx",
+          "line": 6,
+          "to": "frontend/src/shared/components/i18n/I18nRoot.tsx"
+        },
+        {
+          "file": "frontend/src/main.tsx",
+          "line": 4,
+          "to": "frontend/src/shared/lib/sentry.ts"
+        },
+        {
+          "file": "frontend/src/main.tsx",
+          "line": 6,
+          "to": "frontend/src/shared/components/layout/ThemeProvider.tsx"
+        }
+      ]
+    },
+    {
+      "from": "frontend-src",
+      "to": "frontend-src-stores",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "frontend/src/App.tsx",
+          "line": 2,
+          "to": "frontend/src/stores/authStore.ts"
+        }
+      ]
+    },
+    {
+      "from": "frontend-src-api",
+      "to": "frontend-src-shared",
+      "weight": 3,
+      "kinds": {
+        "eager": 2,
+        "export": 3,
+        "typeOnly": 1
+      },
+      "evidence": [
+        {
+          "file": "frontend/src/api/axios.ts",
+          "line": 1,
+          "to": "frontend/src/shared/lib/api.ts"
+        },
+        {
+          "file": "frontend/src/api/axios.ts",
+          "line": 2,
+          "to": "frontend/src/shared/lib/api.ts"
+        },
+        {
+          "file": "frontend/src/api/axios.ts",
+          "line": 3,
+          "to": "frontend/src/shared/lib/api.ts",
+          "typeOnly": true
+        }
+      ]
+    },
+    {
+      "from": "frontend-src-app",
+      "to": "frontend-src-features",
+      "weight": 210,
+      "kinds": {
+        "dynamic": 209,
+        "eager": 1,
+        "lazy": 209,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "frontend/src/app/routes/ProfessorRouter.tsx",
+          "line": 4,
+          "to": "frontend/src/features/professor-portal/pages/ProfessorDashboard.tsx",
+          "lazy": true,
+          "deferred": true
+        },
+        {
+          "file": "frontend/src/app/routes/ProfessorRouter.tsx",
+          "line": 5,
+          "to": "frontend/src/features/professor-portal/pages/ProfessorScanner.tsx",
+          "lazy": true,
+          "deferred": true
+        },
+        {
+          "file": "frontend/src/app/routes/ProfessorRouter.tsx",
+          "line": 6,
+          "to": "frontend/src/features/professor-portal/pages/ProfessorProctoring.tsx",
+          "lazy": true,
+          "deferred": true
+        },
+        {
+          "file": "frontend/src/app/routes/ProfessorRouter.tsx",
+          "line": 7,
+          "to": "frontend/src/features/professor-portal/pages/ProfessorAvailability.tsx",
+          "lazy": true,
+          "deferred": true
+        },
+        {
+          "file": "frontend/src/app/routes/ProfessorRouter.tsx",
+          "line": 8,
+          "to": "frontend/src/features/admin/pages/TextbooksPage.tsx",
+          "lazy": true,
+          "deferred": true
+        }
+      ]
+    },
+    {
+      "from": "frontend-src-app",
+      "to": "frontend-src-shared",
+      "weight": 5,
+      "kinds": {
+        "eager": 5,
+        "static": 5
+      },
+      "evidence": [
+        {
+          "file": "frontend/src/app/i18n.ts",
+          "line": 5,
+          "to": "frontend/src/shared/lib/locale.ts"
+        },
+        {
+          "file": "frontend/src/app/routes/RootRouter.tsx",
+          "line": 4,
+          "to": "frontend/src/shared/components/layout/AppShell.tsx"
+        },
+        {
+          "file": "frontend/src/app/routes/RootRouter.tsx",
+          "line": 5,
+          "to": "frontend/src/shared/components/layout/AuthLayout.tsx"
+        },
+        {
+          "file": "frontend/src/app/routes/RootRouter.tsx",
+          "line": 6,
+          "to": "frontend/src/shared/components/ui/LoadingScreen.tsx"
+        },
+        {
+          "file": "frontend/src/app/routes/RootRouter.tsx",
+          "line": 7,
+          "to": "frontend/src/shared/lib/routeAccess.ts"
+        }
+      ]
+    },
+    {
+      "from": "frontend-src-app",
+      "to": "frontend-src-stores",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "frontend/src/app/routes/RootRouter.tsx",
+          "line": 3,
+          "to": "frontend/src/stores/authStore.ts"
+        }
+      ]
+    },
+    {
+      "from": "frontend-src-features",
+      "to": "frontend-src-api",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "frontend/src/features/students/components/InternshipApplyForm.tsx",
+          "line": 11,
+          "to": "frontend/src/api/axios.ts"
+        }
+      ]
+    },
+    {
+      "from": "frontend-src-features",
+      "to": "frontend-src-app",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "frontend/src/features/absences/ui/pages/StudentAbsencesPage.tsx",
+          "line": 25,
+          "to": "frontend/src/app/i18n.ts"
+        }
+      ]
+    },
+    {
+      "from": "frontend-src-features",
+      "to": "frontend-src-schemas",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "frontend/src/features/students/components/InternshipApplyForm.tsx",
+          "line": 9,
+          "to": "frontend/src/schemas/internship.schema.ts"
+        },
+        {
+          "file": "frontend/src/features/students/pages/StudentCreatePage.tsx",
+          "line": 8,
+          "to": "frontend/src/schemas/student.schema.ts"
+        }
+      ]
+    },
+    {
+      "from": "frontend-src-features",
+      "to": "frontend-src-services",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "frontend/src/features/students/components/InternshipApplyForm.tsx",
+          "line": 10,
+          "to": "frontend/src/services/internship.service.ts"
+        },
+        {
+          "file": "frontend/src/features/students/pages/StudentCreatePage.tsx",
+          "line": 7,
+          "to": "frontend/src/services/students.service.ts"
+        }
+      ]
+    },
+    {
+      "from": "frontend-src-features",
+      "to": "frontend-src-shared",
+      "weight": 640,
+      "kinds": {
+        "eager": 640,
+        "export": 1,
+        "static": 639
+      },
+      "evidence": [
+        {
+          "file": "frontend/src/features/absences/api/absencesApi.ts",
+          "line": 2,
+          "to": "frontend/src/shared/lib/api.ts"
+        },
+        {
+          "file": "frontend/src/features/absences/ui/pages/ProfessorAbsencesView.tsx",
+          "line": 8,
+          "to": "frontend/src/shared/lib/utils.ts"
+        },
+        {
+          "file": "frontend/src/features/absences/ui/pages/ProfessorAbsencesView.tsx",
+          "line": 9,
+          "to": "frontend/src/shared/lib/api.ts"
+        },
+        {
+          "file": "frontend/src/features/absences/ui/pages/ProfessorAbsencesView.tsx",
+          "line": 12,
+          "to": "frontend/src/shared/lib/offlineAttendanceStore.ts"
+        },
+        {
+          "file": "frontend/src/features/absences/ui/pages/ProfessorAbsencesView.tsx",
+          "line": 13,
+          "to": "frontend/src/shared/components/layout/PageHeader.tsx"
+        }
+      ]
+    },
+    {
+      "from": "frontend-src-features",
+      "to": "frontend-src-stores",
+      "weight": 49,
+      "kinds": {
+        "eager": 49,
+        "static": 49
+      },
+      "evidence": [
+        {
+          "file": "frontend/src/features/absences/ui/pages/ProfessorAbsencesView.tsx",
+          "line": 11,
+          "to": "frontend/src/stores/authStore.ts"
+        },
+        {
+          "file": "frontend/src/features/admin/components/AccountSecurityPanel.tsx",
+          "line": 3,
+          "to": "frontend/src/stores/authStore.ts"
+        },
+        {
+          "file": "frontend/src/features/admin/components/AdmissionsPortalVisibilityToggle.tsx",
+          "line": 6,
+          "to": "frontend/src/stores/authStore.ts"
+        },
+        {
+          "file": "frontend/src/features/admin/components/PublicPortalManager.tsx",
+          "line": 7,
+          "to": "frontend/src/stores/authStore.ts"
+        },
+        {
+          "file": "frontend/src/features/admin/components/PublicSupportInbox.tsx",
+          "line": 6,
+          "to": "frontend/src/stores/authStore.ts"
+        }
+      ]
+    },
+    {
+      "from": "frontend-src-features",
+      "to": "frontend-src-types",
+      "weight": 4,
+      "kinds": {
+        "eager": 2,
+        "static": 4,
+        "typeOnly": 2
+      },
+      "evidence": [
+        {
+          "file": "frontend/src/features/admin/components/EditStudentModal.tsx",
+          "line": 8,
+          "to": "frontend/src/types/models.ts"
+        },
+        {
+          "file": "frontend/src/features/admin/pages/AdminStudentsPage.tsx",
+          "line": 13,
+          "to": "frontend/src/types/models.ts"
+        },
+        {
+          "file": "frontend/src/features/professors/pages/ProfessorsListPage.tsx",
+          "line": 17,
+          "to": "frontend/src/types/models.ts",
+          "typeOnly": true
+        },
+        {
+          "file": "frontend/src/features/vacataire/pages/VacatairesListPage.tsx",
+          "line": 16,
+          "to": "frontend/src/types/models.ts",
+          "typeOnly": true
+        }
+      ]
+    },
+    {
+      "from": "frontend-src-schemas",
+      "to": "frontend-src-types",
+      "weight": 3,
+      "kinds": {
+        "eager": 0,
+        "static": 3,
+        "typeOnly": 3
+      },
+      "evidence": [
+        {
+          "file": "frontend/src/schemas/internship.schema.ts",
+          "line": 2,
+          "to": "frontend/src/types/models.ts",
+          "typeOnly": true
+        },
+        {
+          "file": "frontend/src/schemas/professor.schema.ts",
+          "line": 2,
+          "to": "frontend/src/types/models.ts",
+          "typeOnly": true
+        },
+        {
+          "file": "frontend/src/schemas/student.schema.ts",
+          "line": 2,
+          "to": "frontend/src/types/models.ts",
+          "typeOnly": true
+        }
+      ]
+    },
+    {
+      "from": "frontend-src-services",
+      "to": "frontend-src-api",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "frontend/src/services/internship.service.ts",
+          "line": 1,
+          "to": "frontend/src/api/axios.ts"
+        },
+        {
+          "file": "frontend/src/services/students.service.ts",
+          "line": 1,
+          "to": "frontend/src/api/axios.ts"
+        }
+      ]
+    },
+    {
+      "from": "frontend-src-services",
+      "to": "frontend-src-schemas",
+      "weight": 2,
+      "kinds": {
+        "eager": 0,
+        "static": 2,
+        "typeOnly": 2
+      },
+      "evidence": [
+        {
+          "file": "frontend/src/services/internship.service.ts",
+          "line": 3,
+          "to": "frontend/src/schemas/internship.schema.ts",
+          "typeOnly": true
+        },
+        {
+          "file": "frontend/src/services/students.service.ts",
+          "line": 3,
+          "to": "frontend/src/schemas/student.schema.ts",
+          "typeOnly": true
+        }
+      ]
+    },
+    {
+      "from": "frontend-src-services",
+      "to": "frontend-src-types",
+      "weight": 2,
+      "kinds": {
+        "eager": 0,
+        "static": 2,
+        "typeOnly": 2
+      },
+      "evidence": [
+        {
+          "file": "frontend/src/services/internship.service.ts",
+          "line": 2,
+          "to": "frontend/src/types/models.ts",
+          "typeOnly": true
+        },
+        {
+          "file": "frontend/src/services/students.service.ts",
+          "line": 2,
+          "to": "frontend/src/types/models.ts",
+          "typeOnly": true
+        }
+      ]
+    },
+    {
+      "from": "frontend-src-shared",
+      "to": "frontend-src-app",
+      "weight": 4,
+      "kinds": {
+        "eager": 4,
+        "export": 1,
+        "static": 3
+      },
+      "evidence": [
+        {
+          "file": "frontend/src/shared/components/ui/ErrorBoundary.tsx",
+          "line": 1,
+          "to": "frontend/src/app/i18n.ts"
+        },
+        {
+          "file": "frontend/src/shared/lib/api.ts",
+          "line": 1,
+          "to": "frontend/src/app/i18n.ts"
+        },
+        {
+          "file": "frontend/src/shared/lib/i18n.ts",
+          "line": 1,
+          "to": "frontend/src/app/i18n.ts"
+        },
+        {
+          "file": "frontend/src/shared/lib/locale.ts",
+          "line": 1,
+          "to": "frontend/src/app/i18n.ts"
+        }
+      ]
+    },
+    {
+      "from": "frontend-src-shared",
+      "to": "frontend-src-features",
+      "weight": 1,
+      "kinds": {
+        "eager": 1,
+        "static": 1
+      },
+      "evidence": [
+        {
+          "file": "frontend/src/shared/components/layout/AuthLayout.tsx",
+          "line": 25,
+          "to": "frontend/src/features/public/api/usePublicPortal.ts"
+        }
+      ]
+    },
+    {
+      "from": "frontend-src-shared",
+      "to": "frontend-src-stores",
+      "weight": 10,
+      "kinds": {
+        "eager": 10,
+        "static": 10
+      },
+      "evidence": [
+        {
+          "file": "frontend/src/shared/components/layout/AuthenticatedQueryProvider.tsx",
+          "line": 4,
+          "to": "frontend/src/stores/authStore.ts"
+        },
+        {
+          "file": "frontend/src/shared/components/layout/GlobalSearchModal.tsx",
+          "line": 10,
+          "to": "frontend/src/stores/authStore.ts"
+        },
+        {
+          "file": "frontend/src/shared/components/layout/Header.tsx",
+          "line": 4,
+          "to": "frontend/src/stores/authStore.ts"
+        },
+        {
+          "file": "frontend/src/shared/components/layout/MobileBottomNav.tsx",
+          "line": 15,
+          "to": "frontend/src/stores/authStore.ts"
+        },
+        {
+          "file": "frontend/src/shared/components/layout/RoleContextSwitcher.tsx",
+          "line": 2,
+          "to": "frontend/src/stores/authStore.ts"
+        }
+      ]
+    },
+    {
+      "from": "frontend-src-shared",
+      "to": "frontend-src-types",
+      "weight": 7,
+      "kinds": {
+        "eager": 2,
+        "static": 7,
+        "typeOnly": 5
+      },
+      "evidence": [
+        {
+          "file": "frontend/src/shared/api/absences.ts",
+          "line": 2,
+          "to": "frontend/src/types/models.ts"
+        },
+        {
+          "file": "frontend/src/shared/api/academic.ts",
+          "line": 2,
+          "to": "frontend/src/types/models.ts",
+          "typeOnly": true
+        },
+        {
+          "file": "frontend/src/shared/api/analytics.ts",
+          "line": 2,
+          "to": "frontend/src/types/models.ts",
+          "typeOnly": true
+        },
+        {
+          "file": "frontend/src/shared/api/exams.ts",
+          "line": 2,
+          "to": "frontend/src/types/models.ts",
+          "typeOnly": true
+        },
+        {
+          "file": "frontend/src/shared/api/students.ts",
+          "line": 2,
+          "to": "frontend/src/types/models.ts"
+        }
+      ]
+    },
+    {
+      "from": "frontend-src-stores",
+      "to": "frontend-src-shared",
+      "weight": 2,
+      "kinds": {
+        "eager": 2,
+        "static": 2
+      },
+      "evidence": [
+        {
+          "file": "frontend/src/stores/authStore.ts",
+          "line": 2,
+          "to": "frontend/src/shared/lib/api.ts"
+        },
+        {
+          "file": "frontend/src/stores/authStore.ts",
+          "line": 3,
+          "to": "frontend/src/shared/lib/queryClient.ts"
+        }
+      ]
+    }
+  ],
+  "unresolved": {
+    "external": 1332,
+    "outside": 0,
+    "unknown": 66,
+    "opaque": 3
+  }
+}

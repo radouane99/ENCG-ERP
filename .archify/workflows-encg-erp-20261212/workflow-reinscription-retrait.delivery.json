@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "55a3a86f-536c-4491-b722-9c6bcfa12012",
+  "status": "current",
+  "command": "deliver",
+  "type": "workflow",
+  "input": "D:\\Desktop\\ENCG-ERP-V1\\.archify\\workflows-encg-erp-20261212\\workflow-reinscription-retrait.json",
+  "output": "D:\\Desktop\\ENCG-ERP-V1\\.archify\\workflows-encg-erp-20261212\\workflow-reinscription-retrait.html",
+  "specification": {
+    "sha256": "750d0021d5a1844abdf4490f98ddfec0eefa3554dd903ef551d8406549786a67",
+    "bytes": 41509
+  },
+  "artifact": {
+    "sha256": "184c34f6ddbcdd50f52659a6d4ec3c1dea47435f477460692779a1d04dbd1be5",
+    "bytes": 951655
+  }
+}

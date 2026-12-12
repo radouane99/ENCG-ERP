@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "13465ae7-714e-4b05-bff2-1d688e7a8a29",
+  "status": "current",
+  "command": "deliver",
+  "type": "workflow",
+  "input": "D:\\Desktop\\ENCG-ERP-V1\\.archify\\workflows-encg-erp-20261212\\workflow-cartes-rh-verify.json",
+  "output": "D:\\Desktop\\ENCG-ERP-V1\\.archify\\workflows-encg-erp-20261212\\workflow-cartes-rh-verify.html",
+  "specification": {
+    "sha256": "30b023c9effb5406b326ac3dd26672ccff2ee56a1bd5cebbc5a905de9a415c8b",
+    "bytes": 41150
+  },
+  "artifact": {
+    "sha256": "e61592aac3320aaa7e44433210745c648c4a88ccc6665eea71ec6038b39dd407",
+    "bytes": 950516
+  }
+}

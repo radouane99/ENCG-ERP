@@ -1,0 +1,1579 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "erd",
+  "quality": "standard",
+  "startedAt": "2026-12-12T09:13:45.240Z",
+  "specification": {
+    "path": "D:\\Desktop\\ENCG-ERP-V1\\.archify\\erd-encg-erp-complete-20261212-091500\\candidate.json",
+    "sha256": "c9721016d6e2471cd31430eaf3b982c5a4905d437bf267ec1b049494ade7086a",
+    "bytes": 55835
+  },
+  "artifact": {
+    "path": "D:\\Desktop\\ENCG-ERP-V1\\.archify\\erd-encg-erp-complete-20261212-091500\\encg-erp-database-complete-erd.html",
+    "sha256": "d9597f7e58ecdb7815eee8560b4fea2de470f72e923c5a76e497fca21a0c4c51",
+    "bytes": 1042590
+  },
+  "stages": {
+    "validate": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": null,
+      "execution": "embedded-in-deliver",
+      "command": [
+        "D:\\Program Files\\nodejs\\node.exe",
+        "C:\\Users\\RADOUANE\\.gemini\\antigravity\\brain\\2462da65-f7e0-42b0-a24c-71002d9d8536\\scratch\\archify\\archify\\bin\\archify.mjs",
+        "deliver",
+        "erd",
+        "D:\\Desktop\\ENCG-ERP-V1\\.archify\\erd-encg-erp-complete-20261212-091500\\candidate.json",
+        "D:\\Desktop\\ENCG-ERP-V1\\.archify\\erd-encg-erp-complete-20261212-091500\\encg-erp-database-complete-erd.html",
+        "--quality",
+        "standard",
+        "--json"
+      ],
+      "receipt": {
+        "schemaVersion": 1,
+        "ok": true,
+        "command": "validate",
+        "specification": {
+          "sha256": "c9721016d6e2471cd31430eaf3b982c5a4905d437bf267ec1b049494ade7086a",
+          "bytes": 55835
+        },
+        "validation": {
+          "checksPassed": 9,
+          "checkCount": 9,
+          "compositionProfile": "standard",
+          "compositionStatus": "pass",
+          "errors": 0,
+          "warnings": 6,
+          "compositionIssues": [
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "r_pw_stud",
+                "from": "student_pathways",
+                "to": "students",
+                "label": "1A-5A",
+                "collectionIndex": 4,
+                "artifactIndex": 5
+              },
+              "otherRelationship": {
+                "id": "r_prof_user",
+                "from": "professors",
+                "to": "users",
+                "label": "compte",
+                "collectionIndex": 6,
+                "artifactIndex": 7
+              },
+              "point": [
+                635,
+                460
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "r_prof_user",
+                "from": "professors",
+                "to": "users",
+                "label": "compte",
+                "collectionIndex": 6,
+                "artifactIndex": 7
+              },
+              "otherRelationship": {
+                "id": "r_grade_stud",
+                "from": "grades",
+                "to": "students",
+                "label": "notes",
+                "collectionIndex": 16,
+                "artifactIndex": 17
+              },
+              "point": [
+                337,
+                460
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "r_prof_user",
+                "from": "professors",
+                "to": "users",
+                "label": "compte",
+                "collectionIndex": 6,
+                "artifactIndex": 7
+              },
+              "otherRelationship": {
+                "id": "r_grade_ay",
+                "from": "grades",
+                "to": "academic_years",
+                "label": "",
+                "collectionIndex": 18,
+                "artifactIndex": 19
+              },
+              "point": [
+                672,
+                460
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "r_vac_prof",
+                "from": "vacation_contracts",
+                "to": "professors",
+                "label": "IGR 17%",
+                "collectionIndex": 8,
+                "artifactIndex": 9
+              },
+              "otherRelationship": {
+                "id": "r_grade_stud",
+                "from": "grades",
+                "to": "students",
+                "label": "notes",
+                "collectionIndex": 16,
+                "artifactIndex": 17
+              },
+              "point": [
+                813.5,
+                476
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "r_vac_mod",
+                "from": "vacation_contracts",
+                "to": "modules",
+                "label": "",
+                "collectionIndex": 9,
+                "artifactIndex": 10
+              },
+              "otherRelationship": {
+                "id": "r_grade_stud",
+                "from": "grades",
+                "to": "students",
+                "label": "notes",
+                "collectionIndex": 16,
+                "artifactIndex": 17
+              },
+              "point": [
+                974.8,
+                476
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "r_exam_room",
+                "from": "exams",
+                "to": "rooms",
+                "label": "",
+                "collectionIndex": 15,
+                "artifactIndex": 16
+              },
+              "otherRelationship": {
+                "id": "r_grade_ay",
+                "from": "grades",
+                "to": "academic_years",
+                "label": "",
+                "collectionIndex": 18,
+                "artifactIndex": 19
+              },
+              "point": [
+                1452.1,
+                477
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "deliver": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": 1572,
+      "command": [
+        "D:\\Program Files\\nodejs\\node.exe",
+        "C:\\Users\\RADOUANE\\.gemini\\antigravity\\brain\\2462da65-f7e0-42b0-a24c-71002d9d8536\\scratch\\archify\\archify\\bin\\archify.mjs",
+        "deliver",
+        "erd",
+        "D:\\Desktop\\ENCG-ERP-V1\\.archify\\erd-encg-erp-complete-20261212-091500\\candidate.json",
+        "D:\\Desktop\\ENCG-ERP-V1\\.archify\\erd-encg-erp-complete-20261212-091500\\encg-erp-database-complete-erd.html",
+        "--quality",
+        "standard",
+        "--json"
+      ],
+      "receipt": {
+        "schemaVersion": 1,
+        "receiptId": "0ac456f8-1f94-4ed4-844b-da56b4a1ec06",
+        "ok": true,
+        "command": "deliver",
+        "type": "erd",
+        "input": "D:\\Desktop\\ENCG-ERP-V1\\.archify\\erd-encg-erp-complete-20261212-091500\\candidate.json",
+        "output": "D:\\Desktop\\ENCG-ERP-V1\\.archify\\erd-encg-erp-complete-20261212-091500\\encg-erp-database-complete-erd.html",
+        "specification": {
+          "sha256": "c9721016d6e2471cd31430eaf3b982c5a4905d437bf267ec1b049494ade7086a",
+          "bytes": 55835
+        },
+        "artifact": {
+          "sha256": "d9597f7e58ecdb7815eee8560b4fea2de470f72e923c5a76e497fca21a0c4c51",
+          "bytes": 1042590
+        },
+        "validation": {
+          "checksPassed": 9,
+          "checkCount": 9,
+          "compositionProfile": "standard",
+          "compositionStatus": "pass",
+          "errors": 0,
+          "warnings": 6,
+          "compositionIssues": [
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "r_pw_stud",
+                "from": "student_pathways",
+                "to": "students",
+                "label": "1A-5A",
+                "collectionIndex": 4,
+                "artifactIndex": 5
+              },
+              "otherRelationship": {
+                "id": "r_prof_user",
+                "from": "professors",
+                "to": "users",
+                "label": "compte",
+                "collectionIndex": 6,
+                "artifactIndex": 7
+              },
+              "point": [
+                635,
+                460
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "r_prof_user",
+                "from": "professors",
+                "to": "users",
+                "label": "compte",
+                "collectionIndex": 6,
+                "artifactIndex": 7
+              },
+              "otherRelationship": {
+                "id": "r_grade_stud",
+                "from": "grades",
+                "to": "students",
+                "label": "notes",
+                "collectionIndex": 16,
+                "artifactIndex": 17
+              },
+              "point": [
+                337,
+                460
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "r_prof_user",
+                "from": "professors",
+                "to": "users",
+                "label": "compte",
+                "collectionIndex": 6,
+                "artifactIndex": 7
+              },
+              "otherRelationship": {
+                "id": "r_grade_ay",
+                "from": "grades",
+                "to": "academic_years",
+                "label": "",
+                "collectionIndex": 18,
+                "artifactIndex": 19
+              },
+              "point": [
+                672,
+                460
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "r_vac_prof",
+                "from": "vacation_contracts",
+                "to": "professors",
+                "label": "IGR 17%",
+                "collectionIndex": 8,
+                "artifactIndex": 9
+              },
+              "otherRelationship": {
+                "id": "r_grade_stud",
+                "from": "grades",
+                "to": "students",
+                "label": "notes",
+                "collectionIndex": 16,
+                "artifactIndex": 17
+              },
+              "point": [
+                813.5,
+                476
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "r_vac_mod",
+                "from": "vacation_contracts",
+                "to": "modules",
+                "label": "",
+                "collectionIndex": 9,
+                "artifactIndex": 10
+              },
+              "otherRelationship": {
+                "id": "r_grade_stud",
+                "from": "grades",
+                "to": "students",
+                "label": "notes",
+                "collectionIndex": 16,
+                "artifactIndex": 17
+              },
+              "point": [
+                974.8,
+                476
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "r_exam_room",
+                "from": "exams",
+                "to": "rooms",
+                "label": "",
+                "collectionIndex": 15,
+                "artifactIndex": 16
+              },
+              "otherRelationship": {
+                "id": "r_grade_ay",
+                "from": "grades",
+                "to": "academic_years",
+                "label": "",
+                "collectionIndex": 18,
+                "artifactIndex": 19
+              },
+              "point": [
+                1452.1,
+                477
+              ]
+            }
+          ]
+        },
+        "diagnostics": [
+          {
+            "code": "i18n/translation-coverage",
+            "severity": "warning",
+            "message": "meta.locale \"fr\" resolves 513/542 renderer-owned messages (94%) from 513 meta.translations entries; 29 fall back to English.",
+            "subject": {
+              "diagramType": "erd",
+              "path": "/meta/translations"
+            },
+            "evidence": {
+              "locale": "fr",
+              "resolvedLocale": "fr",
+              "bundledLocale": null,
+              "translatedKeys": 513,
+              "totalKeys": 542,
+              "appliedOverrideKeys": 513,
+              "missingKeys": [
+                "viewer.diagnosis.button",
+                "viewer.diagnosis.title",
+                "viewer.diagnosis.local",
+                "viewer.diagnosis.starMapTitle",
+                "viewer.diagnosis.starMap",
+                "viewer.diagnosis.modelTitle",
+                "viewer.diagnosis.model",
+                "viewer.diagnosis.countsTitle",
+                "viewer.diagnosis.counts",
+                "viewer.diagnosis.findingsTitle"
+              ],
+              "missingKeysTotal": 29,
+              "englishSource": {
+                "viewer.diagnosis.button": "Code Analysis",
+                "viewer.diagnosis.title": "Architecture Diagnosis",
+                "viewer.diagnosis.local": "Built into Archify, runs locally",
+                "viewer.diagnosis.starMapTitle": "Radial star map",
+                "viewer.diagnosis.starMap": "Explore dependencies across files and functions in a radial star map.",
+                "viewer.diagnosis.modelTitle": "Rotatable 3D model",
+                "viewer.diagnosis.model": "Rotate a 3D model to see how modules connect.",
+                "viewer.diagnosis.countsTitle": "Issues per component",
+                "viewer.diagnosis.counts": "See issue counts on each component in this diagram, including the most crowded areas, dependency cycles, and dependencies the diagram doesn’t show.",
+                "viewer.diagnosis.findingsTitle": "Source and AI fixes"
+              }
+            },
+            "supportedFixes": [
+              "Add each missing key to meta.translations, translating its English source string and keeping its {placeholders}."
+            ]
+          }
+        ],
+        "update": {
+          "status": "unavailable",
+          "installedVersion": null,
+          "availableVersion": null,
+          "releaseNotes": null,
+          "checkedAt": null,
+          "source": null,
+          "noticeRequired": false,
+          "noticeText": null,
+          "reason": "disabled"
+        }
+      },
+      "stderr": "archify: meta.locale \"fr\" resolves 513/542 renderer-owned messages (94%) from 513 meta.translations entries; 29 fall back to English."
+    },
+    "check": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": 605,
+      "command": [
+        "D:\\Program Files\\nodejs\\node.exe",
+        "C:\\Users\\RADOUANE\\.gemini\\antigravity\\brain\\2462da65-f7e0-42b0-a24c-71002d9d8536\\scratch\\archify\\archify\\bin\\archify.mjs",
+        "check",
+        "D:\\Desktop\\ENCG-ERP-V1\\.archify\\erd-encg-erp-complete-20261212-091500\\encg-erp-database-complete-erd.html",
+        "--require-provenance"
+      ],
+      "receipt": {
+        "ok": true,
+        "file": "D:\\Desktop\\ENCG-ERP-V1\\.archify\\erd-encg-erp-complete-20261212-091500\\encg-erp-database-complete-erd.html",
+        "artifact": {
+          "sha256": "d9597f7e58ecdb7815eee8560b4fea2de470f72e923c5a76e497fca21a0c4c51",
+          "bytes": 1042590
+        },
+        "checks": [
+          {
+            "name": "single_svg",
+            "ok": true,
+            "details": [
+              "found 1 <svg> block(s)"
+            ]
+          },
+          {
+            "name": "finite_svg",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "orthogonal_arrows",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "label_route_clearance",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "relationship_crossings",
+            "ok": true,
+            "details": [
+              "[composition/proper-crossing] standard relationship id \"r_pw_stud\" (\"student_pathways\" -> \"students\") crosses relationship id \"r_prof_user\" (\"professors\" -> \"users\") at [635, 460]",
+              "[composition/proper-crossing] standard relationship id \"r_prof_user\" (\"professors\" -> \"users\") crosses relationship id \"r_grade_stud\" (\"grades\" -> \"students\") at [337, 460]",
+              "[composition/proper-crossing] standard relationship id \"r_prof_user\" (\"professors\" -> \"users\") crosses relationship id \"r_grade_ay\" (\"grades\" -> \"academic_years\") at [672, 460]",
+              "[composition/proper-crossing] standard relationship id \"r_vac_prof\" (\"vacation_contracts\" -> \"professors\") crosses relationship id \"r_grade_stud\" (\"grades\" -> \"students\") at [813.5, 476]",
+              "[composition/proper-crossing] standard relationship id \"r_vac_mod\" (\"vacation_contracts\" -> \"modules\") crosses relationship id \"r_grade_stud\" (\"grades\" -> \"students\") at [974.8, 476]",
+              "[composition/proper-crossing] standard relationship id \"r_exam_room\" (\"exams\" -> \"rooms\") crosses relationship id \"r_grade_ay\" (\"grades\" -> \"academic_years\") at [1452.1, 477]"
+            ]
+          },
+          {
+            "name": "relationship_corridors",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "container_border_runs",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "route_rhythm",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "legend_clearance",
+            "ok": true,
+            "details": []
+          }
+        ],
+        "composition": {
+          "schemaVersion": 1,
+          "profile": "standard",
+          "status": "pass",
+          "summary": {
+            "errors": 0,
+            "warnings": 6
+          },
+          "metrics": {
+            "properCrossings": 6,
+            "resolvedCrossovers": 0,
+            "ambiguousCorridors": 0,
+            "arrowheadCollisions": 0,
+            "containerBorderRuns": 0,
+            "labelRouteClearanceIssues": 0,
+            "labelCanvasOverflowIssues": 0,
+            "minLabelRouteClearance": 4,
+            "desktopReadabilityIssues": 0,
+            "viewportHeightIssues": 0,
+            "minProjectedNodeTextPx": 7.5,
+            "maxBends": 8,
+            "routesOverSuggestedBends": 4,
+            "maxStretch": 8.826,
+            "routesOverSuggestedStretch": 1,
+            "minSegmentPx": 16,
+            "minInteriorSegmentPx": 104,
+            "shortSegmentCount": 0,
+            "shortEndpointSegmentCount": 0,
+            "shortInteriorSegmentCount": 0,
+            "microSegmentCount": 0
+          },
+          "suggestedLimits": {
+            "bendsPerRelationship": 2,
+            "stretch": 1.35,
+            "segmentPx": 16,
+            "microSegmentPx": 8
+          },
+          "routeReview": {
+            "crossings": [],
+            "detours": [
+              {
+                "relationship": {
+                  "id": "r_prof_user",
+                  "from": "professors",
+                  "to": "users",
+                  "label": "compte",
+                  "collectionIndex": 6,
+                  "artifactIndex": 7
+                },
+                "bends": 3,
+                "stretch": 1.079
+              },
+              {
+                "relationship": {
+                  "id": "r_pdoc_user",
+                  "from": "professor_document_requests",
+                  "to": "users",
+                  "label": "actes RH",
+                  "collectionIndex": 10,
+                  "artifactIndex": 11
+                },
+                "bends": 3,
+                "stretch": 1
+              },
+              {
+                "relationship": {
+                  "id": "r_grade_stud",
+                  "from": "grades",
+                  "to": "students",
+                  "label": "notes",
+                  "collectionIndex": 16,
+                  "artifactIndex": 17
+                },
+                "bends": 3,
+                "stretch": 1.034
+              },
+              {
+                "relationship": {
+                  "id": "r_grade_ay",
+                  "from": "grades",
+                  "to": "academic_years",
+                  "label": "",
+                  "collectionIndex": 18,
+                  "artifactIndex": 19
+                },
+                "bends": 8,
+                "stretch": 8.826,
+                "directCorridorBlockers": [
+                  {
+                    "id": "exams",
+                    "label": "exams",
+                    "box": [
+                      1335.5,
+                      280,
+                      240,
+                      176
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "leadingSpace": {
+            "measured": false,
+            "reviewSuggested": false
+          },
+          "desktopReadability": {
+            "budgetBasis": "recognized-declared-wide",
+            "readerContract": "declared-wide-v1",
+            "availableDiagramWidth": 1337.5,
+            "actualBudgetPx": 1337.5,
+            "actualReaderWidth": 1367.5,
+            "desiredReaderWidth": 1367.5,
+            "viewportCap": 1376,
+            "limit": "source-size",
+            "requestedTargetPx": 7.5,
+            "requestedTargetMet": true,
+            "hardFloorPx": 6,
+            "hardFloorMet": true,
+            "minimumOwner": {
+              "kind": "node",
+              "id": "institutions"
+            },
+            "minimumSourceTextPx": 9,
+            "minimumProjectedTextPx": 7.5,
+            "semanticTextCount": 324
+          },
+          "issues": [
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "r_pw_stud",
+                "from": "student_pathways",
+                "to": "students",
+                "label": "1A-5A",
+                "collectionIndex": 4,
+                "artifactIndex": 5
+              },
+              "otherRelationship": {
+                "id": "r_prof_user",
+                "from": "professors",
+                "to": "users",
+                "label": "compte",
+                "collectionIndex": 6,
+                "artifactIndex": 7
+              },
+              "point": [
+                635,
+                460
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "r_prof_user",
+                "from": "professors",
+                "to": "users",
+                "label": "compte",
+                "collectionIndex": 6,
+                "artifactIndex": 7
+              },
+              "otherRelationship": {
+                "id": "r_grade_stud",
+                "from": "grades",
+                "to": "students",
+                "label": "notes",
+                "collectionIndex": 16,
+                "artifactIndex": 17
+              },
+              "point": [
+                337,
+                460
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "r_prof_user",
+                "from": "professors",
+                "to": "users",
+                "label": "compte",
+                "collectionIndex": 6,
+                "artifactIndex": 7
+              },
+              "otherRelationship": {
+                "id": "r_grade_ay",
+                "from": "grades",
+                "to": "academic_years",
+                "label": "",
+                "collectionIndex": 18,
+                "artifactIndex": 19
+              },
+              "point": [
+                672,
+                460
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "r_vac_prof",
+                "from": "vacation_contracts",
+                "to": "professors",
+                "label": "IGR 17%",
+                "collectionIndex": 8,
+                "artifactIndex": 9
+              },
+              "otherRelationship": {
+                "id": "r_grade_stud",
+                "from": "grades",
+                "to": "students",
+                "label": "notes",
+                "collectionIndex": 16,
+                "artifactIndex": 17
+              },
+              "point": [
+                813.5,
+                476
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "r_vac_mod",
+                "from": "vacation_contracts",
+                "to": "modules",
+                "label": "",
+                "collectionIndex": 9,
+                "artifactIndex": 10
+              },
+              "otherRelationship": {
+                "id": "r_grade_stud",
+                "from": "grades",
+                "to": "students",
+                "label": "notes",
+                "collectionIndex": 16,
+                "artifactIndex": 17
+              },
+              "point": [
+                974.8,
+                476
+              ]
+            },
+            {
+              "severity": "warning",
+              "code": "composition/proper-crossing",
+              "relationship": {
+                "id": "r_exam_room",
+                "from": "exams",
+                "to": "rooms",
+                "label": "",
+                "collectionIndex": 15,
+                "artifactIndex": 16
+              },
+              "otherRelationship": {
+                "id": "r_grade_ay",
+                "from": "grades",
+                "to": "academic_years",
+                "label": "",
+                "collectionIndex": 18,
+                "artifactIndex": 19
+              },
+              "point": [
+                1452.1,
+                477
+              ]
+            }
+          ]
+        },
+        "provenance": "current",
+        "deliveryReceiptId": "0ac456f8-1f94-4ed4-844b-da56b4a1ec06"
+      }
+    },
+    "browser-check": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": 6907,
+      "command": [
+        "D:\\Program Files\\nodejs\\node.exe",
+        "C:\\Users\\RADOUANE\\.gemini\\antigravity\\brain\\2462da65-f7e0-42b0-a24c-71002d9d8536\\scratch\\archify\\archify\\bin\\archify.mjs",
+        "browser-check",
+        "D:\\Desktop\\ENCG-ERP-V1\\.archify\\erd-encg-erp-complete-20261212-091500\\encg-erp-database-complete-erd.html",
+        "--json",
+        "--require-provenance"
+      ],
+      "execution": "in-process",
+      "receipt": {
+        "schemaVersion": 1,
+        "ok": true,
+        "command": "browser-check",
+        "evidenceKind": "automated-browser",
+        "status": "pass",
+        "visualReview": "not-requested",
+        "provenance": "current",
+        "deliveryReceiptId": "0ac456f8-1f94-4ed4-844b-da56b4a1ec06",
+        "artifact": {
+          "path": "D:\\Desktop\\ENCG-ERP-V1\\.archify\\erd-encg-erp-complete-20261212-091500\\encg-erp-database-complete-erd.html",
+          "sha256": "d9597f7e58ecdb7815eee8560b4fea2de470f72e923c5a76e497fca21a0c4c51",
+          "bytes": 1042590
+        },
+        "state": {
+          "detail": "read",
+          "motion": "still"
+        },
+        "chrome": {
+          "status": "available",
+          "executable": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe"
+        },
+        "diagnostics": [],
+        "containment": {
+          "status": "pass",
+          "policy": "fit-or-reader-declared-readable-vertical-scroll",
+          "viewports": [
+            {
+              "width": 1440,
+              "height": 900,
+              "theme": "light",
+              "innerWidth": 1440,
+              "innerHeight": 900,
+              "scrollWidth": 1440,
+              "scrollHeight": 954,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "ok": true,
+              "readerWidth": 1368,
+              "diagramWidth": 1338,
+              "pageComposition": {
+                "bodyPaddingPx": 12,
+                "headerPx": 68,
+                "diagramChromePx": 78,
+                "svgPx": 795,
+                "cardsPx": 0,
+                "viewBoxHeight": 954
+              },
+              "viewBoxWidth": 1605,
+              "minimumProjectedNodeTextPx": 7.502803738317757,
+              "minimumProjectedNonEdgeTextPx": 7.502803738317757,
+              "minimumProjectedEdgeTextPx": 7.502803738317757,
+              "minimumProjectedNodeText": "PK",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "institutions"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 1600,
+              "height": 1000,
+              "theme": "light",
+              "innerWidth": 1600,
+              "innerHeight": 1000,
+              "scrollWidth": 1600,
+              "scrollHeight": 1020,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "ok": true,
+              "readerWidth": 1368,
+              "diagramWidth": 1338,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 76,
+                "diagramChromePx": 84,
+                "svgPx": 795,
+                "cardsPx": 0,
+                "viewBoxHeight": 954
+              },
+              "viewBoxWidth": 1605,
+              "minimumProjectedNodeTextPx": 7.502803738317757,
+              "minimumProjectedNonEdgeTextPx": 7.502803738317757,
+              "minimumProjectedEdgeTextPx": 7.502803738317757,
+              "minimumProjectedNodeText": "PK",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "institutions"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 1920,
+              "height": 1080,
+              "theme": "light",
+              "innerWidth": 1920,
+              "innerHeight": 1080,
+              "scrollWidth": 1920,
+              "scrollHeight": 1080,
+              "overflowX": false,
+              "overflowY": false,
+              "verticalScrollAccepted": false,
+              "overflowDisposition": "contained",
+              "readerLayout": "adaptive",
+              "readerOverflow": null,
+              "readerFit": "intrinsic-height",
+              "ok": true,
+              "readerWidth": 1477,
+              "diagramWidth": 1447,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 60,
+                "diagramChromePx": 84,
+                "svgPx": 860,
+                "cardsPx": 0,
+                "viewBoxHeight": 954
+              },
+              "viewBoxWidth": 1605,
+              "minimumProjectedNodeTextPx": 8.114018691588784,
+              "minimumProjectedNonEdgeTextPx": 8.114018691588784,
+              "minimumProjectedEdgeTextPx": 8.114018691588784,
+              "minimumProjectedNodeText": "PK",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "institutions"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 2048,
+              "height": 1320,
+              "theme": "light",
+              "innerWidth": 2048,
+              "innerHeight": 1320,
+              "scrollWidth": 2048,
+              "scrollHeight": 1320,
+              "overflowX": false,
+              "overflowY": false,
+              "verticalScrollAccepted": false,
+              "overflowDisposition": "contained",
+              "readerLayout": "adaptive",
+              "readerOverflow": null,
+              "readerFit": "intrinsic-height",
+              "ok": true,
+              "readerWidth": 1870,
+              "diagramWidth": 1820,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 68,
+                "diagramChromePx": 94,
+                "svgPx": 1082,
+                "cardsPx": 0,
+                "viewBoxHeight": 954
+              },
+              "viewBoxWidth": 1605,
+              "minimumProjectedNodeTextPx": 9,
+              "minimumProjectedNonEdgeTextPx": 9,
+              "minimumProjectedEdgeTextPx": 9,
+              "minimumProjectedNodeText": "PK",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "institutions"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 44,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            }
+          ]
+        },
+        "themeStates": {
+          "status": "pass",
+          "viewports": [
+            {
+              "width": 1440,
+              "height": 900,
+              "requestedTheme": "light",
+              "resolvedTheme": "light",
+              "ok": true
+            },
+            {
+              "width": 1600,
+              "height": 1000,
+              "requestedTheme": "light",
+              "resolvedTheme": "light",
+              "ok": true
+            },
+            {
+              "width": 1920,
+              "height": 1080,
+              "requestedTheme": "light",
+              "resolvedTheme": "light",
+              "ok": true
+            },
+            {
+              "width": 2048,
+              "height": 1320,
+              "requestedTheme": "light",
+              "resolvedTheme": "light",
+              "ok": true
+            },
+            {
+              "width": 1440,
+              "height": 900,
+              "requestedTheme": "dark",
+              "resolvedTheme": "dark",
+              "ok": true
+            },
+            {
+              "width": 2048,
+              "height": 1320,
+              "requestedTheme": "dark",
+              "resolvedTheme": "dark",
+              "ok": true
+            }
+          ]
+        },
+        "readability": {
+          "status": "pass",
+          "minimumProjectedNodeTextPx": 6,
+          "viewports": [
+            {
+              "width": 1440,
+              "height": 900,
+              "theme": "light",
+              "innerWidth": 1440,
+              "innerHeight": 900,
+              "scrollWidth": 1440,
+              "scrollHeight": 954,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "ok": true,
+              "readerWidth": 1368,
+              "diagramWidth": 1338,
+              "pageComposition": {
+                "bodyPaddingPx": 12,
+                "headerPx": 68,
+                "diagramChromePx": 78,
+                "svgPx": 795,
+                "cardsPx": 0,
+                "viewBoxHeight": 954
+              },
+              "viewBoxWidth": 1605,
+              "minimumProjectedNodeTextPx": 7.502803738317757,
+              "minimumProjectedNonEdgeTextPx": 7.502803738317757,
+              "minimumProjectedEdgeTextPx": 7.502803738317757,
+              "minimumProjectedNodeText": "PK",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "institutions"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 1600,
+              "height": 1000,
+              "theme": "light",
+              "innerWidth": 1600,
+              "innerHeight": 1000,
+              "scrollWidth": 1600,
+              "scrollHeight": 1020,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "ok": true,
+              "readerWidth": 1368,
+              "diagramWidth": 1338,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 76,
+                "diagramChromePx": 84,
+                "svgPx": 795,
+                "cardsPx": 0,
+                "viewBoxHeight": 954
+              },
+              "viewBoxWidth": 1605,
+              "minimumProjectedNodeTextPx": 7.502803738317757,
+              "minimumProjectedNonEdgeTextPx": 7.502803738317757,
+              "minimumProjectedEdgeTextPx": 7.502803738317757,
+              "minimumProjectedNodeText": "PK",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "institutions"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 1920,
+              "height": 1080,
+              "theme": "light",
+              "innerWidth": 1920,
+              "innerHeight": 1080,
+              "scrollWidth": 1920,
+              "scrollHeight": 1080,
+              "overflowX": false,
+              "overflowY": false,
+              "verticalScrollAccepted": false,
+              "overflowDisposition": "contained",
+              "readerLayout": "adaptive",
+              "readerOverflow": null,
+              "readerFit": "intrinsic-height",
+              "ok": true,
+              "readerWidth": 1477,
+              "diagramWidth": 1447,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 60,
+                "diagramChromePx": 84,
+                "svgPx": 860,
+                "cardsPx": 0,
+                "viewBoxHeight": 954
+              },
+              "viewBoxWidth": 1605,
+              "minimumProjectedNodeTextPx": 8.114018691588784,
+              "minimumProjectedNonEdgeTextPx": 8.114018691588784,
+              "minimumProjectedEdgeTextPx": 8.114018691588784,
+              "minimumProjectedNodeText": "PK",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "institutions"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 2048,
+              "height": 1320,
+              "theme": "light",
+              "innerWidth": 2048,
+              "innerHeight": 1320,
+              "scrollWidth": 2048,
+              "scrollHeight": 1320,
+              "overflowX": false,
+              "overflowY": false,
+              "verticalScrollAccepted": false,
+              "overflowDisposition": "contained",
+              "readerLayout": "adaptive",
+              "readerOverflow": null,
+              "readerFit": "intrinsic-height",
+              "ok": true,
+              "readerWidth": 1870,
+              "diagramWidth": 1820,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 68,
+                "diagramChromePx": 94,
+                "svgPx": 1082,
+                "cardsPx": 0,
+                "viewBoxHeight": 954
+              },
+              "viewBoxWidth": 1605,
+              "minimumProjectedNodeTextPx": 9,
+              "minimumProjectedNonEdgeTextPx": 9,
+              "minimumProjectedEdgeTextPx": 9,
+              "minimumProjectedNodeText": "PK",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "institutions"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 44,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            }
+          ]
+        },
+        "viewerChrome": {
+          "status": "pass",
+          "viewports": [
+            {
+              "width": 1440,
+              "height": 900,
+              "theme": "light",
+              "innerWidth": 1440,
+              "innerHeight": 900,
+              "scrollWidth": 1440,
+              "scrollHeight": 954,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "ok": true,
+              "readerWidth": 1368,
+              "diagramWidth": 1338,
+              "pageComposition": {
+                "bodyPaddingPx": 12,
+                "headerPx": 68,
+                "diagramChromePx": 78,
+                "svgPx": 795,
+                "cardsPx": 0,
+                "viewBoxHeight": 954
+              },
+              "viewBoxWidth": 1605,
+              "minimumProjectedNodeTextPx": 7.502803738317757,
+              "minimumProjectedNonEdgeTextPx": 7.502803738317757,
+              "minimumProjectedEdgeTextPx": 7.502803738317757,
+              "minimumProjectedNodeText": "PK",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "institutions"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 1600,
+              "height": 1000,
+              "theme": "light",
+              "innerWidth": 1600,
+              "innerHeight": 1000,
+              "scrollWidth": 1600,
+              "scrollHeight": 1020,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "ok": true,
+              "readerWidth": 1368,
+              "diagramWidth": 1338,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 76,
+                "diagramChromePx": 84,
+                "svgPx": 795,
+                "cardsPx": 0,
+                "viewBoxHeight": 954
+              },
+              "viewBoxWidth": 1605,
+              "minimumProjectedNodeTextPx": 7.502803738317757,
+              "minimumProjectedNonEdgeTextPx": 7.502803738317757,
+              "minimumProjectedEdgeTextPx": 7.502803738317757,
+              "minimumProjectedNodeText": "PK",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "institutions"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 1920,
+              "height": 1080,
+              "theme": "light",
+              "innerWidth": 1920,
+              "innerHeight": 1080,
+              "scrollWidth": 1920,
+              "scrollHeight": 1080,
+              "overflowX": false,
+              "overflowY": false,
+              "verticalScrollAccepted": false,
+              "overflowDisposition": "contained",
+              "readerLayout": "adaptive",
+              "readerOverflow": null,
+              "readerFit": "intrinsic-height",
+              "ok": true,
+              "readerWidth": 1477,
+              "diagramWidth": 1447,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 60,
+                "diagramChromePx": 84,
+                "svgPx": 860,
+                "cardsPx": 0,
+                "viewBoxHeight": 954
+              },
+              "viewBoxWidth": 1605,
+              "minimumProjectedNodeTextPx": 8.114018691588784,
+              "minimumProjectedNonEdgeTextPx": 8.114018691588784,
+              "minimumProjectedEdgeTextPx": 8.114018691588784,
+              "minimumProjectedNodeText": "PK",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "institutions"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 2048,
+              "height": 1320,
+              "theme": "light",
+              "innerWidth": 2048,
+              "innerHeight": 1320,
+              "scrollWidth": 2048,
+              "scrollHeight": 1320,
+              "overflowX": false,
+              "overflowY": false,
+              "verticalScrollAccepted": false,
+              "overflowDisposition": "contained",
+              "readerLayout": "adaptive",
+              "readerOverflow": null,
+              "readerFit": "intrinsic-height",
+              "ok": true,
+              "readerWidth": 1870,
+              "diagramWidth": 1820,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 68,
+                "diagramChromePx": 94,
+                "svgPx": 1082,
+                "cardsPx": 0,
+                "viewBoxHeight": 954
+              },
+              "viewBoxWidth": 1605,
+              "minimumProjectedNodeTextPx": 9,
+              "minimumProjectedNonEdgeTextPx": 9,
+              "minimumProjectedEdgeTextPx": 9,
+              "minimumProjectedNodeText": "PK",
+              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "node",
+                "id": "institutions"
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 44,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            }
+          ]
+        },
+        "captures": {
+          "status": "not-requested",
+          "screenshots": [],
+          "contactSheet": null
+        },
+        "sidecars": {
+          "receipt": "encg-erp-database-complete-erd.browser-check.json",
+          "files": []
+        }
+      }
+    }
+  },
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  },
+  "diagnostics": [
+    {
+      "code": "i18n/translation-coverage",
+      "severity": "warning",
+      "message": "meta.locale \"fr\" resolves 513/542 renderer-owned messages (94%) from 513 meta.translations entries; 29 fall back to English.",
+      "subject": {
+        "diagramType": "erd",
+        "path": "/meta/translations"
+      },
+      "evidence": {
+        "locale": "fr",
+        "resolvedLocale": "fr",
+        "bundledLocale": null,
+        "translatedKeys": 513,
+        "totalKeys": 542,
+        "appliedOverrideKeys": 513,
+        "missingKeys": [
+          "viewer.diagnosis.button",
+          "viewer.diagnosis.title",
+          "viewer.diagnosis.local",
+          "viewer.diagnosis.starMapTitle",
+          "viewer.diagnosis.starMap",
+          "viewer.diagnosis.modelTitle",
+          "viewer.diagnosis.model",
+          "viewer.diagnosis.countsTitle",
+          "viewer.diagnosis.counts",
+          "viewer.diagnosis.findingsTitle"
+        ],
+        "missingKeysTotal": 29,
+        "englishSource": {
+          "viewer.diagnosis.button": "Code Analysis",
+          "viewer.diagnosis.title": "Architecture Diagnosis",
+          "viewer.diagnosis.local": "Built into Archify, runs locally",
+          "viewer.diagnosis.starMapTitle": "Radial star map",
+          "viewer.diagnosis.starMap": "Explore dependencies across files and functions in a radial star map.",
+          "viewer.diagnosis.modelTitle": "Rotatable 3D model",
+          "viewer.diagnosis.model": "Rotate a 3D model to see how modules connect.",
+          "viewer.diagnosis.countsTitle": "Issues per component",
+          "viewer.diagnosis.counts": "See issue counts on each component in this diagram, including the most crowded areas, dependency cycles, and dependencies the diagram doesn’t show.",
+          "viewer.diagnosis.findingsTitle": "Source and AI fixes"
+        }
+      },
+      "supportedFixes": [
+        "Add each missing key to meta.translations, translating its English source string and keeping its {placeholders}."
+      ]
+    }
+  ],
+  "evidence": {
+    "receipt": "D:\\Desktop\\ENCG-ERP-V1\\.archify\\erd-encg-erp-complete-20261212-091500\\encg-erp-database-complete-erd.finalize.json",
+    "summaryReceipt": "D:\\Desktop\\ENCG-ERP-V1\\.archify\\erd-encg-erp-complete-20261212-091500\\encg-erp-database-complete-erd.finalize-summary.json",
+    "browserCheckReceipt": "D:\\Desktop\\ENCG-ERP-V1\\.archify\\erd-encg-erp-complete-20261212-091500\\encg-erp-database-complete-erd.browser-check.json"
+  },
+  "visualReview": "not-requested",
+  "finishedAt": "2026-12-12T09:13:55.433Z",
+  "durationMs": 10192,
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.5",
+    "availableVersion": "3.3.5",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-12T02:01:52.227Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  }
+}

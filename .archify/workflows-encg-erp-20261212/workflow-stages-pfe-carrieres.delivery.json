@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "1f89e3e6-f576-4e33-8108-725cbaf658a8",
+  "status": "current",
+  "command": "deliver",
+  "type": "workflow",
+  "input": "D:\\Desktop\\ENCG-ERP-V1\\.archify\\workflows-encg-erp-20261212\\workflow-stages-pfe-carrieres.json",
+  "output": "D:\\Desktop\\ENCG-ERP-V1\\.archify\\workflows-encg-erp-20261212\\workflow-stages-pfe-carrieres.html",
+  "specification": {
+    "sha256": "593715b80c8b84bd377cb4a619f3f0daf19ca4c42a16a07bd11039bb4c8e5c44",
+    "bytes": 41093
+  },
+  "artifact": {
+    "sha256": "3aa89a7734a9c686f8942c1b95bd69dc88ba15e4b06f041e338690216115a222",
+    "bytes": 950555
+  }
+}

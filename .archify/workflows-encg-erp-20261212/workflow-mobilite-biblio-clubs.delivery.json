@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "921d9c02-9082-488c-8d87-91bbe18c18fb",
+  "status": "current",
+  "command": "deliver",
+  "type": "workflow",
+  "input": "D:\\Desktop\\ENCG-ERP-V1\\.archify\\workflows-encg-erp-20261212\\workflow-mobilite-biblio-clubs.json",
+  "output": "D:\\Desktop\\ENCG-ERP-V1\\.archify\\workflows-encg-erp-20261212\\workflow-mobilite-biblio-clubs.html",
+  "specification": {
+    "sha256": "6e34d4e0549a11e47886ed30c7847ed46931bd92eb428bd7c0ceffa9c183a7b9",
+    "bytes": 40939
+  },
+  "artifact": {
+    "sha256": "22d8710c46c82daebcb626c6967bdd8831e6a1034166600dde30840e7cad4974",
+    "bytes": 948949
+  }
+}

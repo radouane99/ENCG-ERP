@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "9e67344b-7951-48b7-8149-b635733ad8f5",
+  "status": "current",
+  "command": "deliver",
+  "type": "workflow",
+  "input": "D:\\Desktop\\ENCG-ERP-V1\\.archify\\workflows-encg-erp-20261212\\workflow-lms-ia-evaluations.json",
+  "output": "D:\\Desktop\\ENCG-ERP-V1\\.archify\\workflows-encg-erp-20261212\\workflow-lms-ia-evaluations.html",
+  "specification": {
+    "sha256": "8fcbc725f351c5271b0348646acd13d1c733305131bf50a7eb412a3057d7b152",
+    "bytes": 40797
+  },
+  "artifact": {
+    "sha256": "35892c8822403d38e9daaf5abf54102e30fe301fecac3acf8bf05fc865eb421b",
+    "bytes": 948702
+  }
+}

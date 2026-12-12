@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "workflow",
+  "quality": "showcase",
+  "specification": {
+    "path": "D:\\Desktop\\ENCG-ERP-V1\\.archify\\workflows-encg-erp-20261212\\workflow-stages-pfe-carrieres.json",
+    "sha256": "593715b80c8b84bd377cb4a619f3f0daf19ca4c42a16a07bd11039bb4c8e5c44",
+    "bytes": 41093
+  },
+  "artifact": {
+    "path": "D:\\Desktop\\ENCG-ERP-V1\\.archify\\workflows-encg-erp-20261212\\workflow-stages-pfe-carrieres.html",
+    "sha256": "3aa89a7734a9c686f8942c1b95bd69dc88ba15e4b06f041e338690216115a222",
+    "bytes": 950555
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [
+    {
+      "code": "i18n/translation-coverage",
+      "severity": "warning",
+      "message": "meta.locale \"fr\" resolves 513/542 renderer-owned messages (94%) from 513 meta.translations entries; 29 fall back to English.",
+      "subject": {
+        "diagramType": "workflow",
+        "path": "/meta/translations"
+      },
+      "evidence": {
+        "locale": "fr",
+        "resolvedLocale": "fr",
+        "bundledLocale": null,
+        "translatedKeys": 513,
+        "totalKeys": 542,
+        "appliedOverrideKeys": 513,
+        "missingKeys": [
+          "viewer.diagnosis.button",
+          "viewer.diagnosis.title",
+          "viewer.diagnosis.local",
+          "viewer.diagnosis.starMapTitle",
+          "viewer.diagnosis.starMap",
+          "viewer.diagnosis.modelTitle",
+          "viewer.diagnosis.model",
+          "viewer.diagnosis.countsTitle",
+          "viewer.diagnosis.counts",
+          "viewer.diagnosis.findingsTitle"
+        ],
+        "missingKeysTotal": 29,
+        "englishSource": {
+          "viewer.diagnosis.button": "Code Analysis",
+          "viewer.diagnosis.title": "Architecture Diagnosis",
+          "viewer.diagnosis.local": "Built into Archify, runs locally",
+          "viewer.diagnosis.starMapTitle": "Radial star map",
+          "viewer.diagnosis.starMap": "Explore dependencies across files and functions in a radial star map.",
+          "viewer.diagnosis.modelTitle": "Rotatable 3D model",
+          "viewer.diagnosis.model": "Rotate a 3D model to see how modules connect.",
+          "viewer.diagnosis.countsTitle": "Issues per component",
+          "viewer.diagnosis.counts": "See issue counts on each component in this diagram, including the most crowded areas, dependency cycles, and dependencies the diagram doesn’t show.",
+          "viewer.diagnosis.findingsTitle": "Source and AI fixes"
+        }
+      },
+      "supportedFixes": [
+        "Add each missing key to meta.translations, translating its English source string and keeping its {placeholders}."
+      ]
+    }
+  ],
+  "diagnosticSummary": {
+    "total": 1,
+    "shown": 1,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "D:\\Desktop\\ENCG-ERP-V1\\.archify\\workflows-encg-erp-20261212\\workflow-stages-pfe-carrieres.finalize.json",
+    "summaryReceipt": "D:\\Desktop\\ENCG-ERP-V1\\.archify\\workflows-encg-erp-20261212\\workflow-stages-pfe-carrieres.finalize-summary.json",
+    "browserCheckReceipt": "D:\\Desktop\\ENCG-ERP-V1\\.archify\\workflows-encg-erp-20261212\\workflow-stages-pfe-carrieres.browser-check.json"
+  },
+  "repositoryReferences": {
+    "status": "verified",
+    "revision": "a7f42e0686de0e9ba9a0af8e979cf4abebb97712",
+    "count": 7
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.5",
+    "availableVersion": "3.3.5",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-12T02:01:52.227Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 7092,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

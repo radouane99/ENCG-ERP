@@ -1,0 +1,172 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "erd",
+  "quality": "standard",
+  "specification": {
+    "path": "D:\\Desktop\\ENCG-ERP-V1\\.archify\\erd-encg-erp-complete-20261212-091500\\candidate.json",
+    "sha256": "c9721016d6e2471cd31430eaf3b982c5a4905d437bf267ec1b049494ade7086a",
+    "bytes": 55835
+  },
+  "artifact": {
+    "path": "D:\\Desktop\\ENCG-ERP-V1\\.archify\\erd-encg-erp-complete-20261212-091500\\encg-erp-database-complete-erd.html",
+    "sha256": "d9597f7e58ecdb7815eee8560b4fea2de470f72e923c5a76e497fca21a0c4c51",
+    "bytes": 1042590
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [
+    {
+      "code": "i18n/translation-coverage",
+      "severity": "warning",
+      "message": "meta.locale \"fr\" resolves 513/542 renderer-owned messages (94%) from 513 meta.translations entries; 29 fall back to English.",
+      "subject": {
+        "diagramType": "erd",
+        "path": "/meta/translations"
+      },
+      "evidence": {
+        "locale": "fr",
+        "resolvedLocale": "fr",
+        "bundledLocale": null,
+        "translatedKeys": 513,
+        "totalKeys": 542,
+        "appliedOverrideKeys": 513,
+        "missingKeys": [
+          "viewer.diagnosis.button",
+          "viewer.diagnosis.title",
+          "viewer.diagnosis.local",
+          "viewer.diagnosis.starMapTitle",
+          "viewer.diagnosis.starMap",
+          "viewer.diagnosis.modelTitle",
+          "viewer.diagnosis.model",
+          "viewer.diagnosis.countsTitle",
+          "viewer.diagnosis.counts",
+          "viewer.diagnosis.findingsTitle"
+        ],
+        "missingKeysTotal": 29,
+        "englishSource": {
+          "viewer.diagnosis.button": "Code Analysis",
+          "viewer.diagnosis.title": "Architecture Diagnosis",
+          "viewer.diagnosis.local": "Built into Archify, runs locally",
+          "viewer.diagnosis.starMapTitle": "Radial star map",
+          "viewer.diagnosis.starMap": "Explore dependencies across files and functions in a radial star map.",
+          "viewer.diagnosis.modelTitle": "Rotatable 3D model",
+          "viewer.diagnosis.model": "Rotate a 3D model to see how modules connect.",
+          "viewer.diagnosis.countsTitle": "Issues per component",
+          "viewer.diagnosis.counts": "See issue counts on each component in this diagram, including the most crowded areas, dependency cycles, and dependencies the diagram doesn’t show.",
+          "viewer.diagnosis.findingsTitle": "Source and AI fixes"
+        }
+      },
+      "supportedFixes": [
+        "Add each missing key to meta.translations, translating its English source string and keeping its {placeholders}."
+      ]
+    }
+  ],
+  "diagnosticSummary": {
+    "total": 1,
+    "shown": 1,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "D:\\Desktop\\ENCG-ERP-V1\\.archify\\erd-encg-erp-complete-20261212-091500\\encg-erp-database-complete-erd.finalize.json",
+    "summaryReceipt": "D:\\Desktop\\ENCG-ERP-V1\\.archify\\erd-encg-erp-complete-20261212-091500\\encg-erp-database-complete-erd.finalize-summary.json",
+    "browserCheckReceipt": "D:\\Desktop\\ENCG-ERP-V1\\.archify\\erd-encg-erp-complete-20261212-091500\\encg-erp-database-complete-erd.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.5",
+    "availableVersion": "3.3.5",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-12T02:01:52.227Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 10192,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  },
+  "visualReviewRecommendation": {
+    "action": "inspect-route-readability",
+    "signals": {
+      "routesOverSuggestedBends": 4,
+      "routesOverSuggestedStretch": 1
+    },
+    "reason": "Automated gates passed, but crossings or detours still need perceptual review before claiming visual quality.",
+    "affectedRoutes": {
+      "crossings": [],
+      "detours": [
+        {
+          "relationship": {
+            "id": "r_prof_user",
+            "from": "professors",
+            "to": "users",
+            "label": "compte",
+            "collectionIndex": 6,
+            "artifactIndex": 7
+          },
+          "bends": 3,
+          "stretch": 1.079
+        },
+        {
+          "relationship": {
+            "id": "r_pdoc_user",
+            "from": "professor_document_requests",
+            "to": "users",
+            "label": "actes RH",
+            "collectionIndex": 10,
+            "artifactIndex": 11
+          },
+          "bends": 3,
+          "stretch": 1
+        },
+        {
+          "relationship": {
+            "id": "r_grade_stud",
+            "from": "grades",
+            "to": "students",
+            "label": "notes",
+            "collectionIndex": 16,
+            "artifactIndex": 17
+          },
+          "bends": 3,
+          "stretch": 1.034
+        },
+        {
+          "relationship": {
+            "id": "r_grade_ay",
+            "from": "grades",
+            "to": "academic_years",
+            "label": "",
+            "collectionIndex": 18,
+            "artifactIndex": 19
+          },
+          "bends": 8,
+          "stretch": 8.826,
+          "directCorridorBlockers": [
+            {
+              "id": "exams",
+              "label": "exams",
+              "box": [
+                1335.5,
+                280,
+                240,
+                176
+              ]
+            }
+          ]
+        }
+      ],
+      "truncated": false
+    },
+    "repair": "Advisory only: this mode places or routes these relationships itself. Report them; do not remove relationships or meaning to reduce crossings."
+  }
+}

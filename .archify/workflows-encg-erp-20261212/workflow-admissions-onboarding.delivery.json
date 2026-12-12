@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "495cc1fb-d9cb-4f06-bdb9-d9e1ceff12cd",
+  "status": "current",
+  "command": "deliver",
+  "type": "workflow",
+  "input": "D:\\Desktop\\ENCG-ERP-V1\\.archify\\workflows-encg-erp-20261212\\workflow-admissions-onboarding.json",
+  "output": "D:\\Desktop\\ENCG-ERP-V1\\.archify\\workflows-encg-erp-20261212\\workflow-admissions-onboarding.html",
+  "specification": {
+    "sha256": "aad4af42a6543df418ddff15eff6728243ad36cb4ec0540cdd60fe5df8ebd994",
+    "bytes": 42018
+  },
+  "artifact": {
+    "sha256": "7f9dbea42a4b142a9cfb59acca531a225dfa85cbed37eebc601d002945a64f16",
+    "bytes": 954480
+  }
+}

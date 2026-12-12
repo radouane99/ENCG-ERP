@@ -1,0 +1,653 @@
+{
+  "schemaVersion": 1,
+  "ok": false,
+  "command": "finalize",
+  "status": "fail",
+  "type": "architecture",
+  "quality": "showcase",
+  "startedAt": "2026-12-12T02:04:04.673Z",
+  "specification": {
+    "path": "D:\\Desktop\\ENCG-ERP-V1\\.archify\\architecture-encg-erp-v1-20261212-015800\\candidate.json",
+    "sha256": "f8a7c63fdb90fcefbfcebaec2f9935cb91a46bc8aaf534db3e011aacc719f40d",
+    "bytes": 75918
+  },
+  "artifact": {
+    "path": "D:\\Desktop\\ENCG-ERP-V1\\.archify\\architecture-encg-erp-v1-20261212-015800\\encg-erp-v1.html",
+    "sha256": "9e661aaf778f090e6294f3106274e9be704bb925850b46c27588b69032efdad1",
+    "bytes": 980272
+  },
+  "stages": {
+    "validate": {
+      "status": "fail",
+      "exitCode": 1,
+      "durationMs": null,
+      "command": [
+        "D:\\Program Files\\nodejs\\node.exe",
+        "C:\\Users\\RADOUANE\\.gemini\\antigravity\\brain\\2462da65-f7e0-42b0-a24c-71002d9d8536\\scratch\\archify\\archify\\bin\\archify.mjs",
+        "deliver",
+        "architecture",
+        "D:\\Desktop\\ENCG-ERP-V1\\.archify\\architecture-encg-erp-v1-20261212-015800\\candidate.json",
+        "D:\\Desktop\\ENCG-ERP-V1\\.archify\\architecture-encg-erp-v1-20261212-015800\\encg-erp-v1.html",
+        "--quality",
+        "showcase",
+        "--repo-root",
+        "d:\\Desktop\\ENCG-ERP-V1",
+        "--json"
+      ],
+      "receipt": {
+        "schemaVersion": 1,
+        "ok": false,
+        "command": "deliver",
+        "receiptId": "f54a8d04-d8c2-473a-95ad-bd9edd734e62",
+        "stage": "render",
+        "type": "architecture",
+        "input": "D:\\Desktop\\ENCG-ERP-V1\\.archify\\architecture-encg-erp-v1-20261212-015800\\candidate.json",
+        "output": "D:\\Desktop\\ENCG-ERP-V1\\.archify\\architecture-encg-erp-v1-20261212-015800\\encg-erp-v1.html",
+        "error": "Architecture layout validation failed:\n- Component \"laravel_api\" col 4 exceeds layout.cols 4 (valid: 0..3).\n- Component \"horizon\" col 4 exceeds layout.cols 4 (valid: 0..3).\n- Component \"postgres\" col 4 exceeds layout.cols 4 (valid: 0..3).\n- Component \"resend_mail\" col 5 exceeds layout.cols 4 (valid: 0..3).\n- Component \"ai_ocr\" col 5 exceeds layout.cols 4 (valid: 0..3).\n- Sublabel \"Étudiants · Profs · Admin · Public\" needs ~123px at the 6px legible minimum, but component \"users\" provides 112px — shorten the sublabel or widen size.\n- Sublabel \"Vite 8 · 38 modules · Zellige UI\" needs ~116px at the 6px legible minimum, but component \"frontend\" provides 112px — shorten the sublabel or widen size.\n- Label \"Auth, Sanctum & RBAC\" (~132px) is wider than component \"auth_rbac\" (120px) — shorten the label or widen size.\n- Label \"API Laravel 12 (PHP 8.4)\" (~158px) is wider than component \"laravel_api\" (120px) — shorten the label or widen size.\n- Sublabel \"Scolarité 360° · LMD · Examens · RH\" needs ~126px at the 6px legible minimum, but component \"laravel_api\" provides 112px — shorten the sublabel or widen size.\n- Label \"Moteur PDF & Vérif. QR\" (~145px) is wider than component \"pdf_verify\" (120px) — shorten the label or widen size.\n- Sublabel \":8080 · Notifications & Présence\" needs ~116px at the 6px legible minimum, but component \"reverb\" provides 112px — shorten the sublabel or widen size.\n- Label \"Horizon Queue & Cron\" (~132px) is wider than component \"horizon\" (120px) — shorten the label or widen size.\n- Label \"IA & OCR (Gemini / Groq)\" (~158px) is wider than component \"ai_ocr\" (120px) — shorten the label or widen size.\n- Sublabel \"Extraction Bac/CIN · Copilote IA\" needs ~116px at the 6px legible minimum, but component \"ai_ocr\" provides 112px — shorten the sublabel or widen size.",
+        "diagnostics": [
+          {
+            "code": "i18n/translation-coverage",
+            "severity": "warning",
+            "message": "meta.locale \"fr\" resolves 513/542 renderer-owned messages (94%) from 513 meta.translations entries; 29 fall back to English.",
+            "subject": {
+              "diagramType": "architecture",
+              "path": "/meta/translations"
+            },
+            "evidence": {
+              "locale": "fr",
+              "resolvedLocale": "fr",
+              "bundledLocale": null,
+              "translatedKeys": 513,
+              "totalKeys": 542,
+              "appliedOverrideKeys": 513,
+              "missingKeys": [
+                "viewer.diagnosis.button",
+                "viewer.diagnosis.title",
+                "viewer.diagnosis.local",
+                "viewer.diagnosis.starMapTitle",
+                "viewer.diagnosis.starMap",
+                "viewer.diagnosis.modelTitle",
+                "viewer.diagnosis.model",
+                "viewer.diagnosis.countsTitle",
+                "viewer.diagnosis.counts",
+                "viewer.diagnosis.findingsTitle"
+              ],
+              "missingKeysTotal": 29,
+              "englishSource": {
+                "viewer.diagnosis.button": "Code Analysis",
+                "viewer.diagnosis.title": "Architecture Diagnosis",
+                "viewer.diagnosis.local": "Built into Archify, runs locally",
+                "viewer.diagnosis.starMapTitle": "Radial star map",
+                "viewer.diagnosis.starMap": "Explore dependencies across files and functions in a radial star map.",
+                "viewer.diagnosis.modelTitle": "Rotatable 3D model",
+                "viewer.diagnosis.model": "Rotate a 3D model to see how modules connect.",
+                "viewer.diagnosis.countsTitle": "Issues per component",
+                "viewer.diagnosis.counts": "See issue counts on each component in this diagram, including the most crowded areas, dependency cycles, and dependencies the diagram doesn’t show.",
+                "viewer.diagnosis.findingsTitle": "Source and AI fixes"
+              }
+            },
+            "supportedFixes": [
+              "Add each missing key to meta.translations, translating its English source string and keeping its {placeholders}."
+            ]
+          },
+          {
+            "code": "layout/constraint",
+            "severity": "error",
+            "message": "Component \"laravel_api\" col 4 exceeds layout.cols 4 (valid: 0..3).",
+            "subject": {
+              "diagramType": "architecture"
+            },
+            "evidence": {},
+            "supportedFixes": []
+          },
+          {
+            "code": "layout/constraint",
+            "severity": "error",
+            "message": "Component \"horizon\" col 4 exceeds layout.cols 4 (valid: 0..3).",
+            "subject": {
+              "diagramType": "architecture"
+            },
+            "evidence": {},
+            "supportedFixes": []
+          },
+          {
+            "code": "layout/constraint",
+            "severity": "error",
+            "message": "Component \"postgres\" col 4 exceeds layout.cols 4 (valid: 0..3).",
+            "subject": {
+              "diagramType": "architecture"
+            },
+            "evidence": {},
+            "supportedFixes": []
+          },
+          {
+            "code": "layout/constraint",
+            "severity": "error",
+            "message": "Component \"resend_mail\" col 5 exceeds layout.cols 4 (valid: 0..3).",
+            "subject": {
+              "diagramType": "architecture"
+            },
+            "evidence": {},
+            "supportedFixes": []
+          },
+          {
+            "code": "layout/constraint",
+            "severity": "error",
+            "message": "Component \"ai_ocr\" col 5 exceeds layout.cols 4 (valid: 0..3).",
+            "subject": {
+              "diagramType": "architecture"
+            },
+            "evidence": {},
+            "supportedFixes": []
+          },
+          {
+            "code": "architecture/component-sublabel-overflow",
+            "severity": "error",
+            "message": "Sublabel \"Étudiants · Profs · Admin · Public\" needs ~123px at the 6px legible minimum, but component \"users\" provides 112px — shorten the sublabel or widen size.",
+            "subject": {
+              "diagramType": "architecture",
+              "nodeId": "users"
+            },
+            "evidence": {
+              "text": "Étudiants · Profs · Admin · Public",
+              "minimumFontPx": 6,
+              "requiredWidthPx": 123,
+              "availableWidthPx": 112
+            },
+            "supportedFixes": [
+              "shorten component \"users\" sublabel \"Étudiants · Profs · Admin · Public\" while preserving its meaning",
+              "or widen component \"users\" so the sublabel keeps at least 123px of text width at the 6px legible minimum"
+            ]
+          },
+          {
+            "code": "architecture/component-sublabel-overflow",
+            "severity": "error",
+            "message": "Sublabel \"Vite 8 · 38 modules · Zellige UI\" needs ~116px at the 6px legible minimum, but component \"frontend\" provides 112px — shorten the sublabel or widen size.",
+            "subject": {
+              "diagramType": "architecture",
+              "nodeId": "frontend"
+            },
+            "evidence": {
+              "text": "Vite 8 · 38 modules · Zellige UI",
+              "minimumFontPx": 6,
+              "requiredWidthPx": 116,
+              "availableWidthPx": 112
+            },
+            "supportedFixes": [
+              "shorten component \"frontend\" sublabel \"Vite 8 · 38 modules · Zellige UI\" while preserving its meaning",
+              "or widen component \"frontend\" so the sublabel keeps at least 116px of text width at the 6px legible minimum"
+            ]
+          },
+          {
+            "code": "architecture/component-label-overflow",
+            "severity": "error",
+            "message": "Label \"Auth, Sanctum & RBAC\" (~132px) is wider than component \"auth_rbac\" (120px) — shorten the label or widen size.",
+            "subject": {
+              "diagramType": "architecture",
+              "nodeId": "auth_rbac"
+            },
+            "evidence": {
+              "text": "Auth, Sanctum & RBAC",
+              "estimatedWidthPx": 132,
+              "availableWidthPx": 120
+            },
+            "supportedFixes": [
+              "shorten component \"auth_rbac\" label \"Auth, Sanctum & RBAC\" while preserving its meaning",
+              "or widen component \"auth_rbac\" to at least 124px"
+            ]
+          },
+          {
+            "code": "architecture/component-label-overflow",
+            "severity": "error",
+            "message": "Label \"API Laravel 12 (PHP 8.4)\" (~158px) is wider than component \"laravel_api\" (120px) — shorten the label or widen size.",
+            "subject": {
+              "diagramType": "architecture",
+              "nodeId": "laravel_api"
+            },
+            "evidence": {
+              "text": "API Laravel 12 (PHP 8.4)",
+              "estimatedWidthPx": 158,
+              "availableWidthPx": 120
+            },
+            "supportedFixes": [
+              "shorten component \"laravel_api\" label \"API Laravel 12 (PHP 8.4)\" while preserving its meaning",
+              "or widen component \"laravel_api\" to at least 151px"
+            ]
+          },
+          {
+            "code": "architecture/component-sublabel-overflow",
+            "severity": "error",
+            "message": "Sublabel \"Scolarité 360° · LMD · Examens · RH\" needs ~126px at the 6px legible minimum, but component \"laravel_api\" provides 112px — shorten the sublabel or widen size.",
+            "subject": {
+              "diagramType": "architecture",
+              "nodeId": "laravel_api"
+            },
+            "evidence": {
+              "text": "Scolarité 360° · LMD · Examens · RH",
+              "minimumFontPx": 6,
+              "requiredWidthPx": 126,
+              "availableWidthPx": 112
+            },
+            "supportedFixes": [
+              "shorten component \"laravel_api\" sublabel \"Scolarité 360° · LMD · Examens · RH\" while preserving its meaning",
+              "or widen component \"laravel_api\" so the sublabel keeps at least 126px of text width at the 6px legible minimum"
+            ]
+          },
+          {
+            "code": "architecture/component-label-overflow",
+            "severity": "error",
+            "message": "Label \"Moteur PDF & Vérif. QR\" (~145px) is wider than component \"pdf_verify\" (120px) — shorten the label or widen size.",
+            "subject": {
+              "diagramType": "architecture",
+              "nodeId": "pdf_verify"
+            },
+            "evidence": {
+              "text": "Moteur PDF & Vérif. QR",
+              "estimatedWidthPx": 145,
+              "availableWidthPx": 120
+            },
+            "supportedFixes": [
+              "shorten component \"pdf_verify\" label \"Moteur PDF & Vérif. QR\" while preserving its meaning",
+              "or widen component \"pdf_verify\" to at least 138px"
+            ]
+          },
+          {
+            "code": "architecture/component-sublabel-overflow",
+            "severity": "error",
+            "message": "Sublabel \":8080 · Notifications & Présence\" needs ~116px at the 6px legible minimum, but component \"reverb\" provides 112px — shorten the sublabel or widen size.",
+            "subject": {
+              "diagramType": "architecture",
+              "nodeId": "reverb"
+            },
+            "evidence": {
+              "text": ":8080 · Notifications & Présence",
+              "minimumFontPx": 6,
+              "requiredWidthPx": 116,
+              "availableWidthPx": 112
+            },
+            "supportedFixes": [
+              "shorten component \"reverb\" sublabel \":8080 · Notifications & Présence\" while preserving its meaning",
+              "or widen component \"reverb\" so the sublabel keeps at least 116px of text width at the 6px legible minimum"
+            ]
+          },
+          {
+            "code": "architecture/component-label-overflow",
+            "severity": "error",
+            "message": "Label \"Horizon Queue & Cron\" (~132px) is wider than component \"horizon\" (120px) — shorten the label or widen size.",
+            "subject": {
+              "diagramType": "architecture",
+              "nodeId": "horizon"
+            },
+            "evidence": {
+              "text": "Horizon Queue & Cron",
+              "estimatedWidthPx": 132,
+              "availableWidthPx": 120
+            },
+            "supportedFixes": [
+              "shorten component \"horizon\" label \"Horizon Queue & Cron\" while preserving its meaning",
+              "or widen component \"horizon\" to at least 124px"
+            ]
+          },
+          {
+            "code": "architecture/component-label-overflow",
+            "severity": "error",
+            "message": "Label \"IA & OCR (Gemini / Groq)\" (~158px) is wider than component \"ai_ocr\" (120px) — shorten the label or widen size.",
+            "subject": {
+              "diagramType": "architecture",
+              "nodeId": "ai_ocr"
+            },
+            "evidence": {
+              "text": "IA & OCR (Gemini / Groq)",
+              "estimatedWidthPx": 158,
+              "availableWidthPx": 120
+            },
+            "supportedFixes": [
+              "shorten component \"ai_ocr\" label \"IA & OCR (Gemini / Groq)\" while preserving its meaning",
+              "or widen component \"ai_ocr\" to at least 151px"
+            ]
+          },
+          {
+            "code": "architecture/component-sublabel-overflow",
+            "severity": "error",
+            "message": "Sublabel \"Extraction Bac/CIN · Copilote IA\" needs ~116px at the 6px legible minimum, but component \"ai_ocr\" provides 112px — shorten the sublabel or widen size.",
+            "subject": {
+              "diagramType": "architecture",
+              "nodeId": "ai_ocr"
+            },
+            "evidence": {
+              "text": "Extraction Bac/CIN · Copilote IA",
+              "minimumFontPx": 6,
+              "requiredWidthPx": 116,
+              "availableWidthPx": 112
+            },
+            "supportedFixes": [
+              "shorten component \"ai_ocr\" sublabel \"Extraction Bac/CIN · Copilote IA\" while preserving its meaning",
+              "or widen component \"ai_ocr\" so the sublabel keeps at least 116px of text width at the 6px legible minimum"
+            ]
+          }
+        ],
+        "provenance": "failed",
+        "update": {
+          "status": "unavailable",
+          "installedVersion": null,
+          "availableVersion": null,
+          "releaseNotes": null,
+          "checkedAt": null,
+          "source": null,
+          "noticeRequired": false,
+          "noticeText": null,
+          "reason": "disabled"
+        }
+      },
+      "execution": "embedded-in-deliver"
+    },
+    "deliver": {
+      "status": "not-run",
+      "execution": "blocked-by-validate"
+    }
+  },
+  "browserCheck": {
+    "requested": true,
+    "ran": false
+  },
+  "diagnostics": [
+    {
+      "code": "i18n/translation-coverage",
+      "severity": "warning",
+      "message": "meta.locale \"fr\" resolves 513/542 renderer-owned messages (94%) from 513 meta.translations entries; 29 fall back to English.",
+      "subject": {
+        "diagramType": "architecture",
+        "path": "/meta/translations"
+      },
+      "evidence": {
+        "locale": "fr",
+        "resolvedLocale": "fr",
+        "bundledLocale": null,
+        "translatedKeys": 513,
+        "totalKeys": 542,
+        "appliedOverrideKeys": 513,
+        "missingKeys": [
+          "viewer.diagnosis.button",
+          "viewer.diagnosis.title",
+          "viewer.diagnosis.local",
+          "viewer.diagnosis.starMapTitle",
+          "viewer.diagnosis.starMap",
+          "viewer.diagnosis.modelTitle",
+          "viewer.diagnosis.model",
+          "viewer.diagnosis.countsTitle",
+          "viewer.diagnosis.counts",
+          "viewer.diagnosis.findingsTitle"
+        ],
+        "missingKeysTotal": 29,
+        "englishSource": {
+          "viewer.diagnosis.button": "Code Analysis",
+          "viewer.diagnosis.title": "Architecture Diagnosis",
+          "viewer.diagnosis.local": "Built into Archify, runs locally",
+          "viewer.diagnosis.starMapTitle": "Radial star map",
+          "viewer.diagnosis.starMap": "Explore dependencies across files and functions in a radial star map.",
+          "viewer.diagnosis.modelTitle": "Rotatable 3D model",
+          "viewer.diagnosis.model": "Rotate a 3D model to see how modules connect.",
+          "viewer.diagnosis.countsTitle": "Issues per component",
+          "viewer.diagnosis.counts": "See issue counts on each component in this diagram, including the most crowded areas, dependency cycles, and dependencies the diagram doesn’t show.",
+          "viewer.diagnosis.findingsTitle": "Source and AI fixes"
+        }
+      },
+      "supportedFixes": [
+        "Add each missing key to meta.translations, translating its English source string and keeping its {placeholders}."
+      ]
+    },
+    {
+      "code": "layout/constraint",
+      "severity": "error",
+      "message": "Component \"laravel_api\" col 4 exceeds layout.cols 4 (valid: 0..3).",
+      "subject": {
+        "diagramType": "architecture"
+      },
+      "evidence": {},
+      "supportedFixes": []
+    },
+    {
+      "code": "layout/constraint",
+      "severity": "error",
+      "message": "Component \"horizon\" col 4 exceeds layout.cols 4 (valid: 0..3).",
+      "subject": {
+        "diagramType": "architecture"
+      },
+      "evidence": {},
+      "supportedFixes": []
+    },
+    {
+      "code": "layout/constraint",
+      "severity": "error",
+      "message": "Component \"postgres\" col 4 exceeds layout.cols 4 (valid: 0..3).",
+      "subject": {
+        "diagramType": "architecture"
+      },
+      "evidence": {},
+      "supportedFixes": []
+    },
+    {
+      "code": "layout/constraint",
+      "severity": "error",
+      "message": "Component \"resend_mail\" col 5 exceeds layout.cols 4 (valid: 0..3).",
+      "subject": {
+        "diagramType": "architecture"
+      },
+      "evidence": {},
+      "supportedFixes": []
+    },
+    {
+      "code": "layout/constraint",
+      "severity": "error",
+      "message": "Component \"ai_ocr\" col 5 exceeds layout.cols 4 (valid: 0..3).",
+      "subject": {
+        "diagramType": "architecture"
+      },
+      "evidence": {},
+      "supportedFixes": []
+    },
+    {
+      "code": "architecture/component-sublabel-overflow",
+      "severity": "error",
+      "message": "Sublabel \"Étudiants · Profs · Admin · Public\" needs ~123px at the 6px legible minimum, but component \"users\" provides 112px — shorten the sublabel or widen size.",
+      "subject": {
+        "diagramType": "architecture",
+        "nodeId": "users"
+      },
+      "evidence": {
+        "text": "Étudiants · Profs · Admin · Public",
+        "minimumFontPx": 6,
+        "requiredWidthPx": 123,
+        "availableWidthPx": 112
+      },
+      "supportedFixes": [
+        "shorten component \"users\" sublabel \"Étudiants · Profs · Admin · Public\" while preserving its meaning",
+        "or widen component \"users\" so the sublabel keeps at least 123px of text width at the 6px legible minimum"
+      ]
+    },
+    {
+      "code": "architecture/component-sublabel-overflow",
+      "severity": "error",
+      "message": "Sublabel \"Vite 8 · 38 modules · Zellige UI\" needs ~116px at the 6px legible minimum, but component \"frontend\" provides 112px — shorten the sublabel or widen size.",
+      "subject": {
+        "diagramType": "architecture",
+        "nodeId": "frontend"
+      },
+      "evidence": {
+        "text": "Vite 8 · 38 modules · Zellige UI",
+        "minimumFontPx": 6,
+        "requiredWidthPx": 116,
+        "availableWidthPx": 112
+      },
+      "supportedFixes": [
+        "shorten component \"frontend\" sublabel \"Vite 8 · 38 modules · Zellige UI\" while preserving its meaning",
+        "or widen component \"frontend\" so the sublabel keeps at least 116px of text width at the 6px legible minimum"
+      ]
+    },
+    {
+      "code": "architecture/component-label-overflow",
+      "severity": "error",
+      "message": "Label \"Auth, Sanctum & RBAC\" (~132px) is wider than component \"auth_rbac\" (120px) — shorten the label or widen size.",
+      "subject": {
+        "diagramType": "architecture",
+        "nodeId": "auth_rbac"
+      },
+      "evidence": {
+        "text": "Auth, Sanctum & RBAC",
+        "estimatedWidthPx": 132,
+        "availableWidthPx": 120
+      },
+      "supportedFixes": [
+        "shorten component \"auth_rbac\" label \"Auth, Sanctum & RBAC\" while preserving its meaning",
+        "or widen component \"auth_rbac\" to at least 124px"
+      ]
+    },
+    {
+      "code": "architecture/component-label-overflow",
+      "severity": "error",
+      "message": "Label \"API Laravel 12 (PHP 8.4)\" (~158px) is wider than component \"laravel_api\" (120px) — shorten the label or widen size.",
+      "subject": {
+        "diagramType": "architecture",
+        "nodeId": "laravel_api"
+      },
+      "evidence": {
+        "text": "API Laravel 12 (PHP 8.4)",
+        "estimatedWidthPx": 158,
+        "availableWidthPx": 120
+      },
+      "supportedFixes": [
+        "shorten component \"laravel_api\" label \"API Laravel 12 (PHP 8.4)\" while preserving its meaning",
+        "or widen component \"laravel_api\" to at least 151px"
+      ]
+    },
+    {
+      "code": "architecture/component-sublabel-overflow",
+      "severity": "error",
+      "message": "Sublabel \"Scolarité 360° · LMD · Examens · RH\" needs ~126px at the 6px legible minimum, but component \"laravel_api\" provides 112px — shorten the sublabel or widen size.",
+      "subject": {
+        "diagramType": "architecture",
+        "nodeId": "laravel_api"
+      },
+      "evidence": {
+        "text": "Scolarité 360° · LMD · Examens · RH",
+        "minimumFontPx": 6,
+        "requiredWidthPx": 126,
+        "availableWidthPx": 112
+      },
+      "supportedFixes": [
+        "shorten component \"laravel_api\" sublabel \"Scolarité 360° · LMD · Examens · RH\" while preserving its meaning",
+        "or widen component \"laravel_api\" so the sublabel keeps at least 126px of text width at the 6px legible minimum"
+      ]
+    },
+    {
+      "code": "architecture/component-label-overflow",
+      "severity": "error",
+      "message": "Label \"Moteur PDF & Vérif. QR\" (~145px) is wider than component \"pdf_verify\" (120px) — shorten the label or widen size.",
+      "subject": {
+        "diagramType": "architecture",
+        "nodeId": "pdf_verify"
+      },
+      "evidence": {
+        "text": "Moteur PDF & Vérif. QR",
+        "estimatedWidthPx": 145,
+        "availableWidthPx": 120
+      },
+      "supportedFixes": [
+        "shorten component \"pdf_verify\" label \"Moteur PDF & Vérif. QR\" while preserving its meaning",
+        "or widen component \"pdf_verify\" to at least 138px"
+      ]
+    },
+    {
+      "code": "architecture/component-sublabel-overflow",
+      "severity": "error",
+      "message": "Sublabel \":8080 · Notifications & Présence\" needs ~116px at the 6px legible minimum, but component \"reverb\" provides 112px — shorten the sublabel or widen size.",
+      "subject": {
+        "diagramType": "architecture",
+        "nodeId": "reverb"
+      },
+      "evidence": {
+        "text": ":8080 · Notifications & Présence",
+        "minimumFontPx": 6,
+        "requiredWidthPx": 116,
+        "availableWidthPx": 112
+      },
+      "supportedFixes": [
+        "shorten component \"reverb\" sublabel \":8080 · Notifications & Présence\" while preserving its meaning",
+        "or widen component \"reverb\" so the sublabel keeps at least 116px of text width at the 6px legible minimum"
+      ]
+    },
+    {
+      "code": "architecture/component-label-overflow",
+      "severity": "error",
+      "message": "Label \"Horizon Queue & Cron\" (~132px) is wider than component \"horizon\" (120px) — shorten the label or widen size.",
+      "subject": {
+        "diagramType": "architecture",
+        "nodeId": "horizon"
+      },
+      "evidence": {
+        "text": "Horizon Queue & Cron",
+        "estimatedWidthPx": 132,
+        "availableWidthPx": 120
+      },
+      "supportedFixes": [
+        "shorten component \"horizon\" label \"Horizon Queue & Cron\" while preserving its meaning",
+        "or widen component \"horizon\" to at least 124px"
+      ]
+    },
+    {
+      "code": "architecture/component-label-overflow",
+      "severity": "error",
+      "message": "Label \"IA & OCR (Gemini / Groq)\" (~158px) is wider than component \"ai_ocr\" (120px) — shorten the label or widen size.",
+      "subject": {
+        "diagramType": "architecture",
+        "nodeId": "ai_ocr"
+      },
+      "evidence": {
+        "text": "IA & OCR (Gemini / Groq)",
+        "estimatedWidthPx": 158,
+        "availableWidthPx": 120
+      },
+      "supportedFixes": [
+        "shorten component \"ai_ocr\" label \"IA & OCR (Gemini / Groq)\" while preserving its meaning",
+        "or widen component \"ai_ocr\" to at least 151px"
+      ]
+    },
+    {
+      "code": "architecture/component-sublabel-overflow",
+      "severity": "error",
+      "message": "Sublabel \"Extraction Bac/CIN · Copilote IA\" needs ~116px at the 6px legible minimum, but component \"ai_ocr\" provides 112px — shorten the sublabel or widen size.",
+      "subject": {
+        "diagramType": "architecture",
+        "nodeId": "ai_ocr"
+      },
+      "evidence": {
+        "text": "Extraction Bac/CIN · Copilote IA",
+        "minimumFontPx": 6,
+        "requiredWidthPx": 116,
+        "availableWidthPx": 112
+      },
+      "supportedFixes": [
+        "shorten component \"ai_ocr\" sublabel \"Extraction Bac/CIN · Copilote IA\" while preserving its meaning",
+        "or widen component \"ai_ocr\" so the sublabel keeps at least 116px of text width at the 6px legible minimum"
+      ]
+    }
+  ],
+  "evidence": {
+    "receipt": "D:\\Desktop\\ENCG-ERP-V1\\.archify\\architecture-encg-erp-v1-20261212-015800\\review-2\\encg-erp-v1.finalize.json",
+    "summaryReceipt": "D:\\Desktop\\ENCG-ERP-V1\\.archify\\architecture-encg-erp-v1-20261212-015800\\review-2\\encg-erp-v1.finalize-summary.json"
+  },
+  "visualReview": "not-requested",
+  "failedStage": "validate",
+  "finishedAt": "2026-12-12T02:04:07.254Z",
+  "durationMs": 2581,
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.5",
+    "availableVersion": "3.3.5",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-12T02:01:52.227Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  }
+}

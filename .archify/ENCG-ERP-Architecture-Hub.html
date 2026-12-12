@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ENCG Fès ERP — Hub Architecture, Base de Données & Workflows (Archify)</title>
+<style>
+  :root {
+    --navy: #0B1F3F; --bleu: #133A72; --zellige: #2A7B76; --gold: #C88A1B; --gold-soft: #F4D37E;
+    --bg: #FAF7F0; --card: #FFFFFF; --ink: #0F172A; --muted: #475569; --border: #E2DACB;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--ink); line-height: 1.5;
+  }
+  .frieze {
+    height: 7px;
+    background: repeating-linear-gradient(90deg, #0B1F3F 0 24px, #133A72 24px 48px, #2A7B76 48px 72px, #DFA642 72px 96px, #A31F24 96px 120px);
+  }
+  header {
+    background: linear-gradient(135deg, #081933 0%, #12386E 55%, #1A4D8F 100%);
+    color: #fff; padding: 36px 24px 32px; border-bottom: 3px solid #DFA642;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 20px; }
+  .kicker {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .12em;
+    color: var(--gold-soft); background: rgba(255,255,255,0.08); border: 1px solid rgba(223,166,66,0.45);
+    padding: 4px 12px; border-radius: 999px; margin-bottom: 12px;
+  }
+  h1 { margin: 0 0 8px; font-size: 28px; font-weight: 800; letter-spacing: -0.02em; }
+  .sub { margin: 0; color: #CBD5E1; font-size: 14px; max-width: 780px; }
+  .kpis { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+  .kpi {
+    background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.16);
+    border-radius: 10px; padding: 8px 14px; font-size: 12px; font-weight: 700;
+  }
+  .kpi strong { color: var(--gold-soft); font-family: ui-monospace, monospace; margin-right: 4px; }
+  main { padding: 32px 0 56px; }
+  section { margin-bottom: 34px; }
+  h2 {
+    font-size: 15px; text-transform: uppercase; letter-spacing: .09em; color: var(--bleu);
+    margin: 0 0 14px; display: flex; align-items: center; gap: 10px;
+  }
+  h2::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 16px; }
+  .card {
+    display: flex; flex-direction: column; justify-content: space-between; gap: 12px;
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+    padding: 18px 20px; text-decoration: none; color: inherit;
+    transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease;
+  }
+  .card:hover {
+    transform: translateY(-3px); border-color: var(--bleu);
+    box-shadow: 0 14px 32px -12px rgba(11, 31, 63, 0.2);
+  }
+  .card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .tag {
+    font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .08em;
+    padding: 3px 9px; border-radius: 999px;
+  }
+  .t-3d { background: #EDE9FE; color: #5B21B6; }
+  .t-db { background: #E0F2FE; color: #0369A1; }
+  .t-arch { background: #ECFDF5; color: #047857; }
+  .t-wf { background: #FEF3C7; color: #92400E; }
+  .card h3 { margin: 8px 0 6px; font-size: 16px; color: var(--navy); }
+  .card p { margin: 0; font-size: 12.5px; color: var(--muted); }
+  .cta {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 12px; font-weight: 700; color: var(--bleu); padding-top: 6px;
+    border-top: 1px solid #F1ECE2;
+  }
+  footer { text-align: center; font-size: 12px; color: var(--muted); padding: 18px; border-top: 1px solid var(--border); }
+</style>
+</head>
+<body>
+<div class="frieze"></div>
+<header>
+  <div class="wrap">
+    <div class="kicker">ENCG Fès · Université Sidi Mohamed Ben Abdellah · Archify 3.3</div>
+    <h1>Hub Complet — Architecture, Base de Données &amp; Workflows</h1>
+    <p class="sub">Cartographie interactive, animée et hors-ligne de l’ensemble de la plateforme ENCG-ERP-V1 : infrastructure Docker, modèle 3D, base PostgreSQL 16 complète (174 tables &amp; 2 vues SQL), portails utilisateurs et 9 workflows métier validés.</p>
+    <div class="kpis">
+      <div class="kpi"><strong>14</strong> Artefacts Interactifs</div>
+      <div class="kpi"><strong>174</strong> Tables PostgreSQL</div>
+      <div class="kpi"><strong>2</strong> Vues SQL Live</div>
+      <div class="kpi"><strong>416</strong> Clés Étrangères</div>
+      <div class="kpi"><strong>9</strong> Workflows Métier</div>
+      <div class="kpi"><strong>463</strong> Fichiers TS Analysés (3D)</div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section>
+    <h2>1. Architecture Système, Utilisateurs &amp; Modèle 3D</h2>
+    <div class="grid">
+      <a class="card" href="diagnosis-encg-erp-3d/analysis/repo.analysis.html">
+        <div>
+          <div class="card-top"><span class="tag t-3d">Modèle 3D &amp; Atlas</span></div>
+          <h3>Diagnostic d’Architecture 3D &amp; Carte Radiale</h3>
+          <p>Modèle 3D rotatif, carte radiale des dépendances, détection des cycles de couplage et explorateur de code source sur 463 fichiers frontend TS/React.</p>
+        </div>
+        <span class="cta">Ouvrir le Modèle 3D →</span>
+      </a>
+      <a class="card" href="architecture-encg-erp-v1-20261212-015800/encg-erp-v1.html">
+        <div>
+          <div class="card-top"><span class="tag t-arch">Infrastructure &amp; Outils</span></div>
+          <h3>Architecture Système &amp; Conteneurs Docker</h3>
+          <p>Cloudflare Tunnel Zero Trust, Nginx, SPA React 19 PWA, Sanctum/RBAC/2FA, API Laravel 12, DomPDF/QR, Reverb WS, Horizon, PostgreSQL 16, Redis 7, Resend &amp; Gemini/Groq.</p>
+        </div>
+        <span class="cta">Ouvrir l’Architecture Système →</span>
+      </a>
+      <a class="card" href="architecture-encg-erp-users-pages-20261212-021200/encg-erp-users-pages.html">
+        <div>
+          <div class="card-top"><span class="tag t-arch">Utilisateurs &amp; Pages</span></div>
+          <h3>Utilisateurs, Rôles &amp; Portails Applicatifs</h3>
+          <p>Parcours des 5 profils (Public/Candidat, Étudiant 1A–5A, Enseignant Permanent vs Vacataire 403 / IGR 17 %, Admin Scolarité 360°) vers les 38 modules React et 4 routeurs API.</p>
+        </div>
+        <span class="cta">Ouvrir la Carte Utilisateurs &amp; Pages →</span>
+      </a>
+    </div>
+  </section>
+
+  <section>
+    <h2>2. Base de Données PostgreSQL 16 (encg_erp)</h2>
+    <div class="grid">
+      <a class="card" href="database-global-atlas-20261212/encg-erp-database-global.html">
+        <div>
+          <div class="card-top"><span class="tag t-db">100 % Base · 174 Tables + 2 Vues</span></div>
+          <h3>Atlas Global Interactif de toute la Base</h3>
+          <p>Toutes les 174 tables, 2 107 colonnes, 416 clés étrangères et les 2 Vues SQL (student_full_profile_view &amp; room_utilization_view avec requêtes SQL), répartis en 11 domaines animés.</p>
+        </div>
+        <span class="cta">Ouvrir l’Atlas Global 174 Tables →</span>
+      </a>
+      <a class="card" href="erd-encg-erp-complete-20261212-091500/encg-erp-database-complete-erd.html">
+        <div>
+          <div class="card-top"><span class="tag t-db">ERD Archify · 20 Entités Pivots</span></div>
+          <h3>Schéma Relationnel Complet (Profs, Étudiants &amp; Vues)</h3>
+          <p>ERD officiel Archify couvrant Identité/RBAC, Étudiants &amp; Cartes PVC, Professeurs &amp; Vacataires (IGR 17 %), Filières/Modules/Salles, Examens/Notes et les 2 Vues SQL.</p>
+        </div>
+        <span class="cta">Ouvrir l’ERD Archify Complet →</span>
+      </a>
+    </div>
+  </section>
+
+  <section>
+    <h2>3. Workflows Métier Interactifs (9 Processus Complets)</h2>
+    <div class="grid">
+      <a class="card" href="workflows-encg-erp-20261212/workflow-admissions-onboarding.html">
+        <div>
+          <div class="card-top"><span class="tag t-wf">Workflow 1</span></div>
+          <h3>Admissions TAFEM, OCR IA &amp; Activation Étudiant</h3>
+          <p>Dépôt /inscription (visibilité pilotée par Admin), extraction OCR bilingue Gemini/Groq, revue Scolarité, création SSOT, dispatch G1.1/G1.2 et e-mail Resend.</p>
+        </div>
+        <span class="cta">Ouvrir Workflow 1 →</span>
+      </a>
+      <a class="card" href="workflows-encg-erp-20261212/workflow-examens-deliberations.html">
+        <div>
+          <div class="card-top"><span class="tag t-wf">Workflow 2</span></div>
+          <h3>EDT CM/TD, Examens, Notes &amp; Délibérations LMD</h3>
+          <p>EDT 1 page A4 Paysage, convocations PDF, surveillance QR, saisie CC/Final, réclamations/rattrapages, jury LMD et PV scellé SHA-256.</p>
+        </div>
+        <span class="cta">Ouvrir Workflow 2 →</span>
+      </a>
+      <a class="card" href="workflows-encg-erp-20261212/workflow-cartes-rh-verify.html">
+        <div>
+          <div class="card-top"><span class="tag t-wf">Workflow 3</span></div>
+          <h3>Cartes PVC CR80, Documents RH (17 % IGR) &amp; /verify</h3>
+          <p>Studio PVC Zellige (crop 35×45, QC pré-impression), ségrégation légale 403 Permanent vs Vacataire CGI Art. 73-II-F, export CR80 Paysage et contrôle QR/TOTP.</p>
+        </div>
+        <span class="cta">Ouvrir Workflow 3 →</span>
+      </a>
+      <a class="card" href="workflows-encg-erp-20261212/workflow-reinscription-retrait.html">
+        <div>
+          <div class="card-top"><span class="tag t-wf">Workflow 4</span></div>
+          <h3>Réinscription, Sync eNote &amp; Retrait de Dossier Bac</h3>
+          <p>Import CSV eNote, choix spécialités DENCG, gestion des retraits provisoires/définitifs du Bac (récépissé PDF), mise à jour Verso 7 cases et e-mails @usmba.ac.ma.</p>
+        </div>
+        <span class="cta">Ouvrir Workflow 4 →</span>
+      </a>
+      <a class="card" href="workflows-encg-erp-20261212/workflow-stages-pfe-carrieres.html">
+        <div>
+          <div class="card-top"><span class="tag t-wf">Workflow 5</span></div>
+          <h3>Stages, PFE, Soutenances &amp; Diplômes</h3>
+          <p>Portail Carrières, validation publique de convention par l’entreprise, encadrement Kanban, visa mémoire / corrections, jury de soutenance et émission du diplôme.</p>
+        </div>
+        <span class="cta">Ouvrir Workflow 5 →</span>
+      </a>
+      <a class="card" href="workflows-encg-erp-20261212/workflow-absences-discipline.html">
+        <div>
+          <div class="card-top"><span class="tag t-wf">Workflow 6</span></div>
+          <h3>Absences, Justificatifs, Conseil de Discipline &amp; IA</h3>
+          <p>Appel QR en séance CM/TD, dépôt/validation justificatifs, seuil d’alerte &amp; Conseil de Discipline bilingue FR/AR, prédiction décrochage et journal CNDP 09-08.</p>
+        </div>
+        <span class="cta">Ouvrir Workflow 6 →</span>
+      </a>
+      <a class="card" href="workflows-encg-erp-20261212/workflow-vacataires-paie-igr.html">
+        <div>
+          <div class="card-top"><span class="tag t-wf">Workflow 7</span></div>
+          <h3>Vacataires : Contrat, Heures &amp; Paie IGR 17 % (CGI)</h3>
+          <p>Contrat d’engagement PDF, déclaration séances &amp; visa Département/RH, garde HTTP 403, retenue à la source IGR 17 % (Art. 73-II-F) et bordereaux PDF SHA-256.</p>
+        </div>
+        <span class="cta">Ouvrir Workflow 7 →</span>
+      </a>
+      <a class="card" href="workflows-encg-erp-20261212/workflow-mobilite-biblio-clubs.html">
+        <div>
+          <div class="card-top"><span class="tag t-wf">Workflow 8</span></div>
+          <h3>Mobilité Internationale, Bibliothèque &amp; Vie des Clubs</h3>
+          <p>Vœux d’échange international, gestion des emprunts et retards bibliothèque, clubs &amp; réservations de salles avec contrôle de conflits et notifications Reverb.</p>
+        </div>
+        <span class="cta">Ouvrir Workflow 8 →</span>
+      </a>
+      <a class="card" href="workflows-encg-erp-20261212/workflow-lms-ia-evaluations.html">
+        <div>
+          <div class="card-top"><span class="tag t-wf">Workflow 9</span></div>
+          <h3>LMS, Cahier de Texte Vocal, QCM IA &amp; Évaluations</h3>
+          <p>Supports de cours &amp; dictée vocale, génération QCM Gemini/Groq, tuteur IA étudiant, évaluation anonymisée des cours (CNDP 09-08) et reporting MESRSFC.</p>
+        </div>
+        <span class="cta">Ouvrir Workflow 9 →</span>
+      </a>
+    </div>
+  </section>
+</main>
+
+<footer>ENCG Fès · USMBA — Documentation interactive générée localement avec Archify 3.3 · Conformité CNDP 09-08</footer>
+</body>
+</html>
