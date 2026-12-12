@@ -1,25 +1,35 @@
-import { useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
+import { QRCodeSVG } from 'qrcode.react';
 import {
   CheckCircle2,
   Download,
   ExternalLink,
   IdCard,
+  Maximize2,
   RotateCw,
   ShieldCheck,
+  X,
 } from 'lucide-react';
 import api from '@/shared/lib/api';
 import StudentCardCreator from '../components/StudentCardCreator';
-import { ZelligeCornerWatermark, ZelligeFrieze } from '@shared/components/layout/FassiZelligeMotifs';
+import {
+  KhatamStar,
+  ZelligeCornerWatermark,
+  ZelligeFrieze,
+} from '@shared/components/layout/FassiZelligeMotifs';
 import {
   OfficialEncgCardRecto,
   OfficialEncgCardVerso,
 } from '../components/OfficialEncgStudentCard';
+import { cn } from '@shared/lib/utils';
 
 export default function DigitalCardPage() {
   const [flipped, setFlipped] = useState(false);
   const [secondsLeft, setSecondsLeft] = useState(30);
+  const [showGateModal, setShowGateModal] = useState(false);
+  const [tilt, setTilt] = useState({ rotateX: 0, rotateY: 0, glareX: 50, glareY: 50, active: false });
 
   const { data: cardData, isLoading, refetch } = useQuery({
     queryKey: ['student-card'],
@@ -44,6 +54,25 @@ export default function DigitalCardPage() {
     }, 1000);
     return () => window.clearInterval(timer);
   }, [cardData]);
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const px = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    const py = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+    const rotateY = (px - 0.5) * 18;
+    const rotateX = (0.5 - py) * 14;
+    setTilt({
+      rotateX,
+      rotateY,
+      glareX: Math.round(px * 100),
+      glareY: Math.round(py * 100),
+      active: true,
+    });
+  };
+
+  const handlePointerLeave = () => {
+    setTilt({ rotateX: 0, rotateY: 0, glareX: 50, glareY: 50, active: false });
+  };
 
   if (isLoading) {
     return (
@@ -84,6 +113,12 @@ export default function DigitalCardPage() {
     directorStamp: cardData.director_stamp,
   };
 
+  // SVG circular TOTP countdown ring
+  const ringRadius = 18;
+  const ringCircumference = 2 * Math.PI * ringRadius;
+  const ringOffset = ringCircumference * (1 - secondsLeft / 30);
+  const isExpiringSoon = secondsLeft <= 6;
+
   return (
     <>
       <style>{`
@@ -105,55 +140,106 @@ export default function DigitalCardPage() {
         }
       `}</style>
 
-      <div className="space-y-6 max-w-4xl mx-auto p-4 md:p-6 pb-20 no-print">
+      <div className="space-y-6 max-w-5xl mx-auto p-4 md:p-6 pb-20 no-print">
         {/* Institutional Header Banner */}
         <div className="relative overflow-hidden rounded-2xl erp-page-banner !border-t-0 text-white">
           <ZelligeFrieze height={5} className="relative z-20" />
           <ZelligeCornerWatermark side="end" inverted />
           <div className="relative z-10 p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-widest text-[#DFA642]">
-                ENCG Fès · USMBA · Pass Universitaire
+              <p className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-[#DFA642]">
+                <KhatamStar size={12} className="text-[#DFA642]" />
+                <span>ENCG Fès · USMBA · Pass Universitaire 3D</span>
               </p>
-              <h1 className="erp-page-title text-white mt-0.5">Carte d’Étudiant Digitale</h1>
+              <h1 className="erp-page-title text-white mt-1">Carte d’Étudiant Digitale</h1>
               <p className="text-xs sm:text-sm text-blue-100/85 mt-1">
-                Carte académique officielle bilingue avec protection anti-fraude dynamique TOTP et vérification publique QR.
+                Carte académique officielle bilingue avec inclinaison 3D, reflet holographique Zellige et jeton TOTP 30s.
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => window.print()}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#DFA642] hover:bg-[#e5b359] px-4 py-2.5 text-xs font-bold text-[#0B1F3F] transition-colors cursor-pointer shrink-0"
-            >
-              <Download className="w-4 h-4" />
-              <span>Imprimer / PDF (Recto &amp; Verso)</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => setShowGateModal(true)}
+                className="inline-flex items-center gap-2 rounded-xl bg-white/12 hover:bg-white/20 border border-white/20 px-4 py-2.5 text-xs font-semibold text-white transition-colors cursor-pointer"
+              >
+                <Maximize2 className="w-4 h-4 text-[#DFA642]" />
+                <span>Mode Contrôle / Portique</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="inline-flex items-center gap-2 rounded-xl bg-[#DFA642] hover:bg-[#e5b359] px-4 py-2.5 text-xs font-bold text-[#0B1F3F] transition-colors cursor-pointer"
+              >
+                <Download className="w-4 h-4" />
+                <span>Imprimer / PDF</span>
+              </button>
+            </div>
           </div>
         </div>
 
-        {/* Interactive 3D Flip Showcase */}
-        <div className="rounded-2xl border border-border bg-card p-6 sm:p-8 flex flex-col items-center gap-6">
-          <div className="w-full max-w-[468px]" style={{ perspective: '1200px' }}>
+        {/* Interactive 3D Holographic Showcase */}
+        <div className="rounded-2xl border border-border bg-card erp-surface p-6 sm:p-10 flex flex-col items-center gap-7">
+          <div className="flex items-center justify-between w-full max-w-[500px] text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+            <span>{flipped ? 'Face Verso · Suivi 7 Cases AP & DENCG' : 'Face Recto · Identité Officielle & QR'}</span>
+            <span className="text-primary">Incliner ou cliquer pour retourner</span>
+          </div>
+
+          <div
+            className="w-full max-w-[500px] py-2"
+            style={{ perspective: '1300px' }}
+            onPointerMove={handlePointerMove}
+            onPointerLeave={handlePointerLeave}
+          >
             <div
-              className="relative w-full aspect-[86/54] transition-transform duration-700 cursor-pointer"
+              className="relative w-full aspect-[86/54] cursor-pointer rounded-[14px]"
               onClick={() => setFlipped((f) => !f)}
               style={{
                 transformStyle: 'preserve-3d',
-                transform: flipped ? 'rotateY(180deg)' : 'rotateY(0deg)',
+                transform: `rotateX(${tilt.rotateX}deg) rotateY(${(flipped ? 180 : 0) + tilt.rotateY}deg)`,
+                transition: tilt.active
+                  ? 'transform 90ms ease-out'
+                  : 'transform 680ms cubic-bezier(0.22, 1, 0.36, 1)',
+                boxShadow: tilt.active
+                  ? `${-tilt.rotateY * 1.4}px ${tilt.rotateX * 1.4 + 22}px 42px -12px rgba(11, 31, 63, 0.42)`
+                  : '0 22px 44px -16px rgba(11, 31, 63, 0.32)',
               }}
             >
-              <div className="absolute inset-0" style={{ backfaceVisibility: 'hidden' }}>
-                <OfficialEncgCardRecto {...cardProps} size="display" />
-              </div>
+              {/* Recto Face */}
               <div
-                className="absolute inset-0"
+                className="absolute inset-0 rounded-[14px] overflow-hidden"
+                style={{ backfaceVisibility: 'hidden' }}
+              >
+                <OfficialEncgCardRecto {...cardProps} size="display" />
+                {/* Specular Gold/Zellige Holographic Sheen */}
+                <div
+                  className="pointer-events-none absolute inset-0 transition-opacity duration-200"
+                  style={{
+                    opacity: tilt.active ? 0.34 : 0,
+                    background: `radial-gradient(circle at ${tilt.glareX}% ${tilt.glareY}%, rgba(223, 166, 66, 0.55) 0%, rgba(102, 199, 193, 0.22) 32%, rgba(255, 255, 255, 0) 68%)`,
+                    mixBlendMode: 'screen',
+                  }}
+                />
+              </div>
+
+              {/* Verso Face */}
+              <div
+                className="absolute inset-0 rounded-[14px] overflow-hidden"
                 style={{ backfaceVisibility: 'hidden', transform: 'rotateY(180deg)' }}
               >
                 <OfficialEncgCardVerso {...cardProps} size="display" />
+                <div
+                  className="pointer-events-none absolute inset-0 transition-opacity duration-200"
+                  style={{
+                    opacity: tilt.active ? 0.3 : 0,
+                    background: `radial-gradient(circle at ${100 - tilt.glareX}% ${tilt.glareY}%, rgba(223, 166, 66, 0.5) 0%, rgba(42, 123, 118, 0.2) 34%, rgba(255, 255, 255, 0) 68%)`,
+                    mixBlendMode: 'screen',
+                  }}
+                />
               </div>
             </div>
           </div>
 
+          {/* Interactive Controls */}
           <div className="flex flex-wrap items-center justify-center gap-3">
             <button
               type="button"
@@ -164,49 +250,147 @@ export default function DigitalCardPage() {
               <span>{flipped ? 'Afficher le Recto (Identité & QR)' : 'Retourner au Verso (7 cases AP / DENCG)'}</span>
             </button>
 
+            <button
+              type="button"
+              onClick={() => setShowGateModal(true)}
+              className="inline-flex items-center gap-2 rounded-xl border border-[#C88A1B]/35 bg-[#C88A1B]/10 hover:bg-[#C88A1B]/18 px-4 py-2.5 text-xs font-semibold text-[#9A670E] dark:text-[#DFA642] transition-colors cursor-pointer"
+            >
+              <Maximize2 className="h-4 w-4" />
+              <span>Pass QR Plein Écran</span>
+            </button>
+
             <Link
               to={`/verify/${encodeURIComponent(tokenToUse)}`}
               className="inline-flex items-center gap-2 rounded-xl border border-primary/30 bg-primary/8 hover:bg-primary/15 px-4 py-2.5 text-xs font-semibold text-primary transition-colors"
             >
               <ExternalLink className="h-4 w-4" />
-              <span>Tester la vérification QR</span>
+              <span>Vérification Publique</span>
             </Link>
           </div>
 
-          {/* Live Anti-Fraud Security Bar */}
-          <div className="w-full max-w-[468px] rounded-xl border border-border bg-muted/35 p-4 space-y-2.5">
-            <div className="flex items-center justify-between gap-2 text-xs">
-              <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-700 dark:text-emerald-400">
-                <ShieldCheck className="h-4 w-4" />
-                <span>Protection Anti-Fraude TOTP Active</span>
-              </span>
-              <span className="font-mono text-[11px] font-bold text-foreground tabular-nums">
-                Renouvellement : {secondsLeft}s
+          {/* Live Anti-Fraud Security Ring & Metadata */}
+          <div className="w-full max-w-[500px] rounded-xl border border-border bg-muted/35 p-4 flex items-center gap-4">
+            <div className="relative w-12 h-12 shrink-0 flex items-center justify-center">
+              <svg className="w-12 h-12 -rotate-90" viewBox="0 0 44 44">
+                <circle
+                  cx="22"
+                  cy="22"
+                  r={ringRadius}
+                  fill="none"
+                  stroke="currentColor"
+                  className="text-border"
+                  strokeWidth="3.5"
+                />
+                <circle
+                  cx="22"
+                  cy="22"
+                  r={ringRadius}
+                  fill="none"
+                  stroke={isExpiringSoon ? '#C88A1B' : '#2A7B76'}
+                  strokeWidth="3.5"
+                  strokeLinecap="round"
+                  strokeDasharray={ringCircumference}
+                  strokeDashoffset={ringOffset}
+                  className="transition-[stroke-dashoffset,stroke] duration-1000 ease-linear"
+                />
+              </svg>
+              <span
+                className={cn(
+                  'absolute text-[11px] font-bold font-mono tabular-nums',
+                  isExpiringSoon ? 'text-[#C88A1B]' : 'text-foreground',
+                )}
+              >
+                {secondsLeft}s
               </span>
             </div>
-            <div className="h-1.5 w-full overflow-hidden rounded-full bg-border">
-              <div
-                className="h-full rounded-full bg-[#2A7B76] transition-[width] duration-1000 linear"
-                style={{ width: `${Math.round((secondsLeft / 30) * 100)}%` }}
-              />
-            </div>
-            <div className="flex items-center justify-between text-[11px] text-muted-foreground">
-              <span className="inline-flex items-center gap-1">
-                <CheckCircle2 className="h-3.5 w-3.5 text-[#2A7B76]" />
-                Statut : <strong className="text-foreground uppercase">{cardData.status}</strong>
-              </span>
-              <span>
-                Valable jusqu’au{' '}
-                <strong className="text-foreground">
-                  {cardData.expires_at
-                    ? new Date(cardData.expires_at).toLocaleDateString('fr-FR')
-                    : 'Fin d’année universitaire'}
-                </strong>
-              </span>
+
+            <div className="flex-1 min-w-0 space-y-1">
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <span className="inline-flex items-center gap-1.5 font-semibold text-[#1F615D] dark:text-[#66C7C1]">
+                  <ShieldCheck className="h-4 w-4 shrink-0" />
+                  <span>Protection Anti-Fraude TOTP (HMAC-SHA256)</span>
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground">
+                <span className="inline-flex items-center gap-1">
+                  <CheckCircle2 className="h-3.5 w-3.5 text-[#2A7B76]" />
+                  Statut : <strong className="text-foreground uppercase">{cardData.status}</strong>
+                </span>
+                <span>
+                  Valable jusqu’au{' '}
+                  <strong className="text-foreground">
+                    {cardData.expires_at
+                      ? new Date(cardData.expires_at).toLocaleDateString('fr-FR')
+                      : 'Fin d’année universitaire'}
+                  </strong>
+                </span>
+              </div>
             </div>
           </div>
         </div>
       </div>
+
+      {/* High-Contrast Fullscreen Gate / Exam Scanner Pass Modal */}
+      {showGateModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0B1F3F]/85 backdrop-blur-sm no-print"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Mode Contrôle Portique & Salle d'Examen"
+        >
+          <div className="w-full max-w-sm rounded-2xl overflow-hidden bg-card border border-border shadow-2xl">
+            <ZelligeFrieze height={5} />
+            <div className="bg-gradient-to-r from-[#0B1F3F] to-[#133A72] px-5 py-4 text-white flex items-center justify-between">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-widest text-[#DFA642]">
+                  Contrôle Portique & Examens
+                </p>
+                <h2 className="text-base font-bold leading-tight mt-0.5">
+                  {cardData.student?.full_name || 'Étudiant ENCG Fès'}
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowGateModal(false)}
+                className="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center text-white cursor-pointer"
+                aria-label="Fermer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-6 flex flex-col items-center text-center gap-4">
+              <div className="p-4 rounded-2xl bg-white border-2 border-[#133A72]/20 shadow-sm">
+                <QRCodeSVG
+                  value={verificationUrl}
+                  size={210}
+                  level="M"
+                  bgColor="#ffffff"
+                  fgColor="#0B1F3F"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <p className="text-xs font-mono font-bold text-foreground tabular-nums">
+                  {cardData.card_number} · CNE {cardData.student?.cne || '—'}
+                </p>
+                <p className="text-[11px] text-muted-foreground">
+                  Jeton dynamique renouvelé dans{' '}
+                  <strong className="font-mono text-foreground tabular-nums">{secondsLeft}s</strong>
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setShowGateModal(false)}
+                className="w-full py-2.5 rounded-xl bg-primary hover:bg-secondary text-primary-foreground text-xs font-bold transition-colors cursor-pointer"
+              >
+                Fermer le Pass
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Print-Only Exact CR80 Recto + Verso Sheet */}
       <div className="student-card-print-sheet hidden print:flex">
