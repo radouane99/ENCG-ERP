@@ -33,6 +33,19 @@ class StudentCardController extends Controller
             }
         }
 
+        // Filter by photo presence
+        if ($request->filled('photo_filter')) {
+            $pf = $request->input('photo_filter');
+            if ($pf === 'with_photo') {
+                $query->whereHas('studentCard', fn ($q) => $q->whereNotNull('photo_url')->where('photo_url', '!=', ''));
+            } elseif ($pf === 'without_photo') {
+                $query->where(function ($q) {
+                    $q->whereDoesntHave('studentCard')
+                        ->orWhereHas('studentCard', fn ($sq) => $sq->whereNull('photo_url')->orWhere('photo_url', ''));
+                });
+            }
+        }
+
         // Filter by group_id or filiere_id
         if ($request->filled('group_id') || $request->filled('filiere_id')) {
             $query->whereHas('student.latestPathway', function ($q) use ($request) {
@@ -47,21 +60,32 @@ class StudentCardController extends Controller
 
         // Search by student name, CNE, card_number
         if ($request->filled('search')) {
-            $search = $request->input('search');
-            $query->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                    ->orWhere('email', 'like', "%{$search}%")
-                    ->orWhere('cin', 'like', "%{$search}%")
-                    ->orWhereHas('student', function ($sq) use ($search) {
-                        $sq->where('cne', 'like', "%{$search}%");
+            $search = strtolower(trim((string) $request->input('search')));
+            $pattern = "%{$search}%";
+            $query->where(function ($q) use ($pattern) {
+                $q->whereRaw('LOWER(name) LIKE ?', [$pattern])
+                    ->orWhereRaw('LOWER(email) LIKE ?', [$pattern])
+                    ->orWhereRaw('LOWER(COALESCE(cin, \'\')) LIKE ?', [$pattern])
+                    ->orWhereHas('student', function ($sq) use ($pattern) {
+                        $sq->whereRaw('LOWER(COALESCE(cne, \'\')) LIKE ?', [$pattern]);
                     })
-                    ->orWhereHas('studentCard', function ($sq) use ($search) {
-                        $sq->where('card_number', 'like', "%{$search}%");
+                    ->orWhereHas('studentCard', function ($sq) use ($pattern) {
+                        $sq->whereRaw('LOWER(COALESCE(card_number, \'\')) LIKE ?', [$pattern]);
                     });
             });
         }
 
-        $users = $query->paginate($request->input('per_page', 15));
+        // Global institution KPIs across all students (not just current page)
+        $baseStats = User::whereHas('student');
+        $totalStudents = (clone $baseStats)->count();
+        $activeCount = (clone $baseStats)->whereHas('studentCard', fn ($q) => $q->where('status', 'active'))->count();
+        $notGeneratedCount = (clone $baseStats)->whereDoesntHave('studentCard')->count();
+        $withoutPhotoCount = (clone $baseStats)->where(function ($q) {
+            $q->whereDoesntHave('studentCard')
+                ->orWhereHas('studentCard', fn ($sq) => $sq->whereNull('photo_url')->orWhere('photo_url', ''));
+        })->count();
+
+        $users = $query->paginate($request->input('per_page', 25));
 
         // Format to match show schema
         $items = collect($users->items())->map(function ($user) {
@@ -76,16 +100,24 @@ class StudentCardController extends Controller
                 'qr_token' => $card?->qr_token ?? null,
                 'status' => $card?->status ?? 'not_generated',
                 'expires_at' => $card?->expires_at ?? null,
-                'academic_year' => $card?->academic_year ?? null,
+                'academic_year' => $card?->academic_year ?? '2026-2027',
                 'photo_url' => $card?->photo_url ? asset('storage/'.$card->photo_url) : null,
                 'student' => [
                     'id' => $user->id,
                     'name' => $user->name,
+                    'first_name' => $user->first_name,
+                    'last_name' => $user->last_name,
+                    'first_name_ar' => $studentProfile?->first_name_ar,
+                    'last_name_ar' => $studentProfile?->last_name_ar,
                     'email' => $user->email,
+                    'academic_email' => $studentProfile?->academic_email,
                     'cne' => $studentProfile?->cne ?? 'N/A',
                     'cin' => $user->cin ?? 'N/A',
-                    'filiere' => $pathway?->filiere?->name ?? 'Non assignée',
-                    'group' => $pathway?->group?->name ?? 'Non assigné',
+                    'filiere' => $pathway?->filiere?->name ?? 'Tronc Commun (AP)',
+                    'group' => $pathway?->group?->name ?? 'Section 1',
+                    'sub_group' => $studentProfile?->sub_group ?? null,
+                    'semester' => $pathway?->current_semester ? 'S'.$pathway->current_semester : 'S1-S2',
+                    'first_enrollment_year' => $studentProfile?->first_enrollment_year ?? ($card?->academic_year ?? '2026-2027'),
                 ],
                 'institution' => [
                     'name' => $user->institution->name ?? 'ENCG Fès',
@@ -96,6 +128,12 @@ class StudentCardController extends Controller
         return response()->json([
             'success' => true,
             'data' => $items,
+            'stats' => [
+                'total_students' => $totalStudents,
+                'active_count' => $activeCount,
+                'not_generated_count' => $notGeneratedCount,
+                'without_photo_count' => $withoutPhotoCount,
+            ],
             'meta' => [
                 'current_page' => $users->currentPage(),
                 'last_page' => $users->lastPage(),
@@ -130,6 +168,9 @@ class StudentCardController extends Controller
         $totp = substr(hash_hmac('sha256', $card->qr_token.'-'.$window, config('app.key', 'encg-erp-secret')), 0, 8);
         $dynamicToken = $card->qr_token.'.'.$totp;
 
+        $institution = $user->institution;
+        $stamp = $institution?->settings['director_stamp'] ?? [];
+
         return response()->json([
             'success' => true,
             'data' => [
@@ -139,18 +180,32 @@ class StudentCardController extends Controller
                 'totp_remaining_seconds' => $remainingSeconds,
                 'status' => $card->status,
                 'expires_at' => $card->expires_at,
-                'academic_year' => $card->academic_year,
+                'academic_year' => $card->academic_year ?? '2026-2027',
                 'photo_url' => $card->photo_url ? asset('storage/'.$card->photo_url) : null,
                 'student' => [
                     'name' => $user->name,
+                    'first_name' => $user->first_name,
+                    'last_name' => $user->last_name,
+                    'first_name_ar' => $studentProfile?->first_name_ar,
+                    'last_name_ar' => $studentProfile?->last_name_ar,
                     'email' => $user->email,
+                    'academic_email' => $studentProfile?->academic_email,
                     'cne' => $studentProfile?->cne ?? 'N/A',
                     'cin' => $user->cin ?? 'N/A',
-                    'filiere' => $pathway?->filiere?->name ?? 'Non assignée',
-                    'group' => $pathway?->group?->name ?? 'Non assigné',
+                    'filiere' => $pathway?->filiere?->name ?? 'Tronc Commun (AP)',
+                    'group' => $pathway?->group?->name ?? 'Section 1',
+                    'sub_group' => $studentProfile?->sub_group ?? null,
+                    'semester' => $pathway?->current_semester ? 'S'.$pathway->current_semester : 'S1-S2',
+                    'first_enrollment_year' => $studentProfile?->first_enrollment_year ?? ($card->academic_year ?? '2026-2027'),
                 ],
                 'institution' => [
-                    'name' => $user->institution->name ?? 'ENCG Fès',
+                    'name' => $institution?->name ?? 'ENCG Fès',
+                ],
+                'director_stamp' => [
+                    'director_name' => $stamp['director_name'] ?? ($institution?->director_name ?: 'Pr. EDDAKIR ABDELLATIF'),
+                    'director_title' => $stamp['director_title'] ?? 'Le Directeur',
+                    'stamp_url' => ! empty($stamp['stamp_path']) ? Storage::disk('public')->url($stamp['stamp_path']) : null,
+                    'signature_url' => ! empty($stamp['signature_path']) ? Storage::disk('public')->url($stamp['signature_path']) : null,
                 ],
             ],
         ]);
@@ -440,6 +495,52 @@ class StudentCardController extends Controller
         return response()->json([
             'success' => true,
             'message' => "{$generatedCount} cartes d'étudiants ont été générées et activées avec succès.",
+        ]);
+    }
+
+    /**
+     * Admin upload/update cropped 35x45mm identity photo for a student card.
+     */
+    public function uploadPhoto(Request $request, int $studentId): JsonResponse
+    {
+        $request->validate([
+            'photo' => 'required|image|mimes:jpeg,jpg,png,webp|max:4096',
+        ]);
+
+        $targetUser = User::with(['student', 'studentCard'])->findOrFail($studentId);
+        abort_unless($targetUser->student, 404, 'Profil étudiant introuvable.');
+
+        $path = $request->file('photo')->store('student_cards/photos', 'public');
+        $currentYear = AcademicYear::where('is_current', true)->first()?->label ?? now()->year.'-'.(now()->year + 1);
+
+        $card = $targetUser->studentCard;
+        if ($card) {
+            if ($card->photo_url && Storage::disk('public')->exists($card->photo_url)) {
+                Storage::disk('public')->delete($card->photo_url);
+            }
+            $card->photo_url = $path;
+            $card->save();
+        } else {
+            $card = StudentCard::create([
+                'student_id' => $targetUser->id,
+                'card_number' => 'ENCG-'.now()->year.'-'.str_pad((string) $targetUser->id, 5, '0', STR_PAD_LEFT),
+                'qr_token' => 'CARD-'.strtoupper(Str::random(16)),
+                'status' => 'active',
+                'academic_year' => $currentYear,
+                'expires_at' => Carbon::now()->addYear(),
+                'photo_url' => $path,
+            ]);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Photo 35×45 mm enregistrée sur la carte étudiant.',
+            'data' => [
+                'id' => $card->id,
+                'photo_url' => asset('storage/'.$card->photo_url),
+                'card_number' => $card->card_number,
+                'status' => $card->status,
+            ],
         ]);
     }
 

@@ -14,15 +14,23 @@ import {
   Upload,
   RotateCcw,
   Stamp,
+  Eye,
+  Camera,
+  RotateCw,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import api from '@/shared/lib/api';
 import { Button } from '@/shared/components/ui/Button';
 import { toast } from 'sonner';
 import CustomSelect from '@/shared/components/ui/CustomSelect';
-import QRCode from 'react-qr-code';
+import PhotoCropperModal from '@/shared/components/ui/PhotoCropperModal';
 import { ZelligeCornerWatermark, ZelligeFrieze } from '@shared/components/layout/FassiZelligeMotifs';
 import type { DirectorStampData } from '@features/admin/components/DirectorStampPanel';
+import {
+  OfficialEncgCardRecto,
+  OfficialEncgCardVerso,
+  type OfficialCardStudent,
+} from '../components/OfficialEncgStudentCard';
 
 interface StudentCardItem {
   id: number | null;
@@ -33,15 +41,7 @@ interface StudentCardItem {
   expires_at: string | null;
   academic_year: string | null;
   photo_url: string | null;
-  student: {
-    id: number;
-    name: string;
-    email: string;
-    cne: string;
-    cin: string;
-    filiere: string;
-    group: string;
-  };
+  student: OfficialCardStudent & { id: number };
   institution: {
     name: string;
   };
@@ -64,11 +64,15 @@ export default function AdminStudentCardsPage() {
   const [selectedCards, setSelectedCards] = useState<StudentCardItem[]>([]);
   const [bulkExpiresAt, setBulkExpiresAt] = useState('');
   const [showBulkModal, setShowBulkModal] = useState(false);
-  const [, setIsPrinting] = useState(false);
+  const [previewCard, setPreviewCard] = useState<StudentCardItem | null>(null);
+  const [previewFlipped, setPreviewFlipped] = useState(false);
+  const [cropTarget, setCropTarget] = useState<{ studentId: number; name: string; file: File } | null>(null);
+  const [singlePrintCards, setSinglePrintCards] = useState<StudentCardItem[] | null>(null);
 
   const { data: directorStamp } = useQuery<DirectorStampData>({
     queryKey: ['admin-director-stamp'],
-    queryFn: () => api.get('/admin/director-stamp', { suppressToast: true } as any).then((res) => res.data.data),
+    queryFn: () =>
+      api.get('/admin/director-stamp', { suppressToast: true } as any).then((res) => res.data.data),
     staleTime: 5 * 60 * 1000,
     refetchOnWindowFocus: false,
   });
@@ -92,13 +96,14 @@ export default function AdminStudentCardsPage() {
   });
 
   const { data: cardResponse, isLoading, refetch } = useQuery({
-    queryKey: ['admin-student-cards', search, status, filiereId, groupId, page, perPage],
+    queryKey: ['admin-student-cards', search, status, filiereId, groupId, photoFilter, page, perPage],
     queryFn: () => {
       const params: Record<string, any> = { page, per_page: perPage };
       if (search) params.search = search;
       if (status !== 'all') params.status = status;
       if (filiereId !== 'all') params.filiere_id = filiereId;
       if (groupId !== 'all') params.group_id = groupId;
+      if (photoFilter !== 'all') params.photo_filter = photoFilter;
       return api.get('/student-cards', { params }).then((res) => res.data);
     },
   });
@@ -107,16 +112,20 @@ export default function AdminStudentCardsPage() {
     () => (cardResponse?.data || []) as StudentCardItem[],
     [cardResponse?.data]
   );
-  const withoutPhotoCount = rawCardsData.filter((c) => !c.photo_url).length;
+
+  const serverStats = cardResponse?.stats || {
+    total_students: cardResponse?.meta?.total || 0,
+    active_count: rawCardsData.filter((c) => c.status === 'active').length,
+    not_generated_count: rawCardsData.filter((c) => c.status === 'not_generated').length,
+    without_photo_count: rawCardsData.filter((c) => !c.photo_url).length,
+  };
+
   const cardsData: StudentCardItem[] = useMemo(() => {
     return rawCardsData.filter((c) => {
       const cneUpper = String(c.student?.cne || '').trim().toUpperCase();
-      if (cneUpper && excludedCneSet.has(cneUpper)) return false;
-      if (photoFilter === 'with_photo') return Boolean(c.photo_url);
-      if (photoFilter === 'without_photo') return !c.photo_url;
-      return true;
+      return !cneUpper || !excludedCneSet.has(cneUpper);
     });
-  }, [rawCardsData, excludedCneSet, photoFilter]);
+  }, [rawCardsData, excludedCneSet]);
 
   const meta = cardResponse?.meta || { total: 0, current_page: 1, last_page: 1 };
 
@@ -126,6 +135,30 @@ export default function AdminStudentCardsPage() {
       return !cneUpper || !excludedCneSet.has(cneUpper);
     });
   }, [selectedCards, excludedCneSet]);
+
+  const activePrintQueue = singlePrintCards ?? printableCards;
+  const featuredCard = previewCard || printableCards[0] || cardsData[0] || null;
+
+  const uploadPhotoMutation = useMutation({
+    mutationFn: async ({ studentId, file }: { studentId: number; file: File }) => {
+      const fd = new FormData();
+      fd.append('photo', file);
+      const res = await api.post(`/student-cards/${studentId}/photo`, fd, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      return res.data;
+    },
+    onSuccess: (res, vars) => {
+      toast.success(res.message || 'Photo 35×45 mm enregistrée.');
+      queryClient.invalidateQueries({ queryKey: ['admin-student-cards'] });
+      if (previewCard && previewCard.student_id === vars.studentId && res.data?.photo_url) {
+        setPreviewCard((prev) => (prev ? { ...prev, photo_url: res.data.photo_url } : null));
+      }
+    },
+    onError: (err: any) => {
+      toast.error(err?.response?.data?.message || 'Impossible d’enregistrer la photo.');
+    },
+  });
 
   const handleImportExclusionFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -142,9 +175,8 @@ export default function AdminStudentCardsPage() {
   };
 
   const updateStatusMutation = useMutation({
-    mutationFn: ({ cardId, newStatus }: { cardId: number; newStatus: string }) => {
-      return api.patch(`/student-cards/${cardId}/status`, { status: newStatus });
-    },
+    mutationFn: ({ cardId, newStatus }: { cardId: number; newStatus: string }) =>
+      api.patch(`/student-cards/${cardId}/status`, { status: newStatus }),
     onSuccess: () => {
       toast.success('Statut de la carte mis à jour.');
       queryClient.invalidateQueries({ queryKey: ['admin-student-cards'] });
@@ -155,9 +187,8 @@ export default function AdminStudentCardsPage() {
   });
 
   const bulkGenerateMutation = useMutation({
-    mutationFn: (payload: { student_ids: number[]; expires_at?: string }) => {
-      return api.post('/student-cards/bulk', payload);
-    },
+    mutationFn: (payload: { student_ids: number[]; expires_at?: string }) =>
+      api.post('/student-cards/bulk', payload),
     onSuccess: (res) => {
       toast.success(res.data.message || 'Cartes générées avec succès.');
       setSelectedIds([]);
@@ -190,16 +221,16 @@ export default function AdminStudentCardsPage() {
     }
   };
 
-  const handlePrintSelected = () => {
-    if (printableCards.length === 0) {
+  const triggerPrint = (cards: StudentCardItem[]) => {
+    if (cards.length === 0) {
       toast.error('Veuillez sélectionner au moins un étudiant (non exclu) à imprimer.');
       return;
     }
-    setIsPrinting(true);
+    setSinglePrintCards(cards);
     setTimeout(() => {
       window.print();
-      setIsPrinting(false);
-    }, 300);
+      setSinglePrintCards(null);
+    }, 250);
   };
 
   const handleBulkGenerate = () => {
@@ -220,12 +251,12 @@ export default function AdminStudentCardsPage() {
 
   const renderStatus = (item: StudentCardItem) => {
     const configs: Record<string, { label: string; classes: string }> = {
-      active: { label: 'Active', classes: 'bg-emerald-500/10 text-emerald-600 border border-emerald-500/20' },
-      suspended: { label: 'Suspendue', classes: 'bg-amber-500/10 text-amber-600 border border-amber-500/20' },
-      lost: { label: 'Perdue', classes: 'bg-rose-500/10 text-rose-600 border border-rose-500/20' },
-      stolen: { label: 'Volée', classes: 'bg-red-500/10 text-red-600 border border-red-500/20' },
-      revoked: { label: 'Révoquée', classes: 'bg-gray-500/10 text-gray-500 border border-gray-500/20' },
-      expired: { label: 'Expirée', classes: 'bg-slate-500/10 text-slate-500 border border-slate-500/20' },
+      active: { label: 'Active', classes: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/25' },
+      suspended: { label: 'Suspendue', classes: 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/25' },
+      lost: { label: 'Perdue', classes: 'bg-rose-500/10 text-rose-700 dark:text-rose-400 border border-rose-500/25' },
+      stolen: { label: 'Volée', classes: 'bg-red-500/10 text-red-700 dark:text-red-400 border border-red-500/25' },
+      revoked: { label: 'Révoquée', classes: 'bg-slate-500/10 text-slate-600 dark:text-slate-400 border border-slate-500/25' },
+      expired: { label: 'Expirée', classes: 'bg-slate-500/10 text-slate-600 dark:text-slate-400 border border-slate-500/25' },
       not_generated: { label: 'Non Générée', classes: 'bg-muted text-muted-foreground border border-border' },
     };
     const config = configs[item.status] || configs.not_generated;
@@ -234,6 +265,24 @@ export default function AdminStudentCardsPage() {
         {config.label}
       </span>
     );
+  };
+
+  const buildCardProps = (cardData: StudentCardItem) => {
+    const cardNumber =
+      cardData.card_number && cardData.card_number !== 'Non générée'
+        ? cardData.card_number
+        : `ENCG-2026-${String(cardData.student_id).padStart(5, '0')}`;
+    const qrToken = cardData.qr_token || `STUDENT-${cardData.student_id}-${cardData.student.cne}`;
+    return {
+      cardNumber,
+      qrUrl: `${window.location.origin}/verify/${encodeURIComponent(qrToken)}`,
+      academicYear: cardData.academic_year || '2026-2027',
+      photoUrl: cardData.photo_url,
+      status: cardData.status,
+      expiresAt: cardData.expires_at,
+      student: cardData.student,
+      directorStamp,
+    };
   };
 
   return (
@@ -273,11 +322,11 @@ export default function AdminStudentCardsPage() {
               </div>
               <div>
                 <div className="inline-flex items-center gap-2 bg-white/10 text-[#DFA642] px-3 py-1 rounded-md text-[10px] font-bold uppercase tracking-widest mb-2 border border-white/15">
-                  <ShieldAlert className="w-3.5 h-3.5" /> Cartes PVC Recto / Verso · Standard Officiel ENCG Fès
+                  <ShieldAlert className="w-3.5 h-3.5" /> Studio Cartes PVC · Zellige Fassi &amp; ISO CR80
                 </div>
-                <h1 className="text-white erp-page-title">Cartes Étudiants — Impression par Lot</h1>
+                <h1 className="text-white erp-page-title">Gestion &amp; Studio des Cartes Étudiants</h1>
                 <p className="text-blue-100/85 text-xs sm:text-sm max-w-2xl font-medium mt-1">
-                  La première inscription crée une carte complète Recto/Verso ; une réinscription imprime uniquement la nouvelle case académique au verso (7 cases AP / DENCG).
+                  Aperçu haute définition Recto/Verso avec filigrane Zellige, recadrage photo 35×45 mm intégré, cachet du Directeur et impression par lot (1re inscription ou réinscription).
                 </p>
               </div>
             </div>
@@ -300,7 +349,7 @@ export default function AdminStudentCardsPage() {
           </div>
         </div>
 
-        {/* 5 Operational KPI Cards */}
+        {/* 5 Global KPI Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
           <div className="bg-card border border-border p-4 rounded-xl flex items-center gap-4">
             <div className="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center">
@@ -308,7 +357,7 @@ export default function AdminStudentCardsPage() {
             </div>
             <div>
               <p className="text-xs text-muted-foreground font-semibold">Étudiants Inscrits</p>
-              <p className="text-xl font-bold tabular-nums">{meta.total}</p>
+              <p className="text-xl font-bold tabular-nums">{serverStats.total_students}</p>
             </div>
           </div>
 
@@ -317,7 +366,7 @@ export default function AdminStudentCardsPage() {
               <CheckCircle className="w-5 h-5 text-emerald-600" />
             </div>
             <div>
-              <p className="text-xs text-muted-foreground font-semibold">Cartes Sélectionnées</p>
+              <p className="text-xs text-muted-foreground font-semibold">Sélectionnées (Lot)</p>
               <p className="text-xl font-bold tabular-nums">{printableCards.length}</p>
             </div>
           </div>
@@ -328,15 +377,16 @@ export default function AdminStudentCardsPage() {
             </div>
             <div>
               <p className="text-xs text-muted-foreground font-semibold">Cartes Actives</p>
-              <p className="text-xl font-bold tabular-nums">
-                {rawCardsData.filter((c) => c.status === 'active').length}
-              </p>
+              <p className="text-xl font-bold tabular-nums">{serverStats.active_count}</p>
             </div>
           </div>
 
           <button
             type="button"
-            onClick={() => setPhotoFilter((prev) => (prev === 'without_photo' ? 'all' : 'without_photo'))}
+            onClick={() => {
+              setPhotoFilter((prev) => (prev === 'without_photo' ? 'all' : 'without_photo'));
+              setPage(1);
+            }}
             className={`bg-card border p-4 rounded-xl flex items-center gap-4 text-start transition-colors cursor-pointer ${
               photoFilter === 'without_photo'
                 ? 'border-[#A31F24] ring-2 ring-[#A31F24]/20'
@@ -348,7 +398,7 @@ export default function AdminStudentCardsPage() {
             </div>
             <div>
               <p className="text-xs text-muted-foreground font-semibold">Sans photo</p>
-              <p className="text-xl font-bold tabular-nums">{withoutPhotoCount}</p>
+              <p className="text-xl font-bold tabular-nums">{serverStats.without_photo_count}</p>
             </div>
           </button>
 
@@ -362,6 +412,53 @@ export default function AdminStudentCardsPage() {
             </div>
           </div>
         </div>
+
+        {/* Live Studio Preview Strip (Recto + Verso Zellige Specimen) */}
+        {featuredCard && (
+          <section className="rounded-2xl border border-border bg-card overflow-hidden">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-muted/30 px-5 py-3.5">
+              <div>
+                <h2 className="text-sm font-bold text-foreground">
+                  Aperçu Studio en direct — {featuredCard.student.name} ({featuredCard.student.cne})
+                </h2>
+                <p className="text-xs text-muted-foreground">
+                  Modèle officiel PVC ENCG Fès (86 × 54 mm) avec frise Zellige Fassi, filigrane de sécurité 12 branches et cachet du Directeur.
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => triggerPrint([featuredCard])}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#133A72] hover:bg-[#0B1F3F] px-3.5 py-2 text-xs font-semibold text-white transition-colors cursor-pointer"
+                >
+                  <Printer className="h-3.5 w-3.5 text-[#DFA642]" />
+                  <span>Imprimer cette carte</span>
+                </button>
+              </div>
+            </div>
+            <div className="p-5 sm:p-6 bg-[#F6F3EC]/60 dark:bg-[#081222]/80 grid grid-cols-1 lg:grid-cols-2 gap-6 place-items-center">
+              <div className="w-full max-w-[468px] space-y-2">
+                <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-muted-foreground px-1">
+                  <span>Recto · Face Identité &amp; QR</span>
+                  <span className="text-[#2A7B76]">
+                    {printMode === 'full' ? 'Inclus dans l’impression' : 'Masqué (mode réinscription)'}
+                  </span>
+                </div>
+                <div className={printMode === 'verso_only' ? 'opacity-45 grayscale transition-opacity' : ''}>
+                  <OfficialEncgCardRecto {...buildCardProps(featuredCard)} size="display" />
+                </div>
+              </div>
+
+              <div className="w-full max-w-[468px] space-y-2">
+                <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-muted-foreground px-1">
+                  <span>Verso · 7 Cases AP &amp; DENCG</span>
+                  <span className="text-[#133A72] dark:text-[#DFA642]">Toujours imprimé</span>
+                </div>
+                <OfficialEncgCardVerso {...buildCardProps(featuredCard)} size="display" />
+              </div>
+            </div>
+          </section>
+        )}
 
         {/* Print Mode + Batch Size + CNE Exclusion Panel */}
         <div className="bg-card border border-border p-5 rounded-xl space-y-4">
@@ -398,7 +495,10 @@ export default function AdminStudentCardsPage() {
               <select
                 aria-label="Filtre photo"
                 value={photoFilter}
-                onChange={(e) => setPhotoFilter(e.target.value as 'all' | 'with_photo' | 'without_photo')}
+                onChange={(e) => {
+                  setPhotoFilter(e.target.value as 'all' | 'with_photo' | 'without_photo');
+                  setPage(1);
+                }}
                 className="rounded-lg border border-border bg-background px-3 py-1.5 text-xs font-semibold"
               >
                 <option value="all">Toutes les photos</option>
@@ -540,7 +640,7 @@ export default function AdminStudentCardsPage() {
                 {printableCards.length}
               </span>
               <span className="text-sm font-semibold text-foreground">
-                carte(s) prête(s) pour impression ({printMode === 'full' ? 'Recto + Verso' : 'Case verso uniquement'})
+                carte(s) prête(s) ({printMode === 'full' ? 'Recto + Verso' : 'Case verso uniquement'})
               </span>
             </div>
 
@@ -554,7 +654,7 @@ export default function AdminStudentCardsPage() {
               </Button>
               <Button
                 variant="outline"
-                onClick={handlePrintSelected}
+                onClick={() => triggerPrint(printableCards)}
                 className="flex items-center gap-2 bg-card hover:bg-muted"
               >
                 <Printer className="w-4 h-4" /> Imprimer le lot ({printableCards.length})
@@ -568,7 +668,7 @@ export default function AdminStudentCardsPage() {
           {isLoading ? (
             <div className="py-20 text-center text-muted-foreground flex flex-col items-center justify-center">
               <div className="w-8 h-8 border-4 border-primary/30 border-t-primary rounded-full animate-spin mb-3" />
-              <span>Chargement des données…</span>
+              <span>Chargement des cartes étudiants…</span>
             </div>
           ) : cardsData.length === 0 ? (
             <div className="py-20 text-center text-muted-foreground">
@@ -579,7 +679,7 @@ export default function AdminStudentCardsPage() {
               <table className="w-full text-left text-sm">
                 <thead className="bg-muted/40 text-xs font-bold uppercase tracking-wider text-muted-foreground border-b border-border">
                   <tr>
-                    <th className="px-6 py-4 w-10">
+                    <th className="px-5 py-4 w-10">
                       <input
                         type="checkbox"
                         checked={cardsData.length > 0 && selectedIds.length === cardsData.length}
@@ -587,18 +687,17 @@ export default function AdminStudentCardsPage() {
                         className="rounded border-border text-primary focus:ring-primary w-4 h-4"
                       />
                     </th>
-                    <th className="px-6 py-4">Étudiant</th>
-                    <th className="px-6 py-4">Filière / Groupe</th>
-                    <th className="px-6 py-4">Numéro Carte</th>
-                    <th className="px-6 py-4">Expiration</th>
-                    <th className="px-6 py-4">Statut</th>
-                    <th className="px-6 py-4 text-right">Actions</th>
+                    <th className="px-5 py-4">Étudiant</th>
+                    <th className="px-5 py-4">Filière / Groupe</th>
+                    <th className="px-5 py-4">Numéro Carte</th>
+                    <th className="px-5 py-4">Statut</th>
+                    <th className="px-5 py-4 text-right">Studio &amp; Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
                   {cardsData.map((item) => (
                     <tr key={item.student_id} className="hover:bg-muted/20 transition-colors">
-                      <td className="px-6 py-4">
+                      <td className="px-5 py-3.5">
                         <input
                           type="checkbox"
                           checked={selectedIds.includes(item.student_id)}
@@ -606,61 +705,98 @@ export default function AdminStudentCardsPage() {
                           className="rounded border-border text-primary focus:ring-primary w-4 h-4"
                         />
                       </td>
-                      <td className="px-6 py-4">
+                      <td className="px-5 py-3.5">
                         <div className="flex items-center gap-3">
-                          <div className="w-9 h-9 rounded-full bg-primary/10 border border-border flex items-center justify-center shrink-0 overflow-hidden font-bold text-primary">
+                          <div className="w-9 h-11 rounded-md bg-primary/10 border border-border flex items-center justify-center shrink-0 overflow-hidden font-bold text-primary">
                             {item.photo_url ? (
                               <img src={item.photo_url} alt="Photo" className="w-full h-full object-cover" />
                             ) : (
-                              item.student.name.charAt(0)
+                              <span className="text-xs">{item.student.name.charAt(0)}</span>
                             )}
                           </div>
                           <div>
                             <p className="font-bold text-foreground leading-tight">{item.student.name}</p>
-                            <p className="text-xs text-muted-foreground mt-0.5 font-mono">{item.student.cne}</p>
+                            <p className="text-xs text-muted-foreground mt-0.5 font-mono">
+                              {item.student.cne} {!item.photo_url && '· Sans photo'}
+                            </p>
                           </div>
                         </div>
                       </td>
-                      <td className="px-6 py-4">
-                        <p className="font-semibold text-foreground">{item.student.filiere}</p>
-                        <p className="text-xs text-muted-foreground mt-0.5">{item.student.group}</p>
+                      <td className="px-5 py-3.5">
+                        <p className="font-semibold text-foreground text-xs">{item.student.filiere}</p>
+                        <p className="text-[11px] text-muted-foreground mt-0.5">
+                          {item.student.group} {item.student.sub_group ? `· ${item.student.sub_group}` : ''}
+                        </p>
                       </td>
-                      <td className="px-6 py-4">
+                      <td className="px-5 py-3.5">
                         <span className="font-mono text-xs font-bold text-foreground">{item.card_number}</span>
                       </td>
-                      <td className="px-6 py-4 text-xs">
-                        {item.expires_at ? (
-                          new Date(item.expires_at).toLocaleDateString('fr-FR')
-                        ) : (
-                          <span className="text-muted-foreground">—</span>
-                        )}
-                      </td>
-                      <td className="px-6 py-4">{renderStatus(item)}</td>
-                      <td className="px-6 py-4 text-right">
-                        {item.status !== 'not_generated' ? (
-                          <select
-                            value={item.status}
-                            onChange={(e) =>
-                              updateStatusMutation.mutate({ cardId: item.id!, newStatus: e.target.value })
-                            }
-                            className="px-2 py-1 text-xs bg-muted border border-border focus:outline-none focus:ring-2 focus:ring-primary text-foreground rounded-[var(--control-radius)]"
+                      <td className="px-5 py-3.5">{renderStatus(item)}</td>
+                      <td className="px-5 py-3.5 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setPreviewCard(item);
+                              setPreviewFlipped(false);
+                            }}
+                            title="Aperçu carte Zellige Recto/Verso"
+                            className="inline-flex items-center gap-1 rounded-lg border border-border bg-muted/50 hover:bg-muted px-2.5 py-1.5 text-xs font-semibold text-foreground cursor-pointer"
                           >
-                            <option value="active">Activer</option>
-                            <option value="suspended">Suspendre</option>
-                            <option value="lost">Déclarer Perdue</option>
-                            <option value="stolen">Déclarer Volée</option>
-                            <option value="revoked">Révoquer</option>
-                            <option value="expired">Marquer Expirée</option>
-                          </select>
-                        ) : (
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => bulkGenerateMutation.mutate({ student_ids: [item.student_id] })}
+                            <Eye className="w-3.5 h-3.5 text-primary" />
+                            <span className="hidden sm:inline">Aperçu</span>
+                          </button>
+
+                          <label
+                            title="Importer et recadrer une photo 35×45 mm"
+                            className="inline-flex items-center gap-1 rounded-lg border border-border bg-muted/50 hover:bg-muted px-2.5 py-1.5 text-xs font-semibold text-foreground cursor-pointer"
                           >
-                            <Check className="w-3.5 h-3.5 mr-1" /> Générer
-                          </Button>
-                        )}
+                            <Camera className="w-3.5 h-3.5 text-[#2A7B76]" />
+                            <span className="hidden sm:inline">Photo</span>
+                            <input
+                              type="file"
+                              accept="image/jpeg,image/png,image/webp"
+                              className="sr-only"
+                              onChange={(e) => {
+                                const file = e.target.files?.[0];
+                                if (file) {
+                                  setCropTarget({
+                                    studentId: item.student_id,
+                                    name: item.student.name,
+                                    file,
+                                  });
+                                }
+                                e.target.value = '';
+                              }}
+                            />
+                          </label>
+
+                          {item.status !== 'not_generated' ? (
+                            <select
+                              aria-label={`Statut carte ${item.student.name}`}
+                              value={item.status}
+                              onChange={(e) =>
+                                updateStatusMutation.mutate({ cardId: item.id!, newStatus: e.target.value })
+                              }
+                              className="px-2 py-1.5 text-xs bg-muted border border-border focus:outline-none focus:ring-2 focus:ring-primary text-foreground rounded-lg"
+                            >
+                              <option value="active">Active</option>
+                              <option value="suspended">Suspendue</option>
+                              <option value="lost">Perdue</option>
+                              <option value="stolen">Volée</option>
+                              <option value="revoked">Révoquée</option>
+                              <option value="expired">Expirée</option>
+                            </select>
+                          ) : (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => bulkGenerateMutation.mutate({ student_ids: [item.student_id] })}
+                            >
+                              <Check className="w-3.5 h-3.5 mr-1" /> Générer
+                            </Button>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -691,9 +827,113 @@ export default function AdminStudentCardsPage() {
           )}
         </div>
 
+        {/* Interactive 3D Recto / Verso Card Preview Modal */}
+        {previewCard && (
+          <div className="fixed inset-0 bg-black/65 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+            <div className="bg-card border border-border w-full max-w-2xl rounded-2xl overflow-hidden shadow-xl">
+              <ZelligeFrieze height={5} />
+              <div className="p-5 sm:p-6 space-y-5">
+                <div className="flex items-start justify-between gap-3 border-b border-border pb-3">
+                  <div>
+                    <h3 className="text-base font-bold text-foreground">
+                      Carte Officielle ENCG Fès — {previewCard.student.name}
+                    </h3>
+                    <p className="text-xs text-muted-foreground font-mono mt-0.5">
+                      CNE {previewCard.student.cne} · {previewCard.student.filiere}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setPreviewCard(null)}
+                    className="p-1.5 rounded-lg hover:bg-muted cursor-pointer"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+
+                <div className="flex flex-col items-center gap-4 py-2">
+                  <div className="w-full max-w-[468px]" style={{ perspective: '1200px' }}>
+                    <div
+                      className="relative w-full aspect-[86/54] transition-transform duration-700"
+                      style={{
+                        transformStyle: 'preserve-3d',
+                        transform: previewFlipped ? 'rotateY(180deg)' : 'rotateY(0deg)',
+                      }}
+                    >
+                      <div className="absolute inset-0" style={{ backfaceVisibility: 'hidden' }}>
+                        <OfficialEncgCardRecto {...buildCardProps(previewCard)} size="display" />
+                      </div>
+                      <div
+                        className="absolute inset-0"
+                        style={{ backfaceVisibility: 'hidden', transform: 'rotateY(180deg)' }}
+                      >
+                        <OfficialEncgCardVerso {...buildCardProps(previewCard)} size="display" />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => setPreviewFlipped((v) => !v)}
+                      className="inline-flex items-center gap-2 rounded-lg border border-border bg-muted/50 hover:bg-muted px-4 py-2 text-xs font-semibold text-foreground cursor-pointer"
+                    >
+                      <RotateCw className="h-3.5 w-3.5 text-primary" />
+                      <span>{previewFlipped ? 'Voir le Recto (Identité)' : 'Retourner au Verso (7 cases)'}</span>
+                    </button>
+
+                    <label className="inline-flex items-center gap-2 rounded-lg border border-border bg-card hover:bg-muted px-4 py-2 text-xs font-semibold text-foreground cursor-pointer">
+                      <Camera className="h-3.5 w-3.5 text-[#2A7B76]" />
+                      <span>Changer la photo (35×45)</span>
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        className="sr-only"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (file) {
+                            setCropTarget({
+                              studentId: previewCard.student_id,
+                              name: previewCard.student.name,
+                              file,
+                            });
+                          }
+                          e.target.value = '';
+                        }}
+                      />
+                    </label>
+
+                    <button
+                      type="button"
+                      onClick={() => triggerPrint([previewCard])}
+                      className="inline-flex items-center gap-2 rounded-lg bg-[#133A72] hover:bg-[#0B1F3F] px-4 py-2 text-xs font-semibold text-white cursor-pointer"
+                    >
+                      <Printer className="h-3.5 w-3.5 text-[#DFA642]" />
+                      <span>Imprimer cette carte</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* 35 x 45 mm Photo Cropper Modal */}
+        {cropTarget && (
+          <PhotoCropperModal
+            file={cropTarget.file}
+            onCancel={() => setCropTarget(null)}
+            onApply={(croppedFile) => {
+              const targetId = cropTarget.studentId;
+              setCropTarget(null);
+              uploadPhotoMutation.mutate({ studentId: targetId, file: croppedFile });
+            }}
+          />
+        )}
+
         {/* Bulk Generation Modal */}
         {showBulkModal && (
-          <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+          <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 z-50">
             <div className="bg-card border border-border w-full max-w-md rounded-2xl p-6 shadow-sm space-y-4">
               <div className="flex justify-between items-start">
                 <div>
@@ -732,154 +972,15 @@ export default function AdminStudentCardsPage() {
         )}
       </div>
 
-      {/* Official ENCG Fès Recto / Verso PVC Print Grid (ISO CR80 86mm x 54mm) */}
-      {printableCards.length > 0 && (
+      {/* Exact ISO CR80 (86mm x 54mm) Zellige Print Sheet */}
+      {activePrintQueue.length > 0 && (
         <div className="print-cards-grid hidden print:grid print:grid-cols-2 print:gap-4 print:p-2">
-          {printableCards.map((cardData) => {
-            const qrToken = cardData.qr_token || `STUDENT-${cardData.student_id}-${cardData.student.cne}`;
-            const verificationUrl = `${window.location.origin}/verify/${encodeURIComponent(qrToken)}`;
-            const academicYear = cardData.academic_year || '2026-2027';
-            const nameParts = (cardData.student.name || '').trim().split(/\s+/);
-            const lastName = (nameParts[0] || '').toUpperCase();
-            const firstName = nameParts.slice(1).join(' ').toUpperCase() || lastName;
-            const directorLabel = directorStamp?.director_title || 'Le Directeur';
-            const directorName = directorStamp?.director_name || 'Pr. EDDAKIR ABDELLATIF';
-
+          {activePrintQueue.map((cardData) => {
+            const props = buildCardProps(cardData);
             return (
               <React.Fragment key={cardData.student_id}>
-                {printMode === 'full' && (
-                  <div
-                    className="relative bg-white border border-slate-300 rounded-[8px] overflow-hidden flex flex-col justify-between font-sans mx-auto box-border text-[#0f213d]"
-                    style={{ pageBreakInside: 'avoid', width: '86mm', height: '54mm' }}
-                  >
-                    <div className="px-2 pt-1.5 pb-1 border-b-2 border-[#0e6091] flex items-center justify-center bg-white">
-                      <img src="/logo-encg.png" alt="USMBA ENCG Fès" className="h-6 w-auto object-contain" />
-                    </div>
-                    <div className="text-center text-[7px] font-extrabold text-[#133A72] tracking-wide py-0.5 bg-[#f4f7fb] border-b border-[#0e6091]/30">
-                      CARTE D’ÉTUDIANT · بطاقة الطالب
-                    </div>
-
-                    <div className="px-2 py-1 flex items-center gap-2 flex-1 min-h-0">
-                      <div className="flex flex-col items-center gap-1 shrink-0 bg-[#0e6091] p-1 rounded">
-                        <div className="w-[14mm] h-[17mm] bg-white rounded-xs overflow-hidden flex items-center justify-center">
-                          {cardData.photo_url ? (
-                            <img src={cardData.photo_url} alt="Photo" className="w-full h-full object-cover" />
-                          ) : (
-                            <span className="text-[10px] font-bold text-[#133A72]">{lastName.charAt(0)}</span>
-                          )}
-                        </div>
-                        <div className="bg-white p-0.5 rounded-xs">
-                          <QRCode value={verificationUrl} size={26} level="M" />
-                        </div>
-                      </div>
-
-                      <div className="flex-1 min-w-0 flex flex-col justify-between h-full py-0.5">
-                        <div className="space-y-0.5 text-[6.5px] leading-tight">
-                          <div className="flex justify-between gap-1">
-                            <span>
-                              Nom : <strong>{lastName}</strong>
-                            </span>
-                            <span dir="rtl" className="text-[#133A72]">
-                              النسب
-                            </span>
-                          </div>
-                          <div className="flex justify-between gap-1">
-                            <span>
-                              Prénom : <strong>{firstName}</strong>
-                            </span>
-                            <span dir="rtl" className="text-[#133A72]">
-                              الاسم
-                            </span>
-                          </div>
-                          <div className="flex justify-between gap-1">
-                            <span>
-                              CNIE : <strong className="font-mono">{cardData.student.cin || '—'}</strong>
-                            </span>
-                            <span dir="rtl" className="text-[#133A72]">
-                              ب.و.ت.إ
-                            </span>
-                          </div>
-                          <div className="flex justify-between gap-1">
-                            <span>
-                              CNE : <strong className="font-mono">{cardData.student.cne}</strong>
-                            </span>
-                            <span dir="rtl" className="text-[#133A72]">
-                              ر.و.ط
-                            </span>
-                          </div>
-                        </div>
-
-                        <div className="my-0.5 rounded-full border border-[#0e6091]/40 bg-[#f1f6fa] px-2 py-0.5 text-center text-[5.5px] font-bold text-[#0f213d]">
-                          Première inscription à l’ENCG : {academicYear}
-                        </div>
-
-                        <div className="flex items-center justify-end gap-1.5">
-                          {directorStamp?.stamp_url && (
-                            <img src={directorStamp.stamp_url} alt="" className="h-6 w-6 object-contain opacity-85" />
-                          )}
-                          <div className="text-center leading-none">
-                            <div className="text-[5px] italic text-[#133A72]">{directorLabel}</div>
-                            {directorStamp?.signature_url && (
-                              <img
-                                src={directorStamp.signature_url}
-                                alt=""
-                                className="h-3.5 w-auto mx-auto object-contain"
-                              />
-                            )}
-                            <div className="text-[5px] font-extrabold uppercase text-[#133A72]">{directorName}</div>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {/* VERSO — 7-Cell Academic Stamp Grid */}
-                <div
-                  className="relative bg-white border border-slate-300 rounded-[8px] overflow-hidden flex flex-col justify-between font-sans mx-auto box-border text-[#0f213d]"
-                  style={{ pageBreakInside: 'avoid', width: '86mm', height: '54mm' }}
-                >
-                  <div className="pointer-events-none absolute inset-0 flex items-center justify-center opacity-[0.07] -rotate-12 text-[22px] font-black tracking-widest text-[#133A72]">
-                    ENCG-Fès
-                  </div>
-
-                  <div className="relative z-10 p-2.5 flex-1 flex flex-col justify-center gap-1.5">
-                    <div className="flex items-center gap-1.5">
-                      <span className="w-[16mm] text-[6px] font-bold text-[#0f213d] shrink-0">Filières AP :</span>
-                      <div className="grid grid-cols-3 flex-1 border border-slate-800">
-                        <div className="h-[13mm] border-r border-slate-800 flex flex-col items-center justify-center text-center text-[5.5px] font-bold leading-tight px-0.5">
-                          <span>{academicYear}</span>
-                          <span className="truncate max-w-full">{cardData.student.group || '1ère année'}</span>
-                        </div>
-                        <div className="h-[13mm] border-r border-slate-800" />
-                        <div className="h-[13mm]" />
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-1.5">
-                      <span className="w-[16mm] text-[6px] font-bold text-[#0f213d] shrink-0">Filières DENCG :</span>
-                      <div className="grid grid-cols-4 flex-1 border border-slate-800">
-                        <div className="h-[13mm] border-r border-slate-800 flex items-center justify-center text-center text-[5px] font-semibold px-0.5">
-                          {cardData.student.filiere && !cardData.student.filiere.toLowerCase().includes('prépa')
-                            ? academicYear
-                            : ''}
-                        </div>
-                        <div className="h-[13mm] border-r border-slate-800" />
-                        <div className="h-[13mm] border-r border-slate-800" />
-                        <div className="h-[13mm]" />
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="relative z-10 px-2.5 pb-1 flex items-center justify-between text-[6px] font-bold text-[#0f213d]">
-                    <span>VA : TAFEM / CNAEM</span>
-                    <span className="font-mono text-[5.5px] text-slate-600">{cardData.student.cne}</span>
-                  </div>
-
-                  <div className="relative z-10 bg-[#0e6091] text-white py-1 text-center text-[6px] font-bold tracking-wide">
-                    www.encg.usmba.ac.ma
-                  </div>
-                </div>
+                {printMode === 'full' && <OfficialEncgCardRecto {...props} size="print" />}
+                <OfficialEncgCardVerso {...props} size="print" />
               </React.Fragment>
             );
           })}

@@ -284,7 +284,7 @@ class Scolarite360Controller extends Controller
             'type' => $validated['type'],
             'document_type' => $validated['document_type'],
             'reason' => trim($validated['reason']),
-            'cnie_number' => $validated['cnie_number'] ?: $student->cin,
+            'cnie_number' => ($validated['cnie_number'] ?? null) ?: $student->cin,
             'receipt_reference' => $ref,
             'withdrawn_at' => $validated['withdrawn_at'] ?? now()->toDateString(),
             'expected_return_at' => $validated['type'] === 'provisional' ? ($validated['expected_return_at'] ?? null) : null,

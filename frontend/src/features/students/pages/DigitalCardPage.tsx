@@ -1,41 +1,49 @@
-import { useRef } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import QRCode from 'react-qr-code';
-import { Download,IdCard,Building2,User,Mail,Hash,BookOpen } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import {
+  CheckCircle2,
+  Download,
+  ExternalLink,
+  IdCard,
+  RotateCw,
+  ShieldCheck,
+} from 'lucide-react';
 import api from '@/shared/lib/api';
 import StudentCardCreator from '../components/StudentCardCreator';
-import Barcode from '../components/Barcode';
-
-const getStatusBadge = (status: string) => {
-  const configs: Record<string, { label: string, classes: string }> = {
-    active: { label: 'Active', classes: 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/20' },
-    suspended: { label: 'Suspendue', classes: 'bg-amber-500/10 text-amber-500 border border-amber-500/20' },
-    lost: { label: 'Perdue', classes: 'bg-rose-500/10 text-rose-500 border border-rose-500/20' },
-    stolen: { label: 'Volée', classes: 'bg-red-500/10 text-red-500 border border-red-500/20' },
-    revoked: { label: 'Révoquée', classes: 'bg-gray-500/10 text-gray-500 border border-gray-500/20' },
-    expired: { label: 'Expirée', classes: 'bg-slate-500/10 text-slate-500 border border-slate-500/20' },
-  };
-  const config = configs[status] || configs.active;
-  return (
-    <span className={`inline-flex px-1.5 py-0.5 rounded text-[8px] font-bold uppercase tracking-wider ${config.classes}`}>
-      {config.label}
-    </span>
-  );
-};
+import { ZelligeCornerWatermark, ZelligeFrieze } from '@shared/components/layout/FassiZelligeMotifs';
+import {
+  OfficialEncgCardRecto,
+  OfficialEncgCardVerso,
+} from '../components/OfficialEncgStudentCard';
 
 export default function DigitalCardPage() {
-  const cardRef = useRef<HTMLDivElement>(null);
+  const [flipped, setFlipped] = useState(false);
+  const [secondsLeft, setSecondsLeft] = useState(30);
 
   const { data: cardData, isLoading, refetch } = useQuery({
     queryKey: ['student-card'],
-    queryFn: () => api.get('/v1/mobile/student/card').then((res) => res.data?.data ?? null).catch(() => null),
+    queryFn: () =>
+      api
+        .get('/v1/mobile/student/card')
+        .then((res) => res.data?.data ?? null)
+        .catch(() => null),
+    refetchInterval: 29000,
   });
 
-  const handleDownloadPDF = () => {
-    // In a real application, you would either use html2canvas + jsPDF 
-    // or trigger a backend PDF generation endpoint.
-    window.print();
-  };
+  useEffect(() => {
+    if (cardData?.totp_remaining_seconds) {
+      setSecondsLeft(Number(cardData.totp_remaining_seconds));
+    }
+  }, [cardData?.totp_remaining_seconds]);
+
+  useEffect(() => {
+    if (!cardData) return;
+    const timer = window.setInterval(() => {
+      setSecondsLeft((prev) => (prev <= 1 ? 30 : prev - 1));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [cardData]);
 
   if (isLoading) {
     return (
@@ -47,14 +55,14 @@ export default function DigitalCardPage() {
 
   if (!cardData) {
     return (
-      <div className="space-y-6 max-w-4xl mx-auto">
+      <div className="space-y-6 max-w-4xl mx-auto p-4 md:p-6">
         <div>
           <h1 className="text-foreground flex items-center gap-2 erp-page-title">
             <IdCard className="w-6 h-6 text-primary" />
-            Carte d'Étudiant Digitale
+            Carte d’Étudiant Officielle ENCG Fès
           </h1>
-          <p className="text-muted-foreground mt-1">
-            Générez et activez votre carte d'identité académique officielle.
+          <p className="text-muted-foreground mt-1 text-sm">
+            Générez et activez votre carte d’identité académique avec filigrane Zellige Fassi et QR vérifiable.
           </p>
         </div>
         <StudentCardCreator onSuccess={refetch} />
@@ -62,127 +70,149 @@ export default function DigitalCardPage() {
     );
   }
 
-  // The QR code URL points to the public verification route with dynamic TOTP anti-fraud token
   const tokenToUse = cardData.dynamic_totp || cardData.qr_token;
-  const verificationUrl = `${window.location.origin}/verify/card/${tokenToUse}`;
+  const verificationUrl = `${window.location.origin}/verify/${encodeURIComponent(tokenToUse)}`;
+
+  const cardProps = {
+    cardNumber: cardData.card_number,
+    qrUrl: verificationUrl,
+    academicYear: cardData.academic_year || '2026-2027',
+    photoUrl: cardData.photo_url,
+    status: cardData.status,
+    expiresAt: cardData.expires_at,
+    student: cardData.student,
+    directorStamp: cardData.director_stamp,
+  };
 
   return (
-    <div className="space-y-6 max-w-4xl mx-auto">
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-foreground flex items-center gap-2 erp-page-title">
-            <IdCard className="w-6 h-6 text-primary" />
-            Carte d'Étudiant Digitale
-          </h1>
-          <p className="text-muted-foreground mt-1">
-            Votre carte d'identité académique officielle avec protection anti-fraude dynamique.
-          </p>
-        </div>
-        <button
-          onClick={handleDownloadPDF}
-          className="flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 font-medium transition-colors"
-        >
-          <Download className="w-4 h-4" />
-          Télécharger PDF
-        </button>
-      </div>
+    <>
+      <style>{`
+        @media print {
+          @page { size: A4 portrait; margin: 12mm; }
+          body * { visibility: hidden !important; }
+          .student-card-print-sheet, .student-card-print-sheet * { visibility: visible !important; }
+          .student-card-print-sheet {
+            position: fixed !important;
+            inset: 0 !important;
+            background: white !important;
+            z-index: 999999 !important;
+            display: flex !important;
+            flex-direction: column !important;
+            align-items: center !important;
+            gap: 10mm !important;
+            padding-top: 16mm !important;
+          }
+        }
+      `}</style>
 
-      <div className="flex justify-center p-4">
-        {/* Card Container */}
-        <div
-          ref={cardRef}
-          className="relative w-full max-w-[340px] bg-card border border-white/10 shadow-sm rounded-2xl overflow-hidden print:shadow-none print:border-slate-300"
-        >
-          {/* Header Area */}
-          <div className="bg-primary p-6 text-center relative overflow-hidden">
-            {/* Background Pattern */}
-            <div className="absolute inset-0 opacity-10" style={{ backgroundImage: 'radial-gradient(circle at 2px 2px, white 1px, transparent 0)', backgroundSize: '16px 16px' }} />
-            
-            <div className="relative z-10">
-              <div className="w-16 h-16 bg-card rounded-2xl mx-auto flex items-center justify-center mb-3 shadow-lg">
-                <Building2 className="w-8 h-8 text-primary" />
-              </div>
-              <h2 className="text-white font-bold text-lg leading-tight uppercase tracking-wide">
-                {cardData.institution.name}
-              </h2>
-              <p className="text-white/80 text-xs font-medium uppercase tracking-widest mt-1">
-                Carte d'Étudiant
+      <div className="space-y-6 max-w-4xl mx-auto p-4 md:p-6 pb-20 no-print">
+        {/* Institutional Header Banner */}
+        <div className="relative overflow-hidden rounded-2xl erp-page-banner !border-t-0 text-white">
+          <ZelligeFrieze height={5} className="relative z-20" />
+          <ZelligeCornerWatermark side="end" inverted />
+          <div className="relative z-10 p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <p className="text-[11px] font-bold uppercase tracking-widest text-[#DFA642]">
+                ENCG Fès · USMBA · Pass Universitaire
               </p>
+              <h1 className="erp-page-title text-white mt-0.5">Carte d’Étudiant Digitale</h1>
+              <p className="text-xs sm:text-sm text-blue-100/85 mt-1">
+                Carte académique officielle bilingue avec protection anti-fraude dynamique TOTP et vérification publique QR.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="inline-flex items-center gap-2 rounded-xl bg-[#DFA642] hover:bg-[#e5b359] px-4 py-2.5 text-xs font-bold text-[#0B1F3F] transition-colors cursor-pointer shrink-0"
+            >
+              <Download className="w-4 h-4" />
+              <span>Imprimer / PDF (Recto &amp; Verso)</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Interactive 3D Flip Showcase */}
+        <div className="rounded-2xl border border-border bg-card p-6 sm:p-8 flex flex-col items-center gap-6">
+          <div className="w-full max-w-[468px]" style={{ perspective: '1200px' }}>
+            <div
+              className="relative w-full aspect-[86/54] transition-transform duration-700 cursor-pointer"
+              onClick={() => setFlipped((f) => !f)}
+              style={{
+                transformStyle: 'preserve-3d',
+                transform: flipped ? 'rotateY(180deg)' : 'rotateY(0deg)',
+              }}
+            >
+              <div className="absolute inset-0" style={{ backfaceVisibility: 'hidden' }}>
+                <OfficialEncgCardRecto {...cardProps} size="display" />
+              </div>
+              <div
+                className="absolute inset-0"
+                style={{ backfaceVisibility: 'hidden', transform: 'rotateY(180deg)' }}
+              >
+                <OfficialEncgCardVerso {...cardProps} size="display" />
+              </div>
             </div>
           </div>
 
-          {/* Body Area */}
-          <div className="p-6 space-y-6 relative">
-            {/* Expiration Tag */}
-            <div className="absolute top-4 right-4 flex flex-col items-end gap-1 z-10">
-              <span className="inline-flex px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-emerald-100 text-emerald-700 border border-emerald-200">
-                {cardData.academic_year}
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            <button
+              type="button"
+              onClick={() => setFlipped((f) => !f)}
+              className="inline-flex items-center gap-2 rounded-xl border border-border bg-muted/50 hover:bg-muted px-4 py-2.5 text-xs font-semibold text-foreground transition-colors cursor-pointer"
+            >
+              <RotateCw className="h-4 w-4 text-primary" />
+              <span>{flipped ? 'Afficher le Recto (Identité & QR)' : 'Retourner au Verso (7 cases AP / DENCG)'}</span>
+            </button>
+
+            <Link
+              to={`/verify/${encodeURIComponent(tokenToUse)}`}
+              className="inline-flex items-center gap-2 rounded-xl border border-primary/30 bg-primary/8 hover:bg-primary/15 px-4 py-2.5 text-xs font-semibold text-primary transition-colors"
+            >
+              <ExternalLink className="h-4 w-4" />
+              <span>Tester la vérification QR</span>
+            </Link>
+          </div>
+
+          {/* Live Anti-Fraud Security Bar */}
+          <div className="w-full max-w-[468px] rounded-xl border border-border bg-muted/35 p-4 space-y-2.5">
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-700 dark:text-emerald-400">
+                <ShieldCheck className="h-4 w-4" />
+                <span>Protection Anti-Fraude TOTP Active</span>
               </span>
-              {getStatusBadge(cardData.status)}
+              <span className="font-mono text-[11px] font-bold text-foreground tabular-nums">
+                Renouvellement : {secondsLeft}s
+              </span>
             </div>
-
-            <div className="flex gap-4">
-              {/* Photo placeholder */}
-              <div className="w-20 h-24 bg-white/5 rounded-xl border-2 border-white/10 flex items-center justify-center flex-shrink-0 overflow-hidden">
-                {cardData.photo_url ? (
-                  <img src={cardData.photo_url} alt="Photo" className="w-full h-full object-cover" />
-                ) : (
-                  <User className="w-8 h-8 text-white/50" />
-                )}
-              </div>
-              
-              <div className="space-y-1 pt-1">
-                <p className="text-xs text-white/50 font-semibold uppercase tracking-wider">Nom & Prénom</p>
-                <p className="text-lg font-bold text-foreground leading-tight">
-                  {cardData.student.name}
-                </p>
-                <div className="flex items-center gap-1.5 text-xs text-white/50 mt-2">
-                  <Hash className="w-3.5 h-3.5" />
-                  <span className="font-mono">{cardData.student.cne}</span>
-                </div>
-              </div>
+            <div className="h-1.5 w-full overflow-hidden rounded-full bg-border">
+              <div
+                className="h-full rounded-full bg-[#2A7B76] transition-[width] duration-1000 linear"
+                style={{ width: `${Math.round((secondsLeft / 30) * 100)}%` }}
+              />
             </div>
-
-            <div className="space-y-3 pt-2">
-              <div className="flex items-center gap-3 bg-white/5/50 p-2.5 rounded-lg border border-white/10/50">
-                <BookOpen className="w-4 h-4 text-primary" />
-                <div className="overflow-hidden">
-                  <p className="text-[10px] text-white/50 font-bold uppercase tracking-wider">Filière</p>
-                  <p className="text-sm font-semibold text-foreground truncate">{cardData.student.filiere}</p>
-                </div>
-              </div>
-              
-              <div className="flex items-center gap-3 bg-white/5/50 p-2.5 rounded-lg border border-white/10/50">
-                <Mail className="w-4 h-4 text-primary" />
-                <div className="overflow-hidden">
-                  <p className="text-[10px] text-white/50 font-bold uppercase tracking-wider">Email institutionnel</p>
-                  <p className="text-xs font-semibold text-foreground truncate">{cardData.student.email}</p>
-                </div>
-              </div>
-            </div>
-
-            {/* QR Code with Dynamic TOTP Protection */}
-            <div className="pt-4 pb-2 flex flex-col items-center border-t border-dashed border-white/10">
-              <Barcode value={cardData.card_number} className="mb-4 bg-white/5 p-2 rounded-xl border border-white/10 w-full" />
-              <div className="bg-card p-2 rounded-xl shadow-sm border border-border mb-2 relative">
-                <QRCode value={verificationUrl} size={100} level="H" />
-              </div>
-              
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 rounded-full text-[10px] font-bold mt-1 mb-1">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                Protection Anti-Fraude Active (TOTP)
-              </div>
-
-              <p className="text-[10px] text-white/50 font-medium text-center uppercase tracking-widest">
-                Scannez pour vérifier l'authenticité
-              </p>
-              <p className="text-[10px] text-white/50 mt-1">
-                Valable jusqu'au {new Date(cardData.expires_at).toLocaleDateString('fr-FR')}
-              </p>
+            <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+              <span className="inline-flex items-center gap-1">
+                <CheckCircle2 className="h-3.5 w-3.5 text-[#2A7B76]" />
+                Statut : <strong className="text-foreground uppercase">{cardData.status}</strong>
+              </span>
+              <span>
+                Valable jusqu’au{' '}
+                <strong className="text-foreground">
+                  {cardData.expires_at
+                    ? new Date(cardData.expires_at).toLocaleDateString('fr-FR')
+                    : 'Fin d’année universitaire'}
+                </strong>
+              </span>
             </div>
           </div>
         </div>
       </div>
-    </div>
+
+      {/* Print-Only Exact CR80 Recto + Verso Sheet */}
+      <div className="student-card-print-sheet hidden print:flex">
+        <OfficialEncgCardRecto {...cardProps} size="print" />
+        <OfficialEncgCardVerso {...cardProps} size="print" />
+      </div>
+    </>
   );
 }
