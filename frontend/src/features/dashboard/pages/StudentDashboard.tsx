@@ -28,8 +28,11 @@ Users,
 Layers,
 Info,
 RefreshCcw,
-CheckCircle
+CheckCircle,
+CreditCard,
+Briefcase
 } from 'lucide-react';
+import { QRCodeSVG } from 'qrcode.react';
 import { Link } from 'react-router-dom';
 import { useAuthStore } from '@/stores/authStore';
 import api from '@shared/lib/api';
@@ -229,6 +232,16 @@ export default function StudentDashboard() {
       tag: 'Officiel',
     },
     {
+      to: '/student/card',
+      label: 'Carte Étudiant CR80',
+      sublabel: 'Carte Officielle & QR',
+      icon: CreditCard,
+      testId: 'cta-student-card',
+      iconBg: 'bg-[#133A72]/12 text-[#133A72] dark:text-[#7BA6E8] border border-[#133A72]/20',
+      border: 'hover:border-[#133A72]/45',
+      tag: 'Identité',
+    },
+    {
       to: '/student/classroom',
       label: 'Classroom & LMS',
       sublabel: 'Cours & Supports PDF',
@@ -238,7 +251,19 @@ export default function StudentDashboard() {
       border: 'hover:border-[#2A7B76]/45',
       tag: 'E-Learning',
     },
+    {
+      to: '/student/careers',
+      label: 'Stages & Carrières',
+      sublabel: 'Offres & Candidatures',
+      icon: Briefcase,
+      testId: 'cta-student-careers',
+      iconBg: 'bg-[#C88A1B]/12 text-[#9A670E] dark:text-[#DFA642] border border-[#C88A1B]/25',
+      border: 'hover:border-[#C88A1B]/45',
+      tag: 'Insertion Pro',
+    },
   ];
+
+  const passVerifyUrl = `${typeof window !== 'undefined' ? window.location.origin : 'https://erp.irsale.fr'}/verify/student-pass-${encodeURIComponent(String(studentCne))}`;
 
   return (
     <div data-testid="student-dashboard" className="space-y-8 font-sans animate-in fade-in duration-500 text-foreground pb-12">
@@ -270,6 +295,13 @@ export default function StudentDashboard() {
             <RefreshCcw className={cn("w-3.5 h-3.5 text-primary", isFetching && "animate-spin")} />
             Actualiser
           </button>
+
+          <Link
+            to="/student/card"
+            className="flex items-center gap-2 px-3.5 py-2 rounded-lg bg-card border border-border text-xs font-semibold text-foreground hover:bg-muted transition-colors"
+          >
+            <CreditCard className="w-3.5 h-3.5 text-[#2A7B76]" /> Ma Carte QR
+          </Link>
 
           <Link
             to="/student/schedule"
@@ -357,10 +389,12 @@ export default function StudentDashboard() {
               onClick={() => setShowPassModal(true)}
               title="Agrandir le QR Pass"
             >
-              <img
-                src={`https://api.qrserver.com/v1/create-qr-code/?size=80x80&data=https://encg-fes.ac.ma/verify-document/student-pass-${studentCne}`}
-                alt="QR Pass"
-                className="w-16 h-16 object-contain"
+              <QRCodeSVG
+                value={passVerifyUrl}
+                size={64}
+                level="M"
+                bgColor="#ffffff"
+                fgColor="#0B1F3F"
               />
             </div>
             <div className="space-y-1">
@@ -378,7 +412,7 @@ export default function StudentDashboard() {
       </div>
 
       {/* ── Executive Quick Role Actions Navigation ── */}
-      <div data-testid="role-quick-actions" className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+      <div data-testid="role-quick-actions" className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {quickActions.map((action) => {
           const Icon = action.icon;
           return (
@@ -993,10 +1027,12 @@ export default function StudentDashboard() {
                 className="w-48 h-48 mx-auto p-3 rounded-xl border border-border flex flex-col items-center justify-center"
                 style={{ backgroundColor: '#ffffff' }}
               >
-                <img
-                  src={`https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=https://encg-fes.ac.ma/verify-document/student-pass-${studentCne}`}
-                  alt="QR Pass Grand"
-                  className="w-full h-full object-contain"
+                <QRCodeSVG
+                  value={passVerifyUrl}
+                  size={168}
+                  level="M"
+                  bgColor="#ffffff"
+                  fgColor="#0B1F3F"
                 />
               </div>
 

@@ -58,15 +58,17 @@ Route::get('/health/ready', function () {
         return response()->json(['ready' => false], 503);
     }
 });
-Route::match(['get', 'post'], '/documents/universal-verify', [PublicVerificationController::class, 'universalVerify']);
-Route::get('/documents/verify/{documentId}', [PublicVerificationController::class, 'verifyDocument'])->name('document.verify');
-Route::get('/verify/document/{documentId}', [PublicVerificationController::class, 'verifyDocument'])->name('document.verify.direct');
-Route::get('/v1/verify/document/{documentId}', [PublicVerificationController::class, 'verifyDocument']);
-Route::get('/verify/pv/{moduleId}/{groupId}', [PublicVerificationController::class, 'verifyModulePv']);
-Route::get('/verify/card/{token}', [StudentCardController::class, 'verify']);
-Route::get('/verify/surveillance/{token}/confirm', [ConvocationController::class, 'confirmReception']);
-Route::match(['get', 'post'], '/blockchain/public-verify', [AdminBlockchainController::class, 'verify']);
-Route::match(['get', 'post'], '/verify/blockchain', [AdminBlockchainController::class, 'verify']);
+Route::middleware('throttle:30,1')->group(function () {
+    Route::match(['get', 'post'], '/documents/universal-verify', [PublicVerificationController::class, 'universalVerify']);
+    Route::get('/documents/verify/{documentId}', [PublicVerificationController::class, 'verifyDocument'])->name('document.verify');
+    Route::get('/verify/document/{documentId}', [PublicVerificationController::class, 'verifyDocument'])->name('document.verify.direct');
+    Route::get('/v1/verify/document/{documentId}', [PublicVerificationController::class, 'verifyDocument']);
+    Route::get('/verify/pv/{moduleId}/{groupId}', [PublicVerificationController::class, 'verifyModulePv']);
+    Route::get('/verify/card/{token}', [StudentCardController::class, 'verify']);
+    Route::get('/verify/surveillance/{token}/confirm', [ConvocationController::class, 'confirmReception']);
+    Route::match(['get', 'post'], '/blockchain/public-verify', [AdminBlockchainController::class, 'verify']);
+    Route::match(['get', 'post'], '/verify/blockchain', [AdminBlockchainController::class, 'verify']);
+});
 
 Route::middleware(['auth:sanctum', 'institution.context'])->group(function () {
     Route::post('/attendance/sessions/{session}/reopen', [ProfessorAttendanceController::class, 'reopenSession'])
@@ -220,13 +222,14 @@ Route::middleware(['auth:sanctum', 'institution.context'])->group(function () {
     // Analytics & Pilotage (Shared endpoints)
     Route::prefix('dashboard')->group(function () {
         Route::get('/stats', [DashboardController::class, 'getStats']);
-        Route::get('/pilotage/metrics', [PilotageController::class, 'getGlobalMetrics']);
-        Route::middleware(['role:super-admin|institution-admin|director|department-head'])->group(function () {
+        Route::middleware(['role:super-admin|admin|institution-admin|director|department-head|filiere-head'])->group(function () {
+            Route::get('/pilotage/metrics', [PilotageController::class, 'getGlobalMetrics']);
             Route::get('/admin/stats', [DashboardController::class, 'getAdminStats']);
             Route::get('/executive/stats', [DashboardController::class, 'getExecutiveStats']);
         });
         Route::get('/student/stats', [DashboardController::class, 'getStudentStats']);
-        Route::get('/professor/stats', [DashboardController::class, 'getProfessorStats']);
+        Route::get('/professor/stats', [DashboardController::class, 'getProfessorStats'])
+            ->middleware('role:professor|vacataire|department-head|filiere-head|super-admin|admin|institution-admin|director');
 
         // Activity Timeline
         Route::get('/timeline', [TimelineController::class, 'index']);

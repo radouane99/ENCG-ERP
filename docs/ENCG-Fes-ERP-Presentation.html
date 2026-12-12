@@ -1,0 +1,992 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ENCG Fès ERP — Présentation Exécutive & Soutenance</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bleu-deep: #0B1F3F;
+      --bleu-fes: #133A72;
+      --bleu-mid: #1E4E8C;
+      --zellige: #2A7B76;
+      --zellige-light: #66C7C1;
+      --gold: #C88A1B;
+      --gold-light: #DFA642;
+      --crimson: #A31F24;
+      --gebs: #FCFBF8;
+      --gebs-card: #FFFFFF;
+      --ink: #0F172A;
+      --muted: #475569;
+      --border: #E2DFD5;
+      --font-display: 'Cormorant Garamond', Georgia, serif;
+      --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: #071429;
+      color: var(--ink);
+      font-family: var(--font-sans);
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+      user-select: none;
+    }
+
+    /* Progress bar */
+    .progress-track {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      height: 4px;
+      background: rgba(255,255,255,0.12);
+      z-index: 200;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 10%;
+      background: linear-gradient(90deg, var(--gold), var(--gold-light), var(--zellige-light));
+      transition: width 0.35s cubic-bezier(.4,0,.2,1);
+    }
+
+    /* 16:9 presentation stage */
+    .deck-stage {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+    .slide-deck {
+      position: relative;
+      width: min(100%, calc((100vh - 36px) * 16 / 9));
+      aspect-ratio: 16 / 9;
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 32px 90px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(223, 166, 66, 0.22);
+      background: var(--gebs);
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(10px) scale(0.992);
+      transition: opacity 0.38s ease, transform 0.38s ease, visibility 0.38s;
+      display: flex;
+      flex-direction: column;
+      background: var(--gebs);
+      overflow: hidden;
+    }
+    .slide.active {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0) scale(1);
+      z-index: 5;
+    }
+    .slide.dark {
+      background: linear-gradient(145deg, #071429 0%, var(--bleu-deep) 52%, var(--bleu-fes) 100%);
+      color: #FFFFFF;
+    }
+
+    /* Fassi Zellige Frieze Strip */
+    .zellige-frieze {
+      height: 8px;
+      width: 100%;
+      flex-shrink: 0;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='8' viewBox='0 0 64 8'%3E%3Crect width='64' height='8' fill='%230B1F3F'/%3E%3Cpolygon points='8,0 16,4 8,8 0,4' fill='%23133A72' stroke='%23DFA642' stroke-width='0.6'/%3E%3Cpolygon points='24,0 32,4 24,8 16,4' fill='%232A7B76' stroke='%23DFA642' stroke-width='0.6'/%3E%3Cpolygon points='40,0 48,4 40,8 32,4' fill='%23C88A1B' stroke='%23FCFBF8' stroke-width='0.5'/%3E%3Cpolygon points='56,0 64,4 56,8 48,4' fill='%23A31F24' stroke='%23DFA642' stroke-width='0.6'/%3E%3C/svg%3E");
+      background-repeat: repeat-x;
+    }
+
+    /* Subtle zellige background lattice */
+    .zellige-bg::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.045;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' viewBox='0 0 80 80'%3E%3Cg fill='none' stroke='%23133A72' stroke-width='1'%3E%3Cpolygon points='40,6 50,30 74,40 50,50 40,74 30,50 6,40 30,30'/%3E%3Crect x='24' y='24' width='32' height='32' transform='rotate(45 40 40)'/%3E%3C/g%3E%3C/svg%3E");
+    }
+    .slide.dark.zellige-bg::before {
+      opacity: 0.08;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' viewBox='0 0 80 80'%3E%3Cg fill='none' stroke='%23DFA642' stroke-width='1'%3E%3Cpolygon points='40,6 50,30 74,40 50,50 40,74 30,50 6,40 30,30'/%3E%3Crect x='24' y='24' width='32' height='32' transform='rotate(45 40 40)'/%3E%3C/g%3E%3C/svg%3E");
+    }
+
+    .slide-body {
+      position: relative;
+      z-index: 2;
+      flex: 1;
+      padding: 28px 46px 56px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    /* Header bar inside content slides */
+    .slide-header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      border-bottom: 1.5px solid var(--border);
+      padding-bottom: 12px;
+      gap: 16px;
+    }
+    .slide.dark .slide-header {
+      border-bottom-color: rgba(255,255,255,0.14);
+    }
+    .eyebrow {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 4px;
+    }
+    .slide.dark .eyebrow { color: var(--gold-light); }
+    h1, h2 {
+      font-family: var(--font-display);
+      font-weight: 700;
+      line-height: 1.08;
+    }
+    h2 {
+      font-size: clamp(24px, 2.7vw, 38px);
+      color: var(--bleu-deep);
+    }
+    .slide.dark h2 { color: #FFFFFF; }
+    .slide-badge {
+      padding: 5px 12px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      background: rgba(19, 58, 114, 0.08);
+      color: var(--bleu-fes);
+      border: 1px solid rgba(19, 58, 114, 0.18);
+      white-space: nowrap;
+    }
+    .slide.dark .slide-badge {
+      background: rgba(223, 166, 66, 0.16);
+      color: var(--gold-light);
+      border-color: rgba(223, 166, 66, 0.35);
+    }
+
+    /* Cards & grids */
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+    .grid-12 { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 22px; align-items: stretch; }
+
+    .card {
+      background: var(--gebs-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 20px;
+      box-shadow: 0 4px 16px rgba(11, 31, 63, 0.04);
+    }
+    .slide.dark .card {
+      background: rgba(255,255,255,0.06);
+      border-color: rgba(255,255,255,0.14);
+      box-shadow: none;
+    }
+    .card.accent-blue { border-top: 3px solid var(--bleu-fes); }
+    .card.accent-teal { border-top: 3px solid var(--zellige); }
+    .card.accent-gold { border-top: 3px solid var(--gold); }
+    .card.accent-red { border-top: 3px solid var(--crimson); }
+
+    .kpi-value {
+      font-family: var(--font-display);
+      font-size: clamp(28px, 3.2vw, 44px);
+      font-weight: 700;
+      color: var(--bleu-fes);
+      line-height: 1;
+      margin-bottom: 6px;
+    }
+    .slide.dark .kpi-value { color: var(--gold-light); }
+    .kpi-label {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink);
+    }
+    .slide.dark .kpi-label { color: #FFFFFF; }
+    .kpi-sub {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 4px;
+      line-height: 1.4;
+    }
+    .slide.dark .kpi-sub { color: rgba(255,255,255,0.72); }
+
+    .card h3 {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--bleu-deep);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .slide.dark .card h3 { color: #FFFFFF; }
+    .pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 5px;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .pill-blue { background: rgba(19,58,114,0.12); color: var(--bleu-fes); }
+    .pill-teal { background: rgba(42,123,118,0.14); color: #1B5E5A; }
+    .pill-gold { background: rgba(200,138,27,0.15); color: #8A5B0B; }
+    .pill-red { background: rgba(163,31,36,0.12); color: var(--crimson); }
+
+    ul.clean {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-size: 12.5px;
+      line-height: 1.42;
+      color: #334155;
+    }
+    .slide.dark ul.clean { color: rgba(255,255,255,0.84); }
+    ul.clean li {
+      position: relative;
+      padding-left: 16px;
+    }
+    ul.clean li::before {
+      content: '◆';
+      position: absolute;
+      left: 0;
+      top: 1px;
+      font-size: 8px;
+      color: var(--gold);
+    }
+
+    /* Comparison table */
+    table.cmp {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      background: #FFF;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    table.cmp th {
+      background: var(--bleu-deep);
+      color: #FFF;
+      text-align: left;
+      padding: 10px 14px;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    table.cmp td {
+      padding: 9px 14px;
+      border-bottom: 1px solid #ECEAE2;
+      color: #1E293B;
+    }
+    table.cmp tr:last-child td { border-bottom: none; }
+    table.cmp tr:nth-child(even) td { background: #FAF9F5; }
+    .ok { color: #166534; font-weight: 700; }
+    .warn { color: #9A3412; font-weight: 600; }
+
+    /* Chart wrapper */
+    .chart-box {
+      position: relative;
+      height: 230px;
+      width: 100%;
+    }
+
+    /* Timeline demo steps */
+    .demo-step {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      padding: 11px 14px;
+      border-radius: 11px;
+      background: rgba(255,255,255,0.07);
+      border: 1px solid rgba(255,255,255,0.14);
+    }
+    .step-num {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: var(--gold-light);
+      color: var(--bleu-deep);
+      font-weight: 800;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    /* Cover layout */
+    .cover-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 40px 56px;
+      gap: 20px;
+    }
+    .cover-title {
+      font-family: var(--font-display);
+      font-size: clamp(38px, 4.6vw, 62px);
+      font-weight: 700;
+      line-height: 1.04;
+      color: #FFFFFF;
+      max-width: 820px;
+    }
+    .cover-title span { color: var(--gold-light); }
+    .cover-sub {
+      font-size: clamp(14px, 1.35vw, 17px);
+      color: rgba(255,255,255,0.82);
+      max-width: 680px;
+      line-height: 1.55;
+    }
+    .cover-kpis {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 8px;
+    }
+    .cover-kpi {
+      padding: 14px 16px;
+      border-radius: 12px;
+      background: rgba(255,255,255,0.07);
+      border: 1px solid rgba(223,166,66,0.28);
+    }
+    .cover-kpi strong {
+      display: block;
+      font-family: var(--font-display);
+      font-size: 30px;
+      color: var(--gold-light);
+      line-height: 1;
+    }
+    .cover-kpi span {
+      font-size: 11px;
+      color: rgba(255,255,255,0.78);
+      font-weight: 600;
+      letter-spacing: 0.03em;
+    }
+
+    /* Footer navigation HUD */
+    .slide-footer {
+      position: absolute;
+      left: 0; right: 0; bottom: 0;
+      height: 44px;
+      padding: 0 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 600;
+      z-index: 50;
+      background: rgba(11, 31, 63, 0.94);
+      color: rgba(255,255,255,0.85);
+      border-top: 1px solid rgba(223,166,66,0.25);
+    }
+    .nav-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .nav-btn {
+      background: rgba(255,255,255,0.1);
+      color: #FFF;
+      border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 7px;
+      padding: 5px 11px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .nav-btn:hover { background: rgba(223,166,66,0.25); border-color: var(--gold-light); }
+    .dots {
+      display: flex;
+      gap: 5px;
+    }
+    .dot {
+      width: 8px; height: 8px;
+      border-radius: 99px;
+      background: rgba(255,255,255,0.28);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .dot.active {
+      width: 22px;
+      background: var(--gold-light);
+    }
+
+    @media (max-width: 900px) {
+      .deck-stage { padding: 0; }
+      .slide-deck { width: 100vw; height: 100vh; aspect-ratio: auto; border-radius: 0; }
+      .slide-body { padding: 18px 20px 52px; overflow-y: auto; }
+      .grid-2, .grid-3, .grid-4, .grid-12, .cover-kpis { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+
+  <div class="deck-stage">
+    <div class="slide-deck" id="deck">
+
+      <!-- SLIDE 1: COVER -->
+      <section class="slide dark zellige-bg active" data-title="Couverture">
+        <div class="zellige-frieze"></div>
+        <div class="cover-wrap">
+          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+            <span class="slide-badge">ROYAUME DU MAROC · USMBA FÈS</span>
+            <span class="slide-badge" style="background:rgba(42,123,118,0.25); color:#9EE3DE; border-color:rgba(102,199,193,0.4);">CONFORME LMD · APOGÉE · CNDP 09-08</span>
+          </div>
+          <h1 class="cover-title">ENCG Fès <span>ERP 360°</span><br />Plateforme Universitaire Souveraine</h1>
+          <p class="cover-sub">
+            Système d’Information Académique, Administratif, Financier et Pédagogique de nouvelle génération :
+            de l’admission TAFEM/CNAEM jusqu’à la diplomation, avec identité visuelle Fassi Zellige,
+            cartes PVC CR80 vérifiables par QR et conformité fiscale marocaine (CGI Art. 73-II-F).
+          </p>
+          <div class="cover-kpis">
+            <div class="cover-kpi"><strong>174</strong><span>Tables PostgreSQL 16 + 2 Vues SQL</span></div>
+            <div class="cover-kpi"><strong>15</strong><span>Conteneurs Docker Orchestrés</span></div>
+            <div class="cover-kpi"><strong>516</strong><span>Modules TypeScript React 19 + PWA</span></div>
+            <div class="cover-kpi"><strong>100 %</strong><span>Vérification Publique QR & SHA-256</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 2: PROBLEMATIQUE & VISION -->
+      <section class="slide zellige-bg" data-title="Enjeux & Vision">
+        <div class="zellige-frieze"></div>
+        <div class="slide-body">
+          <div class="slide-header">
+            <div>
+              <div class="eyebrow">01 · Contexte Institutionnel</div>
+              <h2>Pourquoi un ERP Universitaire Intégré à l’ENCG Fès ?</h2>
+            </div>
+            <span class="slide-badge">Vision 360° Scolarité & Gouvernance</span>
+          </div>
+          <div class="grid-3" style="flex:1; align-items:stretch;">
+            <div class="card accent-red">
+              <h3><span class="pill pill-red">Défi</span> Fragmentation Actuelle</h3>
+              <ul class="clean">
+                <li>Silos dispersés entre APOGÉE, feuilles Excel, e-Étudiant et dossiers papier.</li>
+                <li>Files d’attente aux guichets pour attestations, relevés et retraits du Baccalauréat.</li>
+                <li>Calcul manuel des délibérations, compensations LMD et retenues IGR vacataires.</li>
+                <li>Risque de falsification des actes sans vérification cryptographique publique.</li>
+              </ul>
+            </div>
+            <div class="card accent-blue">
+              <h3><span class="pill pill-blue">Réponse</span> Unification Souveraine</h3>
+              <ul class="clean">
+                <li>Portail unique multi-acteurs : Étudiant, Enseignant Permanent, Vacataire, Scolarité, Direction.</li>
+                <li>Architecture pédagogique CM (Sections G1–G4 en Amphi) & TD/TP (Sous-groupes G1.1/G1.2).</li>
+                <li>Chaîne documentaire certifiée SHA-256 + QR Code universel vérifiable en 1 scan.</li>
+                <li>Identité culturelle fassie (Bleu de Fès, Zellige, Or Impérial, bilingue FR/AR RTL).</li>
+              </ul>
+            </div>
+            <div class="card accent-teal">
+              <h3><span class="pill pill-teal">Impact</span> Gains Mesurables</h3>
+              <ul class="clean">
+                <li>Délivrance d’actes administratifs divisée par 10 grâce au Guichet Numérique.</li>
+                <li>Impression directe des cartes étudiantes PVC ISO CR80 recto/verso calibrées au millimètre.</li>
+                <li>Emplois du temps exportés en 1 seule page A4 Paysage (zéro page orpheline).</li>
+                <li>Traçabilité complète (Journal CNDP 09-08) et exports compatibles APOGÉE/ANEAQ.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 3: ARCHITECTURE TECHNIQUE & INFRA -->
+      <section class="slide zellige-bg" data-title="Architecture Technique">
+        <div class="zellige-frieze"></div>
+        <div class="slide-body">
+          <div class="slide-header">
+            <div>
+              <div class="eyebrow">02 · Ingénierie & Infrastructure</div>
+              <h2>Architecture Full-Stack & Écosystème Docker (15 Services)</h2>
+            </div>
+            <span class="slide-badge">Laravel 12 · React 19 · PostgreSQL 16</span>
+          </div>
+          <div class="grid-12" style="flex:1;">
+            <div class="grid-2">
+              <div class="card accent-blue">
+                <h3>Frontend Moderne & PWA</h3>
+                <ul class="clean">
+                  <li>React 19 + TypeScript strict (`tsc --noEmit` : 0 erreur).</li>
+                  <li>Vite 8 avec découpage `vendor-*` (`index.js` : 70,5 kB gzip).</li>
+                  <li>TanStack Query v5 + Zustand + i18next (FR / AR RTL / EN).</li>
+                  <li>PWA hors-ligne avec raccourcis Notes, Convocations & Carte QR.</li>
+                </ul>
+              </div>
+              <div class="card accent-teal">
+                <h3>Backend Laravel 12 Modulaire</h3>
+                <ul class="clean">
+                  <li>PHP 8.4 FPM, Sanctum RBAC (Spatie), Optimistic Locking (`version`).</li>
+                  <li>Routes API découpées (`auth`, `student`, `professor`, `shared`, `admin`).</li>
+                  <li>Laravel Reverb (WebSockets temps réel) & Horizon / Queue Worker.</li>
+                  <li>Transport Resend exclusif via Mailables Blade HTML (zéro `Mail::raw`).</li>
+                </ul>
+              </div>
+              <div class="card accent-gold">
+                <h3>Données & Cache Haute Vitesse</h3>
+                <ul class="clean">
+                  <li>PostgreSQL 16 : <strong>174 tables</strong>, 2 107 colonnes, 416 clés étrangères, 2 vues SQL.</li>
+                  <li>Redis 7 : cache analytics scopé par établissement (`?refresh=1`), sessions & files.</li>
+                  <li>Agrégations SQL en un seul passage (zéro N+1 sur tableaux de bord & pilotage).</li>
+                </ul>
+              </div>
+              <div class="card accent-red">
+                <h3>Observabilité & Edge</h3>
+                <ul class="clean">
+                  <li>Nginx reverse-proxy + tunnel sécurisé Cloudflare (`encg_cloudflared`).</li>
+                  <li>Prometheus + Grafana + Blackbox Exporter + endpoint `/internal/metrics`.</li>
+                  <li>Mailpit local pour QA emails, pgAdmin pour administration schéma.</li>
+                </ul>
+              </div>
+            </div>
+            <div class="card" style="display:flex; flex-direction:column; justify-content:space-between;">
+              <div>
+                <h3>Répartition du Schéma Base de Données</h3>
+                <p class="kpi-sub" style="margin-bottom:10px;">174 tables PostgreSQL 16 auditées en direct</p>
+              </div>
+              <div class="chart-box"><canvas id="dbChart"></canvas></div>
+              <p class="kpi-sub" style="text-align:center;">Vues SQL actives : <code>student_full_profile_view</code> &amp; <code>room_utilization_view</code></p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 4: PORTAILS UTILISATEURS -->
+      <section class="slide zellige-bg" data-title="Espaces Utilisateurs">
+        <div class="zellige-frieze"></div>
+        <div class="slide-body">
+          <div class="slide-header">
+            <div>
+              <div class="eyebrow">03 · Expérience Multi-Acteurs</div>
+              <h2>3 Espaces Dédiés : Étudiant, Enseignant & Administration</h2>
+            </div>
+            <span class="slide-badge">RBAC Strict & Ergonomie Universitaire</span>
+          </div>
+          <div class="grid-3" style="flex:1;">
+            <div class="card accent-blue">
+              <h3><span class="pill pill-blue">Étudiant</span> Suivi & Autonomie</h3>
+              <ul class="clean">
+                <li><strong>Affectation claire :</strong> Section Amphi (`G1`–`G4`) et Sous-Groupe TD/TP (`G1.1`/`G1.2`).</li>
+                <li><strong>Pass QR 100 % local :</strong> zéro fuite CNE vers des serveurs tiers, accès direct Carte CR80.</li>
+                <li><strong>Examens & Notes :</strong> compte à rebours convocations, simulateur LMD, réclamations 48h.</li>
+                <li><strong>Guichet 1-Clic :</strong> attestations, relevés, stages/carrières, Classroom LMS & Tuteur IA.</li>
+              </ul>
+            </div>
+            <div class="card accent-teal">
+              <h3><span class="pill pill-teal">Enseignant</span> Permanent vs Vacataire</h3>
+              <ul class="clean">
+                <li><strong>Ségrégation légale (HTTP 403) :</strong> séparation stricte Titulaires vs Vacataires.</li>
+                <li><strong>Vacataires :</strong> Contrat PDF, Heures de Vacation, Bordereau & IGR 17 % (CGI Art. 73-II-F).</li>
+                <li><strong>Pédagogie :</strong> Appel QR hors-ligne, Cahier de Texte Vocal IA, Générateur QCM, Double-Correction.</li>
+                <li><strong>Ordre de Service :</strong> émargement électronique SHA-256 scopé par enseignant + export iCal.</li>
+              </ul>
+            </div>
+            <div class="card accent-gold">
+              <h3><span class="pill pill-gold">Administration</span> Cockpit Exécutif</h3>
+              <ul class="clean">
+                <li><strong>Pilotage Temps Réel :</strong> 8 accès rapides (Admissions, Guichet, Cartes PVC, Retraits Bac, PV, APOGÉE, CNDP).</li>
+                <li><strong>Portail Public Dynamique :</strong> bascule d’ouverture/clôture des inscriptions & Flash Info live.</li>
+                <li><strong>Examens & Délibérations :</strong> génération de salles, surveillances, PV scellés, rachats tracés.</li>
+                <li><strong>Gouvernance :</strong> Journal d’audit CNDP 09-08 & rapports ministériels ANEAQ/MESRSFC.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 5: SCOLARITE 360 & CARTES PVC ZELLIGE -->
+      <section class="slide dark zellige-bg" data-title="Scolarité 360° & Cartes CR80">
+        <div class="zellige-frieze"></div>
+        <div class="slide-body">
+          <div class="slide-header">
+            <div>
+              <div class="eyebrow">04 · Innovation Phare</div>
+              <h2>Studio Cartes PVC Zellige (ISO CR80) & Scolarité 360°</h2>
+            </div>
+            <span class="slide-badge">85,6 × 54 mm · Parité Navigateur & DomPDF</span>
+          </div>
+          <div class="grid-2" style="flex:1;">
+            <div class="card accent-gold">
+              <h3>Studio Cartes Étudiantes Officiel</h3>
+              <ul class="clean">
+                <li><strong>Double mode d’impression :</strong> CR80 Recto/Verso direct sur imprimante PVC (Page 1 Recto, Page 2 Verso) ou Planche A4 massicot.</li>
+                <li><strong>Identité Fassi Zellige :</strong> frise vectorielle SVG haute précision, rosace Khatam 8 branches, arabe natif reshapé (`ArabicGlyphReshaper`).</li>
+                <li><strong>Verso dynamique 7 cases :</strong> suivi complet 3 cases AP (1A–2A) + 4 cases DENCG (3A–5A).</li>
+                <li><strong>Contrôle Qualité Pré-Impression :</strong> bloque/signale photos manquantes, CNE ou noms arabes incomplets avant tirage lot.</li>
+              </ul>
+            </div>
+            <div class="card accent-teal">
+              <h3>Workflows Scolarité 360° Intégrés</h3>
+              <ul class="clean">
+                <li><strong>Retraits Dossiers Baccalauréat :</strong> suivi provisoire (48h/7j) ou définitif avec reçu PDF numéroté et retour tracé.</li>
+                <li><strong>Import Atomique Emails Académiques :</strong> validation globale CSV (tout-ou-rien) pour `@usmba.ac.ma`.</li>
+                <li><strong>Import Décisions eNote :</strong> synchronisation automatique des statuts de passage et redoublement.</li>
+                <li><strong>Cachet & Signature du Directeur :</strong> configuration sécurisée Admin/Directeur injectée dans les actes officiels.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 6: PEDAGOGIE, EMPLOIS DU TEMPS & EXAMENS -->
+      <section class="slide zellige-bg" data-title="Pédagogie & Examens">
+        <div class="zellige-frieze"></div>
+        <div class="slide-body">
+          <div class="slide-header">
+            <div>
+              <div class="eyebrow">05 · Conformité Pédagogique ENCG Fès</div>
+              <h2>Emplois du Temps, Sous-Groupes TD & Chaîne des Examens</h2>
+            </div>
+            <span class="slide-badge">1 Page A4 Paysage · Moteur APOGÉE</span>
+          </div>
+          <div class="grid-4">
+            <div class="card accent-blue">
+              <div class="kpi-value">G1–G4</div>
+              <div class="kpi-label">Sections Amphi (CM)</div>
+              <div class="kpi-sub">~100 étudiants réunis en Tronc Commun, 30–40 en Spécialité</div>
+            </div>
+            <div class="card accent-teal">
+              <div class="kpi-value">G1.1 / G1.2</div>
+              <div class="kpi-label">Sous-Groupes TD/TP</div>
+              <div class="kpi-sub">Répartition alphabétique officielle automatique (A–K / L–Z)</div>
+            </div>
+            <div class="card accent-gold">
+              <div class="kpi-value">1 / 1</div>
+              <div class="kpi-label">PDF A4 Paysage</div>
+              <div class="kpi-sub">Scaling dynamique garanti sans page 2 orpheline</div>
+            </div>
+            <div class="card accent-red">
+              <div class="kpi-value">17 %</div>
+              <div class="kpi-label">Retenue IGR CGI</div>
+              <div class="kpi-sub">Calcul automatique Art. 73-II-F sur vacations certifiées</div>
+            </div>
+          </div>
+          <div class="grid-2" style="flex:1;">
+            <div class="card">
+              <h3>Moteur d’Examens & Délibérations LMD</h3>
+              <ul class="clean">
+                <li>Types d’évaluations dynamiques sans contrainte `enum` (CC1, CC2, TP, Projet, Examen, Rattrapage).</li>
+                <li>Filtrage strict par `group_id` sur toutes les saisies de notes et listes d’appel.</li>
+                <li>Verrouillage optimiste (`version`) évitant tout écrasement concurrent de notes.</li>
+                <li>Exports PV officiels PDF scellé, CSV/Excel UTF-8 BOM et Word sécurisé.</li>
+              </ul>
+            </div>
+            <div class="card">
+              <h3>Gouvernance & Dates Officielles</h3>
+              <ul class="clean">
+                <li>Dates de démarrage officiel CM et TD/TP configurables à chaud via `/api/timetable/dates-config`.</li>
+                <li>Échanges de créneaux entre enseignants (peer-swap) avec validation pédagogique.</li>
+                <li>Convocations d’examens avec affectation salle + numéro de place + scan QR présence.</li>
+                <li>Surveillances d’examens avec confirmation par lien sécurisé et PV d’incident disciplinaire.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 7: SECURITE & CONFORMITE -->
+      <section class="slide zellige-bg" data-title="Sécurité & Conformité">
+        <div class="zellige-frieze"></div>
+        <div class="slide-body">
+          <div class="slide-header">
+            <div>
+              <div class="eyebrow">06 · Sécurité Applicative & CNDP 09-08</div>
+              <h2>Défense en Profondeur & Résultats de Durcissement</h2>
+            </div>
+            <span class="slide-badge">OWASP Top 10 · Zero PII Leak</span>
+          </div>
+          <div class="grid-12" style="flex:1;">
+            <div class="card" style="display:flex; flex-direction:column; gap:12px;">
+              <h3>Matrice de Protection Active</h3>
+              <table class="cmp">
+                <thead>
+                  <tr><th>Couche</th><th>Mécanisme Appliqué</th><th>Statut</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>Authentification & RBAC</td><td>Sanctum + 2FA Admin + Sudo Step-Up + Isolation Routes Pilotage</td><td class="ok">Vérifié (403)</td></tr>
+                  <tr><td>Anti-Brute-Force Public</td><td>Throttle dédié `30 req/min` sur `/verify/*` & `/universal-verify`</td><td class="ok">Actif</td></tr>
+                  <tr><td>En-têtes HTTP & CNDP</td><td>CSP `frame-ancestors 'none'`, COOP, HSTS, `Cache-Control: no-store`</td><td class="ok">Durci</td></tr>
+                  <tr><td>Vie Privée Étudiant</td><td>QR Pass 100 % local (`QRCodeSVG`), zéro CNE envoyé à un tiers</td><td class="ok">Conforme</td></tr>
+                  <tr><td>Ségrégation RH CGI</td><td>Garde 403 Permanent vs Vacataire sur tous les actes & PDFs</td><td class="ok">Testé E2E</td></tr>
+                  <tr><td>Intégrité Documentaire</td><td>Registre SHA-256 + QR Universel + Révocation instantanée</td><td class="ok">Actif</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="card" style="display:flex; flex-direction:column; justify-content:space-between;">
+              <div>
+                <h3>Couverture de Vérification Automatisée</h3>
+                <p class="kpi-sub" style="margin-bottom:8px;">Qualité mesurée sur la branche actuelle</p>
+              </div>
+              <div class="chart-box"><canvas id="qaChart"></canvas></div>
+              <p class="kpi-sub" style="text-align:center;"><strong>0</strong> erreur TypeScript · <strong>0</strong> warning Oxlint · <strong>0</strong> `Mail::raw`</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 8: PERFORMANCES & OPTIMISATION -->
+      <section class="slide zellige-bg" data-title="Performances">
+        <div class="zellige-frieze"></div>
+        <div class="slide-body">
+          <div class="slide-header">
+            <div>
+              <div class="eyebrow">07 · Performances & Scalabilité</div>
+              <h2>Optimisations Backend (SQL/Redis) & Frontend (Vite 8)</h2>
+            </div>
+            <span class="slide-badge">Build 6,17 s · Bundle -40 %</span>
+          </div>
+          <div class="grid-12" style="flex:1;">
+            <div class="card" style="display:flex; flex-direction:column; justify-content:space-between;">
+              <div>
+                <h3>Réduction du Bundle Principal & Requêtes SQL</h3>
+                <p class="kpi-sub" style="margin-bottom:8px;">Avant vs Après la passe d’optimisation</p>
+              </div>
+              <div class="chart-box"><canvas id="perfChart"></canvas></div>
+              <p class="kpi-sub" style="text-align:center;">Découpage immutable : `vendor-react`, `vendor-charts`, `vendor-icons`, `vendor-i18n`, `vendor-motion`</p>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:14px;">
+              <div class="card accent-blue">
+                <h3>Backend : Zéro N+1 & Cache Scopé</h3>
+                <ul class="clean">
+                  <li>13 requêtes admin réduites à 4 agrégations conditionnelles SQL + cache Redis 90 s.</li>
+                  <li>Suppression des boucles N+1 dans `DashboardAnalyticsService` (modules enseignant) et `PilotageController` (heures vacataires).</li>
+                  <li>Bouton « Actualiser » relié à `?refresh=1` pour lecture instantanée temps réel.</li>
+                </ul>
+              </div>
+              <div class="card accent-teal">
+                <h3>Frontend : Réactivité & Sobriété Réseau</h3>
+                <ul class="clean">
+                  <li>`index.js` allégé de <strong>399 kB → 240,6 kB</strong> (70,5 kB gzip).</li>
+                  <li>Polling Admin ramené de 15 s à 60 s (suspendu en arrière-plan) + `refetchOnWindowFocus: false`.</li>
+                  <li>Refactoring modulaire des écrans géants (`pvExports.ts`, `rosterTypes.ts`, `RosterHelperWidgets.tsx`).</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 9: BENCHMARK VS E-ETUDIANT -->
+      <section class="slide zellige-bg" data-title="Comparatif Marché">
+        <div class="zellige-frieze"></div>
+        <div class="slide-body">
+          <div class="slide-header">
+            <div>
+              <div class="eyebrow">08 · Positionnement Institutionnel</div>
+              <h2>ENCG Fès ERP 360° vs Portail Administratif Classique</h2>
+            </div>
+            <span class="slide-badge">Avantage Fonctionnel & Technologique</span>
+          </div>
+          <div style="flex:1; display:flex; flex-direction:column; justify-content:center;">
+            <table class="cmp">
+              <thead>
+                <tr>
+                  <th style="width:26%;">Domaine</th>
+                  <th style="width:34%;">Portail Classique (e-Étudiant)</th>
+                  <th style="width:40%;">ENCG Fès ERP 360°</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td><strong>Cartes Étudiantes</strong></td><td class="warn">Modèle figé ou traitement externe</td><td class="ok">Studio Zellige ISO CR80 Direct PVC + DomPDF + 7 cases AP/DENCG + QR</td></tr>
+                <tr><td><strong>Authentification Actes</strong></td><td class="warn">Cachet papier uniquement</td><td class="ok">Registre SHA-256 + Vérification Publique `/verify` + Révocation</td></tr>
+                <tr><td><strong>Vacataires & Fiscalité</strong></td><td class="warn">Suivi manuel hors plateforme</td><td class="ok">Ségrégation 403 + Contrat PDF + Bordereau + IGR 17 % CGI Art. 73-II-F</td></tr>
+                <tr><td><strong>Emploi du Temps & TD</strong></td><td class="warn">PDF statiques publiés manuellement</td><td class="ok">Moteur CM (`G1–G4`) / TD (`G1.1/G1.2`) + Export PDF 1 page A4 + iCal</td></tr>
+                <tr><td><strong>Scolarité 360°</strong></td><td class="warn">Retraits Bac & emails en tableurs</td><td class="ok">Retraits Bac tracés + Import atomique `@usmba.ac.ma` + Sync eNote</td></tr>
+                <tr><td><strong>Expérience & IA</strong></td><td class="warn">Interface bureau non responsive</td><td class="ok">PWA Mobile + FR/AR RTL + Dark Mode + Cahier Vocal IA + Tuteur & QCM IA</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 10: SCENARIO DE DEMO & CONCLUSION -->
+      <section class="slide dark zellige-bg" data-title="Scénario de Démo Jury">
+        <div class="zellige-frieze"></div>
+        <div class="slide-body">
+          <div class="slide-header">
+            <div>
+              <div class="eyebrow">09 · Guide de Démonstration Live (7 Minutes)</div>
+              <h2>Parcours Clé en Main pour la Soutenance & la Direction</h2>
+            </div>
+            <span class="slide-badge">Prêt pour Production ENCG Fès</span>
+          </div>
+          <div class="grid-2" style="flex:1; align-content:center;">
+            <div style="display:flex; flex-direction:column; gap:10px;">
+              <div class="demo-step">
+                <div class="step-num">1</div>
+                <div><strong style="color:#DFA642;">Portail Public & Inscriptions (1 min)</strong><div class="kpi-sub">Montrer la page d’accueil Bleu de Fès/Zellige, le Flash Info dynamique, puis basculer l’ouverture/fermeture des inscriptions depuis l’Admin.</div></div>
+              </div>
+              <div class="demo-step">
+                <div class="step-num">2</div>
+                <div><strong style="color:#DFA642;">Studio Cartes PVC Zellige & QR (2 min)</strong><div class="kpi-sub">Ouvrir `/admin/student-cards`, montrer le contrôle qualité pré-impression, l’aperçu Recto/Verso 7 cases, l’export PDF CR80 et le scan sur `/verify`.</div></div>
+              </div>
+              <div class="demo-step">
+                <div class="step-num">3</div>
+                <div><strong style="color:#DFA642;">Espace Étudiant & Affectation TD (1,5 min)</strong><div class="kpi-sub">Montrer la Section Amphi (`G1`), le sous-groupe TD (`G1.1`), le Pass QR 100 % local, les convocations examens et le Guichet 1-clic.</div></div>
+              </div>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:10px;">
+              <div class="demo-step">
+                <div class="step-num">4</div>
+                <div><strong style="color:#9EE3DE;">Espace Enseignant Permanent vs Vacataire (1,5 min)</strong><div class="kpi-sub">Comparer les actes autorisés (IGR 17 % CGI Art. 73-II-F vs Attestation de Travail), l’émargement Ordre de Service et le Cahier de Texte.</div></div>
+              </div>
+              <div class="demo-step">
+                <div class="step-num">5</div>
+                <div><strong style="color:#9EE3DE;">Cockpit Direction, PV & Audit CNDP (1 min)</strong><div class="kpi-sub">Filtrer par filière en temps réel, présenter les Retraits Bac, le PV APOGÉE, le Journal CNDP 09-08 et l’Atlas Archify 3D (174 tables + 9 workflows).</div></div>
+              </div>
+              <div class="card" style="border-color:rgba(223,166,66,0.4); background:rgba(223,166,66,0.1); padding:14px 16px;">
+                <div style="font-family:var(--font-display); font-size:20px; font-weight:700; color:#DFA642;">Merci pour votre attention</div>
+                <div class="kpi-sub" style="color:rgba(255,255,255,0.88);">École Nationale de Commerce et de Gestion de Fès — Université Sidi Mohamed Ben Abdellah · ERP Souverain v1</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- HUD FOOTER -->
+      <div class="slide-footer">
+        <div>ENCG Fès · USMBA — Présentation Exécutive ERP</div>
+        <div class="dots" id="dots"></div>
+        <div class="nav-group">
+          <span id="counter" style="min-width:44px; text-align:right; color:#DFA642;">1 / 10</span>
+          <button class="nav-btn" id="prevBtn" title="Précédent (←)">← Préc.</button>
+          <button class="nav-btn" id="nextBtn" title="Suivant (→)">Suiv. →</button>
+          <button class="nav-btn" id="fsBtn" title="Plein écran (F)">⛶</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    const dotsEl = document.getElementById('dots');
+    const counterEl = document.getElementById('counter');
+    const progressEl = document.getElementById('progressFill');
+    let current = 0;
+
+    slides.forEach((s, idx) => {
+      const dot = document.createElement('button');
+      dot.className = 'dot' + (idx === 0 ? ' active' : '');
+      dot.title = `${idx + 1}. ${s.dataset.title || ''}`;
+      dot.setAttribute('aria-label', `Aller à la slide ${idx + 1}`);
+      dot.style.border = 'none';
+      dot.onclick = () => goTo(idx);
+      dotsEl.appendChild(dot);
+    });
+
+    function goTo(index) {
+      current = Math.max(0, Math.min(slides.length - 1, index));
+      slides.forEach((s, i) => s.classList.toggle('active', i === current));
+      Array.from(dotsEl.children).forEach((d, i) => d.classList.toggle('active', i === current));
+      counterEl.textContent = `${current + 1} / ${slides.length}`;
+      progressEl.style.width = `${((current + 1) / slides.length) * 100}%`;
+    }
+
+    document.getElementById('prevBtn').onclick = () => goTo(current - 1);
+    document.getElementById('nextBtn').onclick = () => goTo(current + 1);
+    document.getElementById('fsBtn').onclick = () => {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+      else document.exitFullscreen?.();
+    };
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); goTo(current + 1); }
+      else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); goTo(current - 1); }
+      else if (e.key === 'Home') goTo(0);
+      else if (e.key === 'End') goTo(slides.length - 1);
+      else if (e.key.toLowerCase() === 'f') document.getElementById('fsBtn').click();
+    });
+
+    // Touch swipe support
+    let touchX = null;
+    document.addEventListener('touchstart', (e) => { touchX = e.touches[0].clientX; }, { passive: true });
+    document.addEventListener('touchend', (e) => {
+      if (touchX === null) return;
+      const dx = e.changedTouches[0].clientX - touchX;
+      if (Math.abs(dx) > 45) goTo(current + (dx < 0 ? 1 : -1));
+      touchX = null;
+    }, { passive: true });
+
+    // Charts (graceful if offline)
+    if (typeof Chart !== 'undefined') {
+      Chart.defaults.font.family = "'Plus Jakarta Sans', sans-serif";
+      Chart.defaults.color = '#334155';
+
+      new Chart(document.getElementById('dbChart'), {
+        type: 'doughnut',
+        data: {
+          labels: ['Pédagogie & Examens', 'Scolarité & Admissions', 'RH & Vacations CGI', 'LMS, IA & Vie Campus', 'Sécurité, Audit & PDF'],
+          datasets: [{
+            data: [46, 38, 26, 36, 28],
+            backgroundColor: ['#133A72', '#2A7B76', '#C88A1B', '#3B82F6', '#A31F24'],
+            borderWidth: 2,
+            borderColor: '#FFFFFF'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '62%',
+          plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10.5 } } } }
+        }
+      });
+
+      new Chart(document.getElementById('qaChart'), {
+        type: 'bar',
+        data: {
+          labels: ['Tests Sécurité & 360°', 'Lint (516 fichiers)', 'TypeScript Strict', 'Syntaxe PHP'],
+          datasets: [{
+            label: 'Taux de conformité (%)',
+            data: [100, 100, 100, 100],
+            backgroundColor: ['#133A72', '#2A7B76', '#C88A1B', '#1E4E8C'],
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: { y: { beginAtZero: true, max: 100, ticks: { callback: (v) => v + '%' } } },
+          plugins: { legend: { display: false } }
+        }
+      });
+
+      new Chart(document.getElementById('perfChart'), {
+        type: 'bar',
+        data: {
+          labels: ['Bundle App index.js (kB)', 'Requêtes SQL Admin', 'Intervalle Polling (req/min)'],
+          datasets: [
+            { label: 'Avant', data: [399, 13, 4], backgroundColor: 'rgba(163, 31, 36, 0.72)', borderRadius: 6 },
+            { label: 'Après', data: [240.6, 4, 1], backgroundColor: '#2A7B76', borderRadius: 6 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom', labels: { boxWidth: 11 } } }
+        }
+      });
+    }
+  </script>
+</body>
+</html>

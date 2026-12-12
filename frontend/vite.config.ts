@@ -16,14 +16,14 @@ export default defineConfig({
         name: 'ENCG Fès ERP',
         short_name: 'ENCG ERP',
         description: 'University Management System for ENCG Fès',
-        theme_color: '#A80A0B',
-        background_color: '#F5F7FA',
+        theme_color: '#133A72',
+        background_color: '#FCFBF8',
         display: 'standalone',
         shortcuts: [
           { name: 'Notes', short_name: 'Notes', url: '/student/grades', description: 'Consulter les notes' },
           { name: 'Convocations', short_name: 'Convocs', url: '/student/convocations' },
           { name: 'Justificatif', short_name: 'Absence', url: '/student/absences' },
-          { name: 'Présence cours', short_name: 'QR', url: '/student/attendance' },
+          { name: 'Carte Étudiant', short_name: 'Carte QR', url: '/student/card', description: 'Carte officielle et QR Code' },
         ],
         icons: [
           {
@@ -103,6 +103,19 @@ export default defineConfig({
     sourcemap: false,
     cssCodeSplit: true,
     chunkSizeWarningLimit: 800,
-
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return undefined
+          if (id.includes('recharts') || id.includes('d3-')) return 'vendor-charts'
+          if (id.includes('lucide-react')) return 'vendor-icons'
+          if (id.includes('@tanstack/react-query')) return 'vendor-query'
+          if (id.includes('i18next')) return 'vendor-i18n'
+          if (id.includes('framer-motion')) return 'vendor-motion'
+          if (id.includes('react-router') || id.includes('react-dom') || id.includes('/react/')) return 'vendor-react'
+          return undefined
+        },
+      },
+    },
   },
 })

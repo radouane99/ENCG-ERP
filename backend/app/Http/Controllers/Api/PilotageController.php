@@ -161,24 +161,33 @@ class PilotageController extends Controller
 
         $vacataireLoad = [];
         if (Schema::hasTable('vacation_contracts')) {
-            $vacataireLoad = VacationContract::query()
+            $contracts = VacationContract::query()
                 ->select('id', 'first_name', 'last_name', 'agreed_hours', 'max_hours_per_module', 'status')
                 ->latest('id')
                 ->take(20)
-                ->get()
-                ->map(function ($c) {
-                    $hours = (float) VacationSession::where('vacation_contract_id', $c->id)->sum('hours');
-                    $cap = (int) ($c->max_hours_per_module ?: 45);
+                ->get();
 
-                    return [
-                        'id' => $c->id,
-                        'name' => trim($c->first_name.' '.$c->last_name),
-                        'hours' => $hours,
-                        'cap' => $cap,
-                        'ratio' => $cap > 0 ? round($hours / $cap, 2) : 0,
-                        'status' => $c->status,
-                    ];
-                });
+            $hoursByContract = $contracts->isNotEmpty()
+                ? VacationSession::query()
+                    ->whereIn('vacation_contract_id', $contracts->pluck('id'))
+                    ->selectRaw('vacation_contract_id, COALESCE(SUM(hours), 0) as total_hours')
+                    ->groupBy('vacation_contract_id')
+                    ->pluck('total_hours', 'vacation_contract_id')
+                : collect();
+
+            $vacataireLoad = $contracts->map(function ($c) use ($hoursByContract) {
+                $hours = (float) ($hoursByContract->get($c->id, 0));
+                $cap = (int) ($c->max_hours_per_module ?: 45);
+
+                return [
+                    'id' => $c->id,
+                    'name' => trim($c->first_name.' '.$c->last_name),
+                    'hours' => $hours,
+                    'cap' => $cap,
+                    'ratio' => $cap > 0 ? round($hours / $cap, 2) : 0,
+                    'status' => $c->status,
+                ];
+            });
         }
 
         return response()->json([

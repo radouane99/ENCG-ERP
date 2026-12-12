@@ -14,7 +14,7 @@ CheckCircle2,ShieldAlert,
 RefreshCcw,FileSpreadsheet,Filter,Check,X,
 BrainCircuit,ShieldCheck,Link2,Calendar,Lock,
 Stamp,Trophy,TrendingUp,TrendingDown,ArrowUpRight,Bell,BarChart3,
-BookOpen,Award,Target,Wifi
+BookOpen,Award,Target,Wifi,CreditCard,FolderOutput
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { cn } from '@shared/lib/utils';
@@ -119,6 +119,8 @@ const DICT = {
 const QUICK_ACTIONS = [
   { label: 'Admissions TAFEM / CNAEM', path: '/academic/enrollments', icon: Trophy, iconBg: 'bg-[#C88A1B]/12 text-[#9A670E] dark:text-[#DFA642]' },
   { label: 'Guichet Unique', path: '/admin/guichet', icon: Stamp, iconBg: 'bg-primary/10 text-primary' },
+  { label: 'Cartes PVC Zellige', path: '/admin/student-cards', icon: CreditCard, iconBg: 'bg-[#133A72]/12 text-[#133A72] dark:text-[#7BA6E8]' },
+  { label: 'Retraits Dossiers Bac', path: '/admin/dossier-withdrawals', icon: FolderOutput, iconBg: 'bg-[#2A7B76]/12 text-[#1F615D] dark:text-[#66C7C1]' },
   { label: 'Notes & PV', path: '/admin/grades/pv', icon: FileSpreadsheet, iconBg: 'bg-[#2A7B76]/12 text-[#1F615D] dark:text-[#66C7C1]' },
   { label: 'Convocations', path: '/admin/convocations', icon: CalendarCheck, iconBg: 'bg-[#A31F24]/10 text-[#A31F24] dark:text-[#E57376]' },
   { label: 'Export APOGEE', path: '/admin/exams/pv-archive', icon: Link2, iconBg: 'bg-primary/10 text-primary' },
@@ -150,7 +152,7 @@ export default function AdminDashboard() {
 
   const activeAcademicYear = settingsData?.academic_year?.label || '2026-2027';
 
-  const { data: statsData, isLoading, refetch } = useQuery({
+  const { data: statsData, isLoading, isFetching } = useQuery({
     queryKey: ['admin-dashboard-stats', selectedFiliere, selectedSemester],
     queryFn: async () => {
       const res = await api.get('/dashboard/stats', {
@@ -158,8 +160,31 @@ export default function AdminDashboard() {
       });
       return res.data.data;
     },
-    refetchInterval: 15000,
+    refetchInterval: 60_000,
+    refetchIntervalInBackground: false,
   });
+
+  const handleForceRefresh = async (silent = false) => {
+    setIsAiRunning(true);
+    try {
+      const res = await api.get('/dashboard/stats', {
+        params: { filiere: selectedFiliere, semester: selectedSemester, refresh: 1 },
+      });
+      queryClient.setQueryData(
+        ['admin-dashboard-stats', selectedFiliere, selectedSemester],
+        res.data.data,
+      );
+      if (!silent) {
+        toast.success('Indicateurs actualisés en temps réel', {
+          description: 'Données scolarité, examens et guichet synchronisées depuis la base de données.',
+        });
+      }
+    } catch {
+      toast.error('Impossible d’actualiser les indicateurs pour le moment.');
+    } finally {
+      setIsAiRunning(false);
+    }
+  };
 
   const approveMutation = useMutation({
     mutationFn: async ({ id, targetType }: { id: number | string; targetType: string }) => {
@@ -192,11 +217,7 @@ export default function AdminDashboard() {
   });
 
   const handleRunAiDiagnostic = () => {
-    setIsAiRunning(true);
-    setTimeout(() => {
-      setIsAiRunning(false);
-      toast.success("Diagnostic Neuronale terminé !", { description: "Recommandations synchronisées avec les départements." });
-    }, 1400);
+    void handleForceRefresh(false);
   };
 
   const studentsCount = statsData?.activeStudentsCount ?? statsData?.studentsCount ?? 72;
@@ -298,10 +319,11 @@ export default function AdminDashboard() {
                 <div className="flex flex-wrap items-center justify-end gap-2">
                   <AdmissionsPortalVisibilityToggle variant="banner" />
                   <button
-                    onClick={() => refetch()}
-                    className="flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold text-white bg-white/12 hover:bg-white/20 border border-white/20 transition-colors cursor-pointer"
+                    onClick={() => void handleForceRefresh(false)}
+                    disabled={isAiRunning || isFetching}
+                    className="flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold text-white bg-white/12 hover:bg-white/20 border border-white/20 transition-colors cursor-pointer disabled:opacity-60"
                   >
-                    <RefreshCcw className={cn("w-3.5 h-3.5 text-[#DFA642]", isLoading && "animate-spin")} />
+                    <RefreshCcw className={cn("w-3.5 h-3.5 text-[#DFA642]", (isLoading || isFetching || isAiRunning) && "animate-spin")} />
                     <span>{t.refreshBtn}</span>
                   </button>
                 </div>
@@ -325,7 +347,7 @@ export default function AdminDashboard() {
         {/* ══════════════════════════════════════════════════════════════
             QUICK ACTIONS — Institutional Access Bar
         ══════════════════════════════════════════════════════════════ */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
           {QUICK_ACTIONS.map((action) => (
             <Link
               key={action.path}

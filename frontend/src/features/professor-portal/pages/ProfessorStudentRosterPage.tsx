@@ -10,144 +10,29 @@ import { toast } from 'sonner';
 import { useAuthStore } from '@/stores/authStore';
 import { cn } from '@shared/lib/utils';
 import { offlineAttendanceStore } from '@/shared/lib/offlineAttendanceStore';
+import {
+  SEANCES,
+  TAG_CONFIG,
+  getDateForScheduleDay,
+  type ExamPeriod,
+  type ModuleOption,
+  type OptionsPayload,
+  type StudentRow,
+  type ListMode,
+  type PdfMode,
+  type PdfOrientation,
+  type ViewMode,
+  type AttendanceFilter,
+  type AnnotationTag,
+  type StudentAnnotation,
+  type RattrapageAttendanceRecord,
+  type RattrapageSession,
+  type SeanceData,
+  type ScheduleItem,
+} from '../model/rosterTypes';
+import { StatCard, PdfModeCard, NoModulesPlaceholder } from '../components/RosterHelperWidgets';
 
-// ─── Types ───────────────────────────────────────────────────────────────────
-
-interface SectionOption {
-  group_id: number;
-  group_code: string;
-  filiere_name: string;
-  semester: string;
-  academic_year: string;
-  sub_groups: string[];
-}
-
-interface ModuleOption {
-  module_id: number;
-  module_name: string;
-  module_code: string;
-  sections: SectionOption[];
-}
-
-interface ExamPeriod {
-  id: string | number;
-  name: string;
-  type: string;
-  start_date: string;
-  end_date: string;
-}
-
-interface OptionsPayload {
-  modules: ModuleOption[];
-  exam_periods?: ExamPeriod[];
-  current_exam_period?: ExamPeriod | null;
-}
-
-interface StudentRow {
-  id: number;
-  matricule: string;
-  cne: string;
-  massar_code: string;
-  cin: string;
-  first_name: string;
-  last_name: string;
-  section: string;
-  sub_group: string;
-  gender?: 'M' | 'F';
-}
-
-type ListMode = 'section' | 'subgroup';
-type PdfMode = 'emargement' | 'seances';
-type PdfOrientation = 'portrait' | 'paysage';
-type ViewMode = 'table' | 'cards' | 'voice';
-type AttendanceFilter = 'all' | 'present' | 'absent' | 'annotated';
-type AnnotationTag = 'justifie' | 'retard' | 'exclusion' | 'rattrapage' | 'remarque';
-
-interface StudentAnnotation {
-  text: string;
-  tag?: AnnotationTag;
-}
-
-export interface RattrapageAttendanceRecord {
-  studentId: number;
-  status: 'present' | 'absent' | 'retard' | 'excuse';
-  note?: string;
-  regularized?: boolean;
-}
-
-export interface RattrapageSession {
-  id: string;
-  originalSeance: string;
-  date: string;
-  timeSlot: string;
-  room: string;
-  title: string;
-  records: RattrapageAttendanceRecord[];
-  createdAt: string;
-}
-
-interface SeanceData {
-  absentIds: number[];
-  annotations: Record<number, StudentAnnotation>;
-  isLocked: boolean;
-  date: string;
-  savedAt?: string;
-  isSavedToDb?: boolean;
-  session_id?: number;
-  rattrapages?: RattrapageSession[];
-}
-
-const SEANCES = Array.from({ length: 12 }, (_, i) => `S${i + 1}`);
-
-const TAG_CONFIG: Record<AnnotationTag, { label: string; bg: string; text: string; border: string }> = {
-  justifie: { label: 'Justifié', bg: 'bg-emerald-500/15', text: 'text-emerald-300', border: 'border-emerald-500/30' },
-  retard: { label: 'Retard', bg: 'bg-amber-500/15', text: 'text-amber-300', border: 'border-amber-500/30' },
-  exclusion: { label: 'Exclusion', bg: 'bg-rose-500/15', text: 'text-rose-300', border: 'border-rose-500/30' },
-  rattrapage: { label: 'Rattrapage', bg: 'bg-purple-500/15', text: 'text-purple-300', border: 'border-purple-500/30' },
-  remarque: { label: 'Remarque', bg: 'bg-blue-500/15', text: 'text-blue-300', border: 'border-blue-500/30' },
-};
-
-// ─── Helpers ─────────────────────────────────────────────────────────────────
-
-interface ScheduleItem {
-  id: number;
-  module_id: number;
-  module_code: string;
-  module_name: string;
-  group_id: number;
-  group_code: string;
-  filiere_name?: string;
-  semester?: string;
-  day_of_week: number; // 1=Monday … 7=Sunday
-  day_name: string;   // "Lundi", "Mardi"…
-  start_time: string; // "08:00"
-  end_time: string;
-  room?: string;
-  type: string;       // "CM", "TD", "TP"
-  sub_groups?: string[];
-}
-
-/** Returns the date (YYYY-MM-DD) of the given ISO day within the current academic week (Monday to Saturday). */
-function getDateForScheduleDay(dayOfWeek: number): string {
-  const today = new Date();
-  const todayJs = today.getDay(); // 0=Sun, 1=Mon, ..., 6=Sat
-  const currentIsoDay = todayJs === 0 ? 7 : todayJs; // 1=Mon ... 7=Sun
-
-  // Calculate Monday of current academic week
-  const monday = new Date(today);
-  monday.setDate(today.getDate() - (currentIsoDay - 1));
-
-  // Target day within current week
-  const target = new Date(monday);
-  target.setDate(monday.getDate() + (dayOfWeek - 1));
-
-  const y = target.getFullYear();
-  const m = String(target.getMonth() + 1).padStart(2, '0');
-  const d = String(target.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
-}
-
-
+export type { RattrapageAttendanceRecord, RattrapageSession };
 
 // ─── Component ───────────────────────────────────────────────────────────────
 
@@ -4703,76 +4588,6 @@ const [showRattrapageModal, setShowRattrapageModal] = useState(false);
           </div>
         </div>
       )}
-    </div>
-  );
-}
-
-// ─── Sub-Components ──────────────────────────────────────────────────────────
-
-function StatCard({ label, value, icon, color }: {
-  label: string;
-  value: string | number;
-  icon: string;
-  color: 'slate' | 'emerald' | 'rose' | 'sky' | 'amber';
-}) {
-  const colorMap = {
-    slate: 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white',
-    emerald: 'bg-emerald-50/50 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-800/60 text-emerald-700 dark:text-emerald-300',
-    rose: 'bg-rose-50/50 dark:bg-rose-950/20 border-rose-200 dark:border-rose-800/60 text-rose-700 dark:text-rose-300',
-    sky: 'bg-sky-50/50 dark:bg-sky-950/20 border-sky-200 dark:border-sky-800/60 text-sky-700 dark:text-sky-300',
-    amber: 'bg-amber-50/50 dark:bg-amber-950/20 border-amber-200 dark:border-amber-800/60 text-amber-700 dark:text-amber-300',
-  };
-
-  return (
-    <div className={cn('border rounded-2xl p-4 flex flex-col gap-2 shadow-2xs transition-all', colorMap[color])}>
-      <div className="flex items-center justify-between">
-        <span className="text-muted-foreground text-xs uppercase tracking-wider font-bold">{label}</span>
-        <span className="text-base">{icon}</span>
-      </div>
-      <p className="text-2xl font-bold">{value}</p>
-    </div>
-  );
-}
-
-function PdfModeCard({ active, onClick, icon, title, subtitle }: {
-  active: boolean;
-  onClick: () => void;
-  icon: React.ReactNode;
-  title: string;
-  subtitle: string;
-}) {
-  return (
-    <button
-      onClick={onClick}
-      className={cn(
-        'relative flex flex-col items-start gap-2 p-3.5 rounded-2xl border text-left transition-all cursor-pointer',
-        active
-          ? 'bg-blue-50/80 dark:bg-emerald-950/30 border-[#1a3673] dark:border-emerald-500 ring-2 ring-[#1a3673]/20 dark:ring-emerald-500/40 shadow-sm'
-          : "bg-card border-border hover:border-slate-300"
-      )}
-    >
-      {active && <CheckCircle2 className="absolute top-2.5 right-2.5 w-4 h-4 text-[#1a3673] dark:text-emerald-400" />}
-      <div className={cn('p-1.5 rounded-lg', active ? 'text-[#1a3673] dark:text-emerald-400' : 'text-slate-400')}>{icon}</div>
-      <div>
-        <p className={cn('text-sm font-bold', active ? 'text-[#1a3673] dark:text-white' : "text-slate-700 dark:text-foreground")}>{title}</p>
-        <p className="text-[11px] text-muted-foreground mt-0.5 leading-snug">{subtitle}</p>
-      </div>
-    </button>
-  );
-}
-
-function NoModulesPlaceholder() {
-  return (
-    <div className="flex flex-col items-center justify-center py-24 gap-4">
-      <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800">
-        <ShieldAlert className="w-12 h-12 text-amber-600 dark:text-amber-400" />
-      </div>
-      <div className="text-center max-w-md">
-        <h3 className="text-foreground dark:text-white font-bold text-lg mb-2">Aucun module affecté</h3>
-        <p className="text-muted-foreground text-sm leading-relaxed">
-          Vous n'avez pas encore de modules pédagogiques affectés pour cette année universitaire. Veuillez contacter la direction des études de l'ENCG Fès.
-        </p>
-      </div>
     </div>
   );
 }

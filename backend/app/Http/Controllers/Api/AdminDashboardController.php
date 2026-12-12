@@ -35,15 +35,29 @@ class AdminDashboardController extends Controller
      */
     public function getStats(Request $request): JsonResponse
     {
-        $filiereFilter = (string) ($request->query('filiere') ?? 'all');
-        $semesterFilter = (string) ($request->query('semester') ?? 'all');
-        $cacheKey = "admin_dashboard_stats:{$filiereFilter}:{$semesterFilter}";
+        $institutionId = (int) ($request->user()?->institution_id ?? 0);
+        $filiereFilter = trim((string) ($request->query('filiere') ?? 'all'));
+        $semesterFilter = trim((string) ($request->query('semester') ?? 'all'));
+        $cacheKey = "admin_dashboard_stats:{$institutionId}:{$filiereFilter}:{$semesterFilter}";
+
+        if ($request->boolean('refresh')) {
+            Cache::forget($cacheKey);
+        }
 
         $data = Cache::remember($cacheKey, 60, function () use ($filiereFilter) {
-            // 1. Basic Counts
+            // 1. Basic Counts (accept both numeric filiere ID or filiere code from the UI filter)
             $studentsQuery = Student::query();
             if ($filiereFilter !== '' && $filiereFilter !== 'all') {
-                $studentsQuery->whereHas('pathways', fn ($q) => $q->where('filiere_id', $filiereFilter)->where('is_current', true));
+                $resolvedFiliereId = ctype_digit($filiereFilter)
+                    ? (int) $filiereFilter
+                    : Filiere::query()
+                        ->where('code', $filiereFilter)
+                        ->orWhere('name', $filiereFilter)
+                        ->value('id');
+
+                if ($resolvedFiliereId) {
+                    $studentsQuery->whereHas('pathways', fn ($q) => $q->where('filiere_id', $resolvedFiliereId)->where('is_current', true));
+                }
             }
 
             $activeStudentsCount = (clone $studentsQuery)->where('status', 'active')->count();

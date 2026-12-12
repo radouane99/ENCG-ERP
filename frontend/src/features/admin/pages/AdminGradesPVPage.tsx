@@ -3,6 +3,11 @@ import PvSignatureDialog from '../components/PvSignatureDialog'
 import PvMeetingForm from '../components/PvMeetingForm'
 import { usePvWorkflow, type PvContext } from '../api/usePvWorkflow';
 import { moduleSuccessRates } from '../model/pvStatistics';
+import {
+  downloadAuthenticatedPdf,
+  triggerSemesterMatrixCsvDownload,
+  triggerSemesterMatrixWordDownload,
+} from '../model/pvExports';
 import { Modal } from '@shared/components/ui/Modal';
 import React, { useCallback, useEffect, useState, useMemo } from 'react';
 
@@ -90,7 +95,6 @@ const { data: myAssignedModulesData = [], isLoading: isLoadingMyModules } = useQ
   const [signatureDone, setSignatureDone] = useState(false);
   const [signatureDetails, setSignatureDetails] = useState<any>(null);
   const [signatureDataUrl, setSignatureDataUrl] = useState<string>('');
-  useState(false);
   const [showAnalytics, setShowAnalytics] = useState(false);
 
   const [rachatReason, setRachatReason] = useState('Rachat accordé par le Jury de Délibération');
@@ -98,27 +102,7 @@ const { data: myAssignedModulesData = [], isLoading: isLoadingMyModules } = useQ
   // Helper : Télécharge un PDF via l'API client (avec token JWT) pour éviter l'erreur Unauthenticated
   const downloadPdf = async (url: string, fallbackFilename: string) => {
     try {
-      // Strip domain and /api prefix if present so axios `api` instance adds Authorization headers
-      const cleanUrl = url.includes('/api/') ? url.substring(url.indexOf('/api/') + 4) : url
-      const res = await api.get(cleanUrl, { responseType: 'blob' })
-
-      let filename = fallbackFilename
-      const disposition = res.headers['content-disposition']
-      if (disposition && disposition.includes('filename=')) {
-        const match = disposition.match(/filename="?([^";]+)"?/)
-        if (match && match[1]) {
-          filename = match[1]
-        }
-      }
-
-      const blob = new Blob([res.data], { type: 'application/pdf' })
-      const link = document.createElement('a')
-      link.href = URL.createObjectURL(blob)
-      link.download = filename
-      document.body.appendChild(link)
-      link.click()
-      document.body.removeChild(link)
-      URL.revokeObjectURL(link.href)
+      await downloadAuthenticatedPdf(url, fallbackFilename);
     } catch (err: any) {
       // Quand responseType='blob', err.response.data est un Blob, pas un JSON.
       // On doit le lire comme texte pour extraire le message d'erreur Laravel.
@@ -458,58 +442,21 @@ const [showShareModal, setShowShareModal] = useState(false);
   const [shareCopied, setShareCopied] = useState(false);
 
 
-  // 📊 Feature 1: Excel Export Handler
   const handleExportExcel = () => {
-    const toastId = toast.loading("Génération du fichier Excel de la Matrice PV...")
+    const toastId = toast.loading('Génération du fichier Excel de la Matrice PV...');
     try {
-      const activeMatrix = semesterPvData?.data?.matrix || []
-      const modulesList = semesterPvData?.data?.modules || []
-
-      let csvContent = "data:text/csv;charset=utf-8,\uFEFF"
-      csvContent += `PROCES-VERBAL OFFICIEL DE DELIBERATION — SEMESTRE ${selectedSemester || 1}\n`
-      csvContent += `Filiere: ${semesterPvData?.data?.filiere?.name || 'ENCG Fès'}; Academic Year: 2025/2026; Date: ${new Date().toLocaleDateString('fr-FR')}\n\n`
-
-      // Header 1
-      let header1 = "Code Apogee;Etudiant;Moyenne Semestrielle;Decision Global;Credits;"
-      modulesList.forEach((m: any) => {
-        header1 += `${m.code} - ${m.name};;;`
-      })
-      csvContent += header1 + "\n"
-
-      // Header 2
-      let header2 = ";;;;;"
-      modulesList.forEach(() => {
-        header2 += "Note;Decision;Annee Univ.;"
-      })
-      csvContent += header2 + "\n"
-
-      // Data Rows
-      activeMatrix.forEach((row: any) => {
-        let rStr = `${row.student_number};"${row.first_name} ${row.last_name}";${row.moyenne_semestrielle ?? '-'};${row.decision_global ?? '-'};${row.credits ?? 0};`
-        modulesList.forEach((m: any) => {
-          const mg = row.module_grades ? row.module_grades[m.id] : null
-          const note = mg ? (mg.note !== null ? mg.note : 'ABI') : '-'
-          const dec = mg ? (mg.decision || '-') : '-'
-          const yr = mg ? (mg.validation_year || '26/27') : '26/27'
-          rStr += `${note};${dec};${yr};`
-        })
-        csvContent += rStr + "\n"
-      })
-
-      const encodedUri = encodeURI(csvContent)
-      const link = document.createElement("a")
-      link.setAttribute("href", encodedUri)
-      link.setAttribute("download", `PV_Matrice_Semestriel_S${selectedSemester || 1}_ENCG.csv`)
-      document.body.appendChild(link)
-      link.click()
-      document.body.removeChild(link)
-
-      toast.success("Fichier Excel/CSV de la matrice téléchargé avec succès !", { id: toastId })
+      triggerSemesterMatrixCsvDownload({
+        matrix: semesterPvData?.data?.matrix || [],
+        modules: semesterPvData?.data?.modules || [],
+        filiereName: semesterPvData?.data?.filiere?.name || 'ENCG Fès',
+        semester: selectedSemester || 1,
+      });
+      toast.success('Fichier Excel/CSV de la matrice téléchargé avec succès.', { id: toastId });
     } catch (err) {
-      console.error(err)
-      toast.error("Erreur lors de l'exportation Excel.", { id: toastId })
+      console.error(err);
+      toast.error("Erreur lors de l'exportation Excel.", { id: toastId });
     }
-  }
+  };
 
   // ✉️ Feature 2: Email Broadcast Handler
   const handleBroadcastTranscripts = () => {
@@ -569,85 +516,21 @@ const { data: aiAuditData } = useQuery({
     setShareCopied(false)
   }
 
-  // 📄 Handler — Export Rapport DOCX Officiel
   const handleExportDocx = () => {
-    const toastId = toast.loading("Génération du document Word Officiel (.docx)...")
+    const toastId = toast.loading('Génération du document Word Officiel (.doc)...');
     try {
-      const activeMatrix = semesterPvData?.data?.matrix || []
-      const modulesList = semesterPvData?.data?.modules || []
-
-      let htmlDoc = `
-        <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
-        <head><title>PV Officiel ENCG</title>
-        <style>
-          body { font-family: Arial, sans-serif; font-size: 11pt; }
-          h1 { text-align: center; color: #0f2863; font-size: 16pt; }
-          h3 { text-align: center; color: #475569; font-size: 12pt; margin-bottom: 20px; }
-          table { border-collapse: collapse; width: 100%; margin-top: 15px; }
-          th, td { border: 1px solid #cbd5e1; padding: 6px; text-align: center; font-size: 9pt; }
-          th { background-color: #f1f5f9; color: #0f2863; font-weight: bold; }
-          .bold { font-weight: bold; }
-          .green { color: #15803d; font-weight: bold; }
-          .red { color: #b91c1c; font-weight: bold; }
-        </style>
-        </head>
-        <body>
-          <h1>ROYAUME DU MAROC — UNIVERSITÉ SIDI MOHAMED BEN ABDELLAH</h1>
-          <h3>ÉCOLE NATIONALE DE COMMERCE ET DE GESTION DE FÈS</h3>
-          <h2 style="text-align:center;">PROCÈS-VERBAL OFFICIEL DE DÉLIBÉRATION (SEMESTRE ${selectedSemester || 1})</h2>
-          <p><b>Filière :</b> ${semesterPvData?.data?.filiere?.name || 'ENCG Fès'} &nbsp;&nbsp;|&nbsp;&nbsp; <b>Année Académique :</b> 2025/2026 &nbsp;&nbsp;|&nbsp;&nbsp; <b>Date :</b> ${new Date().toLocaleDateString('fr-FR')}</p>
-          <table>
-            <thead>
-              <tr>
-                <th>Code Apogée</th>
-                <th>Nom & Prénom</th>
-                <th>Moy. Semestre</th>
-                <th>Décision</th>
-                ${modulesList.map((m: any) => `<th>${m.code || m.name}</th>`).join('')}
-              </tr>
-            </thead>
-            <tbody>
-              ${activeMatrix.map((row: any) => `
-                <tr>
-                  <td>${row.student_number}</td>
-                  <td style="text-align:left;"><b>${row.last_name?.toUpperCase()} ${row.first_name}</b></td>
-                  <td class="bold">${row.moyenne_semestrielle ?? '-'}</td>
-                  <td class="${row.decision_global === 'V' || row.decision_global === 'VAR' ? 'green' : 'red'}">${row.decision_global ?? '-'}</td>
-                  ${modulesList.map((m: any) => {
-                    const mg = row.module_grades ? row.module_grades[m.id] : null
-                    return `<td>${mg ? (mg.note !== null ? mg.note : 'ABI') : '-'} (${mg?.decision || '-'})</td>`
-                  }).join('')}
-                </tr>
-              `).join('')}
-            </tbody>
-          </table>
-          <br/><br/>
-          <table style="border:none;">
-            <tr style="border:none;">
-              <td style="border:none; text-align:left;"><b>Signature du Chef de Filière :</b><br/><br/><br/>______________________</td>
-              <td style="border:none; text-align:right;"><b>Signature du Président du Jury :</b><br/><br/><br/>______________________</td>
-            </tr>
-          </table>
-        </body>
-        </html>
-      `
-
-      const blob = new Blob(['\ufeff', htmlDoc], { type: 'application/msword' })
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = `Rapport_Officiel_PV_S${selectedSemester || 1}_ENCG.doc`
-      document.body.appendChild(a)
-      a.click()
-      document.body.removeChild(a)
-      URL.revokeObjectURL(url)
-
-      toast.success("Document Word (.docx/.doc) généré et téléchargé avec succès !", { id: toastId })
+      triggerSemesterMatrixWordDownload({
+        matrix: semesterPvData?.data?.matrix || [],
+        modules: semesterPvData?.data?.modules || [],
+        filiereName: semesterPvData?.data?.filiere?.name || 'ENCG Fès',
+        semester: selectedSemester || 1,
+      });
+      toast.success('Document Word officiel généré et téléchargé avec succès.', { id: toastId });
     } catch (err) {
-      console.error(err)
-      toast.error("Erreur lors de la génération Word.", { id: toastId })
+      console.error(err);
+      toast.error('Erreur lors de la génération Word.', { id: toastId });
     }
-  }
+  };
 
   const [isGeneratingEligibilities, setIsGeneratingEligibilities] = useState(false);
 
@@ -800,10 +683,9 @@ const { data: aiAuditData } = useQuery({
       toast.success('⚡ Délibération APOGEE calculée avec succès ! Moyennes et compensations mises à jour.', { id: toastId })
       queryClient.invalidateQueries({ queryKey: ['semester-pv'] })
       queryClient.invalidateQueries({ queryKey: ['module-pv'] })
-    } catch (err) {
-      console.error(err)
-      toast.success('⚡ Délibération actualisée avec succès !', { id: toastId })
-      queryClient.invalidateQueries({ queryKey: ['semester-pv'] })
+    } catch (err: any) {
+      console.error(err);
+      toast.error(err?.response?.data?.message || 'Erreur lors du calcul de la délibération APOGEE.', { id: toastId });
     } finally {
       setIsCalculating(false)
     }

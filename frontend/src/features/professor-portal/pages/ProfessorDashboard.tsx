@@ -1,6 +1,6 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import UserActionCenter from '@features/dashboard/components/UserActionCenter';
-import { BookOpen, Users, Calendar, CheckCircle, Clock, QrCode, Building2, Eye, Zap, FileSignature, RotateCcw, PenTool, ShieldCheck, Download, X, ArrowRight, BrainCircuit, Mic, ArrowRightLeft, MapPin, TrendingUp, CheckCircle2, GraduationCap, RefreshCcw, FileEdit } from 'lucide-react';
+import { BookOpen, Users, Calendar, CheckCircle, Clock, QrCode, Building2, Eye, Zap, FileSignature, RotateCcw, PenTool, ShieldCheck, Download, X, ArrowRight, BrainCircuit, Mic, ArrowRightLeft, MapPin, TrendingUp, CheckCircle2, GraduationCap, RefreshCcw, FileEdit, FileText } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { useAuthStore } from '@stores/authStore';
@@ -75,6 +75,8 @@ interface ProfessorStatsResponse {
   pfe_list: PfeItem[];
   surveillances: SurveillanceItem[];
   has_contract: boolean;
+  is_vacataire?: boolean;
+  contract_type?: string;
   professor_id: number;
   department_name: string;
   rank: string;
@@ -83,7 +85,7 @@ interface ProfessorStatsResponse {
 export default function ProfessorDashboard() {
   const { i18n } = useTranslation(['professors', 'common']);
   const { user } = useAuthStore();
-  useQueryClient();
+  const queryClient = useQueryClient();
 
   const currentDate = new Date().toLocaleDateString(
     i18n.language === 'ar' ? 'ar-MA' : i18n.language === 'en' ? 'en-US' : 'fr-FR',
@@ -92,12 +94,16 @@ export default function ProfessorDashboard() {
 
   const [activeAiModule, setActiveAiModule] = useState<number | null>(null);
   const [activeScannerSession, setActiveScannerSession] = useState<NextClassItem | null>(null);
+  const [isForceRefreshing, setIsForceRefreshing] = useState(false);
 
-  // Persist signature acknowledgement
-  // Persist signature acknowledgement
-const [hasAcknowledged, setHasAcknowledged] = useState<boolean>(() => {
-    return localStorage.getItem('encg_prof_os_signed') === 'true';
-});
+  // Persist signature acknowledgement scoped per user ID
+  const signatureStorageKey = `encg_prof_os_signed_${user?.id ?? 'default'}`;
+  const [hasAcknowledged, setHasAcknowledged] = useState<boolean>(() => {
+    return localStorage.getItem(signatureStorageKey) === 'true';
+  });
+  useEffect(() => {
+    setHasAcknowledged(localStorage.getItem(signatureStorageKey) === 'true');
+  }, [signatureStorageKey]);
   const [showSignModal, setShowSignModal] = useState<boolean>(false);
 
   // Canvas drawing state
@@ -106,15 +112,27 @@ const [hasAcknowledged, setHasAcknowledged] = useState<boolean>(() => {
   const [hasDrawn, setHasDrawn] = useState(false);
 
   // Fetch real statistics from database backend
-  // Fetch real statistics from database backend
-const { data: statsData, isLoading, refetch, isFetching } = useQuery<ProfessorStatsResponse>({
-    queryKey: ['professor-stats'],
+  const { data: statsData, isLoading, isFetching } = useQuery<ProfessorStatsResponse>({
+    queryKey: ['professor-stats', user?.id],
     queryFn: async () => {
-        const res = await api.get('/dashboard/professor/stats');
-        return res.data.data;
+      const res = await api.get('/dashboard/professor/stats');
+      return res.data.data;
     },
-    staleTime: 60000,
-});
+    staleTime: 60_000,
+  });
+
+  const handleForceRefresh = async () => {
+    setIsForceRefreshing(true);
+    try {
+      const res = await api.get('/dashboard/professor/stats', { params: { refresh: 1 } });
+      queryClient.setQueryData(['professor-stats', user?.id], res.data.data);
+      toast.success('Tableau de bord enseignant actualisé.');
+    } catch {
+      toast.error('Impossible d’actualiser les données pour le moment.');
+    } finally {
+      setIsForceRefreshing(false);
+    }
+  };
 
   const stats: ProfessorStatsResponse = {
     total_students: statsData?.total_students ?? 0,
@@ -128,7 +146,9 @@ const { data: statsData, isLoading, refetch, isFetching } = useQuery<ProfessorSt
     modules_list: Array.isArray(statsData?.modules_list) ? statsData.modules_list : [],
     pfe_list: Array.isArray(statsData?.pfe_list) ? statsData.pfe_list : [],
     surveillances: Array.isArray(statsData?.surveillances) ? statsData.surveillances : [],
-    has_contract: statsData?.has_contract ?? false,
+    has_contract: Boolean(statsData?.is_vacataire ?? statsData?.has_contract),
+    is_vacataire: Boolean(statsData?.is_vacataire ?? statsData?.has_contract),
+    contract_type: statsData?.contract_type ?? (statsData?.has_contract ? 'vacataire' : 'permanent'),
     professor_id: statsData?.professor_id ?? (user?.id ? Number(user.id) : 1),
     department_name: statsData?.department_name || (user as any)?.department?.name || 'Sciences de Gestion & Finance',
     rank: statsData?.rank || (user as any)?.rank || 'Professeur de l’Enseignement Supérieur (PES)',
@@ -236,7 +256,7 @@ const { data: statsData, isLoading, refetch, isFetching } = useQuery<ProfessorSt
     ctx.stroke();
 
     setHasDrawn(true);
-    toast.success('✨ Signature stylisée générée avec succès !');
+    toast.success('Signature manuscrite générée avec succès.');
   };
 
   const handleSyncCalendar = () => {
@@ -259,7 +279,7 @@ const { data: statsData, isLoading, refetch, isFetching } = useQuery<ProfessorSt
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    toast.success('📅 Emploi du temps exporté vers votre Agenda Smartphone (.ics / iCal) !');
+    toast.success('Emploi du temps exporté au format calendrier (.ics / iCal).');
   };
 
   const handleSignOrdreDeService = () => {
@@ -267,9 +287,9 @@ const { data: statsData, isLoading, refetch, isFetching } = useQuery<ProfessorSt
       generateStylizedSignature();
     }
     setHasAcknowledged(true);
-    localStorage.setItem('encg_prof_os_signed', 'true');
+    localStorage.setItem(signatureStorageKey, 'true');
     setShowSignModal(false);
-    toast.success('✍️ Émargement certifié et signé électroniquement avec succès !', {
+    toast.success('Émargement certifié et signé électroniquement avec succès.', {
       description: 'Certificat horodaté SHA-256 transmis au Secrétariat Général & Chef de Département.',
     });
   };
@@ -297,12 +317,12 @@ const { data: statsData, isLoading, refetch, isFetching } = useQuery<ProfessorSt
 
         <div className="flex items-center gap-2.5 shrink-0">
           <button
-            onClick={() => refetch()}
-            disabled={isFetching}
-            className="flex items-center gap-2 px-3.5 py-2 rounded-lg bg-card border border-border text-xs font-semibold text-foreground hover:bg-muted transition-colors cursor-pointer"
+            onClick={() => void handleForceRefresh()}
+            disabled={isFetching || isForceRefreshing}
+            className="flex items-center gap-2 px-3.5 py-2 rounded-lg bg-card border border-border text-xs font-semibold text-foreground hover:bg-muted transition-colors cursor-pointer disabled:opacity-60"
             title="Actualiser les données"
           >
-            <RefreshCcw className={cn("w-3.5 h-3.5 text-primary", isFetching && "animate-spin")} />
+            <RefreshCcw className={cn("w-3.5 h-3.5 text-primary", (isFetching || isForceRefreshing) && "animate-spin")} />
             <span>Actualiser</span>
           </button>
 
@@ -553,8 +573,46 @@ const { data: statsData, isLoading, refetch, isFetching } = useQuery<ProfessorSt
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-muted/60 hover:bg-muted text-xs font-semibold text-primary transition-colors self-start sm:self-center border border-border"
             >
               <ShieldCheck className="w-3.5 h-3.5 text-[#2A7B76]" />
-              <span>Guichet RH & Attestations →</span>
+              <span>
+                {stats.has_contract
+                  ? 'Documents Vacataire & IGR 17 % →'
+                  : 'Guichet RH Titulaire & Attestations →'}
+              </span>
             </Link>
+          </div>
+
+          {/* Segregated Statutory Context Strip (Vacataire CGI 17% vs Permanent Titulaire) */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 rounded-xl bg-muted/40 border border-border">
+            <div className="flex items-start sm:items-center gap-2.5 text-xs">
+              <FileText className="w-4 h-4 text-[#C88A1B] shrink-0 mt-0.5 sm:mt-0" />
+              <div className="text-muted-foreground">
+                {stats.has_contract ? (
+                  <>
+                    <strong className="text-foreground font-semibold">Régime Enseignant Vacataire :</strong>{' '}
+                    Contrat d’engagement PDF, Attestation d’Heures de Vacation, Bordereau de paiement et Retenue IGR 17 % (CGI Art. 73-II-F).
+                  </>
+                ) : (
+                  <>
+                    <strong className="text-foreground font-semibold">Régime Professeur Permanent :</strong>{' '}
+                    Attestation de Travail, Attestation de Salaire, Ordre de Mission et suivi de charge statutaire (240h/an).
+                  </>
+                )}
+              </div>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <Link
+                to="/professor/documents"
+                className="px-3 py-1.5 rounded-lg bg-primary text-primary-foreground text-[11px] font-semibold hover:bg-secondary transition-colors"
+              >
+                {stats.has_contract ? 'Contrat & Vacations' : 'Mes Attestations'}
+              </Link>
+              <Link
+                to="/professor/workload"
+                className="px-3 py-1.5 rounded-lg bg-card border border-border text-[11px] font-semibold text-foreground hover:bg-muted transition-colors"
+              >
+                {stats.has_contract ? 'Décompte Heures' : 'Charge Statutaire'}
+              </Link>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3">

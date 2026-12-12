@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Models\VacationContract;
 use App\Services\Academic\StudentSubGroupDispatcherService;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -22,74 +23,103 @@ class DashboardAnalyticsService
     /**
      * Get statistics for the comprehensive Executive / Pilotage Dashboard
      */
-    public function getGlobalMetrics(): array
+    public function getGlobalMetrics(bool $forceRefresh = false): array
     {
+        $institutionId = (int) (auth()->user()?->institution_id ?? 0);
+        $cacheKey = "analytics:global_metrics:{$institutionId}";
+
+        if ($forceRefresh) {
+            Cache::forget($cacheKey);
+        }
+
         try {
-            // 1. Démographie Étudiante (Répartition par genre)
-            $studentsGender = Student::select('gender', DB::raw('count(*) as total'))
-                ->groupBy('gender')
-                ->get();
+            return Cache::remember($cacheKey, 120, function () {
+                // 1. Démographie Étudiante (Répartition par genre)
+                $studentsGender = Student::select('gender', DB::raw('count(*) as total'))
+                    ->groupBy('gender')
+                    ->get();
 
-            // 2. Répartition par Filière
-            $studentsByFiliere = DB::table('students')
-                ->join('student_pathways', function ($join) {
-                    $join->on('students.id', '=', 'student_pathways.student_id')
-                        ->where('student_pathways.is_current', '=', true);
-                })
-                ->join('filieres', 'student_pathways.filiere_id', '=', 'filieres.id')
-                ->select('filieres.code as name', DB::raw('count(students.id) as value'))
-                ->whereNull('students.deleted_at')
-                ->groupBy('filieres.id', 'filieres.code')
-                ->get();
+                // 2. Répartition par Filière
+                $studentsByFiliere = DB::table('students')
+                    ->join('student_pathways', function ($join) {
+                        $join->on('students.id', '=', 'student_pathways.student_id')
+                            ->where('student_pathways.is_current', '=', true);
+                    })
+                    ->join('filieres', 'student_pathways.filiere_id', '=', 'filieres.id')
+                    ->select('filieres.code as name', DB::raw('count(students.id) as value'))
+                    ->whereNull('students.deleted_at')
+                    ->groupBy('filieres.id', 'filieres.code')
+                    ->get();
 
-            // 3. Admissions (Taux d'acceptation et statuts)
-            $admissionStats = Application::select('status', DB::raw('count(*) as count'))
-                ->groupBy('status')
-                ->get();
+                // 3. Admissions (Taux d'acceptation et statuts)
+                $admissionStats = Application::select('status', DB::raw('count(*) as count'))
+                    ->groupBy('status')
+                    ->get();
 
-            // 4. Projets PFE/PFA
-            $projectsStats = FinalProject::select('status', DB::raw('count(*) as count'))
-                ->groupBy('status')
-                ->get();
+                // 4. Projets PFE/PFA
+                $projectsStats = FinalProject::select('status', DB::raw('count(*) as count'))
+                    ->groupBy('status')
+                    ->get();
 
-            // 5. Ressources Humaines (Permanent vs Vacataire)
-            $hrStats = [
-                'permanents' => Professor::where('contract_type', 'permanent')->count(),
-                'vacataires' => VacationContract::where('status', 'active')->count(),
-            ];
+                // 5. Ressources Humaines (Permanent vs Vacataire)
+                $hrStats = [
+                    'permanents' => Professor::where('contract_type', 'permanent')->count(),
+                    'vacataires' => VacationContract::where('status', 'active')->count(),
+                ];
 
-            // 6. Finances (computed when available)
-            $finances = [
-                'budget_alloue' => DB::table('budgets')->value('allocated') ?? null,
-                'budget_consomme' => DB::table('vacation_payments')->where('status', 'paid')->sum('total_amount') ?? 0,
-                'en_attente' => DB::table('vacation_payments')->where('status', 'pending')->sum('total_amount') ?? 0,
-            ];
+                // 6. Finances (single-pass conditional aggregation, schema-safe)
+                $paidSum = 0.0;
+                $pendingSum = 0.0;
+                if (Schema::hasTable('vacation_payments')) {
+                    $amountCol = Schema::hasColumn('vacation_payments', 'gross_amount')
+                        ? 'gross_amount'
+                        : (Schema::hasColumn('vacation_payments', 'net_amount') ? 'net_amount' : 'total_amount');
 
-            // Global KPIs
-            $kpis = [
-                'total_students' => Student::count(),
-                'total_professors' => Professor::count(),
-                'success_rate' => null,
-                'dropout_rate' => null,
-                'budget_used_percent' => ($finances['budget_alloue'] && $finances['budget_alloue'] > 0)
-                    ? ($finances['budget_consomme'] / $finances['budget_alloue']) * 100
-                    : null,
-            ];
+                    $vacPayments = DB::table('vacation_payments')
+                        ->selectRaw("COALESCE(SUM(CASE WHEN status = 'paid' THEN {$amountCol} ELSE 0 END), 0) as paid_sum")
+                        ->selectRaw("COALESCE(SUM(CASE WHEN status = 'pending' THEN {$amountCol} ELSE 0 END), 0) as pending_sum")
+                        ->first();
 
-            return [
-                'success' => true,
-                'data' => [
-                    'kpis' => $kpis,
-                    'charts' => [
-                        'students_by_filiere' => $studentsByFiliere,
-                        'students_gender' => $studentsGender,
-                        'admissions' => $admissionStats,
-                        'projects' => $projectsStats,
-                        'hr' => $hrStats,
-                        'finances' => $finances,
+                    $paidSum = (float) ($vacPayments->paid_sum ?? 0);
+                    $pendingSum = (float) ($vacPayments->pending_sum ?? 0);
+                }
+
+                $budgetAllocated = Schema::hasTable('budgets')
+                    ? DB::table('budgets')->value('allocated')
+                    : null;
+
+                $finances = [
+                    'budget_alloue' => $budgetAllocated,
+                    'budget_consomme' => $paidSum,
+                    'en_attente' => $pendingSum,
+                ];
+
+                // Global KPIs
+                $kpis = [
+                    'total_students' => Student::count(),
+                    'total_professors' => Professor::count(),
+                    'success_rate' => null,
+                    'dropout_rate' => null,
+                    'budget_used_percent' => ($finances['budget_alloue'] && $finances['budget_alloue'] > 0)
+                        ? ($finances['budget_consomme'] / $finances['budget_alloue']) * 100
+                        : null,
+                ];
+
+                return [
+                    'success' => true,
+                    'data' => [
+                        'kpis' => $kpis,
+                        'charts' => [
+                            'students_by_filiere' => $studentsByFiliere,
+                            'students_gender' => $studentsGender,
+                            'admissions' => $admissionStats,
+                            'projects' => $projectsStats,
+                            'hr' => $hrStats,
+                            'finances' => $finances,
+                        ],
                     ],
-                ],
-            ];
+                ];
+            });
         } catch (\Throwable $e) {
             \Log::error('Analytics getGlobalMetrics failed: '.$e->getMessage());
             throw new \Exception('Analytics data unavailable');
@@ -99,53 +129,78 @@ class DashboardAnalyticsService
     /**
      * Get statistics specifically tailored for the Admin operational dashboard
      */
-    public function getAdminStats(): array
+    public function getAdminStats(bool $forceRefresh = false): array
     {
-        $totalStudents = Student::count();
-        $activeStudents = Student::where('status', 'active')->count();
-        $newThisMonth = Student::whereMonth('created_at', now()->month)
-            ->whereYear('created_at', now()->year)->count();
+        $institutionId = (int) (auth()->user()?->institution_id ?? 0);
+        $cacheKey = "analytics:admin_stats:{$institutionId}";
 
-        $totalProfessors = Professor::count();
-        $activeProfessors = Professor::where('is_active', true)->count();
-        $permanentProfessors = Professor::where('contract_type', 'permanent')->count();
+        if ($forceRefresh) {
+            Cache::forget($cacheKey);
+        }
 
-        $totalVacataires = VacationContract::count();
-        $pendingVacataires = VacationContract::where('status', 'pending')->count();
-        $totalVacHours = VacationContract::sum('agreed_hours');
+        return Cache::remember($cacheKey, 90, function () {
+            $monthStart = now()->startOfMonth()->toDateTimeString();
+            $monthEnd = now()->endOfMonth()->toDateTimeString();
 
-        $totalRecords = AttendanceRecord::count();
-        $presentRecords = AttendanceRecord::where('status', 'present')->count();
-        $attendanceRate = $totalRecords > 0 ? round(($presentRecords / $totalRecords) * 100, 1) : 0;
+            $studentAgg = Student::query()
+                ->selectRaw('COUNT(*) as total')
+                ->selectRaw("SUM(CASE WHEN status = 'active' THEN 1 ELSE 0 END) as active_count")
+                ->selectRaw("SUM(CASE WHEN status = 'graduated' THEN 1 ELSE 0 END) as graduated_count")
+                ->selectRaw("SUM(CASE WHEN status = 'suspended' THEN 1 ELSE 0 END) as suspended_count")
+                ->selectRaw('SUM(CASE WHEN created_at BETWEEN ? AND ? THEN 1 ELSE 0 END) as new_this_month', [$monthStart, $monthEnd])
+                ->first();
 
-        return [
-            'success' => true,
-            'data' => [
-                'students' => [
-                    'total' => $totalStudents,
-                    'active' => $activeStudents,
-                    'new_this_month' => $newThisMonth,
-                    'graduated' => Student::where('status', 'graduated')->count(),
-                    'suspended' => Student::where('status', 'suspended')->count(),
+            $profAgg = Professor::query()
+                ->selectRaw('COUNT(*) as total')
+                ->selectRaw('SUM(CASE WHEN is_active = true THEN 1 ELSE 0 END) as active_count')
+                ->selectRaw("SUM(CASE WHEN contract_type = 'permanent' THEN 1 ELSE 0 END) as permanent_count")
+                ->selectRaw("SUM(CASE WHEN contract_type = 'contractual' THEN 1 ELSE 0 END) as contractual_count")
+                ->first();
+
+            $vacAgg = VacationContract::query()
+                ->selectRaw('COUNT(*) as total')
+                ->selectRaw("SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END) as pending_count")
+                ->selectRaw('COALESCE(SUM(agreed_hours), 0) as total_hours')
+                ->first();
+
+            $attAgg = AttendanceRecord::query()
+                ->selectRaw('COUNT(*) as total')
+                ->selectRaw("SUM(CASE WHEN status = 'present' THEN 1 ELSE 0 END) as present_count")
+                ->first();
+
+            $totalRecords = (int) ($attAgg->total ?? 0);
+            $presentRecords = (int) ($attAgg->present_count ?? 0);
+            $attendanceRate = $totalRecords > 0 ? round(($presentRecords / $totalRecords) * 100, 1) : 0;
+
+            return [
+                'success' => true,
+                'data' => [
+                    'students' => [
+                        'total' => (int) ($studentAgg->total ?? 0),
+                        'active' => (int) ($studentAgg->active_count ?? 0),
+                        'new_this_month' => (int) ($studentAgg->new_this_month ?? 0),
+                        'graduated' => (int) ($studentAgg->graduated_count ?? 0),
+                        'suspended' => (int) ($studentAgg->suspended_count ?? 0),
+                    ],
+                    'professors' => [
+                        'total' => (int) ($profAgg->total ?? 0),
+                        'active' => (int) ($profAgg->active_count ?? 0),
+                        'permanent' => (int) ($profAgg->permanent_count ?? 0),
+                        'contractual' => (int) ($profAgg->contractual_count ?? 0),
+                    ],
+                    'vacataires' => [
+                        'total' => (int) ($vacAgg->total ?? 0),
+                        'pending' => (int) ($vacAgg->pending_count ?? 0),
+                        'total_hours' => (float) ($vacAgg->total_hours ?? 0),
+                    ],
+                    'academic' => [
+                        'total_modules' => Module::count(),
+                        'total_filieres' => Filiere::where('is_active', true)->count(),
+                    ],
+                    'attendance_rate' => $attendanceRate,
                 ],
-                'professors' => [
-                    'total' => $totalProfessors,
-                    'active' => $activeProfessors,
-                    'permanent' => $permanentProfessors,
-                    'contractual' => Professor::where('contract_type', 'contractual')->count(),
-                ],
-                'vacataires' => [
-                    'total' => $totalVacataires,
-                    'pending' => $pendingVacataires,
-                    'total_hours' => $totalVacHours,
-                ],
-                'academic' => [
-                    'total_modules' => Module::count(),
-                    'total_filieres' => Filiere::where('is_active', true)->count(),
-                ],
-                'attendance_rate' => $attendanceRate,
-            ],
-        ];
+            ];
+        });
     }
 
     /**
@@ -172,8 +227,12 @@ class DashboardAnalyticsService
                 ];
             }
 
-            $totalRecords = AttendanceRecord::where('student_id', $student->id)->count();
-            $presentRecords = AttendanceRecord::where('student_id', $student->id)->where('status', 'present')->count();
+            $attAgg = AttendanceRecord::where('student_id', $student->id)
+                ->selectRaw('COUNT(*) as total')
+                ->selectRaw("SUM(CASE WHEN status = 'present' THEN 1 ELSE 0 END) as present_count")
+                ->first();
+            $totalRecords = (int) ($attAgg->total ?? 0);
+            $presentRecords = (int) ($attAgg->present_count ?? 0);
             $absentRecords = max(0, $totalRecords - $presentRecords);
             $attendanceRate = $totalRecords > 0 ? round(($presentRecords / $totalRecords) * 100, 1) : 100;
 
@@ -181,7 +240,8 @@ class DashboardAnalyticsService
 
             $upcomingExams = 0;
             if (Schema::hasTable('exams')) {
-                $upcomingExams = DB::table('exams')->where('date', '>=', now())->count();
+                $examDateCol = Schema::hasColumn('exams', 'exam_date') ? 'exam_date' : 'date';
+                $upcomingExams = DB::table('exams')->where($examDateCol, '>=', now()->toDateString())->count();
             }
 
             $subGroupInfo = app(StudentSubGroupDispatcherService::class)->getStudentSubGroupInfo($student->id);
@@ -227,7 +287,19 @@ class DashboardAnalyticsService
     /**
      * Get statistics specifically tailored for the Professor Dashboard
      */
-    public function getProfessorStats(int $userId): array
+    public function getProfessorStats(int $userId, bool $forceRefresh = false): array
+    {
+        $cacheKey = "analytics:professor_stats:{$userId}";
+        if ($forceRefresh) {
+            Cache::forget($cacheKey);
+        }
+
+        return Cache::remember($cacheKey, 60, function () use ($userId) {
+            return $this->computeProfessorStats($userId);
+        });
+    }
+
+    private function computeProfessorStats(int $userId): array
     {
         try {
             $user = User::find($userId);
@@ -244,6 +316,8 @@ class DashboardAnalyticsService
             }
 
             if (! $professorRow) {
+                $isRoleVacataire = (bool) $user?->hasRole('vacataire');
+
                 return [
                     'success' => true,
                     'data' => [
@@ -252,16 +326,18 @@ class DashboardAnalyticsService
                         'total_groups' => 0,
                         'pending_grades' => 0,
                         'statutory_hours_done' => 0,
-                        'statutory_hours_total' => 240,
+                        'statutory_hours_total' => $isRoleVacataire ? 120 : 240,
                         'pfe_supervised_count' => 0,
                         'next_classes' => [],
                         'modules_list' => [],
                         'pfe_list' => [],
                         'surveillances' => [],
-                        'has_contract' => false,
+                        'has_contract' => $isRoleVacataire,
+                        'is_vacataire' => $isRoleVacataire,
+                        'contract_type' => $isRoleVacataire ? 'vacataire' : 'permanent',
                         'professor_id' => $userId,
                         'department_name' => 'ENCG Fès',
-                        'rank' => 'Professeur',
+                        'rank' => $isRoleVacataire ? 'Enseignant Vacataire' : 'Professeur',
                     ],
                 ];
             }
@@ -273,7 +349,9 @@ class DashboardAnalyticsService
                     ?: $departmentName;
             }
             $rankName = (string) ($user?->rank ?? $professorRow->grade ?? 'Professeur de l’Enseignement Supérieur (PES)');
-            $isVisiting = ($professorRow->contract_type ?? '') === 'visiting';
+            $isVisiting = in_array((string) ($professorRow->contract_type ?? ''), ['visiting', 'vacataire'], true)
+                || ((string) ($professorRow->type ?? '') === 'vacataire')
+                || (bool) $user?->hasRole('vacataire');
 
             // 2. Affectations = table pivot module_professor uniquement (pas modules.professor_id)
             $assignedFromPivot = DB::table('module_professor')
@@ -345,9 +423,28 @@ class DashboardAnalyticsService
                 ? $completedSessionsCount * 2
                 : $assignedHoursTotal;
 
-            // 7. Modules List avec Progression & Détails
+            // 7. Modules List avec Progression & Détails (batch-preloaded — zéro N+1)
             $modules = collect();
             if (! empty($allModuleIds)) {
+                $groupNamesById = ! empty($assignedGroupIds)
+                    ? DB::table('groups')->whereIn('id', $assignedGroupIds)->pluck('name', 'id')
+                    : collect();
+
+                $assessmentsByModule = Assessment::query()->toBase()
+                    ->whereIn('module_id', $allModuleIds)
+                    ->selectRaw('module_id, COUNT(*) as total')
+                    ->groupBy('module_id')
+                    ->pluck('total', 'module_id');
+
+                $enteredGradesByModule = DB::table('grades')
+                    ->join('assessments', 'grades.assessment_id', '=', 'assessments.id')
+                    ->whereIn('assessments.module_id', $allModuleIds)
+                    ->whereIn('grades.assessment_id', Assessment::query()->select('id'))
+                    ->whereNotNull('grades.value')
+                    ->selectRaw('assessments.module_id, COUNT(*) as total')
+                    ->groupBy('assessments.module_id')
+                    ->pluck('total', 'assessments.module_id');
+
                 $modules = DB::table('modules')
                     ->whereIn('modules.id', $allModuleIds)
                     ->leftJoin('filieres', 'modules.filiere_id', '=', 'filieres.id')
@@ -361,22 +458,17 @@ class DashboardAnalyticsService
                         'filieres.code as filiere_code'
                     )
                     ->get()
-                    ->map(function ($mod) use ($assignedFromPivot) {
+                    ->map(function ($mod) use ($assignedFromPivot, $groupNamesById, $assessmentsByModule, $enteredGradesByModule) {
                         $assignmentRows = $assignedFromPivot->where('module_id', $mod->id);
                         $assignmentRow = $assignmentRows->first();
-                        $groupName = 'Section A';
                         if ($assignmentRow && ! empty($assignmentRow->group_id)) {
-                            $groupName = DB::table('groups')->where('id', $assignmentRow->group_id)->value('name') ?? 'Groupe Affecté';
+                            $groupName = $groupNamesById->get($assignmentRow->group_id, 'Groupe Affecté');
                         } else {
                             $groupName = $mod->filiere_code ?? ($mod->filiere_name ?? 'Tronc Commun');
                         }
 
-                        $totalAssessments = Assessment::query()->toBase()->where('module_id', $mod->id)->count();
-                        $enteredGrades = 0;
-                        if ($totalAssessments > 0) {
-                            $assIds = Assessment::query()->toBase()->where('module_id', $mod->id)->pluck('id');
-                            $enteredGrades = DB::table('grades')->whereIn('grades.assessment_id', Assessment::query()->select('id'))->whereIn('assessment_id', $assIds)->whereNotNull('value')->count();
-                        }
+                        $totalAssessments = (int) ($assessmentsByModule->get($mod->id, 0));
+                        $enteredGrades = (int) ($enteredGradesByModule->get($mod->id, 0));
                         $expected = max(1, $totalAssessments * 30);
                         $progress = $totalAssessments > 0
                             ? (int) round(min(100, ($enteredGrades / $expected) * 100))
@@ -583,6 +675,8 @@ class DashboardAnalyticsService
                     'pfe_list' => $pfeList instanceof Collection ? $pfeList->values()->all() : $pfeList,
                     'surveillances' => $surveillances instanceof Collection ? $surveillances->values()->all() : $surveillances,
                     'has_contract' => $isVisiting,
+                    'is_vacataire' => $isVisiting,
+                    'contract_type' => $professorRow->contract_type ?? ($isVisiting ? 'vacataire' : 'permanent'),
                     'professor_id' => $profId ?? $userId,
                     'department_name' => $departmentName,
                     'rank' => $rankName,
@@ -593,7 +687,6 @@ class DashboardAnalyticsService
 
             return [
                 'success' => true,
-                'error_debug' => $e->getMessage(),
                 'data' => [
                     'total_students' => 0,
                     'total_modules' => 0,
@@ -607,6 +700,8 @@ class DashboardAnalyticsService
                     'pfe_list' => [],
                     'surveillances' => [],
                     'has_contract' => false,
+                    'is_vacataire' => false,
+                    'contract_type' => 'permanent',
                     'professor_id' => $userId,
                     'department_name' => 'ENCG Fès',
                     'rank' => 'Professeur',
