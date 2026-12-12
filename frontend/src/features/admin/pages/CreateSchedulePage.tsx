@@ -87,7 +87,6 @@ export default function CreateSchedulePage() {
       <div className="bg-card border border-border rounded-2xl shadow-sm overflow-hidden flex flex-col">
         {/* Dark Blue Banner */}
         <div className="bg-[#1a3673] p-10 text-white m-4 rounded-2xl shadow-md relative overflow-hidden">
-          <div className="absolute -right-12 -top-12 w-48 h-48 bg-blue-500/20 rounded-full blur-3xl"></div>
           <h2 className="text-3xl font-bold italic mb-2 relative z-10">Nouvelle Affectation</h2>
           <p className="text-blue-200 text-sm font-medium max-w-lg relative z-10">
             Définissez le groupe, le module, le professeur et le créneau. Les conflits sont détectés automatiquement.

@@ -738,7 +738,6 @@ export default function AdminGradesEditPage() {
       ) : (
         <div className="space-y-4">
           <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#1a3673] via-[#092868] to-[#041233] text-white p-5 sm:p-7 shadow-sm border border-white/10">
-            <div className="absolute top-0 right-0 w-80 h-80 bg-blue-500/10 rounded-full blur-3xl pointer-events-none -mr-16 -mt-16"></div>
             <div className="absolute bottom-0 left-1/3 w-56 h-56 bg-amber-500/10 rounded-full blur-2xl pointer-events-none"></div>
 
             <div className="relative z-10 flex flex-col xl:flex-row xl:items-center justify-between gap-6">

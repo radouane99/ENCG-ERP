@@ -104,7 +104,6 @@ const { data: modules = [] } = useQuery({
       
       {/* Hero Banner */}
       <div className="relative overflow-hidden p-8 md:p-10 text-white border border-indigo-900/40 erp-page-banner">
-        <div className="absolute top-0 right-0 w-96 h-96 bg-purple-500/10 rounded-full blur-3xl pointer-events-none -translate-y-1/2 translate-x-1/3"></div>
         <div className="relative z-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
           <div className="space-y-3 max-w-2xl">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-white/90 text-xs font-bold backdrop-blur-md border border-white/10">

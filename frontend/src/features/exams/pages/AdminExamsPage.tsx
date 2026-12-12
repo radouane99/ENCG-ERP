@@ -438,8 +438,6 @@ const { data: filieres } = useQuery({
 
       {/* 🌟 Luxury ENCG Institutional Hero Banner */}
       <div className="relative p-6 md:p-9 text-white border border-blue-800/40 overflow-hidden erp-page-banner">
-        <div className="absolute top-0 right-0 w-[550px] h-[550px] bg-blue-500/15 rounded-full blur-3xl -translate-y-1/2 translate-x-1/3 pointer-events-none" />
-        <div className="absolute bottom-0 left-0 w-[450px] h-[450px] bg-amber-500/10 rounded-full blur-3xl translate-y-1/2 -translate-x-1/4 pointer-events-none" />
 
         <div className="relative z-10 flex flex-col xl:flex-row xl:items-center justify-between gap-6">
           <div className="flex items-start md:items-center gap-5">

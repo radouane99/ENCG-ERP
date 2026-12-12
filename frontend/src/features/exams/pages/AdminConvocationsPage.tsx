@@ -507,8 +507,6 @@ const { data: exams, isLoading: isLoadingExams } = useQuery({
         {/* 🌟 1. ROYAL NAVY & EMERALD EXECUTIVE HERO BANNER */}
         <div className="relative overflow-hidden text-white p-7 sm:p-9 border border-blue-900/50 erp-page-banner">
           {/* Luminous ambient background circles */}
-          <div className="absolute top-0 right-0 w-[550px] h-[550px] bg-blue-500/10 rounded-full blur-3xl pointer-events-none -translate-y-1/2 translate-x-1/4" />
-          <div className="absolute bottom-0 left-1/4 w-[400px] h-[400px] bg-amber-500/10 rounded-full blur-3xl pointer-events-none translate-y-1/3" />
           <div className="absolute top-1/2 left-0 w-32 h-32 bg-emerald-500/10 rounded-full blur-2xl pointer-events-none" />
 
           <div className="relative z-10 flex flex-col xl:flex-row items-start xl:items-center justify-between gap-6">
@@ -1521,7 +1519,6 @@ const { data: exams, isLoading: isLoadingExams } = useQuery({
               {/* Modal Header */}
               <div className="relative overflow-hidden">
                 <div className="absolute inset-0 bg-gradient-to-r from-[#0f2863] to-blue-700" />
-                <div className="absolute top-0 right-0 w-48 h-48 bg-white/10 rounded-full blur-3xl pointer-events-none" />
                 <div className="relative z-10 p-6 flex items-start justify-between">
                   <div className="flex items-center gap-4">
                     <div className="w-14 h-14 rounded-2xl bg-white/15 backdrop-blur border border-white/20 text-white flex items-center justify-center text-2xl font-bold shadow-sm">

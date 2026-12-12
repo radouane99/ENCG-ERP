@@ -11,7 +11,6 @@ export default function ProfessorDashboard() {
     <div className="space-y-8 max-w-[1200px] mx-auto animate-in">
       {/* Header Banner */}
       <div className="p-8 text-white relative overflow-hidden flex flex-col md:flex-row md:items-center justify-between gap-6 erp-page-banner">
-        <div className="absolute top-0 end-0 -mt-10 -me-10 w-40 h-40 bg-card opacity-10 rounded-full blur-3xl mix-blend-overlay"></div>
         <div className="relative z-10">
           <h1 className="mb-2 erp-page-title">
             {isRtl ? 'مرحباً، أستاذ بنسودة' : 'Bonjour, Pr. BENSOUDA'}

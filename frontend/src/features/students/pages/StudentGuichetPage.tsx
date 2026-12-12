@@ -363,8 +363,6 @@ export default function StudentGuichetPage() {
 
       {/* ── Executive Hero Banner with Live Security Seal & KPI Pod ── */}
       <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#1a3673] via-[#082663] to-[#020e28] text-white p-6 sm:p-7 lg:p-8 shadow-sm border border-blue-900/50">
-        <div className="absolute top-0 right-0 w-96 h-96 bg-blue-500/10 rounded-full blur-3xl pointer-events-none -mr-20 -mt-20" />
-        <div className="absolute bottom-0 left-1/3 w-80 h-80 bg-emerald-500/5 rounded-full blur-3xl pointer-events-none" />
 
         <div className="relative z-10 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-6">
           {/* Left Column: Heading & Trust Badges */}

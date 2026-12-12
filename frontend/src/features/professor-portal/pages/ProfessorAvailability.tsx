@@ -85,7 +85,6 @@ export default function ProfessorAvailability() {
       {isError && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">Disponibilités indisponibles. <button className="underline" onClick={() => refetch()}>Réessayer</button></div>}
       {/* Header Banner */}
       <div className="p-8 text-white border border-indigo-900/60 relative overflow-hidden erp-page-banner">
-        <div className="absolute top-0 right-0 w-80 h-80 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none -translate-y-1/2 translate-x-1/3"></div>
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-2">
             <div className="flex items-center gap-2">

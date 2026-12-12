@@ -440,7 +440,6 @@ export default function DisciplinePage(): React.ReactElement {
 
       {/* Executive Institutional Header */}
       <div className="relative overflow-hidden text-white p-7 md:p-8 border border-rose-900/30 space-y-6 erp-page-banner">
-        <div className="absolute right-0 top-0 w-96 h-96 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute left-1/3 -bottom-10 w-72 h-72 bg-rose-500/10 rounded-full blur-2xl pointer-events-none" />
 
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative z-10">

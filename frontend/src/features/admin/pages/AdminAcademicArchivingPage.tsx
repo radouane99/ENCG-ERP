@@ -399,8 +399,6 @@ const { data: archivingResponse, refetch: refetchArchiving } = useQuery({
       
       {/* ── Archival Control Center Hero Banner (Balanced Executive Layout) ── */}
       <div className="relative overflow-hidden p-6 md:p-8 text-white border border-indigo-900/50 space-y-6 erp-page-banner">
-        <div className="absolute -top-28 -end-28 w-96 h-96 rounded-full bg-indigo-500/15 blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-24 -start-24 w-80 h-80 rounded-full bg-emerald-500/15 blur-3xl pointer-events-none" />
 
         {/* Top Badges Strip */}
         <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 pb-2 border-b border-white/10">

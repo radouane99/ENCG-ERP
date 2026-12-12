@@ -179,7 +179,6 @@ export default function CandidatureList() {
       {/* Hero Header */}
       <div className="relative overflow-hidden p-6 md:p-10 text-white border border-blue-500/20 backdrop-blur-xl erp-page-banner">
         {/* Ambient Glows */}
-        <div className="absolute top-0 right-0 w-[600px] h-[600px] bg-gradient-to-br from-indigo-500/15 via-blue-600/10 to-transparent rounded-full blur-3xl -translate-y-1/3 translate-x-1/4 pointer-events-none"></div>
         <div className="absolute bottom-0 left-0 w-[400px] h-[400px] bg-gradient-to-tr from-amber-500/10 via-amber-400/5 to-transparent rounded-full blur-2xl translate-y-1/3 -translate-x-1/4 pointer-events-none"></div>
 
         <div className="relative z-10 space-y-6">

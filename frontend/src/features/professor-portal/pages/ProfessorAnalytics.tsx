@@ -45,7 +45,6 @@ export default function ProfessorAnalytics() {
       
       {/* Header Banner */}
       <div className="p-8 text-white border border-indigo-900/60 flex flex-col md:flex-row md:items-center justify-between gap-6 relative overflow-hidden erp-page-banner">
-        <div className="absolute top-0 right-0 w-80 h-80 bg-blue-500/10 rounded-full blur-3xl pointer-events-none -translate-y-1/2 translate-x-1/3"></div>
         <div className="flex items-center gap-4 relative z-10">
           <div className="w-14 h-14 bg-gradient-to-br from-indigo-500 to-blue-600 rounded-2xl flex items-center justify-center shadow-lg shadow-indigo-500/30 shrink-0">
             <Activity className="w-7 h-7 text-white" />

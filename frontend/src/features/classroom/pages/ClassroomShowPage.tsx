@@ -276,8 +276,6 @@ export default function ClassroomShowPage() {
 
       {/* Hero Header Banner */}
       <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#1a3673] via-[#0A2A66] to-[#1E3A8A] text-white p-6 sm:p-10 shadow-sm border border-white/10">
-        <div className="absolute top-0 right-0 w-96 h-96 bg-blue-500/10 rounded-full blur-3xl pointer-events-none -translate-y-1/2 translate-x-1/3" />
-        <div className="absolute bottom-0 left-1/4 w-64 h-64 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
 
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="space-y-2">

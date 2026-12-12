@@ -328,8 +328,6 @@ export default function StudentSchedule() {
 
       {/* ── Executive Hero Banner (Responsive Grid & Cards) ── */}
       <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-br from-[#1a3673] via-[#082663] to-[#001338] text-white p-4 sm:p-7 lg:p-8 shadow-sm border border-blue-900/40">
-        <div className="absolute top-0 right-0 w-80 sm:w-96 h-80 sm:h-96 bg-blue-500/10 rounded-full blur-3xl pointer-events-none -mr-20 -mt-20" />
-        <div className="absolute bottom-0 left-1/3 w-64 sm:w-80 h-64 sm:h-80 bg-amber-500/5 rounded-full blur-3xl pointer-events-none" />
 
         <div className="relative z-10 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-5 sm:gap-6">
           {/* Left Column: Heading & Academic Context Cards */}

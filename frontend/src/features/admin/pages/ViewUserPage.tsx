@@ -148,7 +148,6 @@ export default function ViewUserPage() {
 
       {/* ── Executive Hero Banner ── */}
       <div className="relative overflow-hidden bg-gradient-to-br from-[#021833] via-[#092857] to-[#041b3b] p-8 md:p-10 rounded-2xl shadow-sm text-white border border-blue-900/60">
-        <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-blue-400/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/3 pointer-events-none" />
         <div className="absolute bottom-0 left-1/3 w-64 h-64 bg-amber-400/5 rounded-full blur-2xl pointer-events-none" />
 
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-8">

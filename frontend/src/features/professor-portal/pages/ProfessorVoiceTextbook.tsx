@@ -1360,8 +1360,6 @@ const { data: textbookData } = useQuery({
       {/* ── UNIFIED EXECUTIVE COCKPIT HEADER (~110px) ──────────────────────── */}
       {/* ══════════════════════════════════════════════════════════════════════ */}
       <div className="relative overflow-hidden md:rounded-3xl p-4 sm:p-5 text-white border border-indigo-900/50 erp-page-banner">
-        <div className="absolute top-0 right-0 w-80 h-80 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute bottom-0 left-1/3 w-60 h-60 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
 
         <div className="relative z-10 space-y-3">
           {/* Top Row: Title, Module Badge & Action Buttons */}

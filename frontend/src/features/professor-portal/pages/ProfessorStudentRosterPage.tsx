@@ -1536,7 +1536,6 @@ const [showRattrapageModal, setShowRattrapageModal] = useState(false);
 
       {/* ── Hero Banner (Unified ENCG Design System) ── */}
       <div className="p-6 sm:p-8 text-white border border-indigo-900/60 relative overflow-hidden flex flex-col lg:flex-row lg:items-center justify-between gap-6 erp-page-banner">
-        <div className="absolute top-0 right-0 w-80 h-80 bg-blue-500/10 rounded-full blur-3xl pointer-events-none -translate-y-1/2 translate-x-1/3"></div>
         <div className="flex items-center gap-4 relative z-10">
           <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 shadow-emerald-500/30 text-white font-bold flex items-center justify-center shadow-lg shrink-0">
             <ClipboardList className="w-7 h-7" />

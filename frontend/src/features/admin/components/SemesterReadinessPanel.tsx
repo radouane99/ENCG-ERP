@@ -28,8 +28,6 @@ export default function SemesterReadinessPanel({ data }: { data: SemesterReadine
   return (
     <section aria-labelledby="semester-readiness" className="relative overflow-hidden rounded-3xl border border-slate-200/80 bg-white dark:border-slate-800 dark:bg-slate-900/90 p-6 shadow-xl shadow-slate-200/40 dark:shadow-black/40 space-y-5">
       {/* Subtle background glow */}
-      <div className="pointer-events-none absolute -right-20 -top-20 h-60 w-60 rounded-full bg-blue-500/5 blur-3xl" />
-      <div className="pointer-events-none absolute -bottom-20 -left-10 h-60 w-60 rounded-full bg-indigo-500/5 blur-3xl" />
 
       {/* Header */}
       <div className="relative flex flex-col md:flex-row md:items-center justify-between gap-4">

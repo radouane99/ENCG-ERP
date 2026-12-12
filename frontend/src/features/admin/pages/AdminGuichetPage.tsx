@@ -6,18 +6,35 @@ Search,CheckCircle2,XCircle,Sparkles,
 AlertTriangle,User,X,Mail,
 Upload,Loader2,FileText,ChevronLeft,ChevronRight,
 LayoutList,LayoutGrid,UploadCloud,RefreshCw,Copy,Check,Plus,
-ExternalLink,Eye,ShieldAlert,FileCheck
+ExternalLink,Eye,ShieldAlert,FileCheck,Building2,GraduationCap,UserCheck
 } from 'lucide-react'
 import api from '@shared/lib/api'
 import { cn,cleanUtf8Text } from '@shared/lib/utils'
 import { toast } from 'sonner'
 import CustomSelect from '@/shared/components/ui/CustomSelect'
+import { KhatamStar, ZelligeCornerWatermark, ZelligeFrieze } from '@shared/components/layout/FassiZelligeMotifs'
+
+function getPendingAgeHours(req: any): number | null {
+  const rawDate = req?.created_at || req?.requested_at || req?.date
+  if (!rawDate || typeof rawDate !== 'string') return null
+  let parsed = Date.parse(rawDate)
+  if (Number.isNaN(parsed)) {
+    const frMatch = rawDate.match(/^(\d{2})\/(\d{2})\/(\d{4})/)
+    if (frMatch) {
+      parsed = Date.parse(`${frMatch[3]}-${frMatch[2]}-${frMatch[1]}T00:00:00`)
+    }
+  }
+  if (Number.isNaN(parsed)) return null
+  const diffHours = (Date.now() - parsed) / (1000 * 60 * 60)
+  return diffHours >= 0 ? diffHours : 0
+}
 
 export default function UnifiedGuichetAttestationsPage() {
   const queryClient = useQueryClient()
   const [audience, setAudience] = useState<'all' | 'professors' | 'students'>('all')
   const [viewMode, setViewMode] = useState<'table' | 'kanban'>('table')
   const [filter, setFilter] = useState('all')
+  const [slaOnly, setSlaOnly] = useState(false)
   const [search, setSearch] = useState('')
   const [currentPage, setCurrentPage] = useState(1)
   const itemsPerPage = 8
@@ -63,7 +80,7 @@ export default function UnifiedGuichetAttestationsPage() {
   // Reset pagination when filter/search/audience changes
   useEffect(() => {
     setCurrentPage(1)
-  }, [audience, filter, search])
+  }, [audience, filter, slaOnly, search])
 
   // Prevent background scroll when modal is open
   useEffect(() => {
@@ -128,12 +145,19 @@ export default function UnifiedGuichetAttestationsPage() {
   const rawRequests = fetchRes?.data || []
   const profPendingCount = rawRequests.filter((r: any) => r.is_professor && r.status === 'pending').length
   const studentPendingCount = rawRequests.filter((r: any) => !r.is_professor && r.status === 'pending').length
+  const overdueSlaRequests = rawRequests.filter((r: any) => {
+    if (r.status !== 'pending') return false
+    const ageHours = getPendingAgeHours(r)
+    return ageHours !== null && ageHours >= 48
+  })
+  const overdueSlaCount = overdueSlaRequests.length
 
   const stats = fetchRes?.stats || {
     pending: rawRequests.filter((r: any) => r.status === 'pending').length,
     approved: rawRequests.filter((r: any) => r.status === 'approved' || r.status === 'ready' || r.status === 'processed').length,
     rejected: rawRequests.filter((r: any) => r.status === 'rejected').length,
   }
+  const completionRate = rawRequests.length > 0 ? Math.round((stats.approved / rawRequests.length) * 100) : 100
 
   const filteredRequests = rawRequests.filter((req: any) => {
     const matchesAudience =
@@ -147,13 +171,15 @@ export default function UnifiedGuichetAttestationsPage() {
       (filter === 'approved' && (req.status === 'approved' || req.status === 'ready' || req.status === 'processed')) ||
       (filter === 'rejected' && req.status === 'rejected')
 
+    const matchesSla = !slaOnly || (req.status === 'pending' && (getPendingAgeHours(req) ?? 0) >= 48)
+
     const matchesSearch =
       (req.person && req.person.toLowerCase().includes(search.toLowerCase())) ||
       (req.type && req.type.toLowerCase().includes(search.toLowerCase())) ||
       (req.student_cne && req.student_cne.toLowerCase().includes(search.toLowerCase())) ||
       (req.motif && req.motif.toLowerCase().includes(search.toLowerCase()))
 
-    return matchesAudience && matchesFilter && matchesSearch
+    return matchesAudience && matchesFilter && matchesSla && matchesSearch
   })
 
   // Independent dataset for Kanban
@@ -330,26 +356,47 @@ export default function UnifiedGuichetAttestationsPage() {
     <div data-testid="admin-guichet-page" className="max-w-[1680px] mx-auto space-y-6 sm:space-y-8 font-sans pb-24">
 
       {/* ═════════════════════════════════════════════════════════════════════════ */}
-      {/* ── LUXURY EXECUTIVE HERO BANNER ───────────────────────────────────────── */}
+      {/* ── INSTITUTIONAL HERO BANNER (BLEU DE FÈS & ZELLIGE) ──────────────────── */}
       {/* ═════════════════════════════════════════════════════════════════════════ */}
-      <div className="relative overflow-hidden p-6 sm:p-8 md:p-10 text-white border border-indigo-900/40 space-y-8 erp-page-banner">
-        <div className="absolute top-0 right-0 w-96 h-96 bg-indigo-500/15 rounded-full blur-3xl pointer-events-none -translate-y-1/2 translate-x-1/3" />
-        <div className="absolute bottom-0 left-0 w-80 h-80 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none translate-y-1/3 -translate-x-1/4" />
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#0B1F3F] via-[#133A72] to-[#0B1F3F] text-white border border-[#C88A1B]/25 shadow-sm">
+        <ZelligeFrieze />
+        <ZelligeCornerWatermark side="end" inverted />
 
-        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        <div className="relative z-10 p-6 sm:p-8 md:p-10 space-y-8">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5">
-            <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-tr from-indigo-600/30 via-white/10 to-emerald-400/20 backdrop-blur-xl border border-white/20 flex items-center justify-center shadow-sm shrink-0 group">
-              <FileSignature className="w-8 h-8 sm:w-10 sm:h-10 text-amber-400 drop-shadow-md group-hover:scale-110 transition-transform duration-300" />
+            <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-white/10 border border-[#DFA642]/35 flex items-center justify-center shadow-sm shrink-0">
+              <FileSignature className="w-8 h-8 sm:w-10 sm:h-10 text-[#DFA642]" />
             </div>
             <div>
-              <div className="inline-flex items-center gap-2 bg-indigo-500/20 text-indigo-200 px-3.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest mb-2 border border-indigo-400/30">
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                <Sparkles className="w-3.5 h-3.5 text-amber-400" /> Guichet Unique 360° & Signature Numérique — ENCG Fès
+              <div className="flex flex-wrap items-center gap-2 mb-2">
+                <div className="inline-flex items-center gap-2 bg-white/10 text-[#DFA642] px-3.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest border border-[#DFA642]/30">
+                  <KhatamStar className="w-3 h-3 text-[#DFA642]" /> Guichet Unique 360° & Signature Numérique — ENCG Fès
+                </div>
+                {overdueSlaCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFilter('pending')
+                      setSlaOnly((prev) => !prev)
+                    }}
+                    className={cn(
+                      "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider border transition-colors cursor-pointer",
+                      slaOnly
+                        ? "bg-rose-600 text-white border-rose-400"
+                        : "bg-rose-500/20 text-rose-200 border-rose-400/40 hover:bg-rose-500/30"
+                    )}
+                    title="Filtrer les demandes en retard SLA (> 48h)"
+                  >
+                    <AlertTriangle className="w-3 h-3" />
+                    {overdueSlaCount} alerte{overdueSlaCount > 1 ? 's' : ''} SLA &gt; 48h
+                  </button>
+                )}
               </div>
               <h1 className="text-white leading-tight erp-page-title">
                 Guichet Unique & Demandes Administratives
               </h1>
-              <p className="text-indigo-100/80 text-xs sm:text-sm font-medium mt-1.5 max-w-3xl leading-relaxed">
+              <p className="text-blue-100/85 text-xs sm:text-sm font-medium mt-1.5 max-w-3xl leading-relaxed">
                 Traitement centralisé des demandes, signature cryptographique SHA-256 conforme Loi 53-05, vue Tableau & Kanban temps réel, envoi automatique par email certifié.
               </p>
             </div>
@@ -358,19 +405,19 @@ export default function UnifiedGuichetAttestationsPage() {
           <div className="flex flex-wrap items-center gap-3 shrink-0">
             <button
               onClick={() => setShowQuickGenerateModal(true)}
-              className="flex items-center justify-center gap-2 px-5 py-3.5 bg-gradient-to-r from-primary via-blue-600 to-indigo-600 hover:from-primary/90 hover:to-indigo-700 text-white font-bold rounded-2xl transition-all text-xs shadow-sm cursor-pointer active:scale-95 border border-white/20"
+              className="flex items-center justify-center gap-2 px-5 py-3.5 bg-[#DFA642] hover:bg-[#eab85c] text-[#0B1F3F] font-bold rounded-xl transition-all text-xs shadow-sm cursor-pointer active:scale-95"
             >
-              <Plus className="w-4 h-4" /> Nouvelle Édition Rapide ⚡
+              <Plus className="w-4 h-4" /> Nouvelle Édition Rapide
             </button>
             <button
               onClick={() => setShowQrVerificationModal(true)}
-              className="flex items-center justify-center gap-2 px-5 py-3.5 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 font-bold rounded-2xl transition-all text-xs border border-emerald-400/40 cursor-pointer shadow-lg active:scale-95"
+              className="flex items-center justify-center gap-2 px-5 py-3.5 bg-[#2A7B76]/30 hover:bg-[#2A7B76]/45 text-emerald-100 font-bold rounded-xl transition-all text-xs border border-[#2A7B76]/60 cursor-pointer active:scale-95"
             >
-              <ShieldCheck className="w-4 h-4 text-emerald-400" /> Scanner & Vérifier QR
+              <ShieldCheck className="w-4 h-4 text-emerald-300" /> Scanner & Vérifier QR
             </button>
             <button
               onClick={() => queryClient.invalidateQueries({ queryKey: ['admin-document-requests'] })}
-              className="p-3.5 bg-white/10 hover:bg-white/20 text-white rounded-2xl border border-white/15 transition-all cursor-pointer shadow-lg hover:rotate-180 duration-500"
+              className="p-3.5 bg-white/10 hover:bg-white/20 text-white rounded-xl border border-white/15 transition-all cursor-pointer"
               title="Actualiser les données"
             >
               <RefreshCw className="w-4 h-4" />
@@ -378,62 +425,87 @@ export default function UnifiedGuichetAttestationsPage() {
           </div>
         </div>
 
-        {/* ── 4 High-End Responsive KPI Cards ── */}
-        <div className="relative z-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-6 border-t border-white/10">
+        {/* ── 4 Institutional KPI Cards ── */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-6 border-t border-white/10">
           
-          <div className="p-5 rounded-2xl bg-white/5 hover:bg-white/10 backdrop-blur-xl border border-amber-400/20 shadow-lg transition-all space-y-2 relative overflow-hidden group">
-            <div className="absolute top-0 right-0 w-24 h-24 bg-amber-500/10 rounded-full blur-xl group-hover:scale-150 transition-transform" />
-            <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-amber-300">
+          <button
+            type="button"
+            onClick={() => {
+              setFilter('pending')
+              setSlaOnly(false)
+            }}
+            className="text-left p-5 rounded-2xl bg-white/[0.07] hover:bg-white/[0.11] border border-[#DFA642]/30 transition-all space-y-2 cursor-pointer"
+          >
+            <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-[#DFA642]">
               <span>EN ATTENTE DE TRAITEMENT</span>
-              <Clock className="w-4 h-4 text-amber-400" />
+              <Clock className="w-4 h-4 text-[#DFA642]" />
             </div>
-            <div className="text-3xl font-bold text-amber-300 font-mono tracking-tight">{stats.pending}</div>
-            <div className="text-[10px] font-bold text-amber-200/70">
-              SLA Actif : traitement sous 24h
+            <div className="flex items-baseline gap-2.5">
+              <div className="text-3xl font-bold text-white font-mono tracking-tight tabular-nums">{stats.pending}</div>
+              {overdueSlaCount > 0 && (
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/25 text-rose-200 border border-rose-400/40">
+                  {overdueSlaCount} &gt; 48h
+                </span>
+              )}
             </div>
-          </div>
+            <div className="text-[11px] font-medium text-blue-100/75">
+              {overdueSlaCount > 0 ? 'Priorité SLA : traiter les dossiers > 48h' : 'SLA maîtrisé : délai cible sous 48h'}
+            </div>
+          </button>
 
-          <div className="p-5 rounded-2xl bg-white/5 hover:bg-white/10 backdrop-blur-xl border border-emerald-400/20 shadow-lg transition-all space-y-2 relative overflow-hidden group">
-            <div className="absolute top-0 right-0 w-24 h-24 bg-emerald-500/10 rounded-full blur-xl group-hover:scale-150 transition-transform" />
+          <button
+            type="button"
+            onClick={() => {
+              setFilter('approved')
+              setSlaOnly(false)
+            }}
+            className="text-left p-5 rounded-2xl bg-white/[0.07] hover:bg-white/[0.11] border border-[#2A7B76]/45 transition-all space-y-2 cursor-pointer"
+          >
             <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-emerald-300">
               <span>TRAITÉES & SIGNÉES SHA-256</span>
-              <ShieldCheck className="w-4 h-4 text-emerald-400" />
+              <ShieldCheck className="w-4 h-4 text-emerald-300" />
             </div>
-            <div className="text-3xl font-bold text-emerald-400 font-mono tracking-tight">{stats.approved}</div>
-            <div className="text-[10px] font-bold text-emerald-200/70">
+            <div className="text-3xl font-bold text-emerald-300 font-mono tracking-tight tabular-nums">{stats.approved}</div>
+            <div className="text-[11px] font-medium text-blue-100/75">
               Archivage sécurisé & coffre-fort
             </div>
-          </div>
+          </button>
 
-          <div className="p-5 rounded-2xl bg-white/5 hover:bg-white/10 backdrop-blur-xl border border-indigo-400/20 shadow-lg transition-all space-y-2 relative overflow-hidden group">
-            <div className="absolute top-0 right-0 w-24 h-24 bg-indigo-500/10 rounded-full blur-xl group-hover:scale-150 transition-transform" />
-            <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-indigo-300">
+          <button
+            type="button"
+            onClick={() => {
+              setFilter('all')
+              setSlaOnly(false)
+            }}
+            className="text-left p-5 rounded-2xl bg-white/[0.07] hover:bg-white/[0.11] border border-white/15 transition-all space-y-2 cursor-pointer"
+          >
+            <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-blue-200">
               <span>TOTAL DOSSIERS EN BASE</span>
-              <FileText className="w-4 h-4 text-indigo-400" />
+              <FileText className="w-4 h-4 text-blue-200" />
             </div>
-            <div className="text-3xl font-bold text-white font-mono tracking-tight">{rawRequests.length}</div>
-            <div className="text-[10px] font-bold text-indigo-200/70">
-              {stats.rejected} rejeté(s) au total
+            <div className="text-3xl font-bold text-white font-mono tracking-tight tabular-nums">{rawRequests.length}</div>
+            <div className="text-[11px] font-medium text-blue-100/75">
+              {stats.rejected} rejeté(s) • {profPendingCount} prof / {studentPendingCount} étud.
             </div>
-          </div>
+          </button>
 
-          <div className="p-5 rounded-2xl bg-white/5 hover:bg-white/10 backdrop-blur-xl border border-purple-400/20 shadow-lg transition-all space-y-2 relative overflow-hidden group">
-            <div className="absolute top-0 right-0 w-24 h-24 bg-purple-500/10 rounded-full blur-xl group-hover:scale-150 transition-transform" />
-            <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-purple-300">
+          <div className="p-5 rounded-2xl bg-white/[0.07] border border-white/15 space-y-2">
+            <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-[#DFA642]">
               <span>TAUX D'ACCOMPLISSEMENT</span>
-              <Sparkles className="w-4 h-4 text-purple-400" />
+              <ShieldCheck className="w-4 h-4 text-[#DFA642]" />
             </div>
-            <div className="text-3xl font-bold text-purple-300 font-mono tracking-tight">
-              {rawRequests.length > 0 ? Math.round((stats.approved / rawRequests.length) * 100) : 100}%
+            <div className="text-3xl font-bold text-white font-mono tracking-tight tabular-nums">
+              {completionRate}%
             </div>
-            <div className="w-full bg-white/10 h-1.5 rounded-full overflow-hidden">
+            <div className="w-full bg-white/15 h-1.5 rounded-full overflow-hidden">
               <div 
-                className="bg-gradient-to-r from-purple-400 to-indigo-400 h-full rounded-full transition-all duration-1000"
-                style={{ width: `${rawRequests.length > 0 ? Math.round((stats.approved / rawRequests.length) * 100) : 100}%` }}
+                className="bg-gradient-to-r from-[#2A7B76] to-[#DFA642] h-full rounded-full transition-all duration-700"
+                style={{ width: `${completionRate}%` }}
               />
             </div>
           </div>
 
+        </div>
         </div>
       </div>
 
@@ -449,14 +521,18 @@ export default function UnifiedGuichetAttestationsPage() {
             <button
               onClick={() => setAudience('all')}
               className={cn(
-                "px-5 py-3 rounded-2xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2.5",
+                "px-5 py-3 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2.5",
                 audience === 'all'
-                  ? "bg-primary text-primary-foreground shadow-lg scale-[1.02]"
+                  ? "bg-[#0B1F3F] text-white shadow-sm"
                   : "bg-muted/60 hover:bg-muted text-muted-foreground hover:text-foreground"
               )}
             >
-              <span>🏛️ Toutes les Demandes</span>
-              <span className="px-2 py-0.5 rounded-full text-[10px] bg-white/20 text-white font-mono font-bold">
+              <Building2 className="w-4 h-4" />
+              <span>Toutes les Demandes</span>
+              <span className={cn(
+                "px-2 py-0.5 rounded-full text-[10px] font-mono font-bold",
+                audience === 'all' ? "bg-white/20 text-white" : "bg-background text-foreground"
+              )}>
                 {rawRequests.length}
               </span>
             </button>
@@ -464,15 +540,16 @@ export default function UnifiedGuichetAttestationsPage() {
             <button
               onClick={() => setAudience('professors')}
               className={cn(
-                "px-5 py-3 rounded-2xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2.5",
+                "px-5 py-3 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2.5",
                 audience === 'professors'
-                  ? "bg-gradient-to-r from-indigo-600 to-primary text-white shadow-lg scale-[1.02]"
+                  ? "bg-[#133A72] text-white shadow-sm"
                   : "bg-muted/60 hover:bg-muted text-muted-foreground hover:text-foreground"
               )}
             >
-              <span>👨‍🏫 Enseignants & Ordres de Mission</span>
+              <UserCheck className="w-4 h-4" />
+              <span>Enseignants & Ordres de Mission</span>
               {profPendingCount > 0 ? (
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] bg-amber-400 text-slate-950 font-bold animate-pulse">
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] bg-[#DFA642] text-[#0B1F3F] font-bold">
                   {profPendingCount} En attente
                 </span>
               ) : (
@@ -485,13 +562,14 @@ export default function UnifiedGuichetAttestationsPage() {
             <button
               onClick={() => setAudience('students')}
               className={cn(
-                "px-5 py-3 rounded-2xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2.5",
+                "px-5 py-3 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2.5",
                 audience === 'students'
-                  ? "bg-primary text-primary-foreground shadow-lg scale-[1.02]"
+                  ? "bg-[#2A7B76] text-white shadow-sm"
                   : "bg-muted/60 hover:bg-muted text-muted-foreground hover:text-foreground"
               )}
             >
-              <span>🎓 Étudiants (Scolarité)</span>
+              <GraduationCap className="w-4 h-4" />
+              <span>Étudiants (Scolarité)</span>
               {studentPendingCount > 0 ? (
                 <span className="px-2.5 py-0.5 rounded-full text-[10px] bg-emerald-500 text-white font-bold">
                   {studentPendingCount} En attente
@@ -502,6 +580,18 @@ export default function UnifiedGuichetAttestationsPage() {
                 </span>
               )}
             </button>
+
+            {slaOnly && (
+              <button
+                type="button"
+                onClick={() => setSlaOnly(false)}
+                className="px-3 py-2 rounded-xl text-xs font-bold bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/30 flex items-center gap-1.5 cursor-pointer"
+              >
+                <AlertTriangle className="w-3.5 h-3.5" />
+                Filtre SLA &gt; 48h actif
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
           </div>
 
           {/* Quick Actions and View Switcher */}
@@ -984,11 +1074,24 @@ export default function UnifiedGuichetAttestationsPage() {
                             <span className="px-3.5 py-1.5 bg-rose-500/10 text-rose-700 dark:text-rose-300 border border-rose-500/20 rounded-full text-xs font-bold inline-flex items-center gap-1.5 shadow-xs">
                               <XCircle className="w-3.5 h-3.5 text-rose-500" /> Rejetée
                             </span>
-                          ) : (
-                            <span className="px-3.5 py-1.5 bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20 rounded-full text-xs font-bold inline-flex items-center gap-1.5 shadow-xs animate-pulse">
-                              <Clock className="w-3.5 h-3.5 text-amber-500" /> En attente (2h restant)
-                            </span>
-                          )}
+                          ) : (() => {
+                            const ageHours = getPendingAgeHours(req)
+                            const isOverdue = ageHours !== null && ageHours >= 48
+                            if (isOverdue) {
+                              const days = Math.floor(ageHours / 24)
+                              return (
+                                <span className="px-3.5 py-1.5 bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/35 rounded-full text-xs font-bold inline-flex items-center gap-1.5 shadow-xs">
+                                  <AlertTriangle className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" /> SLA &gt; 48h ({days}j)
+                                </span>
+                              )
+                            }
+                            return (
+                              <span className="px-3.5 py-1.5 bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/25 rounded-full text-xs font-bold inline-flex items-center gap-1.5 shadow-xs">
+                                <Clock className="w-3.5 h-3.5 text-amber-500" />
+                                {ageHours !== null ? `En attente (${Math.max(1, Math.round(ageHours))}h)` : 'En attente'}
+                              </span>
+                            )
+                          })()}
                         </td>
 
                         {/* 5. Actions & Impression Buttons (Fully visible and never truncated) */}

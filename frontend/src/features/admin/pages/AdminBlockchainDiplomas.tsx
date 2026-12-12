@@ -145,8 +145,6 @@ const { data, isLoading, refetch } = useQuery({
       {/* ── Deep Navy Hero Banner ── */}
       <div className="relative overflow-hidden p-8 md:p-10 text-white border border-blue-800/40 space-y-6 erp-page-banner">
         {/* Subtle Decorative Glows */}
-        <div className="absolute top-0 right-0 w-[550px] h-[550px] bg-indigo-500/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/3 pointer-events-none" />
-        <div className="absolute bottom-0 left-1/4 w-[400px] h-[400px] bg-purple-500/10 rounded-full blur-3xl translate-y-1/2 pointer-events-none" />
 
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="flex items-center gap-6">

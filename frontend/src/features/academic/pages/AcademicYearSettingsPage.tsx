@@ -1053,8 +1053,6 @@ const { data: departmentsData } = useQuery({
       {/* ─── 🏛️ INSTITUTIONAL HERO BANNER (EXECUTIVE COCKPIT) ────────────────────────── */}
       <div className="relative overflow-hidden text-white rounded-3xl p-6 sm:p-8 bg-gradient-to-br from-[#061433] via-[#1a3673] to-[#1a3a8a] border border-blue-500/20 shadow-xl shadow-blue-950/20 print:hidden">
         {/* Subtle background glow accents */}
-        <div className="absolute -right-20 -top-20 w-96 h-96 bg-blue-400/15 rounded-full blur-3xl pointer-events-none animate-pulse duration-1000" />
-        <div className="absolute right-1/3 -bottom-24 w-80 h-80 bg-indigo-500/15 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute left-1/4 -top-10 w-48 h-48 bg-amber-400/10 rounded-full blur-2xl pointer-events-none" />
 
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">

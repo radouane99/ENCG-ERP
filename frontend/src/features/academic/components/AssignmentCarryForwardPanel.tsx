@@ -66,8 +66,6 @@ export default function AssignmentCarryForwardPanel({ years }: { years: { id: st
 
   return (
     <section className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-[#1a3673] via-[#12327a] to-[#0a1d4a] p-6 shadow-2xl shadow-[#1a3673]/30">
-      <div className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-amber-400/20 blur-3xl" />
-      <div className="pointer-events-none absolute -bottom-20 -left-10 h-56 w-56 rounded-full bg-emerald-400/15 blur-3xl" />
 
       <div className="relative flex flex-col gap-5">
         <header className="flex flex-wrap items-center justify-between gap-4">

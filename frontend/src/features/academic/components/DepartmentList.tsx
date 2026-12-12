@@ -258,7 +258,6 @@ export default function DepartmentList() {
       
       {/* 🚀 PREMIUM HERO HEADER */}
       <div className="relative overflow-hidden text-white p-8 space-y-6 erp-page-banner">
-        <div className="absolute right-0 top-0 w-96 h-96 bg-white/5 rounded-full blur-3xl pointer-events-none" />
         
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
           <div className="flex items-center gap-4">

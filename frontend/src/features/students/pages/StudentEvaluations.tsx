@@ -108,8 +108,6 @@ export default function StudentEvaluations() {
       
       {/* ── Executive Hero Banner ── */}
       <div className="p-6 sm:p-8 text-white border border-white/10 relative overflow-hidden flex flex-col xl:flex-row xl:items-center justify-between gap-8 erp-page-banner">
-        <div className="absolute top-0 right-0 w-96 h-96 bg-blue-500/10 rounded-full blur-3xl pointer-events-none -mr-20 -mt-20"></div>
-        <div className="absolute bottom-0 left-1/3 w-64 h-64 bg-amber-500/10 rounded-full blur-3xl pointer-events-none"></div>
 
         <div className="relative z-10 space-y-3">
           <div className="flex flex-wrap items-center gap-2">

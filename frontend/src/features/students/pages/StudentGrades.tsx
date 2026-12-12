@@ -7,7 +7,7 @@ Download,
 AlertCircle,
 Award,
 BookOpen,
-Sparkles,
+BarChart3,
 Scale,
 Clock,
 X,
@@ -21,7 +21,19 @@ ShieldCheck,
 Archive,
 Layers
 } from 'lucide-react';
+import {
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  Tooltip,
+  CartesianGrid,
+  ReferenceLine,
+  Cell,
+} from 'recharts';
 import { cn } from '@shared/lib/utils';
+import { KhatamStar, ZelligeCornerWatermark, ZelligeFrieze } from '@shared/components/layout/FassiZelligeMotifs';
 import { useQuery } from '@tanstack/react-query';
 import api from '@shared/lib/api';
 import { useAuthStore } from '@stores/authStore';
@@ -230,6 +242,49 @@ export default function StudentGrades() {
     });
   }, [grades, selectedSemester, searchQuery, statusFilter]);
 
+  const moduleChartData = useMemo(() => {
+    return filteredGrades
+      .map((g: any, idx: number) => {
+        const score =
+          g.moyenne_finale !== null && g.moyenne_finale !== undefined
+            ? Number(g.moyenne_finale)
+            : g.moyenne_normale !== null && g.moyenne_normale !== undefined
+              ? Number(g.moyenne_normale)
+              : null;
+        if (score === null || Number.isNaN(score)) return null;
+        const fullName = cleanMojibake(g.module_name || g.module?.name || `Module ${idx + 1}`);
+        const rawCode = cleanMojibake(g.module_code || g.module?.code || '');
+        const shortLabel = rawCode || (fullName.length > 14 ? `${fullName.slice(0, 12)}…` : fullName);
+        return {
+          code: shortLabel,
+          name: fullName,
+          semester: String(g.semester_number || g.semester || '').toUpperCase(),
+          score: Number(score.toFixed(2)),
+          fill:
+            score >= 14
+              ? '#2A7B76'
+              : score >= 10
+                ? '#133A72'
+                : score >= 6
+                  ? '#C88A1B'
+                  : '#A31F24',
+        };
+      })
+      .filter((item: any): item is NonNullable<typeof item> => item !== null)
+      .slice(0, 14);
+  }, [filteredGrades]);
+
+  const avgGaugePct = displayAvg !== null ? Math.min(100, Math.max(0, (displayAvg / 20) * 100)) : 0;
+  const avgGaugeCircumference = 2 * Math.PI * 34;
+  const avgGaugeStrokeColor =
+    displayAvg === null
+      ? '#94A3B8'
+      : displayAvg >= 14
+        ? '#2A7B76'
+        : displayAvg >= 10
+          ? '#DFA642'
+          : '#F87171';
+
   const handleSubmitAppeal = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedModuleForAppeal) return;
@@ -315,8 +370,8 @@ export default function StudentGrades() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-[#1a3673] dark:text-white flex items-center gap-2.5 erp-page-title">
-              <Award className="w-7 h-7 text-amber-500" /> Performance Académique & Décisions LMD
+            <h1 className="text-primary dark:text-white flex items-center gap-2.5 erp-page-title">
+              <Award className="w-7 h-7 text-[#C88A1B]" /> Performance Académique & Décisions LMD
             </h1>
           </div>
           <p className="text-xs sm:text-sm text-muted-foreground mt-1">
@@ -335,21 +390,21 @@ export default function StudentGrades() {
         </button>
       </div>
       
-      {/* ── Executive Hero Banner (ENCG Royal Navy) ── */}
-      <div className="bg-gradient-to-br from-[#1a3673] via-[#082663] to-[#04122d] rounded-2xl p-6 sm:p-9 text-white shadow-sm border border-white/10 relative overflow-hidden flex flex-col lg:flex-row lg:items-center justify-between gap-8">
-        {/* Subtle Ambient Glows */}
-        <div className="absolute top-0 right-0 w-[450px] h-[450px] bg-blue-500/15 rounded-full blur-3xl pointer-events-none -mr-20 -mt-20" />
-        <div className="absolute bottom-0 left-1/3 w-80 h-80 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
+      {/* ── Institutional Hero Banner (Bleu de Fès & Zellige) ── */}
+      <div className="bg-gradient-to-br from-[#0B1F3F] via-[#133A72] to-[#0B1F3F] rounded-2xl text-white shadow-sm border border-[#C88A1B]/25 relative overflow-hidden">
+        <ZelligeFrieze />
+        <ZelligeCornerWatermark side="end" inverted />
 
-        <div className="relative z-10 space-y-4 max-w-2xl">
+        <div className="relative z-10 p-6 sm:p-9 flex flex-col lg:flex-row lg:items-center justify-between gap-8">
+        <div className="space-y-4 max-w-2xl">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-white/10 backdrop-blur-md text-amber-300 border border-white/10 flex items-center gap-1.5 shadow-xs">
-              <Sparkles className="w-3 h-3 text-amber-400" /> Procès-Verbal Officiel Certifié
+            <span className="px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-white/10 text-[#DFA642] border border-[#DFA642]/30 flex items-center gap-1.5 shadow-xs">
+              <KhatamStar className="w-3 h-3 text-[#DFA642]" /> Procès-Verbal Officiel Certifié
             </span>
-            <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-              Année 2026/2027
+            <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-[#2A7B76]/30 text-emerald-200 border border-[#2A7B76]/50">
+              {data?.academic_year_label || 'Année 2026/2027'}
             </span>
-            <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30 flex items-center gap-1">
+            <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-[#C88A1B]/20 text-amber-200 border border-[#C88A1B]/40 flex items-center gap-1">
               <Clock className="w-3 h-3" /> Guichet LMD 48h Actif
             </span>
           </div>
@@ -358,7 +413,7 @@ export default function StudentGrades() {
             <h2 className="text-2xl sm:text-3xl font-bold text-white tracking-tight" lang={isRtl ? 'ar' : 'fr'}>
               Relevé de Notes & Décisions de Jury
             </h2>
-            <p className="text-xs sm:text-sm text-blue-200 font-medium leading-relaxed mt-1.5">
+            <p className="text-xs sm:text-sm text-blue-100/90 font-medium leading-relaxed mt-1.5">
               CC 1 (25%) + CC 2 (25%) + Examen Final (50%) — Compensation semestrielle automatique sous réserve d'aucune note éliminatoire (&lt; 6.0/20).
             </p>
           </div>
@@ -368,9 +423,9 @@ export default function StudentGrades() {
             <button
               data-testid="lmd-simulator"
               onClick={() => setSimulatorModalOpen(true)}
-              className="bg-amber-400 hover:bg-amber-300 text-[#1a3673] px-4 py-2.5 rounded-xl font-bold text-xs shadow-md flex items-center gap-2 transition-all cursor-pointer active:scale-95"
+              className="bg-[#DFA642] hover:bg-[#eab85c] text-[#0B1F3F] px-4 py-2.5 rounded-xl font-bold text-xs shadow-md flex items-center gap-2 transition-all cursor-pointer active:scale-95"
             >
-              <FlaskConical className="w-4 h-4 text-[#1a3673]" /> Simulateur LMD & IA
+              <FlaskConical className="w-4 h-4 text-[#0B1F3F]" /> Simulateur LMD & IA
             </button>
 
             <button 
@@ -389,9 +444,9 @@ export default function StudentGrades() {
                   })
                   .catch(() => toast.error('Erreur lors du téléchargement du relevé.', { id: tid }));
               }}
-              className="bg-white/10 hover:bg-white/20 text-white px-4 py-2.5 rounded-xl font-bold text-xs shadow-md flex items-center gap-2 border border-white/20 backdrop-blur-md transition-all cursor-pointer"
+              className="bg-white/10 hover:bg-white/20 text-white px-4 py-2.5 rounded-xl font-bold text-xs shadow-md flex items-center gap-2 border border-white/20 transition-all cursor-pointer"
             >
-              <Download className="w-4 h-4 text-blue-300" /> Relevé Officiel (PDF)
+              <Download className="w-4 h-4 text-blue-200" /> Relevé Officiel (PDF)
             </button>
 
             <button 
@@ -410,56 +465,91 @@ export default function StudentGrades() {
                   })
                   .catch(() => toast.error("Attestation accessible après validation complète de l'année.", { id: tid }));
               }}
-              className="bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2.5 rounded-xl font-bold text-xs shadow-md flex items-center gap-2 border border-emerald-400/30 transition-all cursor-pointer"
+              className="bg-[#2A7B76] hover:bg-[#236763] text-white px-4 py-2.5 rounded-xl font-bold text-xs shadow-md flex items-center gap-2 border border-emerald-300/25 transition-all cursor-pointer"
             >
-              <Download className="w-4 h-4 text-emerald-200" /> Attestation de Réussite
+              <Download className="w-4 h-4 text-emerald-100" /> Attestation de Réussite
             </button>
           </div>
         </div>
 
-        {/* Hero Right Widget - Contextual Grade Card */}
-        <div className="relative z-10 bg-white/10 backdrop-blur-xl p-6 sm:p-7 rounded-2xl border border-white/20 text-center sm:text-right shrink-0 min-w-[280px]">
-          <div className="flex items-center justify-between sm:justify-end gap-2 mb-1">
-            <span className="text-[10px] font-bold text-amber-300 uppercase tracking-widest">
+        {/* Hero Right Widget - Circular LMD Average Gauge */}
+        <div className="bg-white/[0.08] p-5 sm:p-6 rounded-2xl border border-white/15 shrink-0 min-w-[295px] space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[10px] font-bold text-[#DFA642] uppercase tracking-widest">
               {activeSemSummary ? `Moyenne ${activeSemSummary.semester}` : 'Moyenne Globale Cursus'}
             </span>
             <span className={cn(
               "px-2 py-0.5 rounded-full text-[9px] font-bold border",
               activeSemSummary?.is_archived
-                ? "bg-slate-800/80 text-slate-300 border-slate-700"
-                : "bg-white/10 text-white border-white/10"
+                ? "bg-slate-900/70 text-slate-200 border-white/15"
+                : "bg-white/10 text-white border-white/15"
             )}>
               {activeSemSummary ? (activeSemSummary.is_archived ? 'Archivé' : 'En cours') : 'Cycle Normal'}
             </span>
           </div>
-          
-          <div className="flex items-baseline justify-center sm:justify-end gap-1.5 my-1">
-            <span className="text-5xl sm:text-6xl font-bold text-white tracking-tight">
-              {isRevealed ? (displayAvg !== null ? displayAvg.toFixed(2) : '—') : (displayAvg !== null ? '••••' : '—')}
-            </span>
-            <span className="text-xl font-bold text-blue-200">/ 20</span>
+
+          <div className="flex items-center gap-4">
+            {/* Circular SVG Gauge */}
+            <div className="relative w-[84px] h-[84px] shrink-0">
+              <svg viewBox="0 0 84 84" className="w-full h-full -rotate-90" aria-hidden="true">
+                <circle cx="42" cy="42" r="34" fill="none" stroke="rgba(255,255,255,0.14)" strokeWidth="7" />
+                <circle
+                  cx="42"
+                  cy="42"
+                  r="34"
+                  fill="none"
+                  stroke={isRevealed ? avgGaugeStrokeColor : '#64748B'}
+                  strokeWidth="7"
+                  strokeLinecap="round"
+                  strokeDasharray={avgGaugeCircumference}
+                  strokeDashoffset={
+                    isRevealed
+                      ? avgGaugeCircumference * (1 - avgGaugePct / 100)
+                      : avgGaugeCircumference
+                  }
+                  className="transition-all duration-700"
+                />
+              </svg>
+              <div className="absolute inset-0 flex flex-col items-center justify-center">
+                <span className="text-sm font-black text-white tabular-nums">
+                  {isRevealed ? `${Math.round(avgGaugePct)}%` : '••%'}
+                </span>
+                <span className="text-[8px] font-bold uppercase tracking-wider text-blue-200/80">
+                  LMD
+                </span>
+              </div>
+            </div>
+
+            <div className="flex-1 text-left">
+              <div className="flex items-baseline gap-1.5">
+                <span className="text-4xl font-bold text-white tracking-tight tabular-nums">
+                  {isRevealed ? (displayAvg !== null ? displayAvg.toFixed(2) : '—') : (displayAvg !== null ? '••••' : '—')}
+                </span>
+                <span className="text-base font-bold text-blue-200">/ 20</span>
+              </div>
+              <div className={cn(
+                "mt-2 inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-full border",
+                displayAvg !== null && displayAvg >= 10
+                  ? "bg-[#2A7B76]/30 border-emerald-300/40 text-emerald-200"
+                  : displayAvg !== null
+                    ? "bg-rose-500/20 border-rose-400/40 text-rose-200"
+                    : "bg-slate-500/20 border-slate-400/40 text-slate-200"
+              )}>
+                <Award className="w-3.5 h-3.5 shrink-0" />
+                <span>
+                  {displayAvg !== null
+                    ? (displayAvg >= 10 ? `MENTION ${displayDecision}` : 'SESSION RATTRAPAGE')
+                    : 'DÉLIBÉRATION EN COURS'}
+                </span>
+              </div>
+            </div>
           </div>
 
-          <div className={cn(
-            "mt-3 inline-flex items-center gap-2 text-xs font-bold px-3.5 py-1.5 rounded-full border shadow-sm",
-            displayAvg !== null && displayAvg >= 10 
-              ? "bg-emerald-500/20 border-emerald-400/40 text-emerald-300"
-              : displayAvg !== null 
-                ? "bg-rose-500/20 border-rose-400/40 text-rose-300"
-                : "bg-slate-500/20 border-slate-400/40 text-slate-300"
-          )}>
-            <Award className="w-4 h-4" />
-            <span>
-              {displayAvg !== null 
-                ? (displayAvg >= 10 ? `MENTION ${displayDecision} • VALIDÉ` : 'SESSION DE RATTRAPAGE') 
-                : 'DÉLIBÉRATION EN COURS'}
-            </span>
-          </div>
-
-          <div className="mt-3 pt-3 border-t border-white/10 flex items-center justify-between text-[11px] text-blue-200">
+          <div className="pt-3 border-t border-white/10 flex items-center justify-between text-[11px] text-blue-100/90">
             <span>Modules Validés :</span>
-            <span className="font-bold text-white">{isRevealed ? `${displayValidatedModules} / ${displayTotalModules}` : '•• / ••'}</span>
+            <span className="font-bold text-white tabular-nums">{isRevealed ? `${displayValidatedModules} / ${displayTotalModules}` : '•• / ••'}</span>
           </div>
+        </div>
         </div>
       </div>
 
@@ -573,13 +663,140 @@ export default function StudentGrades() {
                 <ShieldCheck className="w-3.5 h-3.5" /> PV Clôturé
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1 font-bold text-amber-600 text-[11px]">
-                <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" /> Guichet 48h Actif
+              <span className="inline-flex items-center gap-1 font-bold text-[#C88A1B] text-[11px]">
+                <span className="w-2 h-2 rounded-full bg-[#C88A1B]" /> Guichet 48h Actif
               </span>
             )}
           </div>
         </div>
       </div>
+
+      {/* ── Interactive Module Performance Chart (Recharts + LMD Thresholds) ── */}
+      {moduleChartData.length > 0 && (
+        <div className="bg-card rounded-2xl p-6 border border-border shadow-xs space-y-5">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b border-border">
+            <div className="flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-xl bg-[#0B1F3F]/10 dark:bg-blue-950/60 text-primary dark:text-blue-300 flex items-center justify-center shrink-0">
+                <BarChart3 className="w-4 h-4" />
+              </div>
+              <div>
+                <h3 className="text-sm font-bold text-foreground">
+                  Profil des Notes par Module — Seuils Réglementaires LMD
+                </h3>
+                <p className="text-[11px] text-muted-foreground font-medium">
+                  Visualisation interactive avec lignes de validation (10/20) et seuil éliminatoire (6/20)
+                </p>
+              </div>
+            </div>
+
+            {/* Quick Status Filter Pills */}
+            <div className="flex flex-wrap items-center gap-1.5">
+              {([
+                { id: 'all', label: 'Tous' },
+                { id: 'validated', label: 'Validés (≥10)' },
+                { id: 'retake', label: 'Rattrapage (6-10)' },
+                { id: 'failed', label: 'Éliminatoire (<6)' },
+              ] as const).map((pill) => (
+                <button
+                  key={pill.id}
+                  type="button"
+                  onClick={() => setStatusFilter(pill.id)}
+                  className={cn(
+                    "px-3 py-1.5 rounded-xl text-[11px] font-bold transition-all cursor-pointer border",
+                    statusFilter === pill.id
+                      ? "bg-[#0B1F3F] text-white border-[#0B1F3F] dark:bg-[#2A7B76] dark:border-[#2A7B76]"
+                      : "bg-muted/50 text-muted-foreground border-border hover:text-foreground"
+                  )}
+                >
+                  {pill.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {!isRevealed ? (
+            <div className="h-[240px] rounded-xl bg-muted/40 border border-dashed border-border flex flex-col items-center justify-center gap-3 text-center p-6">
+              <EyeOff className="w-7 h-7 text-muted-foreground" />
+              <div>
+                <p className="text-sm font-bold text-foreground">Graphique masqué (Mode Confidentiel)</p>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Révélez vos notes pour inspecter la courbe de performance par module.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsRevealed(true)}
+                className="px-4 py-2 rounded-xl bg-[#0B1F3F] text-white text-xs font-bold hover:bg-[#133A72] transition-colors cursor-pointer"
+              >
+                Révéler les notes
+              </button>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              <div className="h-[260px] w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={moduleChartData} margin={{ top: 14, right: 16, left: -12, bottom: 8 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.22)" vertical={false} />
+                    <XAxis
+                      dataKey="code"
+                      tick={{ fontSize: 11, fill: '#64748B', fontWeight: 600 }}
+                      axisLine={false}
+                      tickLine={false}
+                    />
+                    <YAxis
+                      domain={[0, 20]}
+                      ticks={[0, 6, 10, 14, 20]}
+                      tick={{ fontSize: 11, fill: '#64748B', fontWeight: 600 }}
+                      axisLine={false}
+                      tickLine={false}
+                    />
+                    <Tooltip
+                      cursor={{ fill: 'rgba(19, 58, 114, 0.06)' }}
+                      contentStyle={{
+                        backgroundColor: '#0B1F3F',
+                        borderColor: 'rgba(223, 166, 66, 0.35)',
+                        borderRadius: '12px',
+                        color: '#FFFFFF',
+                        fontSize: '12px',
+                      }}
+                      formatter={(val: any) => [`${Number(val).toFixed(2)} / 20`, 'Note Finale']}
+                      labelFormatter={(_label: any, payload: any) => payload?.[0]?.payload?.name || _label}
+                    />
+                    <ReferenceLine
+                      y={10}
+                      stroke="#2A7B76"
+                      strokeDasharray="5 4"
+                      strokeWidth={1.5}
+                      label={{ value: 'Validation 10/20', position: 'insideTopRight', fill: '#2A7B76', fontSize: 10, fontWeight: 700 }}
+                    />
+                    <ReferenceLine
+                      y={6}
+                      stroke="#A31F24"
+                      strokeDasharray="4 4"
+                      strokeWidth={1.5}
+                      label={{ value: 'Seuil éliminatoire 6/20', position: 'insideBottomRight', fill: '#A31F24', fontSize: 10, fontWeight: 700 }}
+                    />
+                    <Bar dataKey="score" radius={[6, 6, 0, 0]} maxBarSize={42}>
+                      {moduleChartData.map((entry: any, index: number) => (
+                        <Cell key={`grade-bar-${index}`} fill={entry.fill} />
+                      ))}
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold text-muted-foreground pt-1 border-t border-border">
+                <div className="flex flex-wrap items-center gap-4">
+                  <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm bg-[#2A7B76]" /> Bien / Très Bien (≥ 14)</span>
+                  <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm bg-[#133A72]" /> Validé (10 – 13.99)</span>
+                  <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm bg-[#C88A1B]" /> Rattrapage (6 – 9.99)</span>
+                  <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm bg-[#A31F24]" /> Éliminatoire (&lt; 6)</span>
+                </div>
+                <span className="tabular-nums">{moduleChartData.length} module(s) affiché(s)</span>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* ── Academic Cursus Progression Pipeline (S1 to S5) ── */}
       {semestersSummary.length > 0 && (
@@ -683,7 +900,7 @@ export default function StudentGrades() {
         <div data-testid="lmd-judge-result" className="bg-card rounded-2xl p-6 sm:p-7 border border-primary/20 dark:border-primary shadow-sm space-y-2 animate-in fade-in">
           <div className="flex items-center justify-between">
             <span className="px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-primary/5 dark:bg-indigo-950 text-primary dark:text-indigo-300 border border-primary/20 flex items-center gap-1.5">
-              <Sparkles className="w-3 h-3 text-primary" /> Verdict Officiel du Moteur LMD
+              <Scale className="w-3 h-3 text-primary" /> Verdict Officiel du Moteur LMD
             </span>
             <button 
               onClick={() => setJudge(null)}

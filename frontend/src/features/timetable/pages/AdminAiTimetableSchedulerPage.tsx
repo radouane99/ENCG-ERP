@@ -580,8 +580,6 @@ const [showClearModal, setShowClearModal] = useState<boolean>(false);
 
       {/* ── 🌟 Hero Executive Banner (ENCG Deep Navy Branding) ─────────────────────── */}
       <div className="relative overflow-hidden p-6 md:p-8 text-white border border-blue-900/40 erp-page-banner">
-        <div className="absolute -top-24 -end-24 w-96 h-96 rounded-full bg-blue-500/10 blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-20 -start-20 w-80 h-80 rounded-full bg-indigo-500/15 blur-3xl pointer-events-none" />
 
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
           <div className="space-y-2.5 max-w-3xl">

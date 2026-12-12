@@ -79,8 +79,6 @@ export default function AdminPredictiveAnalytics() {
 
       {/* ── Premium AI Hero Banner ───────────────────────────────────────────── */}
       <div className="relative overflow-hidden p-6 md:p-10 text-white border border-indigo-700/50 erp-page-banner">
-        <div className="absolute -top-24 -end-24 w-80 h-80 rounded-full bg-indigo-500/20 blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-20 -start-20 w-72 h-72 rounded-full bg-purple-500/20 blur-3xl pointer-events-none" />
 
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
           <div className="space-y-3 max-w-3xl">

@@ -193,7 +193,6 @@ export default function ProfessorPfeEvaluationPage() {
 
       {/* 2. Executive Hero Banner */}
       <div className="rounded-2xl p-7 md:p-8 text-white shadow-xl border border-[#1a3673]/30 bg-gradient-to-r from-[#0c1f4a] via-[#162f6b] to-[#1a3673] relative overflow-hidden">
-        <div className="absolute top-0 right-0 w-96 h-96 bg-blue-400/10 rounded-full blur-3xl pointer-events-none -translate-y-1/3 translate-x-1/4"></div>
 
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative z-10">
           <div className="flex items-start md:items-center gap-4">

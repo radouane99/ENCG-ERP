@@ -91,8 +91,6 @@ export default function StudentPortfolio() {
       
       {/* ── Executive Hero Banner (Moroccan Royal Navy #1a3673 & Gold) ── */}
       <div className="p-7 sm:p-10 relative overflow-hidden border border-white/10 text-white erp-page-banner">
-        <div className="absolute top-0 right-0 w-[32rem] h-[32rem] bg-blue-500/15 rounded-full blur-3xl pointer-events-none -mr-20 -mt-20" />
-        <div className="absolute bottom-0 left-1/4 w-80 h-80 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
         
         <div className="relative z-10 flex flex-col lg:flex-row items-center justify-between gap-8">
           

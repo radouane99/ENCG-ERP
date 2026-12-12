@@ -42,7 +42,6 @@ export default function StudentsCreditsPage() {
     <div className="space-y-8 animate-in max-w-[1400px] mx-auto font-sans pb-24">
       {/* Hero Header */}
       <div className="relative overflow-hidden p-8 md:p-10 text-white border border-blue-800/40 erp-page-banner">
-        <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-blue-500/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/3 pointer-events-none"></div>
 
         <div className="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
           <div className="flex items-center gap-6">

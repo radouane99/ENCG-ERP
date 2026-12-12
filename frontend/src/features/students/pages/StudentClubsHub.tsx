@@ -268,8 +268,6 @@ export default function StudentClubsHub() {
 
       {/* ── Executive Hero Banner (Moroccan Royal Navy #1a3673) ── */}
       <div className="relative overflow-hidden p-7 md:p-10 text-white border border-white/10 space-y-6 erp-page-banner">
-        <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-blue-500/15 rounded-full blur-3xl -translate-y-1/2 translate-x-1/3 pointer-events-none" />
-        <div className="absolute bottom-0 left-1/3 w-80 h-80 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
 
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="flex flex-col sm:flex-row sm:items-center gap-6">

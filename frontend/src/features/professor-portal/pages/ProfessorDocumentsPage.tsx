@@ -5,7 +5,6 @@ import {
   Coins,
   CalendarClock,
   Download,
-  Sparkles,
   Plus,
   CheckCircle2,
   Clock,
@@ -25,12 +24,14 @@ import {
   Search,
   FileCheck2,
   Shield,
+  Calculator,
 } from 'lucide-react';
 import api from '@/shared/lib/api';
 import { openAuthenticatedUrl } from '@shared/lib/documentAccess';
 import { toast } from 'sonner';
 import { useAuthStore } from '@/stores/authStore';
 import { cn } from '@shared/lib/utils';
+import { KhatamStar, ZelligeCornerWatermark, ZelligeFrieze } from '@shared/components/layout/FassiZelligeMotifs';
 
 interface DocumentType {
   id: string;
@@ -88,6 +89,13 @@ export default function ProfessorDocumentsPage() {
   const [copiedRib, setCopiedRib] = useState(false);
   const [searchFilter, setSearchFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'ready' | 'pending' | 'rejected'>('all');
+
+  // Interactive IGR 17% Fiscal Simulator for Vacataires (CGI Art. 73-II-F)
+  const [simHours, setSimHours] = useState<number>(32);
+  const [simRate, setSimRate] = useState<number>(300);
+  const simBrut = Math.max(0, simHours) * Math.max(0, simRate);
+  const simIgr = Math.round(simBrut * 0.17 * 100) / 100;
+  const simNet = Math.round((simBrut - simIgr) * 100) / 100;
 
   // Modal State
   const [showModal, setShowModal] = useState(false);
@@ -365,23 +373,22 @@ export default function ProfessorDocumentsPage() {
         </div>
       </div>
 
-      {/* 2. Executive Hero Banner */}
-      <div className="rounded-2xl p-7 md:p-8 text-white shadow-xl border border-[#1a3673]/30 bg-gradient-to-r from-[#0c1f4a] via-[#162f6b] to-[#1a3673] relative overflow-hidden">
-        {/* Subtle decorative glow */}
-        <div className="absolute top-0 right-0 w-96 h-96 bg-blue-400/10 rounded-full blur-3xl pointer-events-none -translate-y-1/3 translate-x-1/4"></div>
-        <div className="absolute bottom-0 left-1/3 w-64 h-64 bg-amber-400/5 rounded-full blur-2xl pointer-events-none"></div>
+      {/* 2. Institutional Hero Banner (Bleu de Fès & Zellige) */}
+      <div className="rounded-2xl text-white shadow-sm border border-[#C88A1B]/25 bg-gradient-to-br from-[#0B1F3F] via-[#133A72] to-[#0B1F3F] relative overflow-hidden">
+        <ZelligeFrieze />
+        <ZelligeCornerWatermark side="end" inverted />
 
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative z-10">
+        <div className="p-7 md:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative z-10">
           <div className="flex items-start md:items-center gap-4">
-            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-500 text-slate-950 flex items-center justify-center shadow-lg shadow-amber-500/20 shrink-0">
+            <div className="w-14 h-14 rounded-2xl bg-white/10 border border-[#DFA642]/35 text-[#DFA642] flex items-center justify-center shadow-sm shrink-0">
               <Stamp className="w-7 h-7" />
             </div>
             <div>
-              <div className="flex items-center gap-2 flex-wrap mb-1">
-                <span className="px-3 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-widest bg-amber-400/20 text-amber-300 border border-amber-400/30 inline-flex items-center gap-1">
-                  <Sparkles className="w-3 h-3 text-amber-300" /> Parapheur Électronique &amp; Guichet RH
+              <div className="flex items-center gap-2 flex-wrap mb-1.5">
+                <span className="px-3 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-widest bg-white/10 text-[#DFA642] border border-[#DFA642]/30 inline-flex items-center gap-1.5">
+                  <KhatamStar className="w-3 h-3 text-[#DFA642]" /> Parapheur Électronique &amp; Guichet RH
                 </span>
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-white/10 text-blue-200 border border-white/15">
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[#2A7B76]/30 text-emerald-200 border border-[#2A7B76]/50">
                   Loi 53-05 • Scellement SHA-256
                 </span>
               </div>
@@ -400,7 +407,7 @@ export default function ProfessorDocumentsPage() {
           <div className="flex flex-wrap items-center gap-3 shrink-0">
             <button
               onClick={() => handleOpenRequestModal(isVacataire ? 'attestation_vacation' : 'attestation_travail')}
-              className="px-5 py-3 bg-gradient-to-r from-amber-400 via-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-bold rounded-xl text-xs uppercase tracking-wider transition-all shadow-lg shadow-amber-500/20 cursor-pointer flex items-center gap-2 active:scale-95"
+              className="px-5 py-3 bg-[#DFA642] hover:bg-[#eab85c] text-[#0B1F3F] font-bold rounded-xl text-xs uppercase tracking-wider transition-all shadow-sm cursor-pointer flex items-center gap-2 active:scale-95"
             >
               <Plus className="w-4 h-4 stroke-[3]" /> 
               {isVacataire ? "Demander Attestation Vacation" : "Demander Attestation de Travail"}
@@ -409,16 +416,16 @@ export default function ProfessorDocumentsPage() {
             {isVacataire && (
               <button
                 onClick={handleDownloadContract}
-                className="px-4 py-3 bg-white/15 hover:bg-white/25 text-white font-bold rounded-xl text-xs uppercase tracking-wider transition-all border border-white/25 cursor-pointer flex items-center gap-2 shadow-sm backdrop-blur-sm active:scale-95"
+                className="px-4 py-3 bg-white/15 hover:bg-white/25 text-white font-bold rounded-xl text-xs uppercase tracking-wider transition-all border border-white/25 cursor-pointer flex items-center gap-2 shadow-sm active:scale-95"
                 title="Télécharger votre Contrat d'Engagement de Vacation signé"
               >
-                <Download className="w-4 h-4 text-amber-300" /> Contrat Vacation (PDF)
+                <Download className="w-4 h-4 text-[#DFA642]" /> Contrat Vacation (PDF)
               </button>
             )}
 
             <button
               onClick={() => handleOpenRequestModal('ordre_de_mission')}
-              className="px-4 py-3 bg-white/10 hover:bg-white/20 text-white font-bold rounded-xl text-xs uppercase tracking-wider transition-all border border-white/20 cursor-pointer flex items-center gap-2 shadow-sm backdrop-blur-sm active:scale-95"
+              className="px-4 py-3 bg-white/10 hover:bg-white/20 text-white font-bold rounded-xl text-xs uppercase tracking-wider transition-all border border-white/20 cursor-pointer flex items-center gap-2 shadow-sm active:scale-95"
             >
               <PlaneTakeoff className="w-4 h-4 text-blue-200" /> Ordre de Mission
             </button>
@@ -426,24 +433,147 @@ export default function ProfessorDocumentsPage() {
         </div>
       </div>
 
-      {/* 3. Regulatory Context Banner for Vacataires (Law 53-05 / Article 73-II-F CGI) */}
+      {/* 3. Regulatory Context Banner + Interactive IGR 17% Simulator for Vacataires (CGI Art. 73-II-F) */}
       {isVacataire && (
-        <div className="p-5 bg-gradient-to-r from-amber-50 to-amber-100/60 dark:from-amber-950/30 dark:to-amber-900/20 border border-amber-300/80 dark:border-amber-700/60 rounded-2xl flex items-start gap-4 text-xs animate-in fade-in shadow-sm">
-          <div className="w-10 h-10 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center shrink-0 mt-0.5 font-bold shadow-md shadow-amber-500/20">
-            <AlertCircle className="w-5 h-5" />
-          </div>
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <h3 className="font-bold text-sm text-amber-950 dark:text-amber-200">
-                Réglementation Académique MESRSFC — Statut Enseignant Vacataire
-              </h3>
-              <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-200 text-amber-900 dark:bg-amber-900 dark:text-amber-200">
-                CGI Art. 73-II-F
-              </span>
+        <div className="space-y-4">
+          <div className="p-5 bg-amber-50/90 dark:bg-amber-950/30 border border-amber-300/80 dark:border-amber-700/60 rounded-2xl flex items-start gap-4 text-xs shadow-xs">
+            <div className="w-10 h-10 rounded-xl bg-[#C88A1B] text-white flex items-center justify-center shrink-0 mt-0.5 font-bold shadow-xs">
+              <AlertCircle className="w-5 h-5" />
             </div>
-            <p className="text-amber-900/90 dark:text-amber-300/90 leading-relaxed font-medium">
-              Conformément à la réglementation universitaire marocaine et au Code Général des Impôts, les enseignants vacataires accomplissant des prestations d'enseignement à la vacation bénéficient d'<strong>Attestations d'Heures de Vacation</strong>, de <strong>Bordereaux de Vacation pour Paiement</strong>, et d'<strong>Attestations Fiscales de Retenue à la Source IGR (17%)</strong>. L'Attestation de Travail et de Salaire statutaires sont réservées aux professeurs titulaires de la fonction publique.
-            </p>
+            <div className="space-y-1">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h3 className="font-bold text-sm text-amber-950 dark:text-amber-200">
+                  Réglementation Académique MESRSFC — Statut Enseignant Vacataire
+                </h3>
+                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-200 text-amber-900 dark:bg-amber-900 dark:text-amber-200">
+                  CGI Art. 73-II-F • Retenue 17 %
+                </span>
+              </div>
+              <p className="text-amber-900/90 dark:text-amber-300/90 leading-relaxed font-medium">
+                Conformément à la réglementation universitaire marocaine et au Code Général des Impôts, les enseignants vacataires accomplissant des prestations d'enseignement à la vacation bénéficient d'<strong>Attestations d'Heures de Vacation</strong>, de <strong>Bordereaux de Vacation pour Paiement</strong>, et d'<strong>Attestations Fiscales de Retenue à la Source IGR (17%)</strong>. L'Attestation de Travail et de Salaire statutaires sont réservées aux professeurs titulaires de la fonction publique.
+              </p>
+            </div>
+          </div>
+
+          {/* Interactive Brut -> IGR 17% -> Net Visualizer */}
+          <div className="bg-card dark:bg-slate-900 border border-border dark:border-slate-800 rounded-2xl p-5 md:p-6 shadow-xs space-y-5">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-border dark:border-slate-800 pb-4">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-[#0B1F3F]/10 dark:bg-blue-950/60 text-[#0B1F3F] dark:text-blue-300 flex items-center justify-center shrink-0">
+                  <Calculator className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-sm text-foreground dark:text-white">
+                    Simulateur de Décompte de Vacation — Retenue à la Source IGR (17 %)
+                  </h3>
+                  <p className="text-[11px] text-muted-foreground dark:text-slate-400">
+                    Estimation instantanée conforme à l'Article 73-II-F du Code Général des Impôts marocain
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-1.5 flex-wrap">
+                {[200, 300, 400].map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => setSimRate(preset)}
+                    className={cn(
+                      "px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors cursor-pointer tabular-nums",
+                      simRate === preset
+                        ? "bg-[#0B1F3F] text-white border-[#0B1F3F] dark:bg-[#2A7B76] dark:border-[#2A7B76]"
+                        : "bg-muted/50 text-muted-foreground border-border hover:text-foreground"
+                    )}
+                  >
+                    {preset} MAD/h
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+              {/* Inputs */}
+              <div className="lg:col-span-5 grid grid-cols-2 gap-3">
+                <label className="block space-y-1">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                    Volume Horaire (h)
+                  </span>
+                  <input
+                    type="number"
+                    min={1}
+                    max={300}
+                    value={simHours}
+                    onChange={(e) => setSimHours(Math.max(0, Number(e.target.value) || 0))}
+                    className="w-full px-3 py-2 rounded-xl border border-border bg-background dark:bg-slate-800 text-sm font-bold text-foreground tabular-nums focus:outline-none focus:ring-2 focus:ring-primary/30"
+                  />
+                </label>
+                <label className="block space-y-1">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                    Taux Brut (MAD/h)
+                  </span>
+                  <input
+                    type="number"
+                    min={50}
+                    max={2000}
+                    step={10}
+                    value={simRate}
+                    onChange={(e) => setSimRate(Math.max(0, Number(e.target.value) || 0))}
+                    className="w-full px-3 py-2 rounded-xl border border-border bg-background dark:bg-slate-800 text-sm font-bold text-foreground tabular-nums focus:outline-none focus:ring-2 focus:ring-primary/30"
+                  />
+                </label>
+              </div>
+
+              {/* 3 Fiscal Breakdown KPI Boxes */}
+              <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="p-3.5 rounded-xl bg-muted/40 dark:bg-slate-800/60 border border-border">
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                    Montant Brut
+                  </div>
+                  <div className="text-lg font-extrabold text-foreground tabular-nums mt-0.5">
+                    {simBrut.toLocaleString('fr-MA')} <span className="text-xs font-semibold text-muted-foreground">MAD</span>
+                  </div>
+                </div>
+                <div className="p-3.5 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-300/60 dark:border-amber-800/60">
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300">
+                    Retenue IGR (17 %)
+                  </div>
+                  <div className="text-lg font-extrabold text-[#C88A1B] dark:text-amber-300 tabular-nums mt-0.5">
+                    - {simIgr.toLocaleString('fr-MA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} <span className="text-xs font-semibold">MAD</span>
+                  </div>
+                </div>
+                <div className="p-3.5 rounded-xl bg-[#2A7B76]/10 dark:bg-[#2A7B76]/20 border border-[#2A7B76]/35">
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-[#2A7B76] dark:text-emerald-300">
+                    Net à Percevoir (83 %)
+                  </div>
+                  <div className="text-lg font-extrabold text-[#2A7B76] dark:text-emerald-300 tabular-nums mt-0.5">
+                    {simNet.toLocaleString('fr-MA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} <span className="text-xs font-semibold">MAD</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Visual Stacked 83% Net / 17% IGR Bar */}
+            <div className="space-y-1.5">
+              <div className="w-full h-3 rounded-full overflow-hidden flex bg-muted border border-border/60">
+                <div
+                  className="h-full bg-[#2A7B76] transition-all duration-300"
+                  style={{ width: '83%' }}
+                  title="Net à percevoir : 83 %"
+                />
+                <div
+                  className="h-full bg-[#C88A1B] transition-all duration-300"
+                  style={{ width: '17%' }}
+                  title="Retenue à la source IGR : 17 % (CGI Art. 73-II-F)"
+                />
+              </div>
+              <div className="flex items-center justify-between text-[11px] font-semibold text-muted-foreground">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-2.5 h-2.5 rounded-sm bg-[#2A7B76]" /> Net versé sur RIB : 83 %
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-2.5 h-2.5 rounded-sm bg-[#C88A1B]" /> Retenue fiscale IGR (CGI Art. 73-II-F) : 17 %
+                </span>
+              </div>
+            </div>
           </div>
         </div>
       )}
@@ -656,11 +786,11 @@ export default function ProfessorDocumentsPage() {
         {/* Parapheur Header + Controls */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-5">
           <div className="flex items-center gap-3">
-            <div className="w-3 h-3 rounded-full bg-emerald-500 animate-pulse"></div>
+            <div className="w-2.5 h-2.5 rounded-full bg-[#2A7B76]"></div>
             <div>
               <h3 className="text-xs font-bold uppercase tracking-widest text-slate-800 dark:text-white flex items-center gap-2">
                 Suivi en Temps Réel du Parapheur &amp; Documents Prêts
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-blue-100 text-[#1a3673] dark:bg-blue-950 dark:text-blue-300">
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-[#0B1F3F]/10 text-[#0B1F3F] dark:bg-blue-950 dark:text-blue-300">
                   {history.length}
                 </span>
               </h3>
@@ -822,71 +952,110 @@ export default function ProfessorDocumentsPage() {
                       {isReady ? (
                         <button
                           onClick={() => handleDownloadPdf(req)}
-                          className="px-4 py-2 bg-[#1a3673] hover:bg-[#0f2454] text-white rounded-xl text-xs font-bold uppercase tracking-wider transition-all flex items-center gap-2 shadow-md cursor-pointer active:scale-95"
+                          className="px-4 py-2 bg-[#0B1F3F] hover:bg-[#133A72] text-white rounded-xl text-xs font-bold uppercase tracking-wider transition-all flex items-center gap-2 shadow-sm cursor-pointer active:scale-95"
                         >
-                          <Download className="w-3.5 h-3.5 text-amber-300" /> Télécharger PDF
+                          <Download className="w-3.5 h-3.5 text-[#DFA642]" /> Télécharger PDF
                         </button>
                       ) : (
                         <div className="flex items-center gap-1.5 text-xs font-bold text-amber-700 dark:text-amber-300 px-3 py-1.5 bg-amber-50 dark:bg-amber-950/50 rounded-xl border border-amber-200/60 dark:border-amber-800/60">
-                          <Clock className="w-3.5 h-3.5 animate-spin" /> En attente de signature
+                          <Clock className="w-3.5 h-3.5" /> En attente de signature
                         </div>
                       )}
                     </div>
                   </div>
 
-                  {/* 3-Tier Step Tracker */}
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-3 border-t border-slate-100 dark:border-slate-800 text-xs">
-                    
-                    {/* Step 1 */}
-                    <div className="flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50">
-                      <div className="w-6 h-6 rounded-full bg-emerald-500 text-white flex items-center justify-center text-[10px] font-bold shrink-0 shadow-sm">
-                        ✓
-                      </div>
-                      <div>
-                        <div className="font-bold text-slate-800 dark:text-white">1. Dépôt Initial</div>
-                        <div className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">Transmis par l'Enseignant</div>
-                      </div>
-                    </div>
+                  {/* Connected 3-Step Visual Workflow Timeline */}
+                  {(() => {
+                    const step2Done = isReady || req.department_visa === 'favorable';
+                    const step2Failed = req.department_visa === 'unfavorable';
+                    const progressPct = isReady ? 100 : step2Done ? 66 : 33;
+                    return (
+                      <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-3">
+                        <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                          <span>Progression du Circuit de Signature (Loi 53-05)</span>
+                          <span className="tabular-nums text-foreground">
+                            {isRejected ? 'Circuit clôturé (Rejeté)' : `${progressPct}%`}
+                          </span>
+                        </div>
+                        <div className="w-full h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                          <div
+                            className={cn(
+                              "h-full rounded-full transition-all duration-500",
+                              isRejected ? "bg-rose-500" : isReady ? "bg-[#2A7B76]" : "bg-[#133A72]"
+                            )}
+                            style={{ width: `${isRejected ? 100 : progressPct}%` }}
+                          />
+                        </div>
 
-                    {/* Step 2 */}
-                    <div className="flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50">
-                      <div className={cn(
-                        "w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-black shrink-0 shadow-sm",
-                        isReady || req.department_visa === 'favorable' 
-                          ? "bg-emerald-500 text-white" 
-                          : "bg-amber-500 text-white animate-pulse"
-                      )}>
-                        {isReady || req.department_visa === 'favorable' ? '✓' : '2'}
-                      </div>
-                      <div>
-                        <div className="font-bold text-slate-800 dark:text-white">2. Visa Chef de Département</div>
-                        <div className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">
-                          {isReady || req.department_visa === 'favorable' ? 'Avis Favorable Accordé' : 'En cours d\'instruction'}
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+                          {/* Step 1 */}
+                          <div className="flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-emerald-500/20">
+                            <div className="w-6 h-6 rounded-full bg-[#2A7B76] text-white flex items-center justify-center text-[10px] font-bold shrink-0">
+                              ✓
+                            </div>
+                            <div>
+                              <div className="font-bold text-slate-800 dark:text-white">1. Déposée</div>
+                              <div className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">Transmise par l'Enseignant</div>
+                            </div>
+                          </div>
+
+                          {/* Step 2 */}
+                          <div className={cn(
+                            "flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border",
+                            step2Done
+                              ? "border-emerald-500/25"
+                              : step2Failed
+                                ? "border-rose-500/30"
+                                : "border-amber-500/30"
+                          )}>
+                            <div className={cn(
+                              "w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-black shrink-0",
+                              step2Done
+                                ? "bg-[#2A7B76] text-white"
+                                : step2Failed
+                                  ? "bg-rose-600 text-white"
+                                  : "bg-[#C88A1B] text-white"
+                            )}>
+                              {step2Done ? '✓' : step2Failed ? '✕' : '2'}
+                            </div>
+                            <div>
+                              <div className="font-bold text-slate-800 dark:text-white">2. Visa Département</div>
+                              <div className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">
+                                {step2Done ? 'Avis Favorable Accordé' : step2Failed ? 'Avis Défavorable' : 'En cours d\'instruction'}
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Step 3 */}
+                          <div className={cn(
+                            "flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border",
+                            isReady
+                              ? "border-[#0B1F3F]/30 dark:border-blue-500/30"
+                              : isRejected
+                                ? "border-rose-500/30"
+                                : "border-slate-200 dark:border-slate-700"
+                          )}>
+                            <div className={cn(
+                              "w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-black shrink-0",
+                              isReady
+                                ? "bg-[#0B1F3F] text-white"
+                                : isRejected
+                                  ? "bg-rose-600 text-white"
+                                  : "bg-slate-300 dark:bg-slate-700 text-slate-600 dark:text-slate-300"
+                            )}>
+                              {isReady ? '✓' : isRejected ? '✕' : '3'}
+                            </div>
+                            <div>
+                              <div className="font-bold text-slate-800 dark:text-white">3. Signée Direction / PDF</div>
+                              <div className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">
+                                {isReady ? 'Scellée SHA-256 & QR Prêt' : isRejected ? 'Demande non validée' : 'En attente Direction'}
+                              </div>
+                            </div>
+                          </div>
                         </div>
                       </div>
-                    </div>
-
-                    {/* Step 3 */}
-                    <div className="flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50">
-                      <div className={cn(
-                        "w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-black shrink-0 shadow-sm",
-                        isReady 
-                          ? "bg-[#1a3673] text-white" 
-                          : isRejected 
-                          ? "bg-rose-500 text-white" 
-                          : "bg-slate-300 dark:bg-slate-700 text-slate-600 dark:text-slate-300"
-                      )}>
-                        {isReady ? '✓' : isRejected ? '✕' : '3'}
-                      </div>
-                      <div>
-                        <div className="font-bold text-slate-800 dark:text-white">3. Signature Direction &amp; QR</div>
-                        <div className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">
-                          {isReady ? 'Scellé & Prêt au Téléchargement' : isRejected ? 'Non validé' : 'En attente Direction'}
-                        </div>
-                      </div>
-                    </div>
-
-                  </div>
+                    );
+                  })()}
                 </div>
               );
             })}

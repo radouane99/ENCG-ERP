@@ -386,7 +386,6 @@ export default function ProfessorAbsencesView() {
 
       {/* ── 1. Hero Banner ────────────────────────────────────────────── */}
       <div className="relative overflow-hidden p-6 sm:p-8 text-white border border-blue-800/40 erp-page-banner">
-        <div className="absolute top-0 right-0 w-80 h-80 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none" />
 
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-2">

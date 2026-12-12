@@ -134,8 +134,6 @@ export default function StudentConvocationsPage() {
     <div className={cn("max-w-7xl mx-auto space-y-6 sm:space-y-8 pb-20", isRtl && "rtl")}>
       {/* Top Banner Header */}
       <div className="text-white p-6 sm:p-8 relative overflow-hidden border border-blue-950/40 erp-page-banner">
-        <div className="absolute -right-12 -top-12 w-64 h-64 bg-amber-400/10 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute -left-12 -bottom-12 w-64 h-64 bg-blue-400/10 rounded-full blur-3xl pointer-events-none" />
 
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="space-y-3 max-w-2xl">

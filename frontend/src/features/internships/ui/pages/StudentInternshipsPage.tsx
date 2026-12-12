@@ -164,7 +164,6 @@ export default function StudentInternshipsPage() {
       {/* ══ HERO BANNER ══════════════════════════════════════════════════ */}
       <div className="relative overflow-hidden text-white border border-blue-900/50 p-8 md:p-10 erp-page-banner">
         {/* Glow blobs */}
-        <div className="absolute top-0 right-0 w-96 h-96 bg-blue-400/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/3 pointer-events-none" />
         <div className="absolute bottom-0 left-1/3 w-64 h-64 bg-amber-400/5 rounded-full blur-2xl pointer-events-none" />
 
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6 mb-8">

@@ -768,7 +768,6 @@ const { data: aiAuditData } = useQuery({
         <Button type="submit" disabled={publishingGrades}>{publishingGrades ? 'Publication…' : 'Publier les résultats'}</Button>
       </form>}      {/* Top Deep Navy Hero Banner */}
       <div className="relative overflow-hidden p-6 md:p-8 text-white border border-blue-900/40 space-y-5 erp-page-banner">
-        <div className="absolute top-0 right-0 w-[450px] h-[450px] bg-blue-500/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/3 pointer-events-none"></div>
 
         {/* Row 1: Title & Subtitle */}
         <div className="relative z-10 flex items-center gap-5">

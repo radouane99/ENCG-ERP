@@ -263,8 +263,6 @@ const { data: studentDossier } = useQuery({
       {/* ── Top Executive Hero Banner ── */}
       <div className="relative overflow-hidden p-8 md:p-10 text-white border border-white/10 erp-page-banner">
         {/* Subtle Decorative Glows */}
-        <div className="absolute top-0 right-0 -mt-12 -mr-12 w-96 h-96 bg-blue-500/10 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute bottom-0 left-1/4 -mb-16 w-80 h-80 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none" />
 
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-8">
           {/* Avatar & Identité */}

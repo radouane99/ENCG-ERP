@@ -100,7 +100,6 @@ export default function ProfessorQCMGenerator() {
       
       {/* Banner Header */}
       <div className="p-8 text-white flex flex-col md:flex-row md:items-center justify-between gap-6 relative overflow-hidden border border-indigo-900/60 erp-page-banner">
-        <div className="absolute top-0 right-0 w-80 h-80 bg-purple-500/10 rounded-full blur-3xl pointer-events-none -translate-y-1/2 translate-x-1/3"></div>
         <div className="relative z-10 space-y-2">
           <span className="bg-purple-500/20 text-purple-200 border border-purple-400/30 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest inline-flex items-center gap-1.5">
             <Sparkles className="w-3.5 h-3.5 text-amber-400" /> Copilote IA — Évaluations & QCM

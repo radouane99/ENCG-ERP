@@ -63,8 +63,6 @@ const ProfessorDashboard: React.FC = () => {
     <div className="space-y-8 animate-in p-2 max-w-7xl mx-auto pb-24">
       {/* Top Header Banner */}
       <div className="relative overflow-hidden p-8 md:p-10 text-white border border-indigo-900/50 erp-page-banner">
-        <div className="absolute top-0 right-0 w-96 h-96 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none -translate-y-1/2 translate-x-1/3"></div>
-        <div className="absolute bottom-0 left-1/3 w-64 h-64 bg-pink-500/10 rounded-full blur-3xl pointer-events-none"></div>
 
         <div className="relative z-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
           <div className="space-y-3 max-w-2xl">
