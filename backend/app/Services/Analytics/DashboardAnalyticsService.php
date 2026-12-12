@@ -405,8 +405,14 @@ class DashboardAnalyticsService
 
             // 6. Charge statutaire : heures affectées vs service annuel
             $statutoryTotal = 240;
-            if ($isVisiting) {
-                $contractHours = (int) DB::table('vacation_contracts')->where('professor_id', $profId)->sum('total_hours');
+            if ($isVisiting && Schema::hasTable('vacation_contracts')) {
+                $hoursCol = Schema::hasColumn('vacation_contracts', 'agreed_hours') ? 'agreed_hours' : 'total_hours';
+                $contractHours = (int) DB::table('vacation_contracts')
+                    ->where(function ($q) use ($profId, $userId) {
+                        $q->where('professor_id', $profId)->orWhere('user_id', $userId);
+                    })
+                    ->whereNull('deleted_at')
+                    ->sum($hoursCol);
                 $statutoryTotal = $contractHours > 0 ? $contractHours : 120;
             }
 

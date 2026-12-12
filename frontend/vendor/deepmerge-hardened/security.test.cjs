@@ -14,7 +14,11 @@ function safe(object) {
 }
 
 test('the installed Rollup dependency resolves to the reviewed local fork', () => {
-  assert.equal(readFileSync(resolveRequire.resolve('deepmerge'), 'utf8'), readFileSync(path.join(__dirname, 'index.cjs'), 'utf8'));
+  const normalizeEol = (content) => content.replace(/\r\n/g, '\n');
+  assert.equal(
+    normalizeEol(readFileSync(resolveRequire.resolve('deepmerge'), 'utf8')),
+    normalizeEol(readFileSync(path.join(__dirname, 'index.cjs'), 'utf8')),
+  );
   assert.equal(resolveRequire('deepmerge/package.json').name, '@encg/deepmerge-hardened');
 });
 test('blocks source poisoning with a null-prototype target', () => {
