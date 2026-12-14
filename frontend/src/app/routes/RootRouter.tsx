@@ -114,6 +114,8 @@ const PredictiveDashboard = lazy(() => import('@features/analytics/pages/Predict
 const DocumentCenter = lazy(() => import('@features/documents/pages/DocumentCenter'))
 const PublicDocumentVerification = lazy(() => import('@features/documents/pages/PublicDocumentVerification'))
 const PublicConventionAcceptancePage = lazy(() => import('@features/internships/ui/pages/PublicConventionAcceptancePage'))
+const PublicClubEventCheckinPage = lazy(() => import('@features/public/pages/PublicClubEventCheckinPage'))
+const PublicClubsShowcasePage = lazy(() => import('@features/public/pages/PublicClubsShowcasePage'))
 const AdmissionCampaignManager = lazy(() => import('@features/admissions/pages/AdmissionCampaignManager'))
 const AlumniDashboard = lazy(() => import('@features/alumni/pages/AlumniDashboard'))
 const DisciplinePage = lazy(() => import('@features/discipline/pages/DisciplinePage'))
@@ -272,6 +274,8 @@ export default function RootRouter() {
       <Routes>
         {/* Public Landing Page */}
         <Route path="/" element={<LandingPage />} />
+        <Route path="/evenement/presence/:token" element={<PublicClubEventCheckinPage />} />
+        <Route path="/clubs-encg" element={<PublicClubsShowcasePage />} />
 
         {/* Public Verification Routes */}
         <Route path="/verify" element={<PublicQrVerifyPage />} />

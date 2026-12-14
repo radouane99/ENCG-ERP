@@ -1,0 +1,819 @@
+import React, { useState } from 'react';
+import {
+  Award, Camera, CheckCircle2, ClipboardList, Copy, DollarSign, Download,
+  ExternalLink, FileText, Image as ImageIcon, Plus, QrCode, ShieldCheck,
+  Trash2, Upload, Users, X, XCircle,
+} from 'lucide-react';
+import api from '@shared/lib/api';
+import { toast } from 'sonner';
+import { ClubActivity, ClubLogistics, ExternalGuest } from './ClubTypes';
+
+interface Props {
+  activity: ClubActivity;
+  onClose: () => void;
+  onRefresh: () => Promise<void>;
+}
+
+type ModalTab = 'bilan' | 'logistics' | 'poster' | 'qr' | 'finance';
+
+export const ClubActivityDetailModal: React.FC<Props> = ({ activity, onClose, onRefresh }) => {
+  const [tab, setTab] = useState<ModalTab>('bilan');
+  const [saving, setSaving] = useState(false);
+
+  // Bilan state
+  const [status, setStatus] = useState(activity.status);
+  const [participantsCount, setParticipantsCount] = useState(activity.participants_count);
+  const [externalGuestsCount, setExternalGuestsCount] = useState(activity.external_guests_count);
+  const [adminNote, setAdminNote] = useState(activity.admin_note || '');
+  const [speakers, setSpeakers] = useState(activity.speakers || []);
+  const [newSpeaker, setNewSpeaker] = useState({ name: '', role: '', organization: '' });
+
+  // Logistics & Security state
+  const [logistics, setLogistics] = useState<ClubLogistics>(activity.logistics);
+  const [externalGuests, setExternalGuests] = useState<ExternalGuest[]>(activity.external_guests || []);
+  const [newGuest, setNewGuest] = useState<ExternalGuest>({ full_name: '', cin: '', organization: '', vehicle_plate: '' });
+
+  // Poster review state
+  const [posterFeedback, setPosterFeedback] = useState(activity.poster_feedback || '');
+  const [uploadingPoster, setUploadingPoster] = useState(false);
+
+  // Expenses & Photos state
+  const [newExp, setNewExp] = useState({ category: 'Logistique', label: '', amount_dh: '', receipt_ref: '' });
+  const [photoCaption, setPhotoCaption] = useState('');
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+
+  const openAuthPdf = async (endpoint: string, fallbackName: string) => {
+    try {
+      const res = await api.get(endpoint, { responseType: 'blob' });
+      const url = URL.createObjectURL(new Blob([res.data], { type: 'application/pdf' }));
+      window.open(url, '_blank', 'noopener,noreferrer');
+    } catch {
+      toast.error(`Impossible de générer le PDF (${fallbackName}).`);
+    }
+  };
+
+  const handleSaveBilan = async () => {
+    setSaving(true);
+    try {
+      await api.patch(`/clubs/communication/activities/${activity.id}`, {
+        status,
+        participants_count: participantsCount,
+        external_guests_count: externalGuestsCount,
+        admin_note: adminNote,
+        speakers,
+      });
+      toast.success('Bilan et statut mis à jour.');
+      await onRefresh();
+    } catch {
+      toast.error('Erreur lors de la sauvegarde du bilan.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleSaveLogistics = async () => {
+    setSaving(true);
+    try {
+      await api.patch(`/clubs/communication/activities/${activity.id}`, {
+        logistics,
+        external_guests: externalGuests,
+      });
+      toast.success('Fiche logistique & liste sécurité enregistrées.');
+      await onRefresh();
+    } catch {
+      toast.error('Erreur lors de la sauvegarde logistique.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handlePosterUpload = async (file: File) => {
+    setUploadingPoster(true);
+    try {
+      const fd = new FormData();
+      fd.append('poster', file);
+      await api.post(`/clubs/communication/activities/${activity.id}/poster`, fd, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      toast.success('Affiche transmise pour validation.');
+      await onRefresh();
+    } catch {
+      toast.error('Échec upload affiche (JPG/PNG/WEBP max 6 Mo).');
+    } finally {
+      setUploadingPoster(false);
+    }
+  };
+
+  const handlePosterReview = async (decision: 'approved' | 'changes_requested') => {
+    setSaving(true);
+    try {
+      await api.patch(`/clubs/communication/activities/${activity.id}/poster-review`, {
+        poster_status: decision,
+        poster_feedback: posterFeedback,
+      });
+      toast.success(decision === 'approved' ? 'Affiche validée !' : 'Demande de correction envoyée.');
+      await onRefresh();
+    } catch {
+      toast.error('Erreur lors de la validation de l’affiche.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleAddExpense = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newExp.label || !newExp.amount_dh) return;
+    setSaving(true);
+    try {
+      await api.post(`/clubs/communication/activities/${activity.id}/expenses`, {
+        category: newExp.category,
+        label: newExp.label,
+        amount_dh: Number(newExp.amount_dh),
+        receipt_ref: newExp.receipt_ref,
+      });
+      setNewExp({ category: 'Logistique', label: '', amount_dh: '', receipt_ref: '' });
+      toast.success('Dépense ajoutée.');
+      await onRefresh();
+    } catch {
+      toast.error('Erreur ajout dépense.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDeleteExpense = async (expenseId: string) => {
+    try {
+      await api.delete(`/clubs/communication/activities/${activity.id}/expenses/${expenseId}`);
+      toast.success('Dépense supprimée.');
+      await onRefresh();
+    } catch {
+      toast.error('Suppression impossible.');
+    }
+  };
+
+  const handleUploadPhoto = async (file: File) => {
+    setUploadingPhoto(true);
+    try {
+      const fd = new FormData();
+      fd.append('photo', file);
+      if (photoCaption.trim()) fd.append('caption', photoCaption.trim());
+      await api.post(`/clubs/communication/activities/${activity.id}/photos`, fd, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      setPhotoCaption('');
+      toast.success('Photo ajoutée à la galerie.');
+      await onRefresh();
+    } catch {
+      toast.error('Échec upload photo (max 5 Mo).');
+    } finally {
+      setUploadingPhoto(false);
+    }
+  };
+
+  const handleDeletePhoto = async (photoId: string) => {
+    try {
+      await api.delete(`/clubs/communication/activities/${activity.id}/photos/${photoId}`);
+      toast.success('Photo supprimée.');
+      await onRefresh();
+    } catch {
+      toast.error('Impossible de supprimer la photo.');
+    }
+  };
+
+  const checkinUrl = activity.checkin_url || `${window.location.origin}/evenement/presence/${activity.checkin_token}`;
+  const qrImageSrc = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(checkinUrl)}`;
+
+  return (
+    <div className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 w-full max-w-4xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+        {/* Header */}
+        <div className="px-5 py-4 bg-[#0c2340] text-white flex items-start justify-between gap-3">
+          <div>
+            <div className="text-[11px] font-bold uppercase tracking-wider text-amber-300">
+              {activity.club_name} · {activity.event_date} ({activity.start_time}–{activity.end_time}) · {activity.location}
+            </div>
+            <h3 className="text-lg font-bold leading-snug mt-0.5">{activity.title}</h3>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => void openAuthPdf(`/clubs/communication/activities/${activity.id}/authorization-pdf`, 'Autorisation')}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-[#0c2340] text-xs font-extrabold transition"
+            >
+              <FileText className="w-3.5 h-3.5" /> Autorisation PDF
+            </button>
+            <button type="button" onClick={onClose} className="p-1.5 rounded-lg hover:bg-white/15">
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+        </div>
+
+        {/* Sub-tabs */}
+        <div className="flex overflow-x-auto border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/50 px-3 pt-2 gap-1">
+          {[
+            { id: 'bilan' as ModalTab, label: 'Bilan & Intervenants', icon: Users },
+            { id: 'logistics' as ModalTab, label: 'Logistique & Sécurité', icon: ClipboardList },
+            { id: 'poster' as ModalTab, label: 'Affiche & Charte', icon: ImageIcon },
+            { id: 'qr' as ModalTab, label: `QR Présence (${activity.checked_in_count})`, icon: QrCode },
+            { id: 'finance' as ModalTab, label: `Dépenses & Photos (${activity.photos_count})`, icon: DollarSign },
+          ].map((t) => {
+            const Icon = t.icon;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setTab(t.id)}
+                className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold rounded-t-xl border-b-2 whitespace-nowrap transition ${
+                  tab === t.id
+                    ? 'border-[#0c2340] dark:border-amber-400 bg-white dark:bg-slate-900 text-[#0c2340] dark:text-amber-300'
+                    : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+                }`}
+              >
+                <Icon className="w-3.5 h-3.5" /> {t.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Content */}
+        <div className="p-5 overflow-y-auto flex-1 space-y-5">
+          {/* TAB 1: BILAN & INTERVENANTS */}
+          {tab === 'bilan' && (
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Statut de l’activité</label>
+                  <select
+                    value={status}
+                    onChange={(e) => setStatus(e.target.value as ClubActivity['status'])}
+                    className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm font-semibold"
+                  >
+                    <option value="pending">En attente validation</option>
+                    <option value="approved">Approuvée / Autorisée</option>
+                    <option value="completed">Réalisée (Clôturée)</option>
+                    <option value="rejected">Refusée</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Participants Étudiants (réel)</label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={participantsCount}
+                    onChange={(e) => setParticipantsCount(Number(e.target.value))}
+                    className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Invités Externes (réel)</label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={externalGuestsCount}
+                    onChange={(e) => setExternalGuestsCount(Number(e.target.value))}
+                    className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Remarque Agent Communication</label>
+                <input
+                  value={adminNote}
+                  onChange={(e) => setAdminNote(e.target.value)}
+                  placeholder="Observations sur l’organisation, impact, sponsors..."
+                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm"
+                />
+              </div>
+
+              {/* Speakers + Certificate PDF */}
+              <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-4 space-y-3">
+                <div className="font-bold text-xs uppercase text-slate-600 dark:text-slate-300">
+                  Intervenants &amp; Certificats de Remerciement PDF ({speakers.length})
+                </div>
+                <div className="space-y-2">
+                  {speakers.map((sp, i) => (
+                    <div key={i} className="flex flex-wrap items-center justify-between gap-2 bg-slate-50 dark:bg-slate-800/60 px-3 py-2 rounded-xl text-xs">
+                      <div>
+                        <span className="font-bold text-slate-900 dark:text-white">{sp.name}</span>
+                        {sp.role && <span className="text-slate-500"> · {sp.role}</span>}
+                        {sp.organization && <span className="text-slate-500"> ({sp.organization})</span>}
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => void openAuthPdf(
+                            `/clubs/communication/activities/${activity.id}/certificate-pdf?type=speaker&name=${encodeURIComponent(sp.name)}&role=${encodeURIComponent(sp.role || 'Intervenant(e)')}&org=${encodeURIComponent(sp.organization || 'ENCG Fès')}`,
+                            'Certificat Intervenant'
+                          )}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold"
+                        >
+                          <Award className="w-3.5 h-3.5" /> Certificat PDF
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setSpeakers(speakers.filter((_, idx) => idx !== i))}
+                          className="p-1 text-rose-500 hover:bg-rose-50 rounded-lg"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
+                  <input
+                    value={newSpeaker.name}
+                    onChange={(e) => setNewSpeaker({ ...newSpeaker, name: e.target.value })}
+                    placeholder="Nom intervenant *"
+                    className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-xs"
+                  />
+                  <input
+                    value={newSpeaker.role}
+                    onChange={(e) => setNewSpeaker({ ...newSpeaker, role: e.target.value })}
+                    placeholder="Fonction (DG, DRH...)"
+                    className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-xs"
+                  />
+                  <input
+                    value={newSpeaker.organization}
+                    onChange={(e) => setNewSpeaker({ ...newSpeaker, organization: e.target.value })}
+                    placeholder="Entreprise / Organisme"
+                    className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-xs"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!newSpeaker.name.trim()) return;
+                      setSpeakers([...speakers, newSpeaker]);
+                      setNewSpeaker({ name: '', role: '', organization: '' });
+                    }}
+                    className="inline-flex items-center justify-center gap-1 rounded-xl bg-slate-900 dark:bg-slate-700 text-white text-xs font-bold px-3 py-1.5"
+                  >
+                    <Plus className="w-3.5 h-3.5" /> Ajouter
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => void handleSaveBilan()}
+                  className="px-5 py-2.5 rounded-xl bg-[#0c2340] hover:bg-[#16365f] text-white text-xs font-bold disabled:opacity-50"
+                >
+                  {saving ? 'Sauvegarde...' : 'Enregistrer le Bilan'}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* TAB 2: LOGISTIQUE & SÉCURITÉ PORTAIL */}
+          {tab === 'logistics' && (
+            <div className="space-y-4">
+              <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-4 space-y-3">
+                <div className="font-bold text-xs uppercase text-slate-600 dark:text-slate-300">
+                  Checklist Besoins Logistiques &amp; Techniques
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs">
+                  {([
+                    ['sono', 'Sonorisation complète'],
+                    ['projector', 'Vidéoprojecteur + Écran'],
+                    ['podium', 'Pupitre / Estrade'],
+                    ['banners', 'Banderoles / Roll-up'],
+                    ['coffee_break', 'Pause Café / Traiteur'],
+                  ] as const).map(([key, label]) => (
+                    <label key={key} className="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(logistics[key])}
+                        onChange={(e) => setLogistics({ ...logistics, [key]: e.target.checked })}
+                        className="rounded text-[#0c2340]"
+                      />
+                      <span className="font-semibold">{label}</span>
+                    </label>
+                  ))}
+                </div>
+
+                <div className="grid grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-500 mb-1">Nombre de Micros</label>
+                    <input
+                      type="number"
+                      min={0}
+                      value={logistics.micros_count}
+                      onChange={(e) => setLogistics({ ...logistics, micros_count: Number(e.target.value) })}
+                      className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-500 mb-1">Tables</label>
+                    <input
+                      type="number"
+                      min={0}
+                      value={logistics.tables_count}
+                      onChange={(e) => setLogistics({ ...logistics, tables_count: Number(e.target.value) })}
+                      className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-500 mb-1">Chaises</label>
+                    <input
+                      type="number"
+                      min={0}
+                      value={logistics.chairs_count}
+                      onChange={(e) => setLogistics({ ...logistics, chairs_count: Number(e.target.value) })}
+                      className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-xs"
+                    />
+                  </div>
+                </div>
+
+                <input
+                  value={logistics.notes}
+                  onChange={(e) => setLogistics({ ...logistics, notes: e.target.value })}
+                  placeholder="Consignes logistiques spéciales (ex: ouverture amphi 1h avant, multiprises...)"
+                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs"
+                />
+              </div>
+
+              {/* Gate Security Guest List */}
+              <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-4 space-y-3">
+                <div className="font-bold text-xs uppercase text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
+                  <ShieldCheck className="w-4 h-4 text-emerald-600" />
+                  Liste Sécurité Portail — Invités Externes &amp; Véhicules ({externalGuests.length})
+                </div>
+
+                {externalGuests.length > 0 && (
+                  <div className="space-y-1.5">
+                    {externalGuests.map((g, idx) => (
+                      <div key={idx} className="flex items-center justify-between gap-2 bg-slate-50 dark:bg-slate-800/60 px-3 py-2 rounded-xl text-xs">
+                        <div>
+                          <span className="font-bold">{g.full_name}</span>
+                          {g.cin && <span className="text-slate-500"> · CIN: {g.cin}</span>}
+                          {g.organization && <span className="text-slate-500"> · {g.organization}</span>}
+                          {g.vehicle_plate && <span className="ml-2 px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 font-bold text-[10px]">🚗 {g.vehicle_plate}</span>}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setExternalGuests(externalGuests.filter((_, i) => i !== idx))}
+                          className="p-1 text-rose-500 hover:bg-rose-50 rounded-lg"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 sm:grid-cols-5 gap-2">
+                  <input
+                    value={newGuest.full_name}
+                    onChange={(e) => setNewGuest({ ...newGuest, full_name: e.target.value })}
+                    placeholder="Nom & Prénom *"
+                    className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs"
+                  />
+                  <input
+                    value={newGuest.cin}
+                    onChange={(e) => setNewGuest({ ...newGuest, cin: e.target.value })}
+                    placeholder="C.I.N (ex: CD12345)"
+                    className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs"
+                  />
+                  <input
+                    value={newGuest.organization}
+                    onChange={(e) => setNewGuest({ ...newGuest, organization: e.target.value })}
+                    placeholder="Organisme"
+                    className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs"
+                  />
+                  <input
+                    value={newGuest.vehicle_plate}
+                    onChange={(e) => setNewGuest({ ...newGuest, vehicle_plate: e.target.value })}
+                    placeholder="Matricule voiture"
+                    className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!newGuest.full_name.trim()) return;
+                      setExternalGuests([...externalGuests, newGuest]);
+                      setNewGuest({ full_name: '', cin: '', organization: '', vehicle_plate: '' });
+                    }}
+                    className="rounded-xl bg-slate-900 dark:bg-slate-700 text-white text-xs font-bold px-3 py-1.5"
+                  >
+                    + Ajouter
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => void openAuthPdf(`/clubs/communication/activities/${activity.id}/authorization-pdf`, 'Autorisation')}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-amber-400 bg-amber-50 text-amber-900 text-xs font-bold hover:bg-amber-100"
+                >
+                  <Download className="w-3.5 h-3.5" /> Télécharger Autorisation &amp; Fiche Sécurité PDF
+                </button>
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => void handleSaveLogistics()}
+                  className="px-5 py-2.5 rounded-xl bg-[#0c2340] hover:bg-[#16365f] text-white text-xs font-bold disabled:opacity-50"
+                >
+                  {saving ? 'Sauvegarde...' : 'Enregistrer Logistique & Sécurité'}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* TAB 3: AFFICHE & CHARTE GRAPHIQUE */}
+          {tab === 'poster' && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40 p-4 flex flex-col items-center justify-center min-h-[280px] gap-3">
+                {activity.poster_url ? (
+                  <img
+                    src={activity.poster_url}
+                    alt="Affiche officielle"
+                    className="max-h-[340px] w-auto rounded-xl shadow-md object-contain"
+                  />
+                ) : (
+                  <div className="text-center text-slate-400 space-y-2">
+                    <ImageIcon className="w-10 h-10 mx-auto opacity-50" />
+                    <p className="text-xs font-semibold">Aucune affiche soumise pour le moment</p>
+                  </div>
+                )}
+
+                <label className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#0c2340] hover:bg-[#16365f] text-white text-xs font-bold cursor-pointer">
+                  <Upload className="w-3.5 h-3.5" />
+                  {uploadingPoster ? 'Envoi...' : activity.poster_url ? 'Remplacer l’affiche' : 'Uploader l’affiche (JPG/PNG)'}
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    className="hidden"
+                    disabled={uploadingPoster}
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) void handlePosterUpload(f);
+                    }}
+                  />
+                </label>
+              </div>
+
+              <div className="space-y-4">
+                <div className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-2">
+                  <div className="text-xs font-bold uppercase text-slate-500">Statut Charte Graphique ENCG Fès</div>
+                  <div className="flex items-center gap-2">
+                    {activity.poster_status === 'approved' && (
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">
+                        <CheckCircle2 className="w-4 h-4" /> Affiche Validée — Prête à publier
+                      </span>
+                    )}
+                    {activity.poster_status === 'changes_requested' && (
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-100 text-rose-800 text-xs font-bold">
+                        <XCircle className="w-4 h-4" /> Corrections demandées
+                      </span>
+                    )}
+                    {activity.poster_status === 'pending_review' && (
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">
+                        En attente de validation Agent Communication
+                      </span>
+                    )}
+                    {activity.poster_status === 'none' && (
+                      <span className="text-xs text-slate-500">En attente de dépôt par le club.</span>
+                    )}
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <label className="block text-xs font-bold text-slate-600 dark:text-slate-300">
+                    Remarque de l’Agent Communication (Logo USMBA/ENCG, orthographe, date...)
+                  </label>
+                  <textarea
+                    rows={4}
+                    value={posterFeedback}
+                    onChange={(e) => setPosterFeedback(e.target.value)}
+                    placeholder="Ex: Merci d'ajouter le logo officiel ENCG Fès en haut à droite et de corriger la date..."
+                    className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-3 text-xs"
+                  />
+                </div>
+
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    disabled={saving || !activity.poster_url}
+                    onClick={() => void handlePosterReview('approved')}
+                    className="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold disabled:opacity-40"
+                  >
+                    <CheckCircle2 className="w-4 h-4" /> Valider Affiche
+                  </button>
+                  <button
+                    type="button"
+                    disabled={saving || !activity.poster_url}
+                    onClick={() => void handlePosterReview('changes_requested')}
+                    className="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold disabled:opacity-40"
+                  >
+                    <XCircle className="w-4 h-4" /> Demander Correction
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* TAB 4: QR PRÉSENCE & ATTESTATIONS PDF */}
+          {tab === 'qr' && (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+              <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40 p-4 flex flex-col items-center text-center gap-3">
+                <div className="text-xs font-bold uppercase text-[#0c2340] dark:text-amber-300">
+                  QR Code Pointage Entrée Amphi
+                </div>
+                <img
+                  src={qrImageSrc}
+                  alt="QR Code Présence"
+                  className="w-44 h-44 rounded-xl border-4 border-white shadow bg-white p-1"
+                />
+                <p className="text-[11px] text-slate-500">
+                  Affichez ce QR à l’entrée : chaque participant pointe en 10s sans compte et télécharge son Attestation PDF.
+                </p>
+                <div className="flex flex-wrap justify-center gap-2 w-full">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void navigator.clipboard.writeText(checkinUrl);
+                      toast.success('Lien de pointage copié !');
+                    }}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#0c2340] text-white text-xs font-bold"
+                  >
+                    <Copy className="w-3.5 h-3.5" /> Copier Lien
+                  </button>
+                  <a
+                    href={checkinUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-600 text-xs font-bold"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" /> Ouvrir
+                  </a>
+                </div>
+              </div>
+
+              <div className="md:col-span-2 space-y-3">
+                <div className="flex items-center justify-between">
+                  <h4 className="font-bold text-xs uppercase text-slate-600 dark:text-slate-300">
+                    Participants Pointés par QR ({activity.attendees.length})
+                  </h4>
+                </div>
+
+                {activity.attendees.length === 0 ? (
+                  <div className="rounded-xl border border-dashed border-slate-300 dark:border-slate-700 p-8 text-center text-xs text-slate-500">
+                    Aucun participant scanné pour le moment. Partagez ou projetez le QR Code à l’entrée de la salle.
+                  </div>
+                ) : (
+                  <div className="space-y-2 max-h-[320px] overflow-y-auto pr-1">
+                    {activity.attendees.map((att) => (
+                      <div key={att.ref} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 dark:border-slate-800 px-3 py-2 text-xs">
+                        <div>
+                          <div className="font-bold text-slate-900 dark:text-white">
+                            {att.full_name}
+                            <span className="ml-2 text-[10px] font-mono text-slate-400">{att.cne_or_cin}</span>
+                          </div>
+                          <div className="text-[11px] text-slate-500">
+                            {att.filiere_or_org} · Réf. {att.ref}
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => void openAuthPdf(
+                            `/clubs/communication/activities/${activity.id}/certificate-pdf?type=participant&name=${encodeURIComponent(att.full_name)}&org=${encodeURIComponent(att.filiere_or_org || 'ENCG Fès')}`,
+                            'Attestation'
+                          )}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-900 font-bold"
+                        >
+                          <Award className="w-3.5 h-3.5" /> Attestation PDF
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* TAB 5: DÉPENSES & GALERIE PHOTOS */}
+          {tab === 'finance' && (
+            <div className="space-y-5">
+              {/* Expenses */}
+              <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-4 space-y-3">
+                <div className="flex items-center justify-between">
+                  <div className="font-bold text-xs uppercase text-slate-600 dark:text-slate-300">
+                    Dépenses détaillées — Total : {activity.total_spent_dh.toLocaleString('fr-FR')} DH
+                  </div>
+                </div>
+                {activity.expenses.map((exp) => (
+                  <div key={exp.id} className="flex items-center justify-between bg-slate-50 dark:bg-slate-800/60 px-3 py-2 rounded-xl text-xs">
+                    <div>
+                      <span className="font-bold">{exp.label}</span>
+                      <span className="text-slate-500"> · {exp.category}</span>
+                      {exp.receipt_ref && <span className="text-slate-400"> (Réf. {exp.receipt_ref})</span>}
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="font-bold text-emerald-700 dark:text-emerald-400">{exp.amount_dh.toLocaleString('fr-FR')} DH</span>
+                      <button type="button" onClick={() => void handleDeleteExpense(exp.id)} className="text-rose-500 p-1">
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+                <form onSubmit={handleAddExpense} className="grid grid-cols-1 sm:grid-cols-5 gap-2">
+                  <select
+                    value={newExp.category}
+                    onChange={(e) => setNewExp({ ...newExp, category: e.target.value })}
+                    className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs"
+                  >
+                    <option>Logistique</option>
+                    <option>Restauration / Pause Café</option>
+                    <option>Impression &amp; Com</option>
+                    <option>Sonorisation / Médias</option>
+                    <option>Trophées &amp; Cadeaux</option>
+                    <option>Transport / Invités</option>
+                  </select>
+                  <input
+                    required
+                    value={newExp.label}
+                    onChange={(e) => setNewExp({ ...newExp, label: e.target.value })}
+                    placeholder="Libellé dépense *"
+                    className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs"
+                  />
+                  <input
+                    required
+                    type="number"
+                    min={1}
+                    step="0.01"
+                    value={newExp.amount_dh}
+                    onChange={(e) => setNewExp({ ...newExp, amount_dh: e.target.value })}
+                    placeholder="Montant DH *"
+                    className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs"
+                  />
+                  <input
+                    value={newExp.receipt_ref}
+                    onChange={(e) => setNewExp({ ...newExp, receipt_ref: e.target.value })}
+                    placeholder="N° Facture / Reçu"
+                    className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs"
+                  />
+                  <button type="submit" disabled={saving} className="rounded-xl bg-[#0c2340] text-white text-xs font-bold px-3 py-1.5">
+                    + Ajouter
+                  </button>
+                </form>
+              </div>
+
+              {/* Photo Gallery */}
+              <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-4 space-y-3">
+                <div className="font-bold text-xs uppercase text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
+                  <Camera className="w-4 h-4" /> Galerie Photos Officielle ({activity.photos.length})
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <input
+                    value={photoCaption}
+                    onChange={(e) => setPhotoCaption(e.target.value)}
+                    placeholder="Légende photo (optionnel)"
+                    className="flex-1 min-w-[180px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-xs"
+                  />
+                  <label className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-[#0c2340] text-xs font-bold cursor-pointer">
+                    <Upload className="w-3.5 h-3.5" /> {uploadingPhoto ? 'Upload...' : 'Ajouter Photo'}
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      className="hidden"
+                      disabled={uploadingPhoto}
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        if (f) void handleUploadPhoto(f);
+                      }}
+                    />
+                  </label>
+                </div>
+
+                {activity.photos.length > 0 && (
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    {activity.photos.map((ph) => (
+                      <div key={ph.id} className="relative group rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700">
+                        <img src={ph.url} alt={ph.caption || 'Photo'} className="w-full h-28 object-cover" />
+                        {ph.caption && (
+                          <div className="px-2 py-1 text-[10px] truncate bg-white dark:bg-slate-900">{ph.caption}</div>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => void handleDeletePhoto(ph.id)}
+                          className="absolute top-1.5 right-1.5 p-1 rounded-lg bg-rose-600 text-white opacity-0 group-hover:opacity-100 transition"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
