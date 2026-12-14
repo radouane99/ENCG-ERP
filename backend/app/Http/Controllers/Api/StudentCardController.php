@@ -612,103 +612,145 @@ class StudentCardController extends Controller
     }
 
     /**
-     * Generate a 100% DomPDF-compatible explicit-primitive Fassi Zellige SVG art canvas
-     * matching the React Studio card (OfficialEncgStudentCard.tsx) pixel-for-pixel.
+     * 8-point Fassi khatam star (two overlapped squares) as 16 polygon vertices.
+     * Mirrors khatamPoints() in frontend/src/features/students/components/cardZelligeArt.ts.
+     */
+    private function khatamPoints(float $cx, float $cy, float $radius, float $rotDeg = 0.0): string
+    {
+        $pts = [];
+        for ($k = 0; $k < 16; $k++) {
+            $r = $k % 2 === 0 ? $radius : $radius * 0.7654;
+            $a = deg2rad($rotDeg + $k * 22.5 - 90);
+            $pts[] = round($cx + $r * cos($a), 1).','.round($cy + $r * sin($a), 1);
+        }
+
+        return implode(' ', $pts);
+    }
+
+    private function diamondPoints(float $cx, float $cy, float $rx, ?float $ry = null): string
+    {
+        $ry ??= $rx;
+
+        return round($cx, 1).','.round($cy - $ry, 1).' '.round($cx + $rx, 1).','.round($cy, 1).' '
+            .round($cx, 1).','.round($cy + $ry, 1).' '.round($cx - $rx, 1).','.round($cy, 1);
+    }
+
+    /**
+     * Generate the DomPDF-compatible Fassi zellige art canvas (white PVC base) using explicit
+     * primitives only. Mirrors buildCardArt() in cardZelligeArt.ts 1:1 — keep both in sync.
      */
     private function buildZelligeCardSvg(string $side): string
     {
-        $parts = [];
-        $parts[] = '<svg xmlns="http://www.w3.org/2000/svg" width="856" height="540" viewBox="0 0 856 540">';
+        $navy = '#0B1F3F';
+        $ribbon = '#0F3061';
+        $blue = '#133A72';
+        $teal = '#2A7B76';
+        $ruby = '#9E2A2B';
+        $gold = '#C88A1B';
+        $goldLight = '#DFA642';
 
-        // Warm Gebs Pearl Ivory PVC Base
-        $parts[] = '<rect x="0" y="0" width="856" height="540" fill="#F8F4EA"/>';
-
-        // Subtle 8-point Fassi Zellige Guilloche Lattice
-        $yStart = $side === 'recto' ? 144 : 74;
-        $yEnd = $side === 'recto' ? 526 : 486;
-        for ($y = $yStart; $y < $yEnd; $y += 54) {
-            for ($x = 0; $x < 856; $x += 54) {
-                $cx = $x + 27;
-                $cy = $y + 27;
-                $pts = sprintf(
-                    '%d,%d %d,%d %d,%d %d,%d %d,%d %d,%d %d,%d %d,%d',
-                    $cx, $y + 3, $cx + 7, $cy - 7, $x + 51, $cy, $cx + 7, $cy + 7,
-                    $cx, $y + 51, $cx - 7, $cy + 7, $x + 3, $cy, $cx - 7, $cy - 7
-                );
-                $parts[] = '<polygon points="'.$pts.'" fill="none" stroke="#133A72" stroke-opacity="0.065" stroke-width="1"/>';
-                $parts[] = '<circle cx="'.$cx.'" cy="'.$cy.'" r="6" fill="none" stroke="#C88A1B" stroke-opacity="0.09" stroke-width="0.9"/>';
-            }
-        }
-
-        // Large Engraved 12-Point Fassi Khatam Rosette Medallion (pre-computed vertices for DomPDF)
-        $rcx = $side === 'recto' ? 635 : 428;
-        $rcy = $side === 'recto' ? 330 : 280;
-        $rOuter = $side === 'recto' ? 132 : 142;
-        $rBox = $side === 'recto' ? 92 : 100;
-        $parts[] = '<circle cx="'.$rcx.'" cy="'.$rcy.'" r="'.$rOuter.'" fill="none" stroke="#133A72" stroke-opacity="0.09" stroke-width="2.2"/>';
-        $parts[] = '<circle cx="'.$rcx.'" cy="'.$rcy.'" r="'.($rOuter - 16).'" fill="none" stroke="#C88A1B" stroke-opacity="0.11" stroke-width="1.3"/>';
-        foreach ([0, 30, 60, 90, 120, 150] as $deg) {
-            $rad = deg2rad($deg);
-            $corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
-            $poly = [];
-            foreach ($corners as [$sx, $sy]) {
-                $px = $rcx + ($sx * $rBox * 0.72 * cos($rad) - $sy * $rBox * 0.72 * sin($rad));
-                $py = $rcy + ($sx * $rBox * 0.72 * sin($rad) + $sy * $rBox * 0.72 * cos($rad));
-                $poly[] = round($px, 1).','.round($py, 1);
-            }
-            $parts[] = '<polygon points="'.implode(' ', $poly).'" fill="none" stroke="#133A72" stroke-opacity="0.08" stroke-width="1.5"/>';
-        }
-        $parts[] = '<circle cx="'.$rcx.'" cy="'.$rcy.'" r="40" fill="none" stroke="#2A7B76" stroke-opacity="0.10" stroke-width="1.6"/>';
-        $parts[] = '<circle cx="'.$rcx.'" cy="'.$rcy.'" r="13" fill="#C88A1B" fill-opacity="0.09"/>';
-
-        // Helper for Fassi Ceramic Diamond Mosaic Strip (interlocking cobalt, emerald, gold, terracotta)
-        $buildMosaic = function (int $topY, int $h): string {
-            $half = $h / 2;
-            $out = '<rect x="0" y="'.$topY.'" width="856" height="'.$h.'" fill="#0B1F3F"/>';
-            for ($x = 0; $x < 864; $x += 48) {
-                $x12 = $x + 12;
-                $x24 = $x + 24;
-                $x36 = $x + 36;
-                $x48 = $x + 48;
-                $midY = $topY + $half;
-                $botY = $topY + $h;
-                $out .= '<polygon points="'.$x.','.$midY.' '.$x12.','.$topY.' '.$x24.','.$midY.' '.$x12.','.$botY.'" fill="#133A72" stroke="#F8F4EA" stroke-width="0.9"/>';
-                $out .= '<polygon points="'.$x24.','.$midY.' '.$x36.','.$topY.' '.$x48.','.$midY.' '.$x36.','.$botY.'" fill="#2A7B76" stroke="#F8F4EA" stroke-width="0.9"/>';
-                $out .= '<polygon points="'.$x12.','.($topY + 4).' '.($x12 + 5).','.$midY.' '.$x12.','.($botY - 4).' '.($x12 - 5).','.$midY.'" fill="#DFA642"/>';
-                $out .= '<polygon points="'.$x36.','.($topY + 4).' '.($x36 + 5).','.$midY.' '.$x36.','.($botY - 4).' '.($x36 - 5).','.$midY.'" fill="#A31F24"/>';
-                $out .= '<circle cx="'.$x24.'" cy="'.$midY.'" r="2.1" fill="#F8F4EA"/>';
+        $frieze = function (float $topY, float $h) use ($navy, $blue, $teal, $ruby, $goldLight): string {
+            $out = '<rect x="0" y="'.$topY.'" width="856" height="'.$h.'" fill="'.$navy.'"/>';
+            $tile = $h * 2.1;
+            $cy = $topY + $h / 2;
+            $colors = [$goldLight, $teal, $blue, $ruby];
+            $i = 0;
+            for ($x = 0; $x < 856 + $tile; $x += $tile) {
+                $starColor = $colors[$i % 4];
+                $cx = $x + $tile / 2;
+                $out .= '<polygon points="'.$this->diamondPoints($x, $cy, $h * 0.34, $h * 0.38).'" fill="#FFFFFF" fill-opacity="0.92"/>';
+                $out .= '<polygon points="'.$this->diamondPoints($x, $cy, $h * 0.16, $h * 0.18).'" fill="'.$navy.'"/>';
+                $out .= '<polygon points="'.$this->khatamPoints($cx, $cy, $h * 0.44).'" fill="'.$starColor.'" stroke="#FFFFFF" stroke-opacity="0.85" stroke-width="0.7"/>';
+                $out .= '<circle cx="'.round($cx, 1).'" cy="'.round($cy, 1).'" r="'.round($h * 0.11, 1).'" fill="#FFFFFF"/>';
+                $i++;
             }
 
             return $out;
         };
 
-        // Top Ceramic Zellige Mosaic Frieze + Gold Foil Fillet
-        $parts[] = $buildMosaic(0, 18);
-        $parts[] = '<rect x="0" y="18" width="856" height="3.5" fill="#DFA642"/>';
+        $lattice = function (int $xStart, int $xEnd, int $yStart, int $yEnd) use ($blue, $gold): string {
+            $out = '';
+            $tile = 56;
+            for ($y = $yStart; $y < $yEnd; $y += $tile) {
+                for ($x = $xStart; $x < $xEnd; $x += $tile) {
+                    $out .= '<polygon points="'.$this->khatamPoints($x + 28, $y + 28, 16).'" fill="none" stroke="'.$blue.'" stroke-opacity="0.055" stroke-width="0.85"/>';
+                    $out .= '<polygon points="'.$this->diamondPoints($x, $y, 4.5).'" fill="none" stroke="'.$gold.'" stroke-opacity="0.11" stroke-width="0.75"/>';
+                }
+            }
+
+            return $out;
+        };
+
+        $rosette = function (float $cx, float $cy, float $scale) use ($blue, $gold, $teal): string {
+            $s = fn (float $v): float => round($v * $scale, 1);
+
+            return '<circle cx="'.$cx.'" cy="'.$cy.'" r="'.$s(128).'" fill="none" stroke="'.$blue.'" stroke-opacity="0.07" stroke-width="1.8"/>'
+                .'<circle cx="'.$cx.'" cy="'.$cy.'" r="'.$s(118).'" fill="none" stroke="'.$gold.'" stroke-opacity="0.14" stroke-width="1.1"/>'
+                .'<polygon points="'.$this->khatamPoints($cx, $cy, $s(106), 0).'" fill="none" stroke="'.$blue.'" stroke-opacity="0.085" stroke-width="1.3"/>'
+                .'<polygon points="'.$this->khatamPoints($cx, $cy, $s(106), 22.5).'" fill="none" stroke="'.$blue.'" stroke-opacity="0.085" stroke-width="1.3"/>'
+                .'<polygon points="'.$this->khatamPoints($cx, $cy, $s(62), 11.25).'" fill="'.$gold.'" fill-opacity="0.045" stroke="'.$gold.'" stroke-opacity="0.17" stroke-width="1.0"/>'
+                .'<circle cx="'.$cx.'" cy="'.$cy.'" r="'.$s(27).'" fill="none" stroke="'.$teal.'" stroke-opacity="0.14" stroke-width="1.3"/>'
+                .'<polygon points="'.$this->khatamPoints($cx, $cy, $s(15)).'" fill="'.$blue.'" fill-opacity="0.075"/>';
+        };
+
+        $engraving = function (float $cy, float $radius, float $step) use ($goldLight): string {
+            $out = '';
+            for ($x = $step / 2; $x < 856; $x += $step) {
+                $out .= '<polygon points="'.$this->khatamPoints($x, $cy, $radius).'" fill="none" stroke="'.$goldLight.'" stroke-opacity="0.16" stroke-width="0.8"/>';
+            }
+
+            return $out;
+        };
+
+        $artisanFrame = function (float $x1, float $y1, float $x2, float $y2) use ($blue, $gold, $teal): string {
+            $w = $x2 - $x1;
+            $h = $y2 - $y1;
+
+            return '<rect x="'.$x1.'" y="'.$y1.'" width="'.$w.'" height="'.$h.'" rx="10" ry="10" fill="none" stroke="'.$blue.'" stroke-opacity="0.16" stroke-width="1.1"/>'
+                .'<rect x="'.($x1 + 4).'" y="'.($y1 + 4).'" width="'.($w - 8).'" height="'.($h - 8).'" rx="7" ry="7" fill="none" stroke="'.$gold.'" stroke-opacity="0.28" stroke-width="0.8"/>'
+                .'<polygon points="'.$this->khatamPoints($x1 + 10, $y1 + 10, 5.5).'" fill="'.$gold.'" fill-opacity="0.72"/>'
+                .'<polygon points="'.$this->khatamPoints($x2 - 10, $y1 + 10, 5.5).'" fill="'.$teal.'" fill-opacity="0.72"/>'
+                .'<polygon points="'.$this->khatamPoints($x1 + 10, $y2 - 10, 5.5).'" fill="'.$teal.'" fill-opacity="0.72"/>'
+                .'<polygon points="'.$this->khatamPoints($x2 - 10, $y2 - 10, 5.5).'" fill="'.$gold.'" fill-opacity="0.72"/>';
+        };
+
+        $parts = [];
+        $parts[] = '<svg xmlns="http://www.w3.org/2000/svg" width="856" height="540" viewBox="0 0 856 540">';
+        // Pure white PVC substrate (zero background tint)
+        $parts[] = '<rect x="0" y="0" width="856" height="540" fill="#FFFFFF"/>';
 
         if ($side === 'recto') {
-            // Institutional White Crest Band + subtle diagonal navy accent
-            $parts[] = '<rect x="0" y="21.5" width="856" height="80.5" fill="#FFFFFF"/>';
-            $parts[] = '<polygon points="635,21.5 672,102 856,102 856,21.5" fill="#0D2A54" fill-opacity="0.05"/>';
-            // Royal Bleu de Fes Title Ribbon + Gold Foil Trim
-            $parts[] = '<rect x="0" y="102" width="856" height="36" fill="#0F3061"/>';
-            $parts[] = '<rect x="0" y="138" width="856" height="3.5" fill="#DFA642"/>';
-            // Left Deep Bleu de Fes Biometric Pillar + Gold Foil Border
-            $parts[] = '<rect x="22" y="155" width="170" height="358" rx="13" ry="13" fill="#0B1F3F" stroke="#DFA642" stroke-width="2.4"/>';
-            $parts[] = '<line x1="38" y1="378" x2="176" y2="378" stroke="#DFA642" stroke-opacity="0.45" stroke-width="1.2"/>';
-            // Delicate Corner Filigree Bottom-Right
-            $parts[] = '<polyline points="814,520 842,520 842,492" fill="none" stroke="#C88A1B" stroke-width="2.2" stroke-opacity="0.65"/>';
-            $parts[] = '<polyline points="824,510 834,510 834,500" fill="none" stroke="#133A72" stroke-width="1.4" stroke-opacity="0.45"/>';
-            // Bottom Ceramic Zellige Frieze
-            $parts[] = $buildMosaic(528, 12);
+            $parts[] = $lattice(204, 844, 154, 516);
+            $parts[] = $rosette(648, 336, 0.96);
+            $parts[] = $frieze(0, 20);
+            $parts[] = '<rect x="0" y="20" width="856" height="2.5" fill="'.$goldLight.'"/>';
+            $parts[] = '<polygon points="650,22.5 688,102 856,102 856,22.5" fill="'.$blue.'" fill-opacity="0.035"/>';
+            $parts[] = '<rect x="0" y="102" width="856" height="36" fill="'.$ribbon.'"/>';
+            $parts[] = $engraving(120, 11, 38);
+            $parts[] = '<rect x="0" y="138" width="856" height="3" fill="'.$goldLight.'"/>';
+            $parts[] = '<rect x="22" y="154" width="170" height="360" rx="13" ry="13" fill="'.$navy.'"/>';
+            for ($y = 176; $y <= 490; $y += 33) {
+                for ($x = 42; $x <= 174; $x += 33) {
+                    $parts[] = '<polygon points="'.$this->khatamPoints($x, $y, 11).'" fill="none" stroke="'.$goldLight.'" stroke-opacity="0.16" stroke-width="0.8"/>';
+                }
+            }
+            $parts[] = '<rect x="22" y="154" width="170" height="360" rx="13" ry="13" fill="none" stroke="'.$goldLight.'" stroke-width="2.2"/>';
+            $parts[] = '<line x1="38" y1="378" x2="176" y2="378" stroke="'.$goldLight.'" stroke-opacity="0.5" stroke-width="1.2"/>';
+            $parts[] = $artisanFrame(204, 154, 838, 514);
+            $parts[] = $frieze(528, 12);
         } else {
-            // Royal Bleu de Fes Verso Header + Gold Foil Trim
-            $parts[] = '<rect x="0" y="21.5" width="856" height="48.5" fill="#0F3061"/>';
-            $parts[] = '<rect x="0" y="70" width="856" height="3.5" fill="#DFA642"/>';
-            // Bottom Royal Bleu de Fes Institutional Band + Gold Foil Trim + Zellige Frieze
-            $parts[] = '<rect x="0" y="484" width="856" height="3.5" fill="#DFA642"/>';
-            $parts[] = '<rect x="0" y="487.5" width="856" height="40.5" fill="#0B1F3F"/>';
-            $parts[] = $buildMosaic(528, 12);
+            $parts[] = $lattice(18, 838, 82, 474);
+            $parts[] = $rosette(428, 280, 1.06);
+            $parts[] = $frieze(0, 20);
+            $parts[] = '<rect x="0" y="20" width="856" height="2.5" fill="'.$goldLight.'"/>';
+            $parts[] = '<rect x="0" y="22.5" width="856" height="48" fill="'.$ribbon.'"/>';
+            $parts[] = $engraving(46.5, 13, 42);
+            $parts[] = '<rect x="0" y="70.5" width="856" height="3" fill="'.$goldLight.'"/>';
+            $parts[] = $artisanFrame(16, 82, 840, 472);
+            $parts[] = '<rect x="0" y="484" width="856" height="3" fill="'.$goldLight.'"/>';
+            $parts[] = '<rect x="0" y="487" width="856" height="41" fill="'.$ribbon.'"/>';
+            $parts[] = $engraving(507.5, 11, 38);
+            $parts[] = $frieze(528, 12);
         }
 
         $parts[] = '</svg>';

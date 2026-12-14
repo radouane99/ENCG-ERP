@@ -1,7 +1,8 @@
-import { useEffect, useId, useState } from 'react'
+import { createElement, useEffect, useMemo, useState } from 'react'
 import QRCode from 'react-qr-code'
 import { KhatamStar } from '@shared/components/layout/FassiZelligeMotifs'
 import { cn } from '@shared/lib/utils'
+import { buildCardArt, type CardSide } from './cardZelligeArt'
 
 export interface EnrollmentHistoryCell {
   year: string
@@ -54,18 +55,12 @@ export interface OfficialCardProps {
 }
 
 /**
- * Print-proof SVG Art Canvas for the Official ENCG Fes PVC Card.
- * Using vector SVG fills ensures full Bleu de Fes, Gold Foil, and Fassi Zellige
- * colors print faithfully in every browser even when "Background graphics" is unchecked.
+ * Print-proof SVG art canvas (white PVC base + Fassi zellige).
+ * Vector fills print faithfully even when "Background graphics" is unchecked.
+ * Geometry shared with the DomPDF export via cardZelligeArt.ts.
  */
-function RectoZelligeCanvas({ uid }: { uid: string }) {
-  const bgGrad = `${uid}-bg`
-  const headerGrad = `${uid}-hdr`
-  const goldGrad = `${uid}-gold`
-  const spineGrad = `${uid}-spine`
-  const zelligePat = `${uid}-zpat`
-  const mosaicPat = `${uid}-mpat`
-
+function ZelligeCardCanvas({ side }: { side: CardSide }) {
+  const primitives = useMemo(() => buildCardArt(side), [side])
   return (
     <svg
       aria-hidden="true"
@@ -74,213 +69,7 @@ function RectoZelligeCanvas({ uid }: { uid: string }) {
       className="pointer-events-none absolute inset-0 h-full w-full"
       xmlns="http://www.w3.org/2000/svg"
     >
-      <defs>
-        {/* Warm Gebs Pearl Ivory PVC Base */}
-        <linearGradient id={bgGrad} x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#FDFBF6" />
-          <stop offset="52%" stopColor="#F8F4EA" />
-          <stop offset="100%" stopColor="#EFE9DA" />
-        </linearGradient>
-
-        {/* Royal Bleu de Fes Header Ribbon */}
-        <linearGradient id={headerGrad} x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" stopColor="#081933" />
-          <stop offset="48%" stopColor="#12386E" />
-          <stop offset="100%" stopColor="#1A4D8F" />
-        </linearGradient>
-
-        {/* Brushed Moroccan Gold Foil Trim */}
-        <linearGradient id={goldGrad} x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" stopColor="#B47A17" />
-          <stop offset="30%" stopColor="#E6B856" />
-          <stop offset="58%" stopColor="#F4D37E" />
-          <stop offset="100%" stopColor="#B87E1B" />
-        </linearGradient>
-
-        {/* Deep Bleu de Fes Biometric Left Pillar */}
-        <linearGradient id={spineGrad} x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stopColor="#0A1E3E" />
-          <stop offset="60%" stopColor="#113365" />
-          <stop offset="100%" stopColor="#0A1D3B" />
-        </linearGradient>
-
-        {/* Subtle Engraved 8-Point Fassi Zellige Guilloche Lattice */}
-        <pattern id={zelligePat} width="54" height="54" patternUnits="userSpaceOnUse">
-          <path
-            d="M27 2 L34 19 L52 27 L34 35 L27 52 L20 35 L2 27 L20 19 Z"
-            fill="none"
-            stroke="#133A72"
-            strokeOpacity="0.065"
-            strokeWidth="1.1"
-          />
-          <circle cx="27" cy="27" r="6.5" fill="none" stroke="#C88A1B" strokeOpacity="0.09" strokeWidth="0.9" />
-          <path
-            d="M0 0 L9 9 M54 0 L45 9 M0 54 L9 45 M54 54 L45 45"
-            stroke="#2A7B76"
-            strokeOpacity="0.07"
-            strokeWidth="0.8"
-          />
-        </pattern>
-
-        {/* Authentic Fassi Ceramic Zellige Mosaic Strip (Top Frieze) */}
-        <pattern id={mosaicPat} width="48" height="18" patternUnits="userSpaceOnUse">
-          <rect width="48" height="18" fill="#0B1F3F" />
-          <polygon points="0,9 12,0 24,9 12,18" fill="#133A72" stroke="#F8F4EA" strokeWidth="0.9" />
-          <polygon points="24,9 36,0 48,9 36,18" fill="#2A7B76" stroke="#F8F4EA" strokeWidth="0.9" />
-          <polygon points="12,4 17,9 12,14 7,9" fill="#DFA642" />
-          <polygon points="36,4 41,9 36,14 31,9" fill="#A31F24" />
-          <circle cx="24" cy="9" r="2.2" fill="#F8F4EA" />
-        </pattern>
-      </defs>
-
-      {/* Base Surface */}
-      <rect x="0" y="0" width="856" height="540" fill={`url(#${bgGrad})`} />
-      <rect x="0" y="138" width="856" height="402" fill={`url(#${zelligePat})`} />
-
-      {/* Large Engraved 12-Point Fassi Khatam Rosette Medallion (Right Security Watermark) */}
-      <g transform="translate(650 326)" opacity="0.085">
-        <circle r="138" fill="none" stroke="#133A72" strokeWidth="2.4" />
-        <circle r="118" fill="none" stroke="#C88A1B" strokeWidth="1.4" strokeDasharray="6 4" />
-        {[0, 30, 60, 90, 120, 150].map((deg) => (
-          <rect
-            key={deg}
-            x="-76"
-            y="-76"
-            width="152"
-            height="152"
-            fill="none"
-            stroke="#133A72"
-            strokeWidth="1.6"
-            transform={`rotate(${deg})`}
-          />
-        ))}
-        <circle r="44" fill="none" stroke="#2A7B76" strokeWidth="1.8" />
-        <circle r="16" fill="#C88A1B" opacity="0.55" />
-      </g>
-
-      {/* Top Ceramic Zellige Crown Mosaic */}
-      <rect x="0" y="0" width="856" height="18" fill={`url(#${mosaicPat})`} />
-      <rect x="0" y="18" width="856" height="3" fill={`url(#${goldGrad})`} />
-
-      {/* Royal Institutional Header Band (White Crest Band + Bleu de Fes Ribbon) */}
-      <rect x="0" y="21" width="856" height="82" fill="#FFFFFF" fillOpacity="0.96" />
-      {/* Subtle geometric arch accent in top-right of header */}
-      <path d="M635 21 L672 103 L856 103 L856 21 Z" fill="#0D2A54" fillOpacity="0.045" />
-
-      {/* Title Banner: CARTE D'ETUDIANT */}
-      <rect x="0" y="103" width="856" height="36" fill={`url(#${headerGrad})`} />
-      <rect x="0" y="139" width="856" height="3.5" fill={`url(#${goldGrad})`} />
-
-      {/* Left Bleu de Fes Biometric Pillar Backdrop */}
-      <rect x="24" y="156" width="168" height="360" rx="14" fill={`url(#${spineGrad})`} />
-      <rect x="24" y="156" width="168" height="360" rx="14" fill="none" stroke={`url(#${goldGrad})`} strokeWidth="2.2" />
-      {/* Delicate gold micro-line inside pillar */}
-      <line x1="40" y1="382" x2="176" y2="382" stroke="#DFA642" strokeOpacity="0.45" strokeWidth="1.2" />
-
-      {/* Subtle Moroccan Corner Filigree Bottom-Right */}
-      <path d="M812 522 L840 522 L840 494" fill="none" stroke="#C88A1B" strokeWidth="2.2" strokeOpacity="0.65" />
-      <path d="M822 512 L832 512 L832 502" fill="none" stroke="#133A72" strokeWidth="1.4" strokeOpacity="0.45" />
-
-      {/* Bottom Security Micro-Bar */}
-      <rect x="0" y="531" width="856" height="9" fill={`url(#${mosaicPat})`} />
-    </svg>
-  )
-}
-
-/**
- * Print-proof SVG Art Canvas for the Verso (Back Face) of the ENCG Fes PVC Card.
- */
-function VersoZelligeCanvas({ uid }: { uid: string }) {
-  const bgGrad = `${uid}-vbg`
-  const headerGrad = `${uid}-vhdr`
-  const goldGrad = `${uid}-vgold`
-  const zelligePat = `${uid}-vzpat`
-  const mosaicPat = `${uid}-vmpat`
-
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 856 540"
-      preserveAspectRatio="none"
-      className="pointer-events-none absolute inset-0 h-full w-full"
-      xmlns="http://www.w3.org/2000/svg"
-    >
-      <defs>
-        <linearGradient id={bgGrad} x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#FDFBF6" />
-          <stop offset="55%" stopColor="#F7F3E8" />
-          <stop offset="100%" stopColor="#EFE8D7" />
-        </linearGradient>
-
-        <linearGradient id={headerGrad} x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" stopColor="#081933" />
-          <stop offset="50%" stopColor="#12386E" />
-          <stop offset="100%" stopColor="#1A4D8F" />
-        </linearGradient>
-
-        <linearGradient id={goldGrad} x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" stopColor="#B47A17" />
-          <stop offset="35%" stopColor="#E6B856" />
-          <stop offset="65%" stopColor="#F4D37E" />
-          <stop offset="100%" stopColor="#B87E1B" />
-        </linearGradient>
-
-        <pattern id={zelligePat} width="54" height="54" patternUnits="userSpaceOnUse">
-          <path
-            d="M27 2 L34 19 L52 27 L34 35 L27 52 L20 35 L2 27 L20 19 Z"
-            fill="none"
-            stroke="#133A72"
-            strokeOpacity="0.06"
-            strokeWidth="1.1"
-          />
-          <circle cx="27" cy="27" r="6" fill="none" stroke="#C88A1B" strokeOpacity="0.08" strokeWidth="0.9" />
-        </pattern>
-
-        <pattern id={mosaicPat} width="48" height="18" patternUnits="userSpaceOnUse">
-          <rect width="48" height="18" fill="#0B1F3F" />
-          <polygon points="0,9 12,0 24,9 12,18" fill="#133A72" stroke="#F8F4EA" strokeWidth="0.9" />
-          <polygon points="24,9 36,0 48,9 36,18" fill="#2A7B76" stroke="#F8F4EA" strokeWidth="0.9" />
-          <polygon points="12,4 17,9 12,14 7,9" fill="#DFA642" />
-          <polygon points="36,4 41,9 36,14 31,9" fill="#A31F24" />
-          <circle cx="24" cy="9" r="2.2" fill="#F8F4EA" />
-        </pattern>
-      </defs>
-
-      {/* Base Surface */}
-      <rect x="0" y="0" width="856" height="540" fill={`url(#${bgGrad})`} />
-      <rect x="0" y="72" width="856" height="418" fill={`url(#${zelligePat})`} />
-
-      {/* Center Engraved Khatam Rosette Watermark */}
-      <g transform="translate(428 282)" opacity="0.07">
-        <circle r="148" fill="none" stroke="#133A72" strokeWidth="2.4" />
-        {[0, 30, 60, 90, 120, 150].map((deg) => (
-          <rect
-            key={deg}
-            x="-82"
-            y="-82"
-            width="164"
-            height="164"
-            fill="none"
-            stroke="#133A72"
-            strokeWidth="1.5"
-            transform={`rotate(${deg})`}
-          />
-        ))}
-        <circle r="48" fill="none" stroke="#C88A1B" strokeWidth="2" />
-      </g>
-
-      {/* Top Ceramic Zellige Mosaic */}
-      <rect x="0" y="0" width="856" height="18" fill={`url(#${mosaicPat})`} />
-      <rect x="0" y="18" width="856" height="3" fill={`url(#${goldGrad})`} />
-
-      {/* Royal Bleu de Fes Verso Header Bar */}
-      <rect x="0" y="21" width="856" height="48" fill={`url(#${headerGrad})`} />
-      <rect x="0" y="69" width="856" height="3" fill={`url(#${goldGrad})`} />
-
-      {/* Deep Bleu de Fes Bottom Institutional Band */}
-      <rect x="0" y="486" width="856" height="3.5" fill={`url(#${goldGrad})`} />
-      <rect x="0" y="489.5" width="856" height="42.5" fill={`url(#${headerGrad})`} />
-      <rect x="0" y="532" width="856" height="8" fill={`url(#${mosaicPat})`} />
+      {primitives.map((prim, idx) => createElement(prim.tag, { key: idx, ...prim.attrs }))}
     </svg>
   )
 }
@@ -307,7 +96,6 @@ export function OfficialEncgCardRecto({
   size = 'display',
   className,
 }: OfficialCardProps) {
-  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '')
   const [photoFailed, setPhotoFailed] = useState(false)
   useEffect(() => {
     setPhotoFailed(false)
@@ -321,10 +109,10 @@ export function OfficialEncgCardRecto({
   return (
     <div
       className={cn(
-        'encg-pvc-card relative overflow-hidden flex flex-col select-none font-sans text-[#0A1E3D]',
+        'encg-pvc-card relative overflow-hidden flex flex-col select-none font-sans bg-white text-[#0A1E3D]',
         isPrint
           ? 'rounded-none'
-          : 'rounded-2xl border border-[#C6B99E] shadow-[0_22px_48px_-20px_rgba(10,30,61,0.52)] w-full max-w-[476px] aspect-[856/540]',
+          : 'rounded-2xl border border-slate-300/90 shadow-[0_22px_48px_-20px_rgba(10,30,61,0.38)] w-full max-w-[476px] aspect-[856/540]',
         className
       )}
       style={
@@ -342,7 +130,7 @@ export function OfficialEncgCardRecto({
       }
     >
       {/* Print-proof SVG Art Background */}
-      <RectoZelligeCanvas uid={uid} />
+      <ZelligeCardCanvas side="recto" />
 
       {/* Top Spacer for Ceramic Zellige Crown Frieze (21/540 ≈ 3.88%) */}
       <div className="relative z-10 shrink-0" style={{ height: '3.9%' }} />
@@ -350,30 +138,30 @@ export function OfficialEncgCardRecto({
       {/* Institutional Header Strip (82/540 ≈ 15.2%) */}
       <div
         className={cn(
-          'relative z-10 shrink-0 flex items-center justify-between',
-          isPrint ? 'px-[2.4mm]' : 'px-4'
+          'relative z-10 shrink-0 flex items-center justify-between gap-2',
+          isPrint ? 'px-[2.4mm]' : 'px-3.5'
         )}
         style={{ height: '15.2%' }}
       >
-        <div className={cn('flex items-center min-w-0', isPrint ? 'gap-[1.6mm]' : 'gap-2.5')}>
+        <div className={cn('flex items-center min-w-0 flex-1', isPrint ? 'gap-[1.5mm]' : 'gap-2')}>
           <img
             src="/logo-encg.png"
             alt="USMBA ENCG Fès"
-            className={cn('w-auto object-contain shrink-0', isPrint ? 'h-[6.2mm]' : 'h-9')}
+            className={cn('w-auto object-contain shrink-0', isPrint ? 'h-[6.0mm]' : 'h-8')}
           />
-          <div className="min-w-0 leading-tight">
+          <div className="min-w-0 flex-1 leading-tight overflow-hidden">
             <div
               className={cn(
-                'font-bold uppercase tracking-[0.03em] text-[#8A6216] whitespace-nowrap',
-                isPrint ? 'text-[3.4pt]' : 'text-[6.6px]'
+                'font-bold uppercase tracking-[0.02em] text-[#9A6E1B] truncate',
+                isPrint ? 'text-[3.1pt]' : 'text-[5.9px]'
               )}
             >
               Royaume du Maroc · Université Sidi Mohamed Ben Abdellah
             </div>
             <div
               className={cn(
-                'font-extrabold uppercase tracking-[0.015em] text-[#0D2A54] whitespace-nowrap',
-                isPrint ? 'text-[4.55pt]' : 'text-[8.8px]'
+                'font-extrabold uppercase tracking-[0.01em] text-[#0D2A54] truncate',
+                isPrint ? 'text-[4.0pt]' : 'text-[7.7px]'
               )}
             >
               École Nationale de Commerce et de Gestion — Fès
@@ -384,12 +172,12 @@ export function OfficialEncgCardRecto({
         <div className="shrink-0 text-right">
           <div
             className={cn(
-              'inline-flex items-center gap-1 rounded-md border border-[#DFA642] bg-[#0B1F3F] font-bold text-[#F4D37E] tracking-wider shadow-xs',
-              isPrint ? 'px-[1.5mm] py-[0.5mm] text-[4.8pt]' : 'px-2.5 py-0.5 text-[9px]'
+              'inline-flex items-center gap-1 rounded-md border border-[#DFA642] bg-[#0B1F3F] font-bold text-[#F4D37E] tracking-wider shadow-xs whitespace-nowrap',
+              isPrint ? 'px-[1.4mm] py-[0.5mm] text-[4.5pt]' : 'px-2 py-0.5 text-[8.5px]'
             )}
             style={{ backgroundColor: '#0B1F3F' }}
           >
-            <KhatamStar size={isPrint ? 6 : 9} className="text-[#F4D37E]" />
+            <KhatamStar size={isPrint ? 5.5 : 8} className="text-[#F4D37E]" />
             <span>{academicYear}</span>
           </div>
         </div>
@@ -450,7 +238,7 @@ export function OfficialEncgCardRecto({
           {/* 35x45 Portrait Frame with Gold Foil Border */}
           <div
             className={cn(
-              'w-full overflow-hidden rounded-[4px] border-[1.5px] border-[#E6B856] bg-[#FCFBF8] flex items-center justify-center shadow-inner',
+              'w-full overflow-hidden rounded-[4px] border-[1.5px] border-[#E6B856] bg-white flex items-center justify-center shadow-inner',
               isPrint ? 'h-[19.2mm]' : 'h-[106px]'
             )}
           >
@@ -500,12 +288,17 @@ export function OfficialEncgCardRecto({
           </div>
         </div>
 
-        {/* Right Bilingual FR/AR Identity Panel */}
-        <div className="flex-1 min-w-0 flex flex-col justify-between py-[0.5mm]">
+        {/* Right Bilingual FR/AR Identity Panel (framed cleanly inside artisan border) */}
+        <div
+          className={cn(
+            'flex-1 min-w-0 flex flex-col justify-between',
+            isPrint ? 'py-[1.3mm] pr-[1.5mm]' : 'py-2.5 pr-3'
+          )}
+        >
           {/* Bilingual Name & National IDs */}
           <div className={cn(isPrint ? 'space-y-[0.8mm]' : 'space-y-1.5')}>
             {/* Nom / النسب */}
-            <div className="flex items-baseline justify-between gap-2 border-b border-[#D8CEB9] pb-[0.6mm]">
+            <div className="flex items-baseline justify-between gap-2 border-b border-[#DCE5F0] pb-[0.6mm]">
               <div className="min-w-0 truncate">
                 <span
                   className={cn(
@@ -538,7 +331,7 @@ export function OfficialEncgCardRecto({
             </div>
 
             {/* Prénom / الاسم */}
-            <div className="flex items-baseline justify-between gap-2 border-b border-[#D8CEB9] pb-[0.6mm]">
+            <div className="flex items-baseline justify-between gap-2 border-b border-[#DCE5F0] pb-[0.6mm]">
               <div className="min-w-0 truncate">
                 <span
                   className={cn(
@@ -574,7 +367,7 @@ export function OfficialEncgCardRecto({
             <div className={cn('grid grid-cols-2', isPrint ? 'gap-[1.4mm] pt-[0.4mm]' : 'gap-2 pt-0.5')}>
               <div
                 className={cn(
-                  'rounded border border-[#D4C7AD] bg-[#F2ECE0]/90 flex items-center justify-between gap-1',
+                  'rounded border border-[#CBD5E1] bg-[#F8FAFC] flex items-center justify-between gap-1',
                   isPrint ? 'px-[1.4mm] py-[0.6mm]' : 'px-2 py-1'
                 )}
               >
@@ -598,7 +391,7 @@ export function OfficialEncgCardRecto({
 
               <div
                 className={cn(
-                  'rounded border border-[#D4C7AD] bg-[#F2ECE0]/90 flex items-center justify-between gap-1',
+                  'rounded border border-[#CBD5E1] bg-[#F8FAFC] flex items-center justify-between gap-1',
                   isPrint ? 'px-[1.4mm] py-[0.6mm]' : 'px-2 py-1'
                 )}
               >
@@ -626,7 +419,7 @@ export function OfficialEncgCardRecto({
           <div className="flex items-center justify-between gap-1.5">
             <span
               className={cn(
-                'inline-flex items-center gap-1 rounded-full border border-[#1E6B66]/45 bg-[#EAF6F4] font-bold text-[#145550] truncate max-w-[62%]',
+                'inline-flex items-center gap-1 rounded-full border border-[#1E6B66]/45 bg-[#F0F9F8] font-bold text-[#145550] truncate max-w-[62%]',
                 isPrint ? 'px-[1.6mm] py-[0.45mm] text-[4.6pt]' : 'px-2.5 py-0.5 text-[9px]'
               )}
             >
@@ -635,7 +428,7 @@ export function OfficialEncgCardRecto({
             </span>
             <span
               className={cn(
-                'shrink-0 rounded-full border border-[#C88A1B]/55 bg-[#FDF5E2] font-bold text-[#85540E]',
+                'shrink-0 rounded-full border border-[#C88A1B]/55 bg-[#FFFBF2] font-bold text-[#85540E]',
                 isPrint ? 'px-[1.6mm] py-[0.45mm] text-[4.6pt]' : 'px-2.5 py-0.5 text-[9px]'
               )}
             >
@@ -644,7 +437,7 @@ export function OfficialEncgCardRecto({
           </div>
 
           {/* Official Direction Signature & Stamp Footer */}
-          <div className="flex items-end justify-between gap-2 border-t border-[#D8CEB9]/80 pt-[0.6mm]">
+          <div className="flex items-end justify-between gap-2 border-t border-[#DCE5F0] pt-[0.6mm]">
             <div className={cn('leading-tight text-[#4B596E]', isPrint ? 'text-[4.2pt]' : 'text-[8px]')}>
               <div className="font-extrabold text-[#0D2A54] tracking-wide">ENCG Fès · USMBA</div>
               <div>Route d’Immouzer, B.P. A81 — Fès</div>
@@ -723,7 +516,6 @@ export function OfficialEncgCardVerso({
   size = 'display',
   className,
 }: OfficialCardProps) {
-  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '')
   const isPrint = size === 'print'
   const isPrep =
     !student.filiere ||
@@ -767,10 +559,10 @@ export function OfficialEncgCardVerso({
   return (
     <div
       className={cn(
-        'encg-pvc-card relative overflow-hidden flex flex-col justify-between select-none font-sans text-[#0A1E3D]',
+        'encg-pvc-card relative overflow-hidden flex flex-col justify-between select-none font-sans bg-white text-[#0A1E3D]',
         isPrint
           ? 'rounded-none'
-          : 'rounded-2xl border border-[#C6B99E] shadow-[0_22px_48px_-20px_rgba(10,30,61,0.52)] w-full max-w-[476px] aspect-[856/540]',
+          : 'rounded-2xl border border-slate-300/90 shadow-[0_22px_48px_-20px_rgba(10,30,61,0.38)] w-full max-w-[476px] aspect-[856/540]',
         className
       )}
       style={
@@ -788,7 +580,7 @@ export function OfficialEncgCardVerso({
       }
     >
       {/* Print-proof SVG Art Background */}
-      <VersoZelligeCanvas uid={uid} />
+      <ZelligeCardCanvas side="verso" />
 
       {/* Top Ceramic Frieze Spacer (21/540 ≈ 3.9%) */}
       <div className="relative z-10 shrink-0" style={{ height: '3.9%' }} />
@@ -825,7 +617,7 @@ export function OfficialEncgCardVerso({
       <div
         className={cn(
           'relative z-10 flex-1 flex flex-col justify-center',
-          isPrint ? 'px-[2.8mm] py-[1.4mm] gap-[1.8mm]' : 'px-4 py-3 gap-3'
+          isPrint ? 'px-[3.4mm] py-[1.4mm] gap-[1.8mm]' : 'px-5 py-3 gap-3'
         )}
       >
         {/* Row 1: Filières AP (3 dynamic cells) */}
@@ -833,13 +625,13 @@ export function OfficialEncgCardVerso({
           <div
             className={cn(
               'shrink-0 leading-tight font-extrabold text-[#0D2A54]',
-              isPrint ? 'w-[15.5mm] text-[5.4pt]' : 'w-[86px] text-[10px]'
+              isPrint ? 'w-[15.0mm] text-[5.2pt]' : 'w-[82px] text-[10px]'
             )}
           >
             Filières AP
             <span className="block font-semibold text-[#5A6A80] text-[0.78em]">1A – 2A</span>
           </div>
-          <div className="grid grid-cols-3 flex-1 border-[1.2px] border-[#12386E] bg-white/92 rounded-[4px] overflow-hidden shadow-xs">
+          <div className="grid grid-cols-3 flex-1 border-[1.2px] border-[#12386E] bg-white rounded-[4px] overflow-hidden shadow-xs">
             {[0, 1, 2].map((idx) => {
               const cell = apCells[idx]
               return (
@@ -848,8 +640,8 @@ export function OfficialEncgCardVerso({
                   className={cn(
                     idx < 2 && 'border-r border-[#12386E]/75',
                     'flex flex-col items-center justify-center text-center px-1',
-                    isPrint ? 'h-[12.6mm] text-[4.8pt]' : 'h-[62px] text-[9px]',
-                    cell ? 'bg-[#EBF2FA]' : 'bg-white/80'
+                    isPrint ? 'h-[12.2mm] text-[4.8pt]' : 'h-[58px] text-[9px]',
+                    cell ? 'bg-[#EFF5FC]' : 'bg-white'
                   )}
                 >
                   {cell ? (
@@ -867,7 +659,7 @@ export function OfficialEncgCardVerso({
                   ) : (
                     <span
                       className={cn(
-                        'uppercase tracking-widest text-[#12386E]/22 font-bold',
+                        'uppercase tracking-widest text-[#64748B]/65 font-bold',
                         isPrint ? 'text-[3.4pt]' : 'text-[7px]'
                       )}
                     >
@@ -885,13 +677,13 @@ export function OfficialEncgCardVerso({
           <div
             className={cn(
               'shrink-0 leading-tight font-extrabold text-[#0D2A54]',
-              isPrint ? 'w-[15.5mm] text-[5.4pt]' : 'w-[86px] text-[10px]'
+              isPrint ? 'w-[15.0mm] text-[5.2pt]' : 'w-[82px] text-[10px]'
             )}
           >
             Filières DENCG
             <span className="block font-semibold text-[#5A6A80] text-[0.78em]">3A – 5A</span>
           </div>
-          <div className="grid grid-cols-4 flex-1 border-[1.2px] border-[#12386E] bg-white/92 rounded-[4px] overflow-hidden shadow-xs">
+          <div className="grid grid-cols-4 flex-1 border-[1.2px] border-[#12386E] bg-white rounded-[4px] overflow-hidden shadow-xs">
             {[0, 1, 2, 3].map((idx) => {
               const cell = dencgCells[idx]
               return (
@@ -900,8 +692,8 @@ export function OfficialEncgCardVerso({
                   className={cn(
                     idx < 3 && 'border-r border-[#12386E]/75',
                     'flex flex-col items-center justify-center text-center px-0.5',
-                    isPrint ? 'h-[12.6mm] text-[4.6pt]' : 'h-[62px] text-[8.5px]',
-                    cell ? 'bg-[#E9F6F4]' : 'bg-white/80'
+                    isPrint ? 'h-[12.2mm] text-[4.6pt]' : 'h-[58px] text-[8.5px]',
+                    cell ? 'bg-[#EFF8F6]' : 'bg-white'
                   )}
                 >
                   {cell ? (
@@ -919,7 +711,7 @@ export function OfficialEncgCardVerso({
                   ) : (
                     <span
                       className={cn(
-                        'uppercase tracking-widest text-[#12386E]/22 font-bold',
+                        'uppercase tracking-widest text-[#64748B]/65 font-bold',
                         isPrint ? 'text-[3.2pt]' : 'text-[6.5px]'
                       )}
                     >
@@ -937,7 +729,7 @@ export function OfficialEncgCardVerso({
       <div
         className={cn(
           'relative z-10 shrink-0 flex items-center justify-between text-[#4B596E]',
-          isPrint ? 'px-[2.8mm] pb-[1.1mm] text-[4.8pt]' : 'px-4 pb-1.5 text-[9px]'
+          isPrint ? 'px-[3.4mm] pb-[1.2mm] text-[4.8pt]' : 'px-5 pb-1.5 text-[9px]'
         )}
       >
         <span className="font-extrabold text-[#0A1E3D]">VA : TAFEM / CNAEM</span>

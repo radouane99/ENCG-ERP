@@ -8,11 +8,11 @@
   @page { margin: 0; padding: 0; }
   html, body {
     margin: 0; padding: 0;
-    font-family: DejaVu Sans, sans-serif; color: #0A1E3D; background: #F8F4EA;
+    font-family: DejaVu Sans, sans-serif; color: #0A1E3D; background: #FFFFFF;
   }
   .face-page {
     width: 85.6mm; height: 53.6mm; overflow: hidden; position: relative;
-    background: #F8F4EA;
+    background: #FFFFFF;
   }
   .face-break { page-break-after: always; }
   @else
@@ -29,7 +29,7 @@
   .cards-table td.card-slot { width: 85.6mm; vertical-align: top; padding: 0; }
   .face-page {
     width: 85.6mm; height: 53.6mm; overflow: hidden; position: relative;
-    background: #F8F4EA; border: 0.35mm dashed #94A3B8; page-break-inside: avoid;
+    background: #FFFFFF; border: 0.35mm dashed #94A3B8; page-break-inside: avoid;
   }
   @endif
 
@@ -55,12 +55,12 @@
   .recto-header table { width: 85.6mm; height: 7.8mm; border-collapse: collapse; table-layout: fixed; }
   .recto-header td { vertical-align: middle; }
   .logo-img { height: 5.5mm; width: auto; display: block; }
-  .kicker-kingdom { font-size: 3.65px; font-weight: bold; color: #8A6216; text-transform: uppercase; letter-spacing: 0.02em; line-height: 1.25; white-space: nowrap; }
-  .school-name { font-size: 4.85px; font-weight: bold; color: #0D2A54; text-transform: uppercase; line-height: 1.3; white-space: nowrap; }
+  .kicker-kingdom { font-size: 3.35px; font-weight: bold; color: #9A6E1B; text-transform: uppercase; letter-spacing: 0.015em; line-height: 1.25; white-space: nowrap; }
+  .school-name { font-size: 4.35px; font-weight: bold; color: #0D2A54; text-transform: uppercase; line-height: 1.3; white-space: nowrap; }
   .year-badge {
     display: inline-block; background: #0B1F3F; color: #F4D37E;
     border: 0.35mm solid #DFA642; border-radius: 1.4mm;
-    padding: 0.65mm 1.7mm; font-size: 5.2px; font-weight: bold;
+    padding: 0.55mm 1.5mm; font-size: 4.8px; font-weight: bold;
     white-space: nowrap;
   }
 
@@ -78,7 +78,7 @@
   .pillar-photo {
     position: absolute;
     top: 16.4mm; left: 3.5mm; width: 14.4mm; height: 19.0mm;
-    border: 0.36mm solid #E6B856; border-radius: 0.9mm; background: #FDFBF6;
+    border: 0.36mm solid #E6B856; border-radius: 0.9mm; background: #FFFFFF;
     overflow: hidden; line-height: 0; font-size: 0; padding: 0; margin: 0;
   }
   .pillar-photo img {
@@ -105,49 +105,49 @@
     font-family: DejaVu Sans Mono, monospace; line-height: 1;
   }
 
-  /* Right Bilingual Identity Panel (explicit top coordinates so DomPDF never clips footer!) */
+  /* Right Bilingual Identity Panel (framed cleanly inside artisan border x=20.4..83.8mm) */
   .identity-top {
     position: absolute;
-    top: 15.6mm; left: 21.4mm; width: 61.8mm;
+    top: 16.3mm; left: 21.8mm; width: 60.4mm;
   }
-  .name-table { width: 61.8mm; border-collapse: collapse; border-bottom: 0.2mm solid #D8CEB9; margin-bottom: 0.9mm; table-layout: fixed; }
-  .name-table td { padding: 0.4mm 0 0.75mm; vertical-align: baseline; }
-  .lbl-fr { color: #5A6A80; font-size: 4.6px; text-transform: uppercase; font-weight: bold; }
-  .val-fr { color: #0A1E3D; font-size: 6.7px; font-weight: bold; }
-  .val-ar { color: #12386E; font-size: 6.2px; font-weight: bold; text-align: right; }
+  .name-table { width: 60.4mm; border-collapse: collapse; border-bottom: 0.2mm solid #DCE5F0; margin-bottom: 0.85mm; table-layout: fixed; }
+  .name-table td { padding: 0.35mm 0 0.7mm; vertical-align: baseline; }
+  .lbl-fr { color: #5A6A80; font-size: 4.5px; text-transform: uppercase; font-weight: bold; }
+  .val-fr { color: #0A1E3D; font-size: 6.5px; font-weight: bold; }
+  .val-ar { color: #12386E; font-size: 6.0px; font-weight: bold; text-align: right; }
 
-  .ids-table { width: 61.8mm; border-collapse: separate; border-spacing: 1.5mm 0; margin: 1.0mm -1.5mm 1.1mm; table-layout: fixed; }
+  .ids-table { width: 60.4mm; border-collapse: separate; border-spacing: 1.4mm 0; margin: 0.9mm -1.4mm 1.0mm; table-layout: fixed; }
   .id-box {
-    background: #F1ECE0; border: 0.25mm solid #D4C7AD; border-radius: 1mm;
-    padding: 0.8mm 1.4mm;
+    background: #F8FAFC; border: 0.25mm solid #CBD5E1; border-radius: 1mm;
+    padding: 0.75mm 1.3mm;
   }
   .id-inner { width: 100%; border-collapse: collapse; }
-  .id-k { color: #5A6A80; font-weight: bold; font-size: 4.5px; text-align: left; }
-  .id-v { color: #0A1E3D; font-weight: bold; font-size: 5.8px; font-family: DejaVu Sans Mono, monospace; text-align: right; }
+  .id-k { color: #5A6A80; font-weight: bold; font-size: 4.4px; text-align: left; }
+  .id-v { color: #0A1E3D; font-weight: bold; font-size: 5.7px; font-family: DejaVu Sans Mono, monospace; text-align: right; }
 
-  .pills-table { width: 61.8mm; border-collapse: collapse; margin-top: 0.6mm; }
+  .pills-table { width: 60.4mm; border-collapse: collapse; margin-top: 0.5mm; }
   .filiere-pill {
-    display: inline-block; padding: 0.55mm 1.8mm;
-    border: 0.26mm solid #1E6B66; background: #EAF6F4; color: #145550;
-    border-radius: 2.2mm; font-size: 4.9px; font-weight: bold;
+    display: inline-block; padding: 0.5mm 1.7mm;
+    border: 0.26mm solid #1E6B66; background: #F0F9F8; color: #145550;
+    border-radius: 2.2mm; font-size: 4.8px; font-weight: bold;
   }
   .meta-pill {
-    display: inline-block; padding: 0.55mm 1.8mm;
-    border: 0.26mm solid #C88A1B; background: #FDF5E2; color: #85540E;
-    border-radius: 2.2mm; font-size: 4.9px; font-weight: bold;
+    display: inline-block; padding: 0.5mm 1.7mm;
+    border: 0.26mm solid #C88A1B; background: #FFFBF2; color: #85540E;
+    border-radius: 2.2mm; font-size: 4.8px; font-weight: bold;
   }
 
-  /* Recto Footer positioned explicitly inside card-layer (y=41.6..51.0mm -> always 100% visible!) */
+  /* Recto Footer positioned explicitly inside artisan frame (y=41.2..50.2mm) */
   .recto-footer {
     position: absolute;
-    top: 41.8mm; left: 21.4mm; width: 61.8mm;
-    border-top: 0.2mm solid #D8CEB9;
-    padding-top: 0.9mm;
+    top: 41.4mm; left: 21.8mm; width: 60.4mm;
+    border-top: 0.2mm solid #DCE5F0;
+    padding-top: 0.8mm;
   }
-  .recto-footer table { width: 61.8mm; border-collapse: collapse; table-layout: fixed; }
+  .recto-footer table { width: 60.4mm; border-collapse: collapse; table-layout: fixed; }
   .recto-footer td { vertical-align: middle; }
-  .addr-txt { font-size: 4.4px; color: #4B596E; line-height: 1.32; }
-  .addr-txt strong { color: #0D2A54; font-size: 4.9px; }
+  .addr-txt { font-size: 4.3px; color: #4B596E; line-height: 1.32; }
+  .addr-txt strong { color: #0D2A54; font-size: 4.8px; }
   .dir-seal-circle {
     display: inline-block; width: 7.2mm; height: 5.4mm;
     border-radius: 3.6mm; border: 0.28mm dashed #133A72; background: #EEF3FA;
@@ -172,29 +172,29 @@
   .verso-h-title { font-size: 5.9px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.1em; width: 65%; }
   .verso-h-cne { font-size: 5.5px; font-weight: bold; color: #F4D37E; font-family: DejaVu Sans Mono, monospace; text-align: right; width: 35%; }
 
-  /* Strict 80mm fixed-width grid inside 85.6mm card (2.8mm margins on left & right -> right border never clips!) */
+  /* Strict 78.8mm fixed-width grid neatly inside artisan frame (3.4mm left & right) */
   .verso-grid-wrap {
     position: absolute;
-    top: 9.6mm; left: 2.8mm; width: 80.0mm;
+    top: 10.2mm; left: 3.4mm; width: 78.8mm;
   }
-  .stamp-grid { width: 80.0mm; border-collapse: collapse; table-layout: fixed; margin-bottom: 2.5mm; }
-  .verso-row-label { font-size: 5.6px; font-weight: bold; color: #0D2A54; width: 15.5mm; vertical-align: middle; line-height: 1.28; padding-right: 1mm; }
-  .verso-row-sub { display: block; font-size: 4.4px; color: #5A6A80; font-weight: normal; }
+  .stamp-grid { width: 78.8mm; border-collapse: collapse; table-layout: fixed; margin-bottom: 2.4mm; }
+  .verso-row-label { font-size: 5.4px; font-weight: bold; color: #0D2A54; width: 15.2mm; vertical-align: middle; line-height: 1.28; padding-right: 1mm; }
+  .verso-row-sub { display: block; font-size: 4.3px; color: #5A6A80; font-weight: normal; }
   .stamp-grid td.cell {
-    border: 0.32mm solid #12386E; height: 13.2mm; text-align: center; vertical-align: middle;
+    border: 0.32mm solid #12386E; height: 12.6mm; text-align: center; vertical-align: middle;
     font-size: 5.0px; background: #ffffff; padding: 0.4mm; overflow: hidden;
   }
-  .cell-ap-active { background: #EBF2FA !important; }
-  .cell-dn-active { background: #E9F6F4 !important; }
+  .cell-ap-active { background: #EFF5FC !important; }
+  .cell-dn-active { background: #EFF8F6 !important; }
   .cell-yr { font-weight: bold; color: #0A1E3D; display: block; }
   .cell-lv { color: #1E6B66; font-weight: bold; display: block; }
-  .cell-empty { color: #CBD5E1; font-size: 3.9px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.06em; }
+  .cell-empty { color: #64748B; opacity: 0.65; font-size: 3.9px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.06em; }
 
   .verso-meta-bar {
     position: absolute;
-    top: 44.4mm; left: 2.8mm; width: 80.0mm;
+    top: 43.2mm; left: 3.4mm; width: 78.8mm;
   }
-  .verso-meta-bar table { width: 80.0mm; border-collapse: collapse; table-layout: fixed; font-size: 5.1px; color: #4B596E; }
+  .verso-meta-bar table { width: 78.8mm; border-collapse: collapse; table-layout: fixed; font-size: 5.0px; color: #4B596E; }
 
   .verso-bottom-bar {
     position: absolute;
@@ -215,14 +215,14 @@
         <div class="recto-header">
           <table>
             <tr>
-              <td style="width:12.6mm;padding-left:2.4mm;padding-right:0.8mm;">
+              <td style="width:12.0mm;padding-left:2.4mm;padding-right:0.8mm;">
                 @if($logoDataUri)<img src="{{ $logoDataUri }}" class="logo-img" alt="USMBA ENCG">@endif
               </td>
-              <td style="width:54.5mm;">
+              <td style="width:55.5mm;">
                 <div class="kicker-kingdom">Royaume du Maroc · Université Sidi Mohamed Ben Abdellah</div>
                 <div class="school-name">École Nationale de Commerce et de Gestion — Fès</div>
               </td>
-              <td style="text-align:right;width:18.5mm;padding-right:2.4mm;">
+              <td style="text-align:right;width:18.1mm;padding-right:2.4mm;">
                 <span class="year-badge">{{ $item['academic_year'] }}</span>
               </td>
             </tr>
@@ -353,7 +353,7 @@
               <td class="verso-row-label">Filières AP<span class="verso-row-sub">1A – 2A</span></td>
               @for($i = 0; $i < 3; $i++)
                 @php $ap = $item['ap_cells'][$i] ?? null; @endphp
-                <td class="cell {{ $ap ? 'cell-ap-active' : '' }}" style="width:21.5mm;">
+                <td class="cell {{ $ap ? 'cell-ap-active' : '' }}" style="width:21.2mm;">
                   @if($ap)
                     <span class="cell-yr">{{ $ap['year'] }}</span>
                     <span class="cell-lv">{{ $ap['level'] }}</span>
@@ -371,7 +371,7 @@
               <td class="verso-row-label">Filières DENCG<span class="verso-row-sub">3A – 5A</span></td>
               @for($i = 0; $i < 4; $i++)
                 @php $dn = $item['dencg_cells'][$i] ?? null; @endphp
-                <td class="cell {{ $dn ? 'cell-dn-active' : '' }}" style="width:16.1mm;">
+                <td class="cell {{ $dn ? 'cell-dn-active' : '' }}" style="width:15.9mm;">
                   @if($dn)
                     <span class="cell-yr">{{ $dn['year'] }}</span>
                     <span class="cell-lv">{{ $dn['filiere'] }}</span>

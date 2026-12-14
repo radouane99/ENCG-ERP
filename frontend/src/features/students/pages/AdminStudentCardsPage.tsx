@@ -587,7 +587,7 @@ export default function AdminStudentCardsPage() {
                 </button>
               </div>
             </div>
-            <div className="p-5 sm:p-6 bg-[#F6F3EC]/60 dark:bg-[#081222]/80 grid grid-cols-1 lg:grid-cols-2 gap-6 place-items-center">
+            <div className="p-5 sm:p-6 bg-slate-100/85 dark:bg-[#081222]/85 grid grid-cols-1 lg:grid-cols-2 gap-6 place-items-center">
               <div className="w-full max-w-[468px] space-y-2">
                 <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-muted-foreground px-1">
                   <span>Recto · Face Identité &amp; QR</span>
