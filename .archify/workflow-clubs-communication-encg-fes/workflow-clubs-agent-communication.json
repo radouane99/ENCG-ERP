@@ -1,0 +1,434 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Workflow Simple — Clubs Étudiants & Agent Communication (ENCG Fès)",
+    "locale": "fr",
+    "output": ".archify/workflow-clubs-communication-encg-fes/workflow-clubs-agent-communication.html",
+    "views": [
+      {
+        "id": "etape_1_identite_recrutement",
+        "label": "1. Identité, Vitrine & Recrutement",
+        "focus": [
+          "club_bureau",
+          "vitrine_publique",
+          "agent_com"
+        ],
+        "note": "Le club configure son logo, slogan et genre. Les étudiants découvrent les clubs sur /clubs-encg et postulent en ligne."
+      },
+      {
+        "id": "etape_2_demande_validation",
+        "label": "2. Demande, Anti-Conflit & Affiche",
+        "focus": [
+          "club_bureau",
+          "demande_activite",
+          "calendrier_conflit",
+          "validation_affiche",
+          "agent_com"
+        ],
+        "note": "Le club soumet son événement + logistique + affiche. L'Agent Communication vérifie les conflits d'agenda et valide la charte ENCG."
+      },
+      {
+        "id": "etape_3_autorisation_qr",
+        "label": "3. Autorisation PDF & Jour J (QR)",
+        "focus": [
+          "agent_com",
+          "autorisation_pdf",
+          "qr_presence",
+          "attestation_pdf"
+        ],
+        "note": "Autorisation PDF remise au portail/logistique. Le jour J, le scan QR délivre l'Attestation PDF et la note 1–5 ★."
+      },
+      {
+        "id": "etape_4_bilan_passation",
+        "label": "4. Dépenses, Classement & Direction",
+        "focus": [
+          "agent_com",
+          "depenses_photos",
+          "sponsors_passation",
+          "rapport_direction"
+        ],
+        "note": "Saisie dépenses DH & photos, classement Top Clubs, Dossier Sponsoring, PV Passation et Rapport Annuel Direction."
+      }
+    ]
+  },
+  "layout": {
+    "mode": "grid",
+    "origin": [40, 48],
+    "cols": 5,
+    "gapX": 96,
+    "gapY": 88,
+    "cellW": 180,
+    "cellH": 72
+  },
+  "components": [
+    {
+      "id": "club_bureau",
+      "type": "external",
+      "label": "Bureau du Club",
+      "sublabel": "Logo · Slogan · Demande Event",
+      "row": 1,
+      "col": 0,
+      "icon": "person",
+      "size": [176, 68],
+      "sources": [
+        {
+          "path": "frontend/src/features/admin/components/clubs/ClubIdentityTab.tsx",
+          "line": 1,
+          "end_line": 40,
+          "label": "Identité Club"
+        }
+      ]
+    },
+    {
+      "id": "vitrine_publique",
+      "type": "frontend",
+      "label": "Vitrine /clubs-encg",
+      "sublabel": "Public · Recrutement par Pôle",
+      "row": 0,
+      "col": 0,
+      "tag": "public",
+      "size": [176, 68],
+      "sources": [
+        {
+          "path": "frontend/src/features/public/pages/PublicClubsShowcasePage.tsx",
+          "line": 1,
+          "end_line": 45,
+          "label": "Vitrine Publique"
+        }
+      ]
+    },
+    {
+      "id": "demande_activite",
+      "type": "frontend",
+      "label": "Demande d'Activité",
+      "sublabel": "Date · Salle · Logistique · Invités",
+      "row": 1,
+      "col": 1,
+      "tag": "formulaire",
+      "size": [176, 68],
+      "sources": [
+        {
+          "path": "backend/app/Http/Controllers/Api/ClubCommunicationController.php",
+          "line": 500,
+          "end_line": 560,
+          "label": "storeActivity"
+        }
+      ]
+    },
+    {
+      "id": "calendrier_conflit",
+      "type": "security",
+      "label": "Agenda Anti-Conflit",
+      "sublabel": "Alerte Même Salle / Examens",
+      "row": 0,
+      "col": 1,
+      "tag": "contrôle",
+      "size": [176, 68],
+      "sources": [
+        {
+          "path": "frontend/src/features/admin/components/clubs/ClubCalendarTab.tsx",
+          "line": 1,
+          "end_line": 55,
+          "label": "Calendrier Campus"
+        }
+      ]
+    },
+    {
+      "id": "validation_affiche",
+      "type": "security",
+      "label": "Charte & Affiche",
+      "sublabel": "Validée ✓ ou À Corriger",
+      "row": 2,
+      "col": 1,
+      "tag": "charte",
+      "size": [176, 68],
+      "sources": [
+        {
+          "path": "frontend/src/features/admin/components/clubs/ClubActivityDetailModal.tsx",
+          "line": 1,
+          "end_line": 60,
+          "label": "Revue Affiche"
+        }
+      ]
+    },
+    {
+      "id": "agent_com",
+      "type": "backend",
+      "label": "Agent Communication",
+      "sublabel": "Rôle isolé communication-clubs",
+      "row": 1,
+      "col": 2,
+      "tag": "hub central",
+      "size": [176, 68],
+      "sources": [
+        {
+          "path": "frontend/src/features/admin/pages/AdminClubCommunicationHubPage.tsx",
+          "line": 1,
+          "end_line": 50,
+          "label": "Hub Pilotage Clubs"
+        }
+      ]
+    },
+    {
+      "id": "autorisation_pdf",
+      "type": "messagebus",
+      "label": "Autorisation PDF",
+      "sublabel": "Logistique + Sécurité Portail",
+      "row": 0,
+      "col": 3,
+      "tag": "pdf officiel",
+      "size": [176, 68],
+      "sources": [
+        {
+          "path": "backend/resources/views/pdf/club_event_authorization.blade.php",
+          "line": 1,
+          "end_line": 40,
+          "label": "PDF Autorisation"
+        }
+      ]
+    },
+    {
+      "id": "qr_presence",
+      "type": "frontend",
+      "label": "Pointage QR Amphi",
+      "sublabel": "Sans compte · Compteur Réel + 5★",
+      "row": 1,
+      "col": 3,
+      "tag": "jour j",
+      "size": [176, 68],
+      "sources": [
+        {
+          "path": "frontend/src/features/public/pages/PublicClubEventCheckinPage.tsx",
+          "line": 1,
+          "end_line": 50,
+          "label": "Page QR Publique"
+        }
+      ]
+    },
+    {
+      "id": "attestation_pdf",
+      "type": "messagebus",
+      "label": "Attestations PDF",
+      "sublabel": "Étudiants + Certificats Intervenants",
+      "row": 1,
+      "col": 4,
+      "tag": "pdf qr",
+      "size": [176, 68],
+      "sources": [
+        {
+          "path": "backend/resources/views/pdf/club_event_certificate.blade.php",
+          "line": 1,
+          "end_line": 40,
+          "label": "PDF Attestation"
+        }
+      ]
+    },
+    {
+      "id": "depenses_photos",
+      "type": "database",
+      "label": "Dépenses, Photos & Score",
+      "sublabel": "Budget DH · Galerie · Top Clubs",
+      "row": 2,
+      "col": 2,
+      "tag": "pilotage",
+      "size": [176, 68],
+      "sources": [
+        {
+          "path": "backend/app/Http/Controllers/Api/ClubCommunicationController.php",
+          "line": 220,
+          "end_line": 345,
+          "label": "Scoring & Budgets"
+        }
+      ]
+    },
+    {
+      "id": "sponsors_passation",
+      "type": "database",
+      "label": "Sponsors & Passation",
+      "sublabel": "CRM · Dossier Sponsoring · PV PDF",
+      "row": 2,
+      "col": 3,
+      "tag": "mémoire",
+      "size": [176, 68],
+      "sources": [
+        {
+          "path": "frontend/src/features/admin/components/clubs/ClubGrowthPassationTab.tsx",
+          "line": 1,
+          "end_line": 50,
+          "label": "CRM & Passation"
+        }
+      ]
+    },
+    {
+      "id": "rapport_direction",
+      "type": "cloud",
+      "label": "Rapport Annuel PDF",
+      "sublabel": "Direction ENCG Fès & USMBA",
+      "row": 2,
+      "col": 4,
+      "tag": "direction",
+      "size": [176, 68],
+      "sources": [
+        {
+          "path": "backend/resources/views/pdf/club_annual_report.blade.php",
+          "line": 1,
+          "end_line": 40,
+          "label": "Rapport Annuel"
+        }
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "1. Espace Club & Soumission",
+      "wraps": [
+        "vitrine_publique",
+        "club_bureau",
+        "demande_activite",
+        "calendrier_conflit",
+        "validation_affiche"
+      ],
+      "pad": 18
+    },
+    {
+      "kind": "region",
+      "label": "2. Contrôle Agent Communication",
+      "wraps": [
+        "agent_com",
+        "depenses_photos"
+      ],
+      "pad": 18
+    },
+    {
+      "kind": "region",
+      "label": "3. Exécution Jour J, PDF & Direction",
+      "wraps": [
+        "autorisation_pdf",
+        "qr_presence",
+        "attestation_pdf",
+        "sponsors_passation",
+        "rapport_direction"
+      ],
+      "pad": 18
+    }
+  ],
+  "connections": [
+    {
+      "from": "club_bureau",
+      "to": "vitrine_publique",
+      "label": "Logo & Slogan"
+    },
+    {
+      "from": "vitrine_publique",
+      "to": "agent_com",
+      "label": "Candidatures",
+      "variant": "dashed"
+    },
+    {
+      "from": "club_bureau",
+      "to": "demande_activite",
+      "label": "1. Soumet Event",
+      "variant": "emphasis"
+    },
+    {
+      "from": "demande_activite",
+      "to": "calendrier_conflit",
+      "label": "Check Date/Salle",
+      "variant": "security"
+    },
+    {
+      "from": "demande_activite",
+      "to": "validation_affiche",
+      "label": "Upload Affiche",
+      "variant": "security"
+    },
+    {
+      "from": "demande_activite",
+      "to": "agent_com",
+      "label": "Notif In-App",
+      "variant": "emphasis"
+    },
+    {
+      "from": "calendrier_conflit",
+      "to": "agent_com",
+      "label": "Alertes Conflit",
+      "variant": "dashed"
+    },
+    {
+      "from": "validation_affiche",
+      "to": "agent_com",
+      "label": "Visa Charte"
+    },
+    {
+      "from": "agent_com",
+      "to": "autorisation_pdf",
+      "label": "2. Approuve + PDF",
+      "variant": "emphasis"
+    },
+    {
+      "from": "agent_com",
+      "to": "qr_presence",
+      "label": "3. Génère QR",
+      "variant": "emphasis"
+    },
+    {
+      "from": "qr_presence",
+      "to": "attestation_pdf",
+      "label": "4. Scan -> PDF",
+      "variant": "emphasis"
+    },
+    {
+      "from": "qr_presence",
+      "to": "depenses_photos",
+      "label": "Présents + Note 5★",
+      "variant": "dashed"
+    },
+    {
+      "from": "agent_com",
+      "to": "depenses_photos",
+      "label": "Dépenses & Photos"
+    },
+    {
+      "from": "depenses_photos",
+      "to": "sponsors_passation",
+      "label": "Reliquat & Chiffres"
+    },
+    {
+      "from": "sponsors_passation",
+      "to": "rapport_direction",
+      "label": "5. Bilan Annuel",
+      "variant": "emphasis"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Rôle du Club Étudiant",
+      "items": [
+        "Gère son identité (logo, slogan, genre) visible sur la vitrine /clubs-encg",
+        "Dépose ses demandes d'activités avec checklist logistique, invités externes et affiche",
+        "Utilise le QR Code le jour J pour compter les vrais participants et fidéliser ses sponsors"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Rôle de l'Agent Communication (Accès Isolé)",
+      "items": [
+        "Compte dédié communication@encg-fes.ac.ma (zéro accès aux notes, examens ou finance globale)",
+        "Vérifie les conflits d'agenda, valide la charte graphique des affiches et délivre l'Autorisation PDF",
+        "Contrôle les budgets/dépenses en DH, archive les photos et suit le classement Top Clubs Actifs"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Livrables Officiels Automatisés (PDF)",
+      "items": [
+        "Autorisation d'Événement & Fiche Sécurité Portail (Logistique + CIN / Matricules véhicules)",
+        "Attestations de Participation (étudiants) & Certificats de Remerciement (intervenants) avec QR",
+        "Dossier Sponsoring, PV de Passation de Bureau et Rapport Annuel Direction ENCG Fès"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Comment marchent les Clubs ENCG Fès — Schéma Visuel Simple</title>
+<style>
+  :root {
+    --navy: #0b1f3a;
+    --navy-2: #122d52;
+    --gold: #d4a017;
+    --gold-light: #fef3c7;
+    --emerald: #10b981;
+    --sky: #0ea5e9;
+    --violet: #6366f1;
+    --rose: #f43f5e;
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --text: #0f172a;
+    --muted: #64748b;
+    --border: #e2e8f0;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: radial-gradient(circle at top right, #e0f2fe 0%, var(--bg) 45%, #fefce8 100%);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  /* Top Hero */
+  .hero {
+    background: linear-gradient(125deg, #07162b 0%, #0f2b52 55%, #163d6e 100%);
+    color: #fff;
+    padding: 26px 20px 52px;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0 0;
+    height: 5px;
+    background: linear-gradient(90deg, #d4a017, #10b981, #0ea5e9, #d4a017);
+  }
+  .hero-inner {
+    max-width: 1120px;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: rgba(212, 160, 23, 0.18);
+    border: 1px solid rgba(212, 160, 23, 0.45);
+    color: #fde68a;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+  }
+  .hero h1 { margin: 8px 0 4px; font-size: clamp(22px, 3.4vw, 32px); font-weight: 900; letter-spacing: -0.4px; }
+  .hero p { margin: 0; color: #cbd5e1; font-size: 14px; }
+  .hero-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  .btn {
+    border: none;
+    border-radius: 12px;
+    padding: 10px 16px;
+    font-size: 12.5px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: transform 0.15s ease, filter 0.15s ease;
+  }
+  .btn:hover { transform: translateY(-1px); filter: brightness(1.06); }
+  .btn-gold { background: #eab308; color: #0b1f3a; }
+  .btn-ghost { background: rgba(255,255,255,0.12); color: #fff; border: 1px solid rgba(255,255,255,0.22); }
+
+  .wrap { max-width: 1120px; margin: -30px auto 44px; padding: 0 18px; position: relative; z-index: 2; }
+
+  /* Main Visual Diagram Card */
+  .glass-card {
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    border-radius: 24px;
+    padding: 24px;
+    box-shadow: 0 20px 45px rgba(11, 31, 58, 0.09);
+    margin-bottom: 22px;
+  }
+  .card-title-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+  .card-title-row h2 { margin: 0; font-size: 18px; color: var(--navy); font-weight: 900; }
+  .hint { font-size: 12px; color: var(--muted); font-weight: 600; }
+
+  /* Interactive Visual Flow Diagram (5 Steps) */
+  .flow-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 10px;
+    position: relative;
+    align-items: stretch;
+  }
+  @media (max-width: 860px) {
+    .flow-grid { grid-template-columns: 1fr; }
+    .flow-arrow { display: none; }
+  }
+  .flow-node {
+    position: relative;
+    background: #f8fafc;
+    border: 2px solid var(--border);
+    border-radius: 20px;
+    padding: 16px 12px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.22s ease;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+  .flow-node:hover {
+    transform: translateY(-4px);
+    border-color: var(--sky);
+    background: #fff;
+    box-shadow: 0 12px 24px rgba(14, 165, 233, 0.12);
+  }
+  .flow-node.active {
+    background: linear-gradient(160deg, #0b1f3a 0%, #163b6d 100%);
+    border-color: var(--gold);
+    color: #fff;
+    transform: translateY(-4px);
+    box-shadow: 0 16px 32px rgba(11, 31, 58, 0.25);
+  }
+  .node-badge {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--navy);
+    color: #fde68a;
+    font-size: 12px;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .flow-node.active .node-badge { background: #eab308; color: #0b1f3a; }
+  .node-ico {
+    font-size: 32px;
+    line-height: 1;
+  }
+  .node-label { font-size: 13.5px; font-weight: 800; line-height: 1.25; }
+  .node-who {
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: rgba(14, 165, 233, 0.12);
+    color: #0369a1;
+  }
+  .flow-node.active .node-who { background: rgba(255, 255, 255, 0.16); color: #fde68a; }
+  .flow-arrow {
+    position: absolute;
+    right: -13px;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 4;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #eab308;
+    color: #0b1f3a;
+    font-size: 12px;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.18);
+  }
+
+  /* Dynamic Visual Spotlight Box */
+  .spotlight {
+    margin-top: 18px;
+    border-radius: 20px;
+    background: linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%);
+    border: 1px solid #bfdbfe;
+    padding: 20px 22px;
+    display: grid;
+    grid-template-columns: 1.1fr 1fr;
+    gap: 18px;
+    align-items: center;
+    animation: fadeIn 0.25s ease;
+  }
+  @media (max-width: 760px) { .spotlight { grid-template-columns: 1fr; } }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+  .spot-kicker { font-size: 11px; font-weight: 800; text-transform: uppercase; color: #0369a1; letter-spacing: 0.6px; }
+  .spot-title { margin: 4px 0 8px; font-size: 20px; font-weight: 900; color: var(--navy); }
+  .spot-desc { margin: 0; font-size: 13.5px; color: #334155; line-height: 1.55; }
+  .spot-points { display: flex; flex-direction: column; gap: 8px; }
+  .spot-pill {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--navy);
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  }
+  .spot-pill span.ic { font-size: 18px; }
+
+  /* Interactive Role Switcher ("Qui fait quoi ?") */
+  .role-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  .role-tab {
+    flex: 1;
+    min-width: 170px;
+    border: 2px solid var(--border);
+    background: #f8fafc;
+    border-radius: 16px;
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    font-weight: 800;
+    font-size: 13px;
+    color: var(--navy);
+    transition: all 0.2s ease;
+  }
+  .role-tab:hover { border-color: var(--navy); background: #fff; }
+  .role-tab.active {
+    background: var(--navy);
+    border-color: var(--gold);
+    color: #fff;
+    box-shadow: 0 10px 22px rgba(11, 31, 58, 0.18);
+  }
+  .role-tab .em { font-size: 22px; }
+  .role-bento {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+  }
+  .bento-item {
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .bento-item .b-ic { font-size: 24px; }
+  .bento-item strong { font-size: 14px; color: var(--navy); }
+  .bento-item span { font-size: 12.5px; color: var(--muted); line-height: 1.45; }
+
+  /* 6 Documents Visual Strip */
+  .docs-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 12px;
+  }
+  .doc-card {
+    background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+    border: 1px solid var(--border);
+    border-top: 4px solid var(--gold);
+    border-radius: 16px;
+    padding: 15px 12px;
+    text-align: center;
+    transition: transform 0.2s ease;
+  }
+  .doc-card:hover { transform: translateY(-3px); }
+  .doc-card .d-ic { font-size: 28px; margin-bottom: 6px; }
+  .doc-card strong { display: block; font-size: 13px; color: var(--navy); margin-bottom: 4px; }
+  .doc-card span { font-size: 11.5px; color: var(--muted); }
+
+  footer {
+    text-align: center;
+    font-size: 12px;
+    color: var(--muted);
+    padding: 10px 0 28px;
+  }
+
+  @media print {
+    .hero-btns { display: none; }
+    body { background: #fff; }
+    .glass-card { box-shadow: none; border: 1px solid #cbd5e1; break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+  <section class="hero">
+    <div class="hero-inner">
+      <div>
+        <span class="tag">✨ ENCG Fès · Vie Associative &amp; Clubs</span>
+        <h1>Comment fonctionnent les Clubs sur la plateforme ?</h1>
+        <p>Un schéma visuel simple en 5 étapes — pensé pour la Direction, l’Agent Communication et les Clubs.</p>
+      </div>
+      <div class="hero-btns">
+        <button class="btn btn-ghost" id="autoBtn" onclick="toggleAuto()">▶ Démo Automatique</button>
+        <button class="btn btn-gold" onclick="window.print()">🖨️ Imprimer / PDF</button>
+      </div>
+    </div>
+  </section>
+
+  <main class="wrap">
+    <!-- SECTION 1 : SCHÉMA INTERACTIF EN 5 ÉTAPES -->
+    <div class="glass-card">
+      <div class="card-title-row">
+        <h2>🗺️ Le Parcours d’un Événement en 5 Étapes</h2>
+        <span class="hint">👆 Cliquez sur une étape pour voir les détails</span>
+      </div>
+
+      <div class="flow-grid" id="flowGrid"></div>
+      <div class="spotlight" id="spotlight"></div>
+    </div>
+
+    <!-- SECTION 2 : QUI FAIT QUOI ? -->
+    <div class="glass-card">
+      <div class="card-title-row">
+        <h2>👥 Qui fait quoi ? (Cliquez sur un rôle)</h2>
+        <span class="hint">Chacun dispose uniquement de ce dont il a besoin</span>
+      </div>
+      <div class="role-tabs" id="roleTabs"></div>
+      <div class="role-bento" id="roleBento"></div>
+    </div>
+
+    <!-- SECTION 3 : 6 DOCUMENTS AUTOMATIQUES -->
+    <div class="glass-card">
+      <div class="card-title-row">
+        <h2>📄 6 Documents Officiels prêts en 1 clic (Zéro Word, Zéro Excel)</h2>
+        <span class="hint">Avec logo officiel ENCG Fès + logo du Club</span>
+      </div>
+      <div class="docs-row">
+        <div class="doc-card" style="border-top-color: #0ea5e9;">
+          <div class="d-ic">📋</div>
+          <strong>Autorisation &amp; Sécurité</strong>
+          <span>Matériel + liste invités &amp; voitures pour le portail</span>
+        </div>
+        <div class="doc-card" style="border-top-color: #10b981;">
+          <div class="d-ic">🎓</div>
+          <strong>Attestation Étudiant</strong>
+          <span>Téléchargée par l’étudiant dès qu’il scanne le QR</span>
+        </div>
+        <div class="doc-card" style="border-top-color: #eab308;">
+          <div class="d-ic">🏅</div>
+          <strong>Certificat Intervenant</strong>
+          <span>Remerciement officiel pour les invités &amp; conférenciers</span>
+        </div>
+        <div class="doc-card" style="border-top-color: #6366f1;">
+          <div class="d-ic">💼</div>
+          <strong>Dossier Sponsoring</strong>
+          <span>Packs Gold / Silver / Bronze pour les entreprises</span>
+        </div>
+        <div class="doc-card" style="border-top-color: #f43f5e;">
+          <div class="d-ic">🤝</div>
+          <strong>PV de Passation</strong>
+          <span>Transmission du budget &amp; sponsors au nouveau bureau</span>
+        </div>
+        <div class="doc-card" style="border-top-color: #0b1f3a;">
+          <div class="d-ic">📊</div>
+          <strong>Rapport Annuel</strong>
+          <span>Bilan complet &amp; Top Clubs remis à la Direction</span>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    ENCG Fès — Université Sidi Mohamed Ben Abdellah (USMBA) · Service Communication &amp; Vie Associative
+  </footer>
+
+<script>
+const STEPS = [
+  {
+    num: 1,
+    ico: '🎨',
+    label: 'Identité & Recrutement',
+    who: 'Le Club',
+    kicker: 'Étape 1 · Début d’année',
+    title: 'Chaque club a sa vitrine officielle',
+    desc: 'Le club met son logo, son slogan et sa présentation. Les nouveaux étudiants découvrent tous les clubs de l’ENCG Fès et postulent en ligne au pôle de leur choix.',
+    points: [
+      { ic: '🏷️', text: 'Logo, slogan et genre du club visibles partout' },
+      { ic: '🙋', text: 'Recrutement en ligne (fini les feuilles volantes)' },
+      { ic: '✅', text: 'Le bureau accepte ou refuse les candidatures en 1 clic' }
+    ]
+  },
+  {
+    num: 2,
+    ico: '📅',
+    label: 'Demande & Affiche',
+    who: 'Club ➔ Agent',
+    kicker: 'Étape 2 · Avant l’événement',
+    title: 'Demande organisée & alerte anti-conflit',
+    desc: 'Le club choisit sa date, sa salle, le matériel (sono, micros, projecteur…), la liste des invités externes et dépose son affiche.',
+    points: [
+      { ic: '🚨', text: 'Alerte immédiate si un autre club ou un examen a la même date' },
+      { ic: '🔔', text: 'L’Agent Communication reçoit une notification directe' },
+      { ic: '🖼️', text: 'Vérification de l’affiche avant toute publication' }
+    ]
+  },
+  {
+    num: 3,
+    ico: '🛡️',
+    label: 'Autorisation & Portail',
+    who: 'Agent Com',
+    kicker: 'Étape 3 · Feu vert officiel',
+    title: 'Validation charte & fiche sécurité portail',
+    desc: 'L’Agent Communication valide l’affiche et approuve l’événement. La fiche officielle d’autorisation est générée automatiquement.',
+    points: [
+      { ic: '🚗', text: 'Le portail reçoit la liste exacte des invités (CIN & voitures)' },
+      { ic: '🎤', text: 'La logistique sait exactement quel matériel préparer' },
+      { ic: '✔️', text: 'Image officielle ENCG Fès toujours respectée' }
+    ]
+  },
+  {
+    num: 4,
+    ico: '📱',
+    label: 'Jour J : QR & Avis',
+    who: 'Étudiants',
+    kicker: 'Étape 4 · À l’entrée de l’amphi',
+    title: 'Un scan téléphone = présence + attestation',
+    desc: 'À l’entrée de la salle, chaque participant scanne le QR Code avec son téléphone (sans mot de passe). Il obtient son attestation immédiatement et note l’événement.',
+    points: [
+      { ic: '📊', text: 'Nombre réel de participants compté automatiquement' },
+      { ic: '🎓', text: 'Attestation officielle PDF téléchargée en 10 secondes' },
+      { ic: '⭐', text: 'Sondage de satisfaction 1 à 5 étoiles après l’événement' }
+    ]
+  },
+  {
+    num: 5,
+    ico: '🏆',
+    label: 'Bilan & Direction',
+    who: 'Direction',
+    kicker: 'Étape 5 · Après l’événement & fin d’année',
+    title: 'Budgets clairs, Top Clubs & Rapport Annuel',
+    desc: 'L’Agent ajoute les dépenses réelles en DH et les photos. Le classement des clubs les plus actifs se calcule seul, et le Rapport Annuel est prêt pour la Direction.',
+    points: [
+      { ic: '💰', text: 'Suivi clair : budget alloué, dépenses et reste par club' },
+      { ic: '🏆', text: 'Classement objectif des clubs les plus actifs + note ★' },
+      { ic: '🤝', text: 'Carnet Sponsors & PV de Passation préservés chaque année' }
+    ]
+  }
+];
+
+const ROLES = [
+  {
+    id: 'agent',
+    em: '🛡️',
+    name: 'Agent Communication',
+    items: [
+      { ic: '🔒', title: 'Espace 100% dédié aux Clubs', text: 'Ne voit que les clubs, activités, photos et budgets — aucun accès aux notes ni aux examens.' },
+      { ic: '📅', title: 'Calendrier Anti-Conflit', text: 'Évite que deux clubs réservent le même amphithéâtre ou programment un événement un jour d’examen.' },
+      { ic: '🎨', title: 'Validation des Affiches', text: 'Valide ou demande une correction avant impression ou publication sur Instagram / LinkedIn.' },
+      { ic: '📊', title: 'Pilotage & Rapport Direction', text: 'Suit les dépenses en DH, classe les clubs les plus actifs et sort le Rapport Annuel en 1 clic.' }
+    ]
+  },
+  {
+    id: 'club',
+    em: '🎯',
+    name: 'Bureau du Club',
+    items: [
+      { ic: '✨', title: 'Sa propre identité', text: 'Met en valeur son logo, son slogan, son genre et ses meilleures photos sur la vitrine ENCG.' },
+      { ic: '📝', title: 'Demandes rapides', text: 'Déclare salle, sono, pause café et invités externes en une seule fois.' },
+      { ic: '💼', title: 'Dossier Sponsoring prêt', text: 'Télécharge un dossier professionnel ENCG Fès pour convaincre les entreprises partenaires.' },
+      { ic: '🤝', title: 'Mémoire préservée', text: 'Garde tous ses contacts sponsors et transmet un PV de Passation propre au bureau suivant.' }
+    ]
+  },
+  {
+    id: 'student',
+    em: '🎓',
+    name: 'Étudiant & Invité',
+    items: [
+      { ic: '🔍', title: 'Découvrir les Clubs', text: 'Consulte tous les clubs actifs de l’école et leurs prochains événements sans même créer de compte.' },
+      { ic: '🙋', title: 'Rejoindre un Club', text: 'Postule en 30 secondes au pôle qui l’intéresse (Sponsoring, Média, Événementiel, Logistique…).' },
+      { ic: '🎓', title: 'Attestation immédiate', text: 'Scanne le QR Code à l’amphi et reçoit aussitôt son attestation officielle pour son CV.' },
+      { ic: '⭐', title: 'Donner son avis', text: 'Note l’événement de 1 à 5 étoiles pour aider les clubs à s’améliorer.' }
+    ]
+  },
+  {
+    id: 'director',
+    em: '🏛️',
+    name: 'Direction ENCG Fès',
+    items: [
+      { ic: '🏆', title: 'Classement objectif', text: 'Voit immédiatement quels clubs sont vraiment actifs (événements, vrais participants, satisfaction ★).' },
+      { ic: '💰', title: 'Transparence budgétaire', text: 'Contrôle chaque dirham dépensé vs budget alloué et sponsoring mobilisé.' },
+      { ic: '🛡️', title: 'Sécurité campus maîtrisée', text: 'Chaque invité externe et véhicule entrant au campus est déclaré sur la fiche portail.' },
+      { ic: '📄', title: 'Rapport Annuel prêt', text: 'Document officiel prêt pour le Conseil d’Établissement et la Présidence USMBA.' }
+    ]
+  }
+];
+
+let currentStep = 0;
+let currentRole = 'agent';
+let timer = null;
+
+function renderFlow() {
+  const grid = document.getElementById('flowGrid');
+  grid.innerHTML = STEPS.map((s, idx) => `
+    <div class="flow-node ${idx === currentStep ? 'active' : ''}" onclick="setStep(${idx})">
+      <div class="node-badge">${s.num}</div>
+      <div class="node-ico">${s.ico}</div>
+      <div class="node-label">${s.label}</div>
+      <div class="node-who">${s.who}</div>
+      ${idx < STEPS.length - 1 ? '<div class="flow-arrow">→</div>' : ''}
+    </div>
+  `).join('');
+
+  const st = STEPS[currentStep];
+  document.getElementById('spotlight').innerHTML = `
+    <div>
+      <div class="spot-kicker">${st.kicker}</div>
+      <h3 class="spot-title">${st.ico} ${st.title}</h3>
+      <p class="spot-desc">${st.desc}</p>
+    </div>
+    <div class="spot-points">
+      ${st.points.map(p => `<div class="spot-pill"><span class="ic">${p.ic}</span><span>${p.text}</span></div>`).join('')}
+    </div>
+  `;
+}
+
+function renderRoles() {
+  document.getElementById('roleTabs').innerHTML = ROLES.map(r => `
+    <button type="button" class="role-tab ${r.id === currentRole ? 'active' : ''}" onclick="setRole('${r.id}')">
+      <span class="em">${r.em}</span>
+      <span>${r.name}</span>
+    </button>
+  `).join('');
+
+  const role = ROLES.find(r => r.id === currentRole) || ROLES[0];
+  document.getElementById('roleBento').innerHTML = role.items.map(it => `
+    <div class="bento-item">
+      <div class="b-ic">${it.ic}</div>
+      <strong>${it.title}</strong>
+      <span>${it.text}</span>
+    </div>
+  `).join('');
+}
+
+function setStep(idx) { currentStep = idx; renderFlow(); }
+function setRole(id) { currentRole = id; renderRoles(); }
+
+function toggleAuto() {
+  const btn = document.getElementById('autoBtn');
+  if (timer) {
+    clearInterval(timer);
+    timer = null;
+    btn.textContent = '▶ Démo Automatique';
+    return;
+  }
+  btn.textContent = '⏸ Pause Démo';
+  timer = setInterval(() => {
+    currentStep = (currentStep + 1) % STEPS.length;
+    renderFlow();
+  }, 3000);
+}
+
+renderFlow();
+renderRoles();
+</script>
+</body>
+</html>

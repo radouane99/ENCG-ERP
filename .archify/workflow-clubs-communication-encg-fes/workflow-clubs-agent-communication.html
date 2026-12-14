@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Workflow Clubs &amp; Agent Communication — ENCG Fès (USMBA)</title>
+<style>
+  :root {
+    --bg: #071326;
+    --panel: #0d1f3a;
+    --panel-2: #12294b;
+    --border: rgba(148, 163, 184, 0.22);
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --gold: #eab308;
+    --cyan: #38bdf8;
+    --emerald: #34d399;
+    --rose: #fb7185;
+    --indigo: #818cf8;
+    --dim: 0.22;
+  }
+  [data-theme="light"] {
+    --bg: #f4f7fb;
+    --panel: #ffffff;
+    --panel-2: #f8fafc;
+    --border: #cbd5e1;
+    --text: #0f172a;
+    --muted: #475569;
+    --gold: #b48a1e;
+    --cyan: #0284c7;
+    --emerald: #059669;
+    --rose: #e11d48;
+    --indigo: #4f46e5;
+    --dim: 0.26;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+  .zellige-strip {
+    height: 6px;
+    background: linear-gradient(90deg, #0c2340, #eab308, #10b981, #eab308, #0c2340);
+  }
+  header {
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 18px 20px 10px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    background: rgba(234, 179, 8, 0.14);
+    color: var(--gold);
+    border: 1px solid rgba(234, 179, 8, 0.35);
+  }
+  h1 { margin: 6px 0 2px; font-size: 22px; font-weight: 800; }
+  .subtitle { margin: 0; font-size: 13px; color: var(--muted); }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .btn {
+    border: 1px solid var(--border);
+    background: var(--panel);
+    color: var(--text);
+    padding: 8px 13px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+  .btn:hover { border-color: var(--gold); transform: translateY(-1px); }
+  .btn.active {
+    background: linear-gradient(135deg, #0c2340, #1a3a66);
+    color: #fff;
+    border-color: var(--gold);
+    box-shadow: 0 0 0 2px rgba(234, 179, 8, 0.28);
+  }
+  .story-bar {
+    max-width: 1320px;
+    margin: 6px auto 14px;
+    padding: 0 20px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  .story-note {
+    max-width: 1280px;
+    margin: 0 auto 14px;
+    padding: 12px 16px;
+    border-radius: 14px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--gold);
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .canvas-wrap {
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 0 20px 18px;
+  }
+  .diagram-shell {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 14px;
+    overflow-x: auto;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+  }
+  svg.workflow {
+    width: 100%;
+    min-width: 1080px;
+    height: auto;
+    display: block;
+  }
+  .region-box {
+    fill: rgba(56, 189, 248, 0.04);
+    stroke: var(--border);
+    stroke-width: 1.5;
+    stroke-dasharray: 6 5;
+    rx: 16;
+  }
+  .region-title {
+    font-size: 11px;
+    font-weight: 800;
+    fill: var(--gold);
+    text-transform: uppercase;
+    letter-spacing: 0.7px;
+  }
+  .node {
+    cursor: pointer;
+    transition: opacity 0.28s ease, transform 0.2s ease;
+  }
+  .node.dimmed { opacity: var(--dim); }
+  .node-card {
+    fill: var(--panel-2);
+    stroke-width: 2;
+    rx: 14;
+    transition: filter 0.2s ease;
+  }
+  .node:hover .node-card { filter: drop-shadow(0 6px 16px rgba(234, 179, 8, 0.25)); }
+  .node.selected .node-card { stroke: var(--gold) !important; stroke-width: 3; }
+  .node-title { font-size: 13px; font-weight: 800; fill: var(--text); }
+  .node-sub { font-size: 10.5px; fill: var(--muted); }
+  .node-tag { font-size: 9px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; }
+  .edge {
+    fill: none;
+    stroke-width: 2.2;
+    transition: opacity 0.28s ease;
+  }
+  .edge.dimmed { opacity: 0.12; }
+  .edge.animated {
+    stroke-dasharray: 8 6;
+    animation: flow 1.1s linear infinite;
+  }
+  .edge-label-bg {
+    fill: var(--panel);
+    stroke: var(--border);
+    stroke-width: 1;
+    rx: 6;
+  }
+  .edge-label {
+    font-size: 9.5px;
+    font-weight: 700;
+    fill: var(--text);
+  }
+  @keyframes flow {
+    from { stroke-dashoffset: 28; }
+    to { stroke-dashoffset: 0; }
+  }
+  .cards {
+    max-width: 1320px;
+    margin: 0 auto 30px;
+    padding: 0 20px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 14px;
+  }
+  .info-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px 18px;
+  }
+  .info-card h3 {
+    margin: 0 0 10px;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .info-card ul { margin: 0; padding-left: 18px; font-size: 12.5px; color: var(--muted); line-height: 1.6; }
+  .info-card li strong { color: var(--text); }
+  .detail-toast {
+    font-size: 12px;
+    color: var(--cyan);
+    font-weight: 700;
+  }
+</style>
+</head>
+<body>
+  <div class="zellige-strip"></div>
+
+  <header>
+    <div>
+      <span class="badge">ENCG Fès · USMBA · Architecture Workflow</span>
+      <h1>Workflow Simple — Clubs Étudiants &amp; Agent Communication</h1>
+      <p class="subtitle">Cliquez sur une étape ci-dessous ou sur n’importe quel bloc du schéma pour suivre le parcours complet de A à Z.</p>
+    </div>
+    <div class="controls">
+      <button class="btn" id="playBtn" onclick="toggleAutoPlay()">▶ Lecture Auto</button>
+      <button class="btn" onclick="toggleTheme()">🌓 Mode Clair / Sombre</button>
+    </div>
+  </header>
+
+  <div class="story-bar" id="storyBar"></div>
+
+  <div style="padding: 0 20px;">
+    <div class="story-note">
+      <div id="storyText">Vue Globale : du dépôt d'une activité par le Club jusqu'au pointage QR, les Attestations PDF, le Classement Top Clubs et le Rapport Annuel Direction.</div>
+      <div class="detail-toast" id="nodeDetail">Cliquez sur un bloc pour voir son rôle</div>
+    </div>
+  </div>
+
+  <div class="canvas-wrap">
+    <div class="diagram-shell">
+      <svg class="workflow" viewBox="0 0 1240 520" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="arrow-gold" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#eab308" />
+          </marker>
+          <marker id="arrow-cyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8" />
+          </marker>
+          <marker id="arrow-emerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399" />
+          </marker>
+          <marker id="arrow-rose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#fb7185" />
+          </marker>
+        </defs>
+
+        <!-- 3 Phase Regions -->
+        <rect class="region-box" x="18" y="22" width="462" height="476" />
+        <text class="region-title" x="34" y="45">1. Espace Club &amp; Soumission</text>
+
+        <rect class="region-box" x="502" y="22" width="236" height="476" />
+        <text class="region-title" x="518" y="45">2. Agent Communication</text>
+
+        <rect class="region-box" x="760" y="22" width="462" height="476" />
+        <text class="region-title" x="776" y="45">3. Jour J, QR, PDF &amp; Direction</text>
+
+        <!-- Edges Layer -->
+        <g id="edgesLayer"></g>
+        <!-- Nodes Layer -->
+        <g id="nodesLayer"></g>
+      </svg>
+    </div>
+  </div>
+
+  <div class="cards">
+    <div class="info-card">
+      <h3><span class="dot" style="background: var(--cyan);"></span> 1. Ce que fait le Club Étudiant</h3>
+      <ul>
+        <li>Configure son <strong>Logo, Slogan, Genre &amp; Bureau</strong> (affichés sur <code>/clubs-encg</code> et sur tous les PDF).</li>
+        <li>Dépose une <strong>Demande d'Activité</strong> avec date, salle, checklist logistique, liste invités sécurité (CIN/voiture) et <strong>Affiche</strong>.</li>
+        <li>Projette le <strong>QR Code</strong> à l'entrée le jour J et conserve ses contacts partenaires dans le <strong>Carnet Sponsors CRM</strong>.</li>
+      </ul>
+    </div>
+    <div class="info-card">
+      <h3><span class="dot" style="background: var(--emerald);"></span> 2. Ce que fait l'Agent Communication (Accès Isolé)</h3>
+      <ul>
+        <li>Se connecte avec <code>communication@encg-fes.ac.ma</code> (<strong>0 accès</strong> aux notes, examens ou finance globale).</li>
+        <li>Reçoit les notifications, vérifie l'<strong>Agenda Anti-Conflit</strong> (même salle / examens) et valide la <strong>Charte Graphique</strong> des affiches.</li>
+        <li>Enregistre les <strong>dépenses en DH</strong> &amp; <strong>photos</strong>, suit le <strong>Classement Top Clubs</strong> (score + note ★) et gère les candidatures recrutement.</li>
+      </ul>
+    </div>
+    <div class="info-card">
+      <h3><span class="dot" style="background: var(--gold);"></span> 3. Documents PDF Officiels Générés en 1 Clic</h3>
+      <ul>
+        <li><strong>Autorisation d'Événement &amp; Fiche Sécurité Portail PDF</strong> (à remettre au gardiennage &amp; logistique).</li>
+        <li><strong>Attestations de Participation PDF</strong> (étudiants après scan QR) &amp; <strong>Certificats Intervenants PDF</strong>.</li>
+        <li><strong>Dossier Sponsoring PDF</strong>, <strong>PV de Passation de Bureau PDF</strong> et <strong>Rapport Annuel Direction PDF</strong>.</li>
+      </ul>
+    </div>
+  </div>
+
+<script>
+const NODES = [
+  { id: 'vitrine', x: 38, y: 74, w: 196, h: 78, color: '#38bdf8', tag: 'PUBLIC', title: 'Vitrine /clubs-encg', sub: 'Découverte & Recrutement Pôles', desc: 'Page publique sans login : les étudiants découvrent les clubs et postulent en 30s.' },
+  { id: 'club', x: 38, y: 218, w: 196, h: 78, color: '#eab308', tag: 'ACTEUR CLUB', title: 'Bureau du Club', sub: 'Logo · Slogan · Identité', desc: 'Le président gère son logo, slogan, genre et soumet les demandes d’événements.' },
+  { id: 'conflit', x: 266, y: 74, w: 196, h: 78, color: '#fb7185', tag: 'CONTRÔLE', title: 'Agenda Anti-Conflit', sub: 'Alerte Même Salle / Examens', desc: 'Détecte automatiquement si 2 clubs réservent la même date/salle ou un jour d’examen.' },
+  { id: 'demande', x: 266, y: 218, w: 196, h: 78, color: '#38bdf8', tag: 'SOUMISSION', title: 'Demande d’Activité', sub: 'Logistique · Invités · Budget', desc: 'Contient date, salle, sono/micros/projecteur, invités externes (CIN/voiture) et sponsors.' },
+  { id: 'affiche', x: 266, y: 364, w: 196, h: 78, color: '#fb7185', tag: 'CHARTE ENCG', title: 'Validation Affiche', sub: 'Validée ✓ ou À Corriger', desc: 'L’Agent Communication vérifie le logo ENCG/USMBA avant publication Instagram/Campus.' },
+  { id: 'agent', x: 522, y: 218, w: 196, h: 78, color: '#34d399', tag: 'HUB ISOLÉ', title: 'Agent Communication', sub: 'communication@encg-fes.ac.ma', desc: 'Rôle dédié communication-clubs : approuve, contrôle les budgets et pilote la vie associative.' },
+  { id: 'depenses', x: 522, y: 364, w: 196, h: 78, color: '#818cf8', tag: 'PILOTAGE', title: 'Dépenses, Photos & Score', sub: 'Budget DH · Galerie · Top Clubs', desc: 'Suit chaque dépense par événement, archive les photos et calcule le classement Top Clubs.' },
+  { id: 'autorisation', x: 780, y: 74, w: 196, h: 78, color: '#eab308', tag: 'PDF OFFICIEL', title: 'Autorisation PDF', sub: 'Logistique + Sécurité Portail', desc: 'Document signé ENCG Fès avec checklist technique et liste véhicules/CIN pour le portail.' },
+  { id: 'qr', x: 780, y: 218, w: 196, h: 78, color: '#38bdf8', tag: 'JOUR J', title: 'Pointage QR Amphi', sub: 'Sans compte · Compteur + 5★', desc: 'Scan à l’entrée : enregistre les vrais participants (anti-doublon) + sondage satisfaction 1–5 ★.' },
+  { id: 'attestation', x: 1006, y: 218, w: 196, h: 78, color: '#34d399', tag: 'PDF QR', title: 'Attestations PDF', sub: 'Étudiants & Intervenants', desc: 'Téléchargement immédiat de l’Attestation de Participation (étudiant) ou Certificat Intervenant.' },
+  { id: 'sponsors', x: 780, y: 364, w: 196, h: 78, color: '#818cf8', tag: 'MÉMOIRE CLUB', title: 'Sponsors & Passation', sub: 'CRM · Dossier Sponsoring · PV', desc: 'Carnet Sponsors permanent + Dossier Sponsoring PDF + PV de Passation pour le nouveau bureau.' },
+  { id: 'rapport', x: 1006, y: 364, w: 196, h: 78, color: '#eab308', tag: 'DIRECTION', title: 'Rapport Annuel PDF', sub: 'Direction ENCG Fès & USMBA', desc: 'Synthèse officielle : podium Top Clubs, bilan financier, participants, photos et signatures.' }
+];
+
+const EDGES = [
+  { from: 'club', to: 'vitrine', label: 'Logo & Slogan', color: '#38bdf8', arrow: 'cyan', anim: true },
+  { from: 'vitrine', to: 'agent', label: 'Candidatures', color: '#34d399', arrow: 'emerald', anim: true, curve: -30 },
+  { from: 'club', to: 'demande', label: '1. Soumet', color: '#eab308', arrow: 'gold', anim: true },
+  { from: 'demande', to: 'conflit', label: 'Check Date', color: '#fb7185', arrow: 'rose', anim: false },
+  { from: 'demande', to: 'affiche', label: 'Upload', color: '#fb7185', arrow: 'rose', anim: false },
+  { from: 'demande', to: 'agent', label: 'Notif In-App', color: '#eab308', arrow: 'gold', anim: true },
+  { from: 'conflit', to: 'agent', label: 'Alertes', color: '#fb7185', arrow: 'rose', anim: false },
+  { from: 'affiche', to: 'agent', label: 'Visa Charte', color: '#34d399', arrow: 'emerald', anim: false },
+  { from: 'agent', to: 'autorisation', label: '2. Approuve', color: '#eab308', arrow: 'gold', anim: true },
+  { from: 'agent', to: 'qr', label: '3. QR Amphi', color: '#38bdf8', arrow: 'cyan', anim: true },
+  { from: 'qr', to: 'attestation', label: '4. Scan → PDF', color: '#34d399', arrow: 'emerald', anim: true },
+  { from: 'qr', to: 'depenses', label: 'Présents + 5★', color: '#34d399', arrow: 'emerald', anim: true },
+  { from: 'agent', to: 'depenses', label: 'Dépenses DH', color: '#38bdf8', arrow: 'cyan', anim: false },
+  { from: 'depenses', to: 'sponsors', label: 'Chiffres & Reliquat', color: '#38bdf8', arrow: 'cyan', anim: true },
+  { from: 'sponsors', to: 'rapport', label: '5. Bilan Direction', color: '#eab308', arrow: 'gold', anim: true }
+];
+
+const STORIES = [
+  { id: 'all', label: '🌐 Vue Globale', nodes: NODES.map(n => n.id), note: 'Vue complète du cycle de vie d’un club à l’ENCG Fès : de l’identité jusqu’au Rapport Annuel Direction.' },
+  { id: 's1', label: '1. Identité & Recrutement', nodes: ['club', 'vitrine', 'agent'], note: 'Étape 1 : Le club configure son logo, slogan et genre. Les étudiants découvrent les clubs sur /clubs-encg et postulent par pôle.' },
+  { id: 's2', label: '2. Demande, Anti-Conflit & Affiche', nodes: ['club', 'demande', 'conflit', 'affiche', 'agent'], note: 'Étape 2 : Le club soumet son événement + logistique + affiche. L’Agent vérifie les conflits (salle/examens) et valide la charte ENCG.' },
+  { id: 's3', label: '3. Autorisation PDF & Jour J (QR)', nodes: ['agent', 'autorisation', 'qr', 'attestation'], note: 'Étape 3 : Autorisation PDF remise au portail/logistique. Le jour J, le scan QR compte les présents, génère l’Attestation PDF et collecte la note 1–5 ★.' },
+  { id: 's4', label: '4. Budgets, Sponsors & Rapport', nodes: ['agent', 'depenses', 'sponsors', 'rapport'], note: 'Étape 4 : L’Agent saisit les dépenses DH & photos, suit le Top Clubs, génère Dossier Sponsoring / PV Passation et le Rapport Annuel Direction.' }
+];
+
+let activeStory = 'all';
+let autoTimer = null;
+
+function nodeCenter(n) { return { cx: n.x + n.w / 2, cy: n.y + n.h / 2 }; }
+
+function render() {
+  const story = STORIES.find(s => s.id === activeStory) || STORIES[0];
+  const focusSet = new Set(story.nodes);
+  document.getElementById('storyText').textContent = story.note;
+
+  // Story buttons
+  const bar = document.getElementById('storyBar');
+  bar.innerHTML = STORIES.map(s =>
+    `<button class="btn ${s.id === activeStory ? 'active' : ''}" onclick="selectStory('${s.id}')">${s.label}</button>`
+  ).join('');
+
+  // Edges
+  const nodeMap = Object.fromEntries(NODES.map(n => [n.id, n]));
+  const edgesSvg = EDGES.map(e => {
+    const a = nodeMap[e.from], b = nodeMap[e.to];
+    const ca = nodeCenter(a), cb = nodeCenter(b);
+    let x1 = ca.cx, y1 = ca.cy, x2 = cb.cx, y2 = cb.cy;
+    if (Math.abs(cb.cx - ca.cx) > Math.abs(cb.cy - ca.cy)) {
+      x1 = cb.cx > ca.cx ? a.x + a.w : a.x;
+      x2 = cb.cx > ca.cx ? b.x : b.x + b.w;
+    } else {
+      y1 = cb.cy > ca.cy ? a.y + a.h : a.y;
+      y2 = cb.cy > ca.cy ? b.y : b.y + b.h;
+    }
+    const mx = (x1 + x2) / 2;
+    const my = (y1 + y2) / 2 + (e.curve || 0);
+    const d = e.curve ? `M ${x1} ${y1} Q ${mx} ${my} ${x2} ${y2}` : `M ${x1} ${y1} L ${x2} ${y2}`;
+    const inFocus = focusSet.has(e.from) && focusSet.has(e.to);
+    const labelW = e.label.length * 5.8 + 12;
+    return `
+      <g class="${inFocus ? '' : 'dimmed'}">
+        <path class="edge ${e.anim && inFocus ? 'animated' : ''} ${inFocus ? '' : 'dimmed'}"
+              d="${d}" stroke="${e.color}" marker-end="url(#arrow-${e.arrow})" />
+        <rect class="edge-label-bg" x="${mx - labelW / 2}" y="${my - 10}" width="${labelW}" height="18" />
+        <text class="edge-label" x="${mx}" y="${my + 2.5}" text-anchor="middle">${e.label}</text>
+      </g>`;
+  }).join('');
+  document.getElementById('edgesLayer').innerHTML = edgesSvg;
+
+  // Nodes
+  const nodesSvg = NODES.map(n => {
+    const inFocus = focusSet.has(n.id);
+    return `
+      <g class="node ${inFocus ? '' : 'dimmed'}" onclick="inspectNode('${n.id}')">
+        <rect class="node-card" x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" stroke="${n.color}" />
+        <rect x="${n.x}" y="${n.y}" width="${n.w}" height="5" rx="3" fill="${n.color}" />
+        <text class="node-tag" x="${n.x + 12}" y="${n.y + 22}" fill="${n.color}">${n.tag}</text>
+        <text class="node-title" x="${n.x + 12}" y="${n.y + 42}">${n.title}</text>
+        <text class="node-sub" x="${n.x + 12}" y="${n.y + 60}">${n.sub}</text>
+      </g>`;
+  }).join('');
+  document.getElementById('nodesLayer').innerHTML = nodesSvg;
+}
+
+function selectStory(id) {
+  activeStory = id;
+  render();
+}
+
+function inspectNode(id) {
+  const n = NODES.find(x => x.id === id);
+  if (n) {
+    document.getElementById('nodeDetail').textContent = `${n.title} : ${n.desc}`;
+  }
+}
+
+function toggleTheme() {
+  const root = document.documentElement;
+  root.setAttribute('data-theme', root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+}
+
+function toggleAutoPlay() {
+  const btn = document.getElementById('playBtn');
+  if (autoTimer) {
+    clearInterval(autoTimer);
+    autoTimer = null;
+    btn.textContent = '▶ Lecture Auto';
+    return;
+  }
+  const order = ['s1', 's2', 's3', 's4', 'all'];
+  let idx = 0;
+  selectStory(order[0]);
+  btn.textContent = '⏸ Pause';
+  autoTimer = setInterval(() => {
+    idx = (idx + 1) % order.length;
+    selectStory(order[idx]);
+  }, 3200);
+}
+
+render();
+</script>
+</body>
+</html>
