@@ -33,6 +33,75 @@ class PublicVerificationController extends Controller
     ];
 
     /**
+     * Vérification publique d'une Carte Professionnelle ENCG Fès (ENCG-PRO-...) avec contrôle HMAC et statut de révocation.
+     */
+    private function verifyStaffProCard(Request $request, string $cardNumber): JsonResponse
+    {
+        $institution = \App\Models\Institution::first();
+        $registry = is_array($institution?->settings['staff_cards_registry'] ?? null)
+            ? $institution->settings['staff_cards_registry']
+            : [];
+
+        $entry = $registry[$cardNumber] ?? null;
+        if (! is_array($entry)) {
+            return response()->json([
+                'success' => false,
+                'is_valid' => false,
+                'message' => 'Carte professionnelle ENCG Fès introuvable dans le registre.',
+            ], 404);
+        }
+
+        $sig = trim((string) ($request->input('sig') ?? $request->query('sig') ?? ''));
+        if ($sig !== '' && ! empty($entry['hmac_sig']) && ! hash_equals((string) $entry['hmac_sig'], $sig)) {
+            return response()->json([
+                'success' => false,
+                'is_valid' => false,
+                'message' => 'Signature cryptographique de la carte professionnelle invalide.',
+            ], 404);
+        }
+
+        $status = (string) ($entry['status'] ?? 'active');
+        if ($status === 'active' && ! empty($entry['valid_until'])) {
+            try {
+                $exp = \Carbon\Carbon::createFromFormat('d/m/Y', (string) $entry['valid_until'])->endOfDay();
+                if ($exp->isPast()) {
+                    $status = 'expired';
+                }
+            } catch (\Throwable) {
+                // ignore unparseable custom validity label
+            }
+        }
+
+        $isValid = $status === 'active';
+        $message = match ($status) {
+            'active' => 'Carte Professionnelle ENCG Fès authentique et active.',
+            'suspended' => 'Carte Professionnelle temporairement suspendue par l’administration.',
+            'revoked' => 'ALERTE : Carte Professionnelle révoquée (perdue, volée ou agent non en fonction).',
+            'expired' => 'Carte Professionnelle authentique mais expirée.',
+            default => 'Statut de carte non actif.',
+        };
+
+        return response()->json([
+            'success' => $isValid,
+            'is_valid' => $isValid,
+            'data' => [
+                'registry_document' => true,
+                'is_valid' => $isValid,
+                'document_type' => 'Carte Professionnelle — Personnel ENCG Fès',
+                'digital_identifier' => $cardNumber,
+                'tracking_code' => $cardNumber,
+                'holder_name' => $entry['holder_masked'] ?? 'Agent ENCG Fès',
+                'cadre' => $entry['cadre'] ?? null,
+                'service' => $entry['service'] ?? null,
+                'valid_until' => $entry['valid_until'] ?? null,
+                'status' => $status,
+                'issued_at' => $entry['updated_at'] ?? now()->toIso8601String(),
+                'message' => $message,
+            ],
+        ]);
+    }
+
+    /**
      * Vérifier un document par son token ou tracking code.
      */
     public function verifyDocument(Request $request, string $documentId): JsonResponse
@@ -73,6 +142,11 @@ class PublicVerificationController extends Controller
         // 0.b Attestation d'Agrément Officiel de Club (Format AGR-)
         if (str_starts_with($documentId, 'AGR-')) {
             return $this->verifyClubAgrementDocument($request, $documentId);
+        }
+
+        // 0.c Carte Professionnelle Personnel ENCG Fès (Format ENCG-PRO-)
+        if (str_starts_with($documentId, 'ENCG-PRO-')) {
+            return $this->verifyStaffProCard($request, $documentId);
         }
 
         // 1. Liste d'émargement officielle des examens (Token EMG- ou EMARGEMENT-)
@@ -391,6 +465,10 @@ class PublicVerificationController extends Controller
                     ],
                 ], $issued ? 200 : 404);
             }
+        }
+
+        if ($code !== '' && str_starts_with($code, 'ENCG-PRO-')) {
+            return $this->verifyStaffProCard($request, $code);
         }
 
         if ($code !== '' && str_starts_with($code, 'DOC-')) {

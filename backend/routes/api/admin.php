@@ -286,6 +286,15 @@ Route::middleware(['auth:sanctum', 'institution.context', 'role:admin|super-admi
     Route::post('student-cards/bulk', [StudentCardController::class, 'bulkStore']);
     Route::post('student-cards/export-pdf', [StudentCardController::class, 'exportBatchPdf']);
     Route::post('student-cards/{studentId}/photo', [StudentCardController::class, 'uploadPhoto'])->whereNumber('studentId');
+    Route::get('staff-cards/template-xlsx', [StaffCardController::class, 'downloadExcelTemplate']);
+    Route::post('staff-cards/import-excel', [StaffCardController::class, 'importExcel']);
+    Route::get('staff-cards/qr-poster-pdf', [StaffCardController::class, 'downloadQrPosterPdf']);
+    Route::post('staff-cards/notify-ready', [StaffCardController::class, 'notifyCardReady']);
+    Route::get('staff-cards/registry', [StaffCardController::class, 'registry']);
+    Route::post('staff-cards/status', [StaffCardController::class, 'updateStatus']);
+    Route::get('staff-cards/submissions', [StaffCardController::class, 'submissions']);
+    Route::post('staff-cards/submissions/rotate-token', [StaffCardController::class, 'rotateFormToken']);
+    Route::delete('staff-cards/submissions/{submissionId}', [StaffCardController::class, 'deleteSubmission']);
     Route::post('staff-cards/export-pdf', [StaffCardController::class, 'exportBatchPdf']);
     Route::get('/groups/{id}/students', [GroupController::class, 'getGroupStudents']);
     Route::post('/groups/{id}/assign-delegate', [GroupController::class, 'assignDelegate']);

@@ -1,6 +1,6 @@
 import '../public-portal.css'
 import { useCallback, useEffect, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
   ArrowLeft,
@@ -115,6 +115,7 @@ const COPY = {
 
 export default function PublicQrVerifyPage() {
   const { code: routeCode } = useParams()
+  const [searchParams] = useSearchParams()
   const navigate = useNavigate()
   const { i18n } = useTranslation()
   const lang = normalizeLocale(i18n.resolvedLanguage || i18n.language)
@@ -150,9 +151,11 @@ export default function PublicQrVerifyPage() {
             suppressToast: true,
           } as any)
         } else {
+          const som = searchParams.get('som') || undefined
+          const sig = searchParams.get('sig') || undefined
           response = await api.post(
             '/documents/universal-verify',
-            { code: cleaned },
+            { code: cleaned, ...(som ? { som } : {}), ...(sig ? { sig } : {}) },
             { suppressToast: true } as any
           )
         }
@@ -174,7 +177,7 @@ export default function PublicQrVerifyPage() {
         setLoading(false)
       }
     },
-    [copy.emptyErr, copy.invalidTitle, copy.validTitle]
+    [copy.emptyErr, copy.invalidTitle, copy.validTitle, searchParams]
   )
 
   useEffect(() => {

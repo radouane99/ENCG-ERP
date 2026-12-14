@@ -25,6 +25,7 @@ const VerifyDocument = lazy(() => import('@features/documents/pages/VerifyDocume
 const VerifyPv = lazy(() => import('@features/documents/pages/VerifyPv'))
 const LandingPage = lazy(() => import('@features/public/pages/LandingPage'))
 const PublicQrVerifyPage = lazy(() => import('@features/public/pages/PublicQrVerifyPage'))
+const StaffCardSelfServicePage = lazy(() => import('@features/public/pages/StaffCardSelfServicePage'))
 const InscriptionPage = lazy(() => import('@features/public/pages/InscriptionPage'))
 const ModifierDossierPage = lazy(() => import('@features/public/pages/ModifierDossierPage'))
 const InfrastructurePage = lazy(() => import('@features/infrastructure/pages/ClassroomsPage'))
@@ -273,6 +274,8 @@ export default function RootRouter() {
         {/* Public Verification Routes */}
         <Route path="/verify" element={<PublicQrVerifyPage />} />
         <Route path="/verify/:code" element={<PublicQrVerifyPage />} />
+        <Route path="/carte-pro/demande" element={<StaffCardSelfServicePage />} />
+        <Route path="/carte-pro/demande/:token" element={<StaffCardSelfServicePage />} />
         <Route path="/verify-document/:token" element={<PublicDocumentVerification />} />
         <Route path="/conventions/sign/:token" element={<PublicConventionAcceptancePage />} />
         
