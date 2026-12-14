@@ -62,6 +62,7 @@ const navigation: (NavItem | NavGroup)[] = [
       { label: 'Gestion des Filières & LMD', labelAr: 'إدارة المسالك والشعب', href: '/academic/filieres', icon: GraduationCap, badge: 'LMD', roles: ['super-admin', 'institution-admin', 'director', 'scolarite'] },
       { label: 'Gestion des Modules & ECM', labelAr: 'إدارة المواد والمقررات', href: '/academic/modules', icon: BookOpen, badge: 'LMD', roles: ['super-admin', 'institution-admin', 'director', 'scolarite'] },
       { label: 'Cartes Étudiants & Pass', labelAr: 'بطاقات الطلبة الرقمية', href: '/admin/student-cards', icon: IdCard, badge: 'Pass', roles: ['super-admin', 'institution-admin', 'director', 'scolarite'] },
+      { label: 'Cartes Pro (Personnel)', labelAr: 'البطاقات المهنية للإدارة', href: '/admin/staff-cards', icon: Stamp, badge: 'État', roles: ['super-admin', 'institution-admin', 'director', 'scolarite'] },
       { label: 'Crédits & Dérogations LMD', labelAr: 'الأرصدة والاستثناءات', href: '/academic/credits-derogations', icon: Scale, roles: ['super-admin', 'institution-admin', 'director', 'scolarite'] },
       { label: 'Calendrier Académique', labelAr: 'الرزنامة الجامعية', href: '/admin/academic-calendar', icon: CalendarDays, roles: ['super-admin', 'institution-admin', 'director', 'scolarite'] },
       { label: 'Suivi des Absences', labelAr: 'تتبع الغيابات', href: '/admin/absences', icon: UserX, roles: ['super-admin', 'institution-admin', 'director', 'scolarite'] },

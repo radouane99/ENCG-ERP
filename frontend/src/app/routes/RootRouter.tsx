@@ -49,6 +49,7 @@ const StudentCreatePage = lazy(() => import('@features/students/pages/StudentCre
 const VacatairesManager = lazy(() => import('@features/hr/pages/VacatairesManager'))
 const ProfessorsListPage = lazy(() => import('@features/professors/pages/ProfessorsListPage'))
 const AdminWorkflowBuilder = lazy(() => import('@features/admin/pages/AdminWorkflowBuilder'))
+const AdminStaffCardsPage = lazy(() => import('@features/admin/pages/AdminStaffCardsPage'))
 const VacatairesListPage = lazy(() => import('@features/vacataire/components/VacataireList'))
 const VacataireContractPage = lazy(() => import('@features/vacataire/pages/VacataireContractPage'))
 
@@ -315,6 +316,7 @@ export default function RootRouter() {
             <Route path="/students/new" element={<StudentCreatePage />} />
             <Route path="/students/:id" element={<StudentDetailPage />} />
             <Route path="/admin/student-cards" element={<AdminStudentCardsPage />} />
+            <Route path="/admin/staff-cards" element={<AdminStaffCardsPage />} />
           </Route>
           <Route path="/profile/card" element={<DigitalCardPage />} />
           <Route element={<ProtectedRoute roles={['student']} />}>

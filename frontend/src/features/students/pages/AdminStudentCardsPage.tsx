@@ -471,6 +471,12 @@ export default function AdminStudentCardsPage() {
 
             <div className="flex items-center gap-2.5 flex-wrap shrink-0">
               <Link
+                to="/admin/staff-cards"
+                className="flex items-center gap-2 px-4 py-2.5 bg-[#006233]/85 hover:bg-[#006233] text-white rounded-xl font-semibold border border-emerald-400/30 transition-colors text-xs"
+              >
+                <IdCard className="w-4 h-4 text-[#DFA642]" /> Cartes Pro (Personnel)
+              </Link>
+              <Link
                 to="/admin/settings#director-stamp"
                 className="flex items-center gap-2 px-4 py-2.5 bg-white/10 hover:bg-white/20 text-white rounded-xl font-semibold border border-white/15 transition-colors text-xs"
               >
