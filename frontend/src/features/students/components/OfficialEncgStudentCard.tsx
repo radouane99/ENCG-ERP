@@ -228,18 +228,18 @@ export function OfficialEncgCardRecto({
           isPrint ? 'px-[2.4mm] pt-[1.4mm] pb-[1.6mm] gap-[2.6mm]' : 'px-3.5 pt-2 pb-3 gap-4'
         )}
       >
-        {/* Left Bleu de Fès Biometric Column (exact alignment over SVG pillar x=24..192 -> 19.6%) */}
+        {/* Left Bleu de Fès Biometric Column (exact alignment over SVG pillar x=22..192 -> 19.86%) */}
         <div
           className={cn(
             'shrink-0 flex flex-col items-center justify-between',
-            isPrint ? 'w-[16.8mm] py-[1.1mm] px-[1.1mm]' : 'w-[92px] py-1.5 px-1.5'
+            isPrint ? 'w-[17.0mm] py-[1.1mm] px-[1.15mm]' : 'w-[94px] py-1.5 px-1.5'
           )}
         >
-          {/* 35x45 Portrait Frame with Gold Foil Border */}
+          {/* Exact 35×45 mm (7:9) Portrait Frame with Gold Foil Border */}
           <div
             className={cn(
-              'w-full overflow-hidden rounded-[4px] border-[1.5px] border-[#E6B856] bg-white flex items-center justify-center shadow-inner',
-              isPrint ? 'h-[19.2mm]' : 'h-[106px]'
+              'overflow-hidden rounded-[4px] border-[1.5px] border-[#E6B856] bg-white flex items-center justify-center shadow-inner',
+              isPrint ? 'w-[14.7mm] h-[18.9mm]' : 'w-[80px] aspect-[7/9]'
             )}
           >
             {photoUrl && !photoFailed ? (
@@ -247,7 +247,7 @@ export function OfficialEncgCardRecto({
                 src={photoUrl}
                 alt={student.name}
                 onError={() => setPhotoFailed(true)}
-                className="h-full w-full object-cover object-top"
+                className="h-full w-full object-cover object-[50%_20%]"
               />
             ) : (
               <div className="flex flex-col items-center justify-center text-center text-[#133A72]">

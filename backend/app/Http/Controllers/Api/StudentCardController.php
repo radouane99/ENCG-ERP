@@ -165,7 +165,7 @@ class StudentCardController extends Controller
                 'status' => $card?->status ?? 'not_generated',
                 'expires_at' => $card?->expires_at ?? null,
                 'academic_year' => $card?->academic_year ?? '2026-2027',
-                'photo_url' => $card?->photo_url ? asset('storage/'.$card->photo_url) : null,
+                'photo_url' => $this->publicPhotoUrl($card?->photo_url),
                 'student' => [
                     'id' => $user->id,
                     'name' => $user->name,
@@ -247,7 +247,7 @@ class StudentCardController extends Controller
                 'status' => $card->status,
                 'expires_at' => $card->expires_at,
                 'academic_year' => $card->academic_year ?? '2026-2027',
-                'photo_url' => $card->photo_url ? asset('storage/'.$card->photo_url) : null,
+                'photo_url' => $this->publicPhotoUrl($card->photo_url),
                 'student' => [
                     'name' => $user->name,
                     'first_name' => $user->first_name,
@@ -332,7 +332,7 @@ class StudentCardController extends Controller
                 'status' => 'active',
                 'expires_at' => $expiresAt->toIso8601String(),
                 'academic_year' => $academicYear,
-                'photo_url' => asset('storage/'.$tempPath),
+                'photo_url' => $this->publicPhotoUrl($tempPath),
                 'temp_path' => $tempPath,
                 'student' => [
                     'name' => $targetUser->name,
@@ -459,7 +459,7 @@ class StudentCardController extends Controller
                 'status' => $card->status,
                 'expires_at' => $card->expires_at,
                 'academic_year' => $card->academic_year,
-                'photo_url' => asset('storage/'.$card->photo_url),
+                'photo_url' => $this->publicPhotoUrl($card->photo_url),
                 'student' => [
                     'name' => $targetUser->name,
                     'email' => $targetUser->email,
@@ -577,7 +577,14 @@ class StudentCardController extends Controller
         $targetUser = User::with(['student', 'studentCard'])->findOrFail($studentId);
         abort_unless($targetUser->student, 404, 'Profil étudiant introuvable.');
 
-        $path = $request->file('photo')->store('student_cards/photos', 'public');
+        $rawBytes = (string) file_get_contents($request->file('photo')->getRealPath());
+        $normalized = $this->normalizePortraitBytes($rawBytes, 420, 540);
+        if ($normalized !== null) {
+            $path = 'student_cards/photos/'.Str::uuid().'.jpg';
+            Storage::disk('public')->put($path, $normalized);
+        } else {
+            $path = $request->file('photo')->store('student_cards/photos', 'public');
+        }
         $currentYear = AcademicYear::where('is_current', true)->first()?->label ?? now()->year.'-'.(now()->year + 1);
 
         $card = $targetUser->studentCard;
@@ -604,11 +611,224 @@ class StudentCardController extends Controller
             'message' => 'Photo 35×45 mm enregistrée sur la carte étudiant.',
             'data' => [
                 'id' => $card->id,
-                'photo_url' => asset('storage/'.$card->photo_url),
+                'photo_url' => $this->publicPhotoUrl($card->photo_url),
                 'card_number' => $card->card_number,
                 'status' => $card->status,
             ],
         ]);
+    }
+
+    private function publicPhotoUrl(?string $diskPath): ?string
+    {
+        if (! $diskPath) {
+            return null;
+        }
+        if (str_starts_with($diskPath, 'http://') || str_starts_with($diskPath, 'https://') || str_starts_with($diskPath, '/')) {
+            return $diskPath;
+        }
+
+        return '/storage/'.ltrim($diskPath, '/');
+    }
+
+    /**
+     * Automatically trim uniform scan/studio borders and normalize any portrait
+     * into an exact 7:9 (35x45 mm) JPEG without manual cropping.
+     */
+    private function normalizePortraitBytes(string $rawBytes, int $outW = 350, int $outH = 450): ?string
+    {
+        if (! function_exists('imagecreatefromstring') || $rawBytes === '') {
+            return null;
+        }
+
+        $src = @imagecreatefromstring($rawBytes);
+        if (! $src) {
+            return null;
+        }
+
+        // Respect EXIF orientation on smartphone portraits when available
+        if (function_exists('exif_read_data') && str_starts_with($rawBytes, "\xFF\xD8")) {
+            $tmp = @fopen('php://memory', 'r+');
+            if ($tmp) {
+                fwrite($tmp, $rawBytes);
+                rewind($tmp);
+                $exif = @exif_read_data($tmp);
+                fclose($tmp);
+                $orientation = (int) ($exif['Orientation'] ?? 1);
+                $rotated = match ($orientation) {
+                    3 => @imagerotate($src, 180, 0),
+                    6 => @imagerotate($src, -90, 0),
+                    8 => @imagerotate($src, 90, 0),
+                    default => null,
+                };
+                if ($rotated) {
+                    imagedestroy($src);
+                    $src = $rotated;
+                }
+            }
+        }
+
+        $sw = imagesx($src);
+        $sh = imagesy($src);
+        if ($sw <= 0 || $sh <= 0) {
+            imagedestroy($src);
+
+            return null;
+        }
+
+        // 1. Detect uniform light/white outer borders (scanned ID photos / studio padding)
+        $boxX1 = 0;
+        $boxY1 = 0;
+        $boxX2 = $sw - 1;
+        $boxY2 = $sh - 1;
+
+        $sampleCorners = [
+            imagecolorat($src, min(2, $sw - 1), min(2, $sh - 1)),
+            imagecolorat($src, max(0, $sw - 3), min(2, $sh - 1)),
+            imagecolorat($src, min(2, $sw - 1), max(0, $sh - 3)),
+            imagecolorat($src, max(0, $sw - 3), max(0, $sh - 3)),
+        ];
+        $avgR = 0;
+        $avgG = 0;
+        $avgB = 0;
+        foreach ($sampleCorners as $rgb) {
+            $avgR += ($rgb >> 16) & 0xFF;
+            $avgG += ($rgb >> 8) & 0xFF;
+            $avgB += $rgb & 0xFF;
+        }
+        $avgR = (int) ($avgR / 4);
+        $avgG = (int) ($avgG / 4);
+        $avgB = (int) ($avgB / 4);
+
+        $cornersUniform = true;
+        foreach ($sampleCorners as $rgb) {
+            $diff = abs((($rgb >> 16) & 0xFF) - $avgR)
+                + abs((($rgb >> 8) & 0xFF) - $avgG)
+                + abs(($rgb & 0xFF) - $avgB);
+            if ($diff > 45) {
+                $cornersUniform = false;
+                break;
+            }
+        }
+
+        if ($cornersUniform && ($avgR + $avgG + $avgB) >= 570) {
+            $step = max(2, (int) floor(min($sw, $sh) / 140));
+            $minX = $sw;
+            $minY = $sh;
+            $maxX = 0;
+            $maxY = 0;
+            for ($y = 0; $y < $sh; $y += $step) {
+                for ($x = 0; $x < $sw; $x += $step) {
+                    $rgb = imagecolorat($src, $x, $y);
+                    $delta = abs((($rgb >> 16) & 0xFF) - $avgR)
+                        + abs((($rgb >> 8) & 0xFF) - $avgG)
+                        + abs(($rgb & 0xFF) - $avgB);
+                    if ($delta > 42) {
+                        if ($x < $minX) {
+                            $minX = $x;
+                        }
+                        if ($x > $maxX) {
+                            $maxX = $x;
+                        }
+                        if ($y < $minY) {
+                            $minY = $y;
+                        }
+                        if ($y > $maxY) {
+                            $maxY = $y;
+                        }
+                    }
+                }
+            }
+
+            $detW = $maxX - $minX;
+            $detH = $maxY - $minY;
+            if ($detW >= $sw * 0.35 && $detH >= $sh * 0.35 && ($detW < $sw * 0.92 || $detH < $sh * 0.92)) {
+                $padX = (int) round($detW * 0.04);
+                $padY = (int) round($detH * 0.04);
+                $boxX1 = max(0, $minX - $padX);
+                $boxY1 = max(0, $minY - $padY);
+                $boxX2 = min($sw - 1, $maxX + $padX);
+                $boxY2 = min($sh - 1, $maxY + $padY);
+            }
+        }
+
+        // 2. Detect face/skin center in upper 78% of subject box for smart biometric centering
+        $bw = max(1, $boxX2 - $boxX1 + 1);
+        $bh = max(1, $boxY2 - $boxY1 + 1);
+        $topL = imagecolorat($src, min($sw - 1, $boxX1 + 2), min($sh - 1, $boxY1 + 2));
+        $topR = imagecolorat($src, max(0, $boxX2 - 2), min($sh - 1, $boxY1 + 2));
+        $bgR = ((($topL >> 16) & 0xFF) + (($topR >> 16) & 0xFF)) >> 1;
+        $bgG = ((($topL >> 8) & 0xFF) + (($topR >> 8) & 0xFF)) >> 1;
+        $bgB = (($topL & 0xFF) + ($topR & 0xFF)) >> 1;
+
+        $skinSumX = 0;
+        $skinCount = 0;
+        $skinMinY = $boxY2;
+        $skinMaxY = $boxY1;
+        $scanStep = max(2, (int) floor(min($bw, $bh) / 110));
+        $scanEndY = $boxY1 + (int) floor($bh * 0.78);
+        for ($y = $boxY1 + 2; $y < $scanEndY; $y += $scanStep) {
+            for ($x = $boxX1 + 2; $x < $boxX2 - 2; $x += $scanStep) {
+                $rgb = imagecolorat($src, $x, $y);
+                $r = ($rgb >> 16) & 0xFF;
+                $g = ($rgb >> 8) & 0xFF;
+                $b = $rgb & 0xFF;
+                $bgDiff = abs($r - $bgR) + abs($g - $bgG) + abs($b - $bgB);
+                if ($bgDiff > 24 && $r > 85 && $g > 40 && $b > 20 && $r > $g && $r > $b && ($r - min($g, $b)) > 15 && abs($r - $g) > 10) {
+                    $skinSumX += $x;
+                    $skinCount++;
+                    if ($y < $skinMinY) {
+                        $skinMinY = $y;
+                    }
+                    if ($y > $skinMaxY) {
+                        $skinMaxY = $y;
+                    }
+                }
+            }
+        }
+
+        // 3. Fit detected portrait box cleanly into exact 7:9 (35x45 mm) ratio centered on face
+        $targetRatio = $outW / $outH;
+        $currentRatio = $bw / $bh;
+        $faceCenterX = $skinCount >= 20 ? ($skinSumX / $skinCount) : ($boxX1 + $bw / 2);
+
+        if ($currentRatio > $targetRatio) {
+            $cropH = $bh;
+            $cropW = (int) round($bh * $targetRatio);
+            $cropX = (int) max($boxX1, min($boxX2 - $cropW + 1, round($faceCenterX - $cropW / 2)));
+            $cropY = $boxY1;
+        } else {
+            $cropW = $bw;
+            $cropH = (int) round($bw / $targetRatio);
+            $cropX = $boxX1;
+            $defaultY = $boxY1 + (int) max(0, round(($bh - $cropH) * 0.18));
+            if ($skinCount >= 20 && $skinMaxY > $skinMinY) {
+                $headTop = max($boxY1, $skinMinY - (int) round(($skinMaxY - $skinMinY) * 0.38));
+                $desiredY = (int) round($headTop - $cropH * 0.10);
+                $cropY = (int) max($boxY1, min($boxY2 - $cropH + 1, $desiredY));
+            } else {
+                $cropY = $defaultY;
+            }
+        }
+
+        $dst = imagecreatetruecolor($outW, $outH);
+        if (! $dst) {
+            imagedestroy($src);
+
+            return null;
+        }
+
+        $white = imagecolorallocate($dst, 255, 255, 255);
+        imagefill($dst, 0, 0, $white);
+        imagecopyresampled($dst, $src, 0, 0, $cropX, $cropY, $outW, $outH, $cropW, $cropH);
+
+        ob_start();
+        imagejpeg($dst, null, 92);
+        $jpeg = (string) ob_get_clean();
+
+        imagedestroy($dst);
+        imagedestroy($src);
+
+        return $jpeg !== '' ? $jpeg : null;
     }
 
     /**
@@ -797,6 +1017,20 @@ class StudentCardController extends Controller
             return "data:{$mime};base64,".base64_encode($raw);
         };
 
+        // Ensure student portrait is automatically trimmed & normalized to exact 7:9 (35x45 mm)
+        $toPortraitDataUri = function (?string $diskPath) use ($toDataUri): ?string {
+            if (! $diskPath || ! Storage::disk('public')->exists($diskPath)) {
+                return null;
+            }
+            $raw = Storage::disk('public')->get($diskPath);
+            $normalized = $this->normalizePortraitBytes($raw, 350, 450);
+            if ($normalized !== null) {
+                return 'data:image/jpeg;base64,'.base64_encode($normalized);
+            }
+
+            return $toDataUri($diskPath);
+        };
+
         $logoDataUri = null;
         $logoPath = public_path('logo-encg.png');
         if (is_file($logoPath)) {
@@ -805,7 +1039,7 @@ class StudentCardController extends Controller
 
         $frontendBase = rtrim((string) config('app.frontend_url', config('app.url', 'https://encg-fes.ac.ma')), '/');
 
-        $cards = $users->map(function (User $u) use ($toDataUri, $frontendBase) {
+        $cards = $users->map(function (User $u) use ($toPortraitDataUri, $frontendBase) {
             $card = $u->studentCard;
             $studentProfile = $u->student;
             $pathway = $studentProfile?->latestPathway;
@@ -857,7 +1091,7 @@ class StudentCardController extends Controller
                 'cin' => $u->cin ?? '—',
                 'filiere' => Str::limit($pathway?->filiere?->name ?? 'Tronc Commun (AP)', 28),
                 'group_label' => $studentProfile?->sub_group ?: ($pathway?->group?->name ?? ''),
-                'photo_data_uri' => $toDataUri($card?->photo_url),
+                'photo_data_uri' => $toPortraitDataUri($card?->photo_url),
                 'ap_cells' => $apCells,
                 'dencg_cells' => $dencgCells,
             ];

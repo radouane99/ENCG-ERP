@@ -74,33 +74,33 @@
   .title-num { font-size: 5.3px; font-weight: bold; color: #F4D37E; font-family: DejaVu Sans Mono, monospace; text-align: center; width: 32%; }
   .title-ar { font-size: 6.3px; font-weight: bold; color: #ffffff; text-align: right; width: 30%; }
 
-  /* Left Biometric Pillar Content (SVG pillar x=22..192 -> 2.2..19.2mm, y=155..513 -> 15.4..50.9mm) */
+  /* Left Biometric Pillar Content (SVG pillar x=22..192 -> 2.2..19.2mm, y=154..514 -> 15.3..51.0mm) */
   .pillar-photo {
     position: absolute;
-    top: 16.4mm; left: 3.5mm; width: 14.4mm; height: 19.0mm;
+    top: 16.5mm; left: 3.35mm; width: 14.7mm; height: 18.9mm;
     border: 0.36mm solid #E6B856; border-radius: 0.9mm; background: #FFFFFF;
     overflow: hidden; line-height: 0; font-size: 0; padding: 0; margin: 0;
   }
   .pillar-photo img {
     position: absolute; top: 0; left: 0;
-    width: 14.4mm; height: 19.0mm; display: block;
+    width: 14.7mm; height: 18.9mm; display: block;
   }
-  .pillar-photo-fallback { width: 14.4mm; height: 19.0mm; border-collapse: collapse; line-height: 1.2; }
+  .pillar-photo-fallback { width: 14.7mm; height: 18.9mm; border-collapse: collapse; line-height: 1.2; }
   .pillar-photo-fallback td { text-align: center; vertical-align: middle; }
   .initials-txt { font-size: 11px; font-weight: bold; color: #12386E; display: block; line-height: 1.1; }
   .photo-hint { font-size: 3.7px; font-weight: bold; color: #64748B; text-transform: uppercase; display: block; margin-top: 0.8mm; }
 
-  /* DomPDF uses content-box sizing: 9.0mm + 0.8mm padding + 0.56mm border = 10.36mm total -> ends at 47.46mm */
+  /* DomPDF uses content-box sizing: 8.6mm + 0.8mm padding + 0.56mm border = 9.96mm total -> ends at 48.46mm */
   .pillar-qr {
     position: absolute;
-    top: 37.1mm; left: 5.5mm; width: 9.0mm; height: 9.0mm;
+    top: 38.5mm; left: 5.7mm; width: 8.6mm; height: 8.6mm;
     background: #ffffff; border: 0.28mm solid #E6B856; border-radius: 0.7mm;
     padding: 0.4mm; text-align: center; line-height: 0; font-size: 0;
   }
-  .pillar-qr img { width: 9.0mm; height: 9.0mm; display: block; margin: 0 auto; }
+  .pillar-qr img { width: 8.6mm; height: 8.6mm; display: block; margin: 0 auto; }
   .pillar-qr-label {
     position: absolute;
-    top: 48.6mm; left: 2.2mm; width: 17mm; text-align: center;
+    top: 49.0mm; left: 2.2mm; width: 17mm; text-align: center;
     color: #F4D37E; font-size: 3.5px; font-weight: bold; letter-spacing: 0.1em;
     font-family: DejaVu Sans Mono, monospace; line-height: 1;
   }
