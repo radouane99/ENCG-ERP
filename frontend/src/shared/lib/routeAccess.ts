@@ -27,7 +27,8 @@ export const ACADEMIC_ROLES = [
 export const TEACHING_ROLES = [...ACADEMIC_ROLES, 'professor', 'vacataire']
 export const HR_ROLES = [...ADMIN_ROLES, 'hr-officer']
 export const HR_AND_ACADEMIC_ROLES = [...ACADEMIC_ROLES, 'hr-officer']
-export const STAFF_ROLES = [...TEACHING_ROLES, 'finance-officer', 'hr-officer', 'library-manager', 'discipline-committee']
+export const CLUB_COMMUNICATION_ROLES = [...ADMIN_ROLES, 'communication-clubs']
+export const STAFF_ROLES = [...TEACHING_ROLES, 'finance-officer', 'hr-officer', 'library-manager', 'discipline-committee', 'communication-clubs']
 
 export type DashboardVariant =
   | 'admin'
@@ -37,6 +38,7 @@ export type DashboardVariant =
   | 'hr-officer'
   | 'library-manager'
   | 'discipline-committee'
+  | 'communication-clubs'
   | 'professor'
   | 'student'
   | 'candidate'
@@ -62,6 +64,7 @@ export function resolveDashboardVariant(
   if (hasAny(['professor', 'professeur', 'vacataire'])) return 'professor'
   if (hasAny(['library-manager'])) return 'library-manager'
   if (hasAny(['discipline-committee'])) return 'discipline-committee'
+  if (hasAny(['communication-clubs'])) return 'communication-clubs'
   if (!options?.admissionPending && hasAny(['student', 'etudiant'])) return 'student'
 
   return 'candidate'

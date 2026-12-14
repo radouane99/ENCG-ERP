@@ -12,6 +12,7 @@ const StudentDashboard = lazy(() => import('./StudentDashboard'))
 const ProfessorDashboard = lazy(() => import('@features/professor-portal/pages/ProfessorDashboard'))
 const AdminLibraryPage = lazy(() => import('@features/admin/pages/AdminLibraryPage'))
 const DisciplinePage = lazy(() => import('@features/discipline/pages/DisciplinePage'))
+const AdminClubCommunicationHubPage = lazy(() => import('@features/admin/pages/AdminClubCommunicationHubPage'))
 const CandidateDossierPortal = lazy(() => import('@features/public/components/CandidateDossierPortal'))
 
 const DashboardRouter: React.FC = () => {
@@ -40,6 +41,8 @@ const DashboardRouter: React.FC = () => {
         <AdminLibraryPage />
       ) : variant === 'discipline-committee' ? (
         <DisciplinePage />
+      ) : variant === 'communication-clubs' ? (
+        <AdminClubCommunicationHubPage />
       ) : variant === 'professor' ? (
         <ProfessorDashboard />
       ) : variant === 'student' ? (

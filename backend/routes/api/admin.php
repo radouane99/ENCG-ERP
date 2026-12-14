@@ -1346,6 +1346,23 @@ Route::middleware(['auth:sanctum', 'institution.context', $staffRoles])->group(f
 });
 
 // ──────────────────────────────────────────────────────────────────────────────
+// Agent Communication & Vie Associative (Accès strictement isolé aux Clubs)
+// ──────────────────────────────────────────────────────────────────────────────
+Route::middleware(['auth:sanctum', 'institution.context', 'role:communication-clubs|admin|super-admin|super_admin|institution-admin|institution_admin|director'])->group(function () {
+    Route::get('clubs/communication/overview', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'overview']);
+    Route::post('clubs/communication/activities', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'storeActivity']);
+    Route::patch('clubs/communication/activities/{activityId}', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'updateActivity']);
+    Route::post('clubs/communication/activities/{activityId}/expenses', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'addExpense']);
+    Route::delete('clubs/communication/activities/{activityId}/expenses/{expenseId}', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'deleteExpense']);
+    Route::post('clubs/communication/activities/{activityId}/photos', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'uploadPhoto'])->middleware('throttle:uploads');
+    Route::delete('clubs/communication/activities/{activityId}/photos/{photoId}', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'deletePhoto']);
+    Route::patch('clubs/communication/clubs/{clubId}/budget', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'updateClubBudget'])->whereNumber('clubId');
+    Route::get('communication/clubs/{id}/agrement-pdf', [ClubController::class, 'downloadAgrementPdf'])->whereNumber('id');
+    Route::get('communication/room-bookings', [RoomBookingController::class, 'index']);
+    Route::put('communication/room-bookings/{id}/status', [RoomBookingController::class, 'updateStatus']);
+});
+
+// ──────────────────────────────────────────────────────────────────────────────
 // Public Unauthenticated Endpoints (candidate TAFEM + document verify only)
 // ──────────────────────────────────────────────────────────────────────────────
 Route::middleware('throttle:20,1')->group(function () {

@@ -11,6 +11,7 @@ import {
   TEACHING_ROLES,
   HR_ROLES,
   HR_AND_ACADEMIC_ROLES,
+  CLUB_COMMUNICATION_ROLES,
   STAFF_ROLES,
   userCanAccessRoles,
 } from '@shared/lib/routeAccess'
@@ -167,6 +168,7 @@ const AdminSettingsPage = lazy(() => import('@features/admin/pages/AdminSettings
 const AdminClubsRoomRequestsPage = lazy(() => import('@features/admin/pages/AdminClubsRoomRequestsPage'))
 const AdminClubsCalendarPage = lazy(() => import('@features/admin/pages/AdminClubsCalendarPage'))
 const AdminClubFinancePage = lazy(() => import('@features/admin/pages/AdminClubFinancePage'))
+const AdminClubCommunicationHubPage = lazy(() => import('@features/admin/pages/AdminClubCommunicationHubPage'))
 const ClassroomPage = lazy(() => import('@features/classroom/pages/ClassroomPage'))
 const ClassroomShowPage = lazy(() => import('@features/classroom/pages/ClassroomShowPage'))
 const AdminExamsPage = lazy(() => import('@features/exams/pages/AdminExamsPage'))
@@ -547,13 +549,18 @@ export default function RootRouter() {
             <Route path="/admin/convocations/print-professors" element={<AdminPrintProfessorsConvocationPage />} />
           </Route>
 
+          {/* Agent Communication & Vie Associative (Accès isolé aux Clubs) */}
+          <Route element={<ProtectedRoute roles={CLUB_COMMUNICATION_ROLES} />}>
+            <Route path="/admin/clubs-communication" element={<AdminClubCommunicationHubPage />} />
+            <Route path="/admin/club-finance" element={<AdminClubFinancePage />} />
+            <Route path="/admin/clubs-room-requests" element={<AdminClubsRoomRequestsPage />} />
+          </Route>
+
           {/* Administration */}
           <Route element={<ProtectedRoute roles={ADMIN_ROLES} />}>
             <Route path="/admin/roles-permissions" element={<AdminRolesPermissionsPage />} />
             <Route path="/admin/clubs" element={<AdminClubsPage />} />
             <Route path="/admin/clubs/calendar" element={<AdminClubsCalendarPage />} />
-            <Route path="/admin/clubs-room-requests" element={<AdminClubsRoomRequestsPage />} />
-            <Route path="/admin/club-finance" element={<AdminClubFinancePage />} />
             <Route path="/admin/mobility" element={<AdminMobility />} />
             <Route path="/admin/jury-pfe" element={<AdminPFEWorkflowPage />} />
             <Route path="/admin/predictive-analytics" element={<AdminPredictiveAnalytics />} />

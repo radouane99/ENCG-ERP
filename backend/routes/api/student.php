@@ -124,6 +124,7 @@ $studentPortalRoutes = function () {
         Route::post('/{id}/leave', [ClubController::class, 'leave']);
         Route::post('/events', [ClubController::class, 'createEvent']);
         Route::post('/events/{id}/participate', [ClubController::class, 'participate']);
+        Route::post('/activities', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'storeActivity']);
     });
 
     // Official Documents PDF (Relevé, Attestation de Réussite, Diplôme d'État ENCG)

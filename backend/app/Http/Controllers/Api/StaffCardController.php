@@ -7,11 +7,14 @@ use App\Http\Controllers\Controller;
 use App\Mail\StaffCardReadyMail;
 use App\Mail\StaffCardSubmissionReceiptMail;
 use App\Models\Institution;
+use App\Models\User;
+use App\Notifications\NewStaffCardSubmissionAdminNotification;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
@@ -554,6 +557,33 @@ class StaffCardController extends Controller
         $institution->settings = $settings;
         $institution->save();
 
+        // Notify Admin / Super-Admin users inside the platform notification bell
+        try {
+            $admins = User::whereHas('roles', function ($q) {
+                $q->whereIn('name', [
+                    'super-admin', 'super_admin', 'admin', 'institution-admin',
+                    'institution_admin', 'director', 'scolarite-admin', 'rh-admin',
+                ]);
+            })->get();
+
+            if ($admins->isEmpty()) {
+                $fallback = User::whereIn('role', ['super_admin', 'super-admin', 'admin', 'director'])->get();
+                $admins = $fallback;
+            }
+
+            if ($admins->isNotEmpty()) {
+                Notification::send($admins, new NewStaffCardSubmissionAdminNotification(
+                    submissionId: $id,
+                    fullName: trim($sensitivePayload['last_name'].' '.$sensitivePayload['first_name']),
+                    cadre: $sensitivePayload['cadre'],
+                    service: $sensitivePayload['service'],
+                    hasPhoto: ! empty($sensitivePayload['photo_url']),
+                ));
+            }
+        } catch (\Throwable) {
+            // In-app notification failure must never block submission
+        }
+
         if (! empty($sensitivePayload['email'])) {
             try {
                 Mail::to($sensitivePayload['email'])->send(new StaffCardSubmissionReceiptMail(
@@ -638,12 +668,46 @@ class StaffCardController extends Controller
             return "data:{$mime};base64,".base64_encode((string) file_get_contents($full));
         };
 
+        $stamp = $institution->settings['director_stamp'] ?? [];
+        $toDataUri = function (?string $diskPath): ?string {
+            if (! $diskPath || ! Storage::disk('public')->exists($diskPath)) {
+                return null;
+            }
+            $raw = Storage::disk('public')->get($diskPath);
+            $ext = strtolower(pathinfo($diskPath, PATHINFO_EXTENSION)) ?: 'png';
+            $mime = $ext === 'jpg' ? 'image/jpeg' : "image/{$ext}";
+
+            return "data:{$mime};base64,".base64_encode($raw);
+        };
+
+        // Build crisp 4-color Fassi Zellige horizontal mosaic frieze SVG for the A4 poster
+        $friezeParts = ['<svg xmlns="http://www.w3.org/2000/svg" width="800" height="14" viewBox="0 0 800 14"><rect x="0" y="0" width="800" height="14" fill="#0B1F3F"/>'];
+        $palette = ['#DFA642', '#2A7B76', '#133A72', '#C1272D'];
+        $tile = 28;
+        $idx = 0;
+        for ($x = 0; $x < 800 + $tile; $x += $tile) {
+            $cx = $x + $tile / 2;
+            $friezeParts[] = '<polygon points="'.$this->diamondPoints($x, 7, 4.2, 4.8).'" fill="#FFFFFF" fill-opacity="0.9"/>';
+            $friezeParts[] = '<polygon points="'.$this->khatamPoints($cx, 7, 5.6).'" fill="'.$palette[$idx % 4].'" stroke="#FFFFFF" stroke-width="0.65"/>';
+            $friezeParts[] = '<circle cx="'.round($cx, 1).'" cy="7" r="1.4" fill="#FFFFFF"/>';
+            $idx++;
+        }
+        $friezeParts[] = '</svg>';
+        $posterFriezeSvg = 'data:image/svg+xml;base64,'.base64_encode(implode('', $friezeParts));
+
         $pdf = Pdf::loadView('pdf.staff-card-qr-poster', [
             'publicFormUrl' => $publicFormUrl,
             'qrDataUri' => $qrDataUri,
             'mesrsiDataUri' => $publicFileDataUri('logo-mesrsi.png', 'image/png'),
             'encgDataUri' => $publicFileDataUri('logo-encg.png', 'image/png'),
+            'posterFriezeSvg' => $posterFriezeSvg,
+            'arBannerSub' => ArabicGlyphReshaper::reshape('حملة إصدار البطاقات المهنية — الموظفون والأطر الإدارية والتقنية'),
             'arHeadline' => ArabicGlyphReshaper::reshape('امسح رمز الاستجابة السريعة لإرسال معلوماتك وصورتك الشخصية'),
+            'stampDataUri' => $toDataUri($stamp['stamp_path'] ?? null) ?? $this->buildDefaultStampSvgDataUri(),
+            'signatureDataUri' => $toDataUri($stamp['signature_path'] ?? null) ?? $this->buildDefaultSignatureSvgDataUri(),
+            'directorTitle' => $stamp['director_title'] ?? 'Le Directeur',
+            'directorName' => $stamp['director_name'] ?? 'Pr. EDDAKIR ABDELLATIF',
+            'issuedDate' => now()->format('d/m/Y'),
         ])->setPaper('a4', 'portrait');
 
         return response($pdf->output(), 200, [
