@@ -33,6 +33,7 @@ Route::get('public/admissions/documents/{document}', [AdmissionWorkflowControlle
 Route::get('v1/public/verify-document/{code}', [SessionController::class, 'verifyPublicOfficialDocument'])->middleware('throttle:30,1');
 Route::post('v1/public/verify-campus-pass', [SessionController::class, 'verifyDynamicCampusPass'])->middleware('throttle:30,1');
 Route::get('v1/public/staff-card-form/{token}', [\App\Http\Controllers\Api\StaffCardController::class, 'publicFormMeta'])->middleware('throttle:30,1');
+Route::post('v1/public/staff-card-form/{token}/check-duplicate', [\App\Http\Controllers\Api\StaffCardController::class, 'checkPublicDuplicate'])->middleware('throttle:40,1');
 Route::post('v1/public/staff-card-form/{token}', [\App\Http\Controllers\Api\StaffCardController::class, 'submitPublicForm'])->middleware('throttle:20,1');
 
 Route::prefix('admissions/workflow')->middleware(['auth:sanctum', 'institution.context'])->group(function () {

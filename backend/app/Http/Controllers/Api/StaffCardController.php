@@ -365,6 +365,84 @@ class StaffCardController extends Controller
         ]);
     }
 
+    public static function computeIdentityHash(string $kind, string $value): string
+    {
+        $normalized = strtoupper(preg_replace('/\s+/', '', trim($value)) ?? '');
+        if ($normalized === '' || $normalized === '—' || $normalized === '-') {
+            return '';
+        }
+
+        return hash_hmac('sha256', "{$kind}|{$normalized}", (string) config('app.key', 'encg-fes-key'));
+    }
+
+    /**
+     * Check whether a CIN or SOM/DRPP already has an active/suspended card in registry or a pending submission.
+     *
+     * @return array{exists: bool, reason: ?string, card_number: ?string}
+     */
+    private function findDuplicateForIdentity(Institution $institution, string $cin, string $som): array
+    {
+        $cinHash = self::computeIdentityHash('CIN', $cin);
+        $somHash = self::computeIdentityHash('SOM', $som);
+        $settings = is_array($institution->settings) ? $institution->settings : [];
+
+        $registry = is_array($settings['staff_cards_registry'] ?? null) ? $settings['staff_cards_registry'] : [];
+        foreach ($registry as $cardNum => $entry) {
+            if (! is_array($entry)) {
+                continue;
+            }
+            $status = (string) ($entry['status'] ?? 'active');
+            if (! in_array($status, ['active', 'suspended'], true)) {
+                continue; // allow renewal if previous card was revoked or expired
+            }
+            $matchCin = $cinHash !== '' && ! empty($entry['cin_hash']) && hash_equals((string) $entry['cin_hash'], $cinHash);
+            $matchSom = $somHash !== '' && ! empty($entry['som_hash']) && hash_equals((string) $entry['som_hash'], $somHash);
+            if ($matchCin || $matchSom) {
+                return [
+                    'exists' => true,
+                    'reason' => 'card_active',
+                    'card_number' => (string) ($entry['card_number'] ?? $cardNum),
+                ];
+            }
+        }
+
+        $submissions = is_array($settings['staff_card_submissions'] ?? null) ? $settings['staff_card_submissions'] : [];
+        foreach ($submissions as $sub) {
+            if (! is_array($sub)) {
+                continue;
+            }
+            $matchCin = $cinHash !== '' && ! empty($sub['cin_hash']) && hash_equals((string) $sub['cin_hash'], $cinHash);
+            $matchSom = $somHash !== '' && ! empty($sub['som_hash']) && hash_equals((string) $sub['som_hash'], $somHash);
+            if ($matchCin || $matchSom) {
+                return [
+                    'exists' => true,
+                    'reason' => 'submission_pending',
+                    'card_number' => null,
+                ];
+            }
+        }
+
+        return ['exists' => false, 'reason' => null, 'card_number' => null];
+    }
+
+    public function checkPublicDuplicate(Request $request, string $token)
+    {
+        $institution = Institution::first();
+        $expected = (string) ($institution?->settings['staff_card_form_token'] ?? '');
+        if (! $institution || $expected === '' || ! hash_equals($expected, trim($token))) {
+            return response()->json(['success' => false, 'message' => 'Lien invalide.'], 404);
+        }
+
+        $cin = (string) $request->input('cin', '');
+        $som = (string) $request->input('som_number', '');
+        $dup = $this->findDuplicateForIdentity($institution, $cin, $som);
+
+        return response()->json([
+            'success' => true,
+            'data' => $dup,
+        ]);
+    }
+
     public function submitPublicForm(Request $request, string $token)
     {
         $institution = Institution::first();
@@ -396,15 +474,6 @@ class StaffCardController extends Controller
             ], 410);
         }
 
-        $nonce = (string) ($ticket['nonce'] ?? '');
-        if ($nonce === '' || ! Cache::add("staff_intake_nonce:{$nonce}", 1, 660)) {
-            return response()->json([
-                'success' => false,
-                'code' => 'SESSION_REPLAY',
-                'message' => 'Cette session a déjà été utilisée. Veuillez ouvrir une nouvelle session.',
-            ], 409);
-        }
-
         $validated = $request->validate([
             'last_name' => 'required|string|max:100',
             'first_name' => 'required|string|max:100',
@@ -420,11 +489,36 @@ class StaffCardController extends Controller
             'photo_url' => ['nullable', 'string', 'max:2097152', 'regex:/^data:image\/(jpeg|jpg|png|webp);base64,/i'],
         ]);
 
+        $som = trim($validated['som_number']);
+        $cin = strtoupper(trim($validated['cin']));
+        $dup = $this->findDuplicateForIdentity($institution, $cin, $som);
+        if ($dup['exists']) {
+            $msg = $dup['reason'] === 'card_active'
+                ? 'Doublon détecté : une carte professionnelle active existe déjà pour ce C.I.N ou N° SOM / DRPP ('.$dup['card_number'].').'
+                : 'Doublon détecté : un dossier en attente existe déjà pour ce C.I.N ou N° SOM / DRPP.';
+
+            return response()->json([
+                'success' => false,
+                'code' => $dup['reason'] === 'card_active' ? 'DUPLICATE_CARD' : 'DUPLICATE_SUBMISSION',
+                'message' => $msg,
+                'data' => $dup,
+            ], 409);
+        }
+
+        $nonce = (string) ($ticket['nonce'] ?? '');
+        if ($nonce === '' || ! Cache::add("staff_intake_nonce:{$nonce}", 1, 660)) {
+            return response()->json([
+                'success' => false,
+                'code' => 'SESSION_REPLAY',
+                'message' => 'Cette session a déjà été utilisée. Veuillez ouvrir une nouvelle session.',
+            ], 409);
+        }
+
         $settings = is_array($institution->settings) ? $institution->settings : [];
         $list = is_array($settings['staff_card_submissions'] ?? null) ? $settings['staff_card_submissions'] : [];
 
-        $som = trim($validated['som_number']);
-        $cin = strtoupper(trim($validated['cin']));
+        $cinHash = self::computeIdentityHash('CIN', $cin);
+        $somHash = self::computeIdentityHash('SOM', $som);
         $dedupHash = hash_hmac('sha256', "{$cin}|{$som}", (string) config('app.key', 'encg-fes-key'));
         $id = 'sub-'.bin2hex(random_bytes(6));
         $submittedAt = now()->toIso8601String();
@@ -449,18 +543,14 @@ class StaffCardController extends Controller
         $storedRecord = [
             'id' => $id,
             'dedup_hash' => $dedupHash,
+            'cin_hash' => $cinHash,
+            'som_hash' => $somHash,
             'encrypted_payload' => Crypt::encryptString(json_encode($sensitivePayload)),
             'submitted_at' => $submittedAt,
         ];
 
-        $filtered = array_values(array_filter(
-            $list,
-            fn ($item) => (string) ($item['dedup_hash'] ?? '') !== $dedupHash
-                && strtoupper((string) ($item['cin'] ?? '')) !== $cin
-                && (string) ($item['som_number'] ?? '') !== $som
-        ));
-        array_unshift($filtered, $storedRecord);
-        $settings['staff_card_submissions'] = array_slice($filtered, 0, 200);
+        array_unshift($list, $storedRecord);
+        $settings['staff_card_submissions'] = array_slice($list, 0, 200);
         $institution->settings = $settings;
         $institution->save();
 
@@ -716,6 +806,8 @@ class StaffCardController extends Controller
             'service' => $validated['service'] ?? ($existing['service'] ?? 'Administration Générale'),
             'valid_until' => $validated['valid_until'] ?? ($existing['valid_until'] ?? '31/12/2027'),
             'hmac_sig' => $existing['hmac_sig'] ?? self::computeVerificationSig($cardNumber, $som, $cin),
+            'cin_hash' => self::computeIdentityHash('CIN', $cin) ?: ($existing['cin_hash'] ?? ''),
+            'som_hash' => self::computeIdentityHash('SOM', $som) ?: ($existing['som_hash'] ?? ''),
             'updated_at' => now()->toIso8601String(),
         ];
 
@@ -839,6 +931,8 @@ class StaffCardController extends Controller
                     'service' => $c['service'],
                     'valid_until' => $c['valid_until'],
                     'hmac_sig' => $c['hmac_sig'],
+                    'cin_hash' => self::computeIdentityHash('CIN', $c['cin']),
+                    'som_hash' => self::computeIdentityHash('SOM', $c['som_number']),
                     'updated_at' => now()->toIso8601String(),
                 ];
             }

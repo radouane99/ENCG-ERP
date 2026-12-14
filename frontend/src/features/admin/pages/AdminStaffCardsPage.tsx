@@ -123,6 +123,11 @@ function decodeCsvBuffer(buffer: ArrayBuffer): string {
   }
 }
 
+function normalizeIdentityKey(val?: string | null): string {
+  const cleaned = (val || '').replace(/\s+/g, '').toUpperCase();
+  return cleaned === '—' || cleaned === '-' ? '' : cleaned;
+}
+
 function isCorruptedPlaceholder(val: string): boolean {
   const trimmed = val.trim();
   return trimmed.length > 0 && /^[\s?\uFFFD]+$/.test(trimmed);
@@ -405,11 +410,24 @@ export default function AdminStaffCardsPage() {
           return;
         }
         const year = new Date().getFullYear();
-        const importedExcel: StaffProCardData[] = rows.map((row, idxRow) => {
+        const existingCins = new Set(savedCards.map((c) => normalizeIdentityKey(c.cin)).filter(Boolean));
+        const existingSoms = new Set(savedCards.map((c) => normalizeIdentityKey(c.som_number)).filter(Boolean));
+        const importedExcel: StaffProCardData[] = [];
+        let skippedExcel = 0;
+
+        rows.forEach((row, idxRow) => {
+          const cinKey = normalizeIdentityKey(row.cin);
+          const somKey = normalizeIdentityKey(row.som_number);
+          if ((cinKey && existingCins.has(cinKey)) || (somKey && existingSoms.has(somKey))) {
+            skippedExcel += 1;
+            return;
+          }
+          if (cinKey) existingCins.add(cinKey);
+          if (somKey) existingSoms.add(somKey);
           const cadreVal = row.cadre || CADRES_OPTIONS[1].label;
           const matchedCadre = CADRES_OPTIONS.find((c) => c.label.toLowerCase() === cadreVal.toLowerCase());
-          const seq = savedCards.length + idxRow + 1;
-          return {
+          const seq = savedCards.length + importedExcel.length + 1;
+          importedExcel.push({
             id: `pro-${Date.now()}-${idxRow}-${seq}`,
             card_number: `ENCG-PRO-${year}-${String(seq).padStart(4, '0')}`,
             last_name: row.last_name || '',
@@ -424,11 +442,20 @@ export default function AdminStaffCardsPage() {
             valid_until: row.valid_until || `31/12/${year + 2}`,
             photo_url: null,
             status: 'active',
-          };
+          });
         });
+
+        if (importedExcel.length === 0) {
+          toast.warning(`Tous les agents du fichier (${skippedExcel}) existent déjà dans le lot (CIN/SOM identique).`);
+          return;
+        }
         setSavedCards((prev) => [...prev, ...importedExcel]);
         setDraft(importedExcel[0]);
-        toast.success(`${importedExcel.length} agent(s) importé(s) depuis Excel (.xlsx) avec accents & arabe intacts.`);
+        toast.success(
+          skippedExcel > 0
+            ? `${importedExcel.length} agent(s) importé(s) · ${skippedExcel} doublon(s) CIN/SOM ignoré(s).`
+            : `${importedExcel.length} agent(s) importé(s) depuis Excel (.xlsx) avec accents & arabe intacts.`
+        );
       } catch (err: any) {
         toast.error(err?.response?.data?.message || 'Erreur lors de l’importation Excel.');
       }
@@ -460,7 +487,10 @@ export default function AdminStaffCardsPage() {
     const iValid = idx(['valid_until', 'validite']);
 
     const year = new Date().getFullYear();
+    const existingCins = new Set(savedCards.map((c) => normalizeIdentityKey(c.cin)).filter(Boolean));
+    const existingSoms = new Set(savedCards.map((c) => normalizeIdentityKey(c.som_number)).filter(Boolean));
     const imported: StaffProCardData[] = [];
+    let skippedCsv = 0;
     let hadCorruptedArabic = false;
 
     for (let r = 1; r < lines.length; r++) {
@@ -468,6 +498,17 @@ export default function AdminStaffCardsPage() {
       const last = (cols[iNom] || '').toUpperCase().trim();
       const first = (cols[iPrenom] || '').toUpperCase().trim();
       if (!last || !first) continue;
+
+      const cinVal = iCin >= 0 ? (cols[iCin] || '').toUpperCase() : '';
+      const somVal = iSom >= 0 ? cols[iSom] || '' : '';
+      const cinKey = normalizeIdentityKey(cinVal);
+      const somKey = normalizeIdentityKey(somVal);
+      if ((cinKey && existingCins.has(cinKey)) || (somKey && existingSoms.has(somKey))) {
+        skippedCsv += 1;
+        continue;
+      }
+      if (cinKey) existingCins.add(cinKey);
+      if (somKey) existingSoms.add(somKey);
 
       const rawCadre = (iCadre >= 0 ? cols[iCadre] : '') || CADRES_OPTIONS[1].label;
       const cadreVal = rawCadre.replace(/(\d)[\uFFFD?]me/gi, '$1ème');
@@ -488,8 +529,8 @@ export default function AdminStaffCardsPage() {
         last_name: last,
         first_name: first,
         full_name_ar: cleanNameAr,
-        cin: iCin >= 0 ? (cols[iCin] || '').toUpperCase() : '',
-        som_number: iSom >= 0 ? cols[iSom] || '' : '',
+        cin: cinVal,
+        som_number: somVal,
         cadre: cadreVal,
         cadre_ar: cleanCadreAr || matchedCadre?.ar || '',
         service: (iSvc >= 0 ? cols[iSvc] : '') || 'Administration Générale',
@@ -501,17 +542,22 @@ export default function AdminStaffCardsPage() {
     }
 
     if (imported.length === 0) {
-      toast.error('Aucun agent valide trouvé dans le CSV.');
+      toast.warning(
+        skippedCsv > 0
+          ? `Aucun nouvel agent ajouté : ${skippedCsv} doublon(s) CIN/SOM déjà présent(s).`
+          : 'Aucun agent valide trouvé dans le CSV.'
+      );
       return;
     }
     setSavedCards((prev) => [...prev, ...imported]);
     setDraft(imported[0]);
+    const dupSuffix = skippedCsv > 0 ? ` (${skippedCsv} doublon(s) CIN/SOM ignoré(s))` : '';
     if (hadCorruptedArabic) {
       toast.warning(
-        `${imported.length} agent(s) importé(s). Excel avait remplacé l’arabe par « ? » : utilisez « CSV UTF-8 » ou le Lien Formulaire Agent ci-dessus.`
+        `${imported.length} agent(s) importé(s)${dupSuffix}. Excel avait remplacé l’arabe par « ? » : utilisez « Modèle .xlsx » ou le Lien Formulaire Agent.`
       );
     } else {
-      toast.success(`${imported.length} agent(s) importé(s) dans le lot.`);
+      toast.success(`${imported.length} agent(s) importé(s) dans le lot${dupSuffix}.`);
     }
   };
 
@@ -527,6 +573,20 @@ export default function AdminStaffCardsPage() {
     e.preventDefault();
     if (!draft.last_name.trim() || !draft.first_name.trim()) {
       toast.error('Veuillez saisir au minimum le Nom et le Prénom.');
+      return;
+    }
+    const cinKey = normalizeIdentityKey(draft.cin);
+    const somKey = normalizeIdentityKey(draft.som_number);
+    const dup = savedCards.find(
+      (c) =>
+        c.id !== draft.id &&
+        ((cinKey && normalizeIdentityKey(c.cin) === cinKey) ||
+          (somKey && normalizeIdentityKey(c.som_number) === somKey))
+    );
+    if (dup) {
+      toast.error(
+        `Doublon bloqué : une carte existe déjà dans le lot pour ${dup.last_name} ${dup.first_name} (CIN: ${dup.cin || '—'} · SOM: ${dup.som_number || '—'}).`
+      );
       return;
     }
     setSavedCards((prev) => {
