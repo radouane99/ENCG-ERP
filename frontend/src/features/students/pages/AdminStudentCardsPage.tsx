@@ -46,6 +46,20 @@ interface StudentCardItem {
   expires_at: string | null;
   academic_year: string | null;
   photo_url: string | null;
+  photo_check?: {
+    has_photo: boolean;
+    is_conforme: boolean;
+    status: 'conforme' | 'non_conforme' | 'missing';
+    width: number | null;
+    height: number | null;
+    issues: string[];
+  };
+  print_status?: {
+    is_printed: boolean;
+    print_count: number;
+    printed_at: string | null;
+    last_mode: string | null;
+  };
   student: OfficialCardStudent & { id: number };
   institution: {
     name: string;
@@ -62,6 +76,7 @@ export default function AdminStudentCardsPage() {
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState(25);
   const [photoFilter, setPhotoFilter] = useState<'all' | 'with_photo' | 'without_photo'>('all');
+  const [printFilter, setPrintFilter] = useState<'all' | 'unprinted' | 'printed'>('all');
   const [printMode, setPrintMode] = useState<'full' | 'verso_only'>('full');
   const [printLayout, setPrintLayout] = useState<'cr80_duplex' | 'a4_sheet'>('cr80_duplex');
   const [excludedCnesText, setExcludedCnesText] = useState('');
@@ -103,7 +118,7 @@ export default function AdminStudentCardsPage() {
   });
 
   const { data: cardResponse, isLoading, refetch } = useQuery({
-    queryKey: ['admin-student-cards', search, status, filiereId, groupId, photoFilter, page, perPage],
+    queryKey: ['admin-student-cards', search, status, filiereId, groupId, photoFilter, printFilter, page, perPage],
     queryFn: () => {
       const params: Record<string, any> = { page, per_page: perPage };
       if (search) params.search = search;
@@ -111,6 +126,7 @@ export default function AdminStudentCardsPage() {
       if (filiereId !== 'all') params.filiere_id = filiereId;
       if (groupId !== 'all') params.group_id = groupId;
       if (photoFilter !== 'all') params.photo_filter = photoFilter;
+      if (printFilter !== 'all') params.print_filter = printFilter;
       return api.get('/student-cards', { params }).then((res) => res.data);
     },
   });
@@ -148,7 +164,9 @@ export default function AdminStudentCardsPage() {
 
   // Pre-Print Quality Control Gate for selected batch
   const batchQc = useMemo(() => {
-    const missingPhoto = printableCards.filter((c) => !c.photo_url);
+    const missingPhoto = printableCards.filter((c) => !(c.photo_check?.has_photo ?? Boolean(c.photo_url)));
+    const nonConformePhoto = printableCards.filter((c) => c.photo_check?.status === 'non_conforme');
+    const alreadyPrinted = printableCards.filter((c) => Boolean(c.print_status?.is_printed));
     const missingArabic = printableCards.filter(
       (c) => !c.student.first_name_ar?.trim() || !c.student.last_name_ar?.trim()
     );
@@ -157,9 +175,16 @@ export default function AdminStudentCardsPage() {
     );
     return {
       missingPhoto,
+      nonConformePhoto,
+      alreadyPrinted,
       missingArabic,
       missingCin,
-      isClean: missingPhoto.length === 0 && missingArabic.length === 0 && missingCin.length === 0,
+      isClean:
+        missingPhoto.length === 0 &&
+        nonConformePhoto.length === 0 &&
+        alreadyPrinted.length === 0 &&
+        missingArabic.length === 0 &&
+        missingCin.length === 0,
     };
   }, [printableCards]);
 
@@ -190,9 +215,10 @@ export default function AdminStudentCardsPage() {
       window.setTimeout(() => URL.revokeObjectURL(url), 30000);
       toast.success(
         printLayout === 'cr80_duplex'
-          ? `PDF Imprimante PVC généré (${cards.length} carte(s) · 1 face/page Paysage CR80 : P1 Recto, P2 Verso…).`
-          : `Planche PDF A4 Paysage générée (${cards.length} carte(s)).`
+          ? `PDF Imprimante PVC généré (${cards.length} carte(s) · marquées comme imprimées).`
+          : `Planche PDF A4 Paysage générée (${cards.length} carte(s) · marquées comme imprimées).`
       );
+      void refetch();
     } catch (err: any) {
       toast.error(err?.response?.data?.message || 'Erreur lors de la génération de la planche PDF.');
     } finally {
@@ -207,6 +233,30 @@ export default function AdminStudentCardsPage() {
     if (cnesToExclude.length === 0) return;
     setExcludedCnesText((prev) => [prev.trim(), ...cnesToExclude].filter(Boolean).join('\n'));
     toast.info(`${cnesToExclude.length} dossier(s) sans photo exclu(s) du lot d’impression.`);
+  };
+
+  const handleExcludeAlreadyPrinted = () => {
+    const cnesToExclude = batchQc.alreadyPrinted
+      .map((c) => c.student.cne)
+      .filter((cne) => cne && cne !== 'N/A');
+    if (cnesToExclude.length === 0) return;
+    setExcludedCnesText((prev) => [prev.trim(), ...cnesToExclude].filter(Boolean).join('\n'));
+    toast.info(`${cnesToExclude.length} carte(s) déjà imprimée(s) exclue(s) du lot.`);
+  };
+
+  const handleTogglePrinted = async (item: StudentCardItem) => {
+    const nextPrinted = !item.print_status?.is_printed;
+    try {
+      await api.post('/student-cards/mark-printed', {
+        student_ids: [item.student_id],
+        printed: nextPrinted,
+        mode: printMode,
+      });
+      toast.success(nextPrinted ? 'Carte marquée comme imprimée.' : 'Statut d’impression remis à « Non imprimée ».');
+      void refetch();
+    } catch {
+      toast.error('Impossible de mettre à jour le statut d’impression.');
+    }
   };
 
   const uploadPhotoMutation = useMutation({
@@ -296,6 +346,14 @@ export default function AdminStudentCardsPage() {
       toast.error('Veuillez sélectionner au moins un étudiant (non exclu) à imprimer.');
       return;
     }
+    void api
+      .post(
+        '/student-cards/mark-printed',
+        { student_ids: cards.map((c) => c.student_id), printed: true, mode: printMode },
+        { suppressToast: true } as any
+      )
+      .then(() => void refetch())
+      .catch(() => {});
     setSinglePrintCards(cards);
     // Wait for portal render + any image load/error fallback before opening print dialog
     window.setTimeout(() => {
@@ -691,6 +749,19 @@ export default function AdminStudentCardsPage() {
                 <option value="without_photo">Sans photo uniquement</option>
               </select>
               <select
+                aria-label="Filtre impression"
+                value={printFilter}
+                onChange={(e) => {
+                  setPrintFilter(e.target.value as 'all' | 'unprinted' | 'printed');
+                  setPage(1);
+                }}
+                className="rounded-lg border border-border bg-background px-3 py-1.5 text-xs font-semibold"
+              >
+                <option value="all">Toutes les impressions</option>
+                <option value="unprinted">Non imprimées uniquement</option>
+                <option value="printed">Déjà imprimées</option>
+              </select>
+              <select
                 aria-label="Cartes par lot"
                 value={perPage}
                 onChange={(e) => {
@@ -890,6 +961,16 @@ export default function AdminStudentCardsPage() {
                         {batchQc.missingPhoto.length} sans photo
                       </span>
                     )}
+                    {batchQc.nonConformePhoto.length > 0 && (
+                      <span className="rounded bg-amber-500/20 px-2 py-0.5 font-semibold text-amber-900 dark:text-amber-200">
+                        {batchQc.nonConformePhoto.length} photo(s) non conforme(s)
+                      </span>
+                    )}
+                    {batchQc.alreadyPrinted.length > 0 && (
+                      <span className="rounded bg-blue-500/15 px-2 py-0.5 font-semibold text-[#133A72] dark:text-blue-300">
+                        {batchQc.alreadyPrinted.length} déjà imprimée(s)
+                      </span>
+                    )}
                     {batchQc.missingArabic.length > 0 && (
                       <span className="rounded bg-amber-500/15 px-2 py-0.5 font-semibold">
                         {batchQc.missingArabic.length} nom(s) arabe(s) manquant(s)
@@ -904,15 +985,26 @@ export default function AdminStudentCardsPage() {
                 )}
               </div>
 
-              {batchQc.missingPhoto.length > 0 && (
-                <button
-                  type="button"
-                  onClick={handleExcludeMissingPhotos}
-                  className="rounded-md border border-amber-500/40 bg-card px-2.5 py-1 text-[11px] font-bold text-foreground hover:bg-muted transition-colors cursor-pointer"
-                >
-                  Exclure les {batchQc.missingPhoto.length} sans photo
-                </button>
-              )}
+              <div className="flex flex-wrap items-center gap-1.5">
+                {batchQc.missingPhoto.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleExcludeMissingPhotos}
+                    className="rounded-md border border-amber-500/40 bg-card px-2.5 py-1 text-[11px] font-bold text-foreground hover:bg-muted transition-colors cursor-pointer"
+                  >
+                    Exclure les {batchQc.missingPhoto.length} sans photo
+                  </button>
+                )}
+                {batchQc.alreadyPrinted.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleExcludeAlreadyPrinted}
+                    className="rounded-md border border-blue-500/40 bg-card px-2.5 py-1 text-[11px] font-bold text-[#133A72] dark:text-blue-300 hover:bg-muted transition-colors cursor-pointer"
+                  >
+                    Exclure les {batchQc.alreadyPrinted.length} déjà imprimée(s)
+                  </button>
+                )}
+              </div>
             </div>
           </div>
         )}
@@ -943,7 +1035,8 @@ export default function AdminStudentCardsPage() {
                     </th>
                     <th className="px-5 py-4">Étudiant</th>
                     <th className="px-5 py-4">Filière / Groupe</th>
-                    <th className="px-5 py-4">Numéro Carte</th>
+                    <th className="px-5 py-4">Photo &amp; Conformité</th>
+                    <th className="px-5 py-4">Impression</th>
                     <th className="px-5 py-4">Statut</th>
                     <th className="px-5 py-4 text-right">Studio &amp; Actions</th>
                   </tr>
@@ -983,7 +1076,61 @@ export default function AdminStudentCardsPage() {
                         </p>
                       </td>
                       <td className="px-5 py-3.5">
-                        <span className="font-mono text-xs font-bold text-foreground">{item.card_number}</span>
+                        {item.photo_check?.status === 'conforme' ? (
+                          <div className="space-y-0.5">
+                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
+                              <Check className="w-3 h-3" /> Conforme PVC
+                            </span>
+                            {item.photo_check.width && item.photo_check.height && (
+                              <div className="text-[10px] font-mono text-muted-foreground">
+                                {item.photo_check.width}×{item.photo_check.height} px
+                              </div>
+                            )}
+                          </div>
+                        ) : item.photo_check?.status === 'non_conforme' ? (
+                          <div className="space-y-0.5" title={item.photo_check.issues.join(' · ')}>
+                            <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 border border-amber-500/35 px-2 py-0.5 text-[11px] font-bold text-amber-800 dark:text-amber-300">
+                              <AlertTriangle className="w-3 h-3" /> Non conforme
+                            </span>
+                            <div className="text-[10px] text-amber-700 dark:text-amber-300 max-w-[170px] truncate">
+                              {item.photo_check.issues[0]}
+                            </div>
+                          </div>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-rose-500/10 border border-rose-500/25 px-2 py-0.5 text-[11px] font-bold text-rose-700 dark:text-rose-300">
+                            Sans photo
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-5 py-3.5">
+                        <button
+                          type="button"
+                          onClick={() => void handleTogglePrinted(item)}
+                          title={
+                            item.print_status?.is_printed
+                              ? 'Cliquer pour remettre à Non imprimée'
+                              : 'Cliquer pour marquer comme déjà imprimée'
+                          }
+                          className="text-left cursor-pointer group"
+                        >
+                          {item.print_status?.is_printed ? (
+                            <div className="space-y-0.5">
+                              <span className="inline-flex items-center gap-1 rounded-full bg-[#133A72]/12 border border-[#133A72]/30 px-2 py-0.5 text-[11px] font-bold text-[#133A72] dark:text-blue-300 group-hover:opacity-80">
+                                <Printer className="w-3 h-3" /> Imprimée ({item.print_status.print_count}×)
+                              </span>
+                              {item.print_status.printed_at && (
+                                <div className="text-[10px] font-mono text-muted-foreground">
+                                  {new Date(item.print_status.printed_at).toLocaleDateString('fr-FR')}
+                                </div>
+                              )}
+                            </div>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-muted border border-border px-2 py-0.5 text-[11px] font-semibold text-muted-foreground group-hover:border-primary/40">
+                              Non imprimée
+                            </span>
+                          )}
+                        </button>
+                        <div className="font-mono text-[10px] text-muted-foreground mt-0.5">{item.card_number}</div>
                       </td>
                       <td className="px-5 py-3.5">{renderStatus(item)}</td>
                       <td className="px-5 py-3.5 text-right whitespace-nowrap">

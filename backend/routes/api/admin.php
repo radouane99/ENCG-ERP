@@ -285,6 +285,7 @@ Route::middleware(['auth:sanctum', 'institution.context', 'role:admin|super-admi
     Route::patch('student-cards/{id}/status', [StudentCardController::class, 'updateStatus']);
     Route::post('student-cards/bulk', [StudentCardController::class, 'bulkStore']);
     Route::post('student-cards/export-pdf', [StudentCardController::class, 'exportBatchPdf']);
+    Route::post('student-cards/mark-printed', [StudentCardController::class, 'markPrinted']);
     Route::post('student-cards/{studentId}/photo', [StudentCardController::class, 'uploadPhoto'])->whereNumber('studentId');
     Route::get('staff-cards/template-xlsx', [StaffCardController::class, 'downloadExcelTemplate']);
     Route::post('staff-cards/import-excel', [StaffCardController::class, 'importExcel']);

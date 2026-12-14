@@ -71,6 +71,140 @@ class StudentCardController extends Controller
     }
 
     /**
+     * Inspect whether a student card photo exists on disk and complies with 35x45mm PVC print standards.
+     */
+    private function inspectStudentPhoto(?string $storedPath): array
+    {
+        if (! $storedPath || trim($storedPath) === '') {
+            return [
+                'has_photo' => false,
+                'is_conforme' => false,
+                'status' => 'missing',
+                'width' => null,
+                'height' => null,
+                'issues' => ['Aucune photo enregistrée'],
+            ];
+        }
+
+        $relative = ltrim(str_replace('\\', '/', $storedPath), '/');
+        if (str_starts_with($relative, 'storage/')) {
+            $relative = substr($relative, 8);
+        }
+        if (str_starts_with($relative, 'http://') || str_starts_with($relative, 'https://')) {
+            $parsed = (string) parse_url($storedPath, PHP_URL_PATH);
+            $relative = ltrim(preg_replace('#^/?storage/#', '', $parsed) ?? '', '/');
+        }
+
+        if ($relative === '' || ! Storage::disk('public')->exists($relative)) {
+            return [
+                'has_photo' => false,
+                'is_conforme' => false,
+                'status' => 'missing',
+                'width' => null,
+                'height' => null,
+                'issues' => ['Fichier photo introuvable sur le serveur'],
+            ];
+        }
+
+        $fullPath = Storage::disk('public')->path($relative);
+        $info = @getimagesize($fullPath);
+        if (! is_array($info) || empty($info[0]) || empty($info[1])) {
+            return [
+                'has_photo' => true,
+                'is_conforme' => false,
+                'status' => 'non_conforme',
+                'width' => null,
+                'height' => null,
+                'issues' => ['Format image illisible'],
+            ];
+        }
+
+        $w = (int) $info[0];
+        $h = (int) $info[1];
+        $issues = [];
+        if ($w < 300 || $h < 380) {
+            $issues[] = "Résolution faible ({$w}×{$h} px — min. 300×380 px)";
+        }
+        $ratio = $h > 0 ? ($w / $h) : 0;
+        $targetRatio = 35 / 45; // 0.7778
+        if (abs($ratio - $targetRatio) > 0.14) {
+            $issues[] = "Ratio non 35×45 ({$w}×{$h} px)";
+        }
+
+        $ok = count($issues) === 0;
+
+        return [
+            'has_photo' => true,
+            'is_conforme' => $ok,
+            'status' => $ok ? 'conforme' : 'non_conforme',
+            'width' => $w,
+            'height' => $h,
+            'issues' => $issues,
+        ];
+    }
+
+    /**
+     * Record printed student cards in institution settings print log.
+     */
+    private function recordPrintedCards(?Institution $institution, array $studentIds, string $mode, ?string $actorName = null, bool $printed = true): void
+    {
+        if (! $institution || empty($studentIds)) {
+            return;
+        }
+        $settings = is_array($institution->settings) ? $institution->settings : [];
+        $log = is_array($settings['student_cards_print_log'] ?? null) ? $settings['student_cards_print_log'] : [];
+        $now = now()->toIso8601String();
+
+        foreach ($studentIds as $sid) {
+            $key = (string) (int) $sid;
+            if (! $printed) {
+                unset($log[$key]);
+                continue;
+            }
+            $prevCount = (int) ($log[$key]['print_count'] ?? 0);
+            $log[$key] = [
+                'printed_at' => $now,
+                'print_count' => $prevCount + 1,
+                'last_mode' => $mode,
+                'printed_by' => $actorName ?? 'Administration',
+            ];
+        }
+
+        $settings['student_cards_print_log'] = $log;
+        $institution->settings = $settings;
+        $institution->save();
+    }
+
+    /**
+     * Mark one or more student cards as printed (or reset print status).
+     */
+    public function markPrinted(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'student_ids' => 'required|array|min:1|max:200',
+            'student_ids.*' => 'integer|exists:users,id',
+            'printed' => 'sometimes|boolean',
+            'mode' => 'sometimes|string|max:32',
+        ]);
+
+        $institution = Institution::find($request->user()->institution_id ?? 1);
+        $this->recordPrintedCards(
+            $institution,
+            $validated['student_ids'],
+            (string) ($validated['mode'] ?? 'direct_print'),
+            $request->user()?->name,
+            (bool) ($validated['printed'] ?? true)
+        );
+
+        return response()->json([
+            'success' => true,
+            'message' => ($validated['printed'] ?? true)
+                ? count($validated['student_ids']).' carte(s) marquée(s) comme imprimée(s).'
+                : 'Statut d’impression réinitialisé.',
+        ]);
+    }
+
+    /**
      * Display a listing of the student cards with search and filters (admin only).
      */
     public function index(Request $request): JsonResponse
@@ -107,6 +241,22 @@ class StudentCardController extends Controller
                     $q->whereDoesntHave('studentCard')
                         ->orWhereHas('studentCard', fn ($sq) => $sq->whereNull('photo_url')->orWhere('photo_url', ''));
                 });
+            }
+        }
+
+        $institutionForLog = Institution::find($request->user()->institution_id ?? 1);
+        $printLog = is_array($institutionForLog?->settings['student_cards_print_log'] ?? null)
+            ? $institutionForLog->settings['student_cards_print_log']
+            : [];
+        $printedIds = array_map('intval', array_keys($printLog));
+
+        // Filter by print status
+        if ($request->filled('print_filter')) {
+            $prf = $request->input('print_filter');
+            if ($prf === 'printed') {
+                $query->whereIn('id', empty($printedIds) ? [-1] : $printedIds);
+            } elseif ($prf === 'unprinted' && ! empty($printedIds)) {
+                $query->whereNotIn('id', $printedIds);
             }
         }
 
@@ -152,10 +302,12 @@ class StudentCardController extends Controller
         $users = $query->paginate($request->input('per_page', 25));
 
         // Format to match show schema
-        $items = collect($users->items())->map(function ($user) {
+        $items = collect($users->items())->map(function ($user) use ($printLog) {
             $card = $user->studentCard;
             $studentProfile = $user->student;
             $pathway = $studentProfile?->latestPathway;
+            $photoCheck = $this->inspectStudentPhoto($card?->photo_url);
+            $pEntry = $printLog[(string) $user->id] ?? null;
 
             return [
                 'id' => $card?->id ?? null,
@@ -166,6 +318,13 @@ class StudentCardController extends Controller
                 'expires_at' => $card?->expires_at ?? null,
                 'academic_year' => $card?->academic_year ?? '2026-2027',
                 'photo_url' => $this->publicPhotoUrl($card?->photo_url),
+                'photo_check' => $photoCheck,
+                'print_status' => [
+                    'is_printed' => is_array($pEntry),
+                    'print_count' => (int) ($pEntry['print_count'] ?? 0),
+                    'printed_at' => $pEntry['printed_at'] ?? null,
+                    'last_mode' => $pEntry['last_mode'] ?? null,
+                ],
                 'student' => [
                     'id' => $user->id,
                     'name' => $user->name,
@@ -198,6 +357,8 @@ class StudentCardController extends Controller
                 'active_count' => $activeCount,
                 'not_generated_count' => $notGeneratedCount,
                 'without_photo_count' => $withoutPhotoCount,
+                'printed_count' => count($printedIds),
+                'unprinted_count' => max(0, $totalStudents - count($printedIds)),
             ],
             'meta' => [
                 'current_page' => $users->currentPage(),
@@ -1130,6 +1291,9 @@ class StudentCardController extends Controller
             $pdf->setPaper('a4', 'landscape');
             $filename = 'planche-a4-paysage-cartes-encg-fes-'.now()->format('Ymd-His').'.pdf';
         }
+
+        $exportedIds = $users->pluck('id')->all();
+        $this->recordPrintedCards($institution, $exportedIds, $printMode, $request->user()?->name, true);
 
         return $pdf->download($filename);
     }
