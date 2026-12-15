@@ -66,7 +66,10 @@ export default function AppShell() {
         </main>
 
         {/* Mobile Navigation Bar */}
-        <MobileBottomNav onOpenSearch={() => setSearchOpen(true)} />
+        <MobileBottomNav
+          onOpenSearch={() => setSearchOpen(true)}
+          onOpenSidebar={() => setSidebarOpen(true)}
+        />
       </div>
 
       {/* Premium Toast Notifications */}

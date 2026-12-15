@@ -3,15 +3,17 @@ import { useTranslation } from 'react-i18next'
 import {
   Award,
   BookOpen,
+  Briefcase,
   Building2,
   Calendar,
   ClipboardCheck,
+  CreditCard,
   FileSpreadsheet,
   LayoutDashboard,
-  Mail,
+  Menu,
   QrCode,
-  Search,
   Stamp,
+  Users,
   Wallet,
 } from 'lucide-react'
 import { cn } from '@shared/lib/utils'
@@ -20,6 +22,7 @@ import { ZelligeFrieze } from './FassiZelligeMotifs'
 
 interface MobileBottomNavProps {
   onOpenSearch?: () => void
+  onOpenSidebar?: () => void
 }
 
 interface NavItem {
@@ -29,7 +32,7 @@ interface NavItem {
   icon: typeof LayoutDashboard
 }
 
-export default function MobileBottomNav({ onOpenSearch }: MobileBottomNavProps) {
+export default function MobileBottomNav({ onOpenSidebar }: MobileBottomNavProps) {
   const { t } = useTranslation('common')
   const location = useLocation()
   const hasAnyRole = useAuthStore((s) => s.hasAnyRole)
@@ -37,6 +40,7 @@ export default function MobileBottomNav({ onOpenSearch }: MobileBottomNavProps) 
   const isStudent = hasAnyRole(['student'])
   const isProfessor = hasAnyRole(['professor', 'vacataire'])
   const isClubComm = hasAnyRole(['communication-clubs']) && !hasAnyRole(['admin', 'super-admin', 'super_admin', 'institution-admin', 'director'])
+  const isHr = hasAnyRole(['rh', 'hr', 'hr-manager', 'hr_manager']) && !hasAnyRole(['admin', 'super-admin', 'super_admin', 'institution-admin', 'director'])
   const isStaff = hasAnyRole(['admin', 'super-admin', 'super_admin', 'institution-admin', 'scolarite', 'scolarité', 'director'])
 
   const navItems: NavItem[] = isStudent
@@ -45,7 +49,6 @@ export default function MobileBottomNav({ onOpenSearch }: MobileBottomNavProps) 
         { label: 'schedule', rawLabel: 'Emploi', path: '/student/schedule', icon: Calendar },
         { label: 'grades', rawLabel: 'Notes', path: '/student/grades', icon: BookOpen },
         { label: 'card', rawLabel: 'Carte QR', path: '/student/card', icon: QrCode },
-        { label: 'clubs', rawLabel: 'Clubs', path: '/student/mon-club', icon: Award },
       ]
     : isClubComm
       ? [
@@ -53,23 +56,30 @@ export default function MobileBottomNav({ onOpenSearch }: MobileBottomNavProps) 
           { label: 'rooms', rawLabel: 'Salles', path: '/admin/clubs-room-requests', icon: Building2 },
           { label: 'budgets', rawLabel: 'Budgets', path: '/admin/club-finance', icon: Wallet },
         ]
-      : isProfessor
+      : isHr
         ? [
-            { label: 'home', path: '/dashboard', icon: LayoutDashboard },
-            { label: 'attendance', path: '/attendance/manage', icon: ClipboardCheck },
-            { label: 'grades', path: '/professor/grades', icon: BookOpen },
-            { label: 'schedule', path: '/professor/schedules', icon: Calendar },
+            { label: 'home', rawLabel: 'Accueil', path: '/dashboard', icon: LayoutDashboard },
+            { label: 'profs', rawLabel: 'Profs', path: '/professors', icon: Users },
+            { label: 'vacataires', rawLabel: 'Vacataires', path: '/vacataires', icon: Briefcase },
+            { label: 'cards', rawLabel: 'Cartes Pro', path: '/admin/staff-cards', icon: CreditCard },
           ]
-        : isStaff
+        : isProfessor
           ? [
-              { label: 'home', path: '/dashboard', icon: LayoutDashboard },
-              { label: 'admissions', path: '/admin/tafem', icon: FileSpreadsheet },
-              { label: 'desk', path: '/admin/guichet', icon: Stamp },
-              { label: 'convocations', path: '/admin/convocations', icon: Mail },
+              { label: 'home', rawLabel: 'Accueil', path: '/dashboard', icon: LayoutDashboard },
+              { label: 'attendance', rawLabel: 'Présence', path: '/attendance/manage', icon: ClipboardCheck },
+              { label: 'grades', rawLabel: 'Notes', path: '/professor/grades', icon: BookOpen },
+              { label: 'schedule', rawLabel: 'Emploi', path: '/professor/schedules', icon: Calendar },
             ]
-          : [
-              { label: 'home', path: '/dashboard', icon: LayoutDashboard },
-            ]
+          : isStaff
+            ? [
+                { label: 'home', rawLabel: 'Accueil', path: '/dashboard', icon: LayoutDashboard },
+                { label: 'admissions', rawLabel: 'TAFEM', path: '/admin/tafem', icon: FileSpreadsheet },
+                { label: 'desk', rawLabel: 'Guichet', path: '/admin/guichet', icon: Stamp },
+                { label: 'clubs', rawLabel: 'Clubs', path: '/admin/clubs-communication', icon: Award },
+              ]
+            : [
+                { label: 'home', rawLabel: 'Accueil', path: '/dashboard', icon: LayoutDashboard },
+              ]
 
   return (
     <nav
@@ -104,17 +114,15 @@ export default function MobileBottomNav({ onOpenSearch }: MobileBottomNavProps) 
           )
         })}
 
-        {!isStudent && (
-          <button
-            type="button"
-            onClick={onOpenSearch}
-            className="flex flex-col items-center justify-center min-w-0 flex-1 py-1 px-1 sm:px-3 rounded-xl text-[10px] font-semibold text-muted-foreground hover:text-foreground dark:hover:text-slate-200 touch-target select-none min-h-11"
-            aria-label={t('navigation.quick_search')}
-          >
-            <Search className="w-5 h-5 mb-0.5 text-primary" />
-            <span>{t('navigation.search')}</span>
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={onOpenSidebar}
+          className="flex flex-col items-center justify-center min-w-0 flex-1 py-1 px-1 sm:px-3 rounded-xl text-[10px] font-semibold text-muted-foreground hover:text-foreground dark:hover:text-slate-200 touch-target select-none min-h-11"
+          aria-label="Ouvrir le menu complet"
+        >
+          <Menu className="w-5 h-5 mb-0.5 text-[#0c2340] dark:text-amber-300" />
+          <span>Menu</span>
+        </button>
       </div>
     </nav>
   )
