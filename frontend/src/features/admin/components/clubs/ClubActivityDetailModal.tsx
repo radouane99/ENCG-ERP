@@ -54,6 +54,7 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, mode = 'age
 
   // Expenses & Photos state
   const [newExp, setNewExp] = useState({ category: 'Logistique', label: '', amount_dh: '', receipt_ref: '' });
+  const [expReceiptFile, setExpReceiptFile] = useState<File | null>(null);
   const [photoCaption, setPhotoCaption] = useState('');
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [downloadingBatch, setDownloadingBatch] = useState<string | null>(null);
@@ -145,19 +146,27 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, mode = 'age
   const handleAddExpense = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newExp.label || !newExp.amount_dh) return;
+    if (!isAgent && !expReceiptFile) {
+      toast.error('Veuillez joindre la facture ou le reçu justificatif (PDF ou Photo).');
+      return;
+    }
     setSaving(true);
     try {
-      await api.post(`${apiPrefix}/${activity.id}/expenses`, {
-        category: newExp.category,
-        label: newExp.label,
-        amount_dh: Number(newExp.amount_dh),
-        receipt_ref: newExp.receipt_ref,
+      const fd = new FormData();
+      fd.append('category', newExp.category);
+      fd.append('label', newExp.label);
+      fd.append('amount_dh', String(Number(newExp.amount_dh)));
+      if (newExp.receipt_ref.trim()) fd.append('receipt_ref', newExp.receipt_ref.trim());
+      if (expReceiptFile) fd.append('receipt_file', expReceiptFile);
+      await api.post(`${apiPrefix}/${activity.id}/expenses`, fd, {
+        headers: { 'Content-Type': 'multipart/form-data' },
       });
       setNewExp({ category: 'Logistique', label: '', amount_dh: '', receipt_ref: '' });
-      toast.success('Dépense ajoutée.');
+      setExpReceiptFile(null);
+      toast.success(expReceiptFile ? 'Dépense et facture justificative enregistrées !' : 'Dépense ajoutée.');
       await onRefresh();
     } catch {
-      toast.error('Erreur ajout dépense.');
+      toast.error('Erreur ajout dépense (vérifiez la facture PDF/JPG/PNG max 6 Mo).');
     } finally {
       setSaving(false);
     }
@@ -941,13 +950,28 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, mode = 'age
                   </div>
                 </div>
                 {activity.expenses.map((exp) => (
-                  <div key={exp.id} className="flex items-center justify-between bg-slate-50 dark:bg-slate-800/60 px-3 py-2 rounded-xl text-xs">
+                  <div key={exp.id} className="flex flex-wrap items-center justify-between gap-2 bg-slate-50 dark:bg-slate-800/60 px-3 py-2 rounded-xl text-xs">
                     <div>
                       <span className="font-bold">{exp.label}</span>
                       <span className="text-slate-500"> · {exp.category}</span>
                       {exp.receipt_ref && <span className="text-slate-400"> (Réf. {exp.receipt_ref})</span>}
                     </div>
                     <div className="flex items-center gap-2">
+                      {exp.receipt_url ? (
+                        <a
+                          href={exp.receipt_url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-900 text-[11px] font-bold"
+                          title={exp.receipt_original_name || 'Ouvrir la facture'}
+                        >
+                          <FileText className="w-3 h-3" /> Voir Facture
+                        </a>
+                      ) : (
+                        <span className="px-2 py-0.5 rounded-lg bg-rose-100 text-rose-700 text-[10px] font-bold">
+                          Facture manquante
+                        </span>
+                      )}
                       <span className="font-bold text-emerald-700 dark:text-emerald-400">{exp.amount_dh.toLocaleString('fr-FR')} DH</span>
                       <button type="button" onClick={() => void handleDeleteExpense(exp.id)} className="text-rose-500 p-1">
                         <Trash2 className="w-3.5 h-3.5" />
@@ -955,45 +979,73 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, mode = 'age
                     </div>
                   </div>
                 ))}
-                <form onSubmit={handleAddExpense} className="grid grid-cols-1 sm:grid-cols-5 gap-2">
-                  <select
-                    value={newExp.category}
-                    onChange={(e) => setNewExp({ ...newExp, category: e.target.value })}
-                    className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs"
-                  >
-                    <option>Logistique</option>
-                    <option>Restauration / Pause Café</option>
-                    <option>Impression &amp; Com</option>
-                    <option>Sonorisation / Médias</option>
-                    <option>Trophées &amp; Cadeaux</option>
-                    <option>Transport / Invités</option>
-                  </select>
-                  <input
-                    required
-                    value={newExp.label}
-                    onChange={(e) => setNewExp({ ...newExp, label: e.target.value })}
-                    placeholder="Libellé dépense *"
-                    className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs"
-                  />
-                  <input
-                    required
-                    type="number"
-                    min={1}
-                    step="0.01"
-                    value={newExp.amount_dh}
-                    onChange={(e) => setNewExp({ ...newExp, amount_dh: e.target.value })}
-                    placeholder="Montant DH *"
-                    className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs"
-                  />
-                  <input
-                    value={newExp.receipt_ref}
-                    onChange={(e) => setNewExp({ ...newExp, receipt_ref: e.target.value })}
-                    placeholder="N° Facture / Reçu"
-                    className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs"
-                  />
-                  <button type="submit" disabled={saving} className="rounded-xl bg-[#0c2340] text-white text-xs font-bold px-3 py-1.5">
-                    + Ajouter
-                  </button>
+                <form onSubmit={handleAddExpense} className="space-y-2 pt-1">
+                  <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
+                    <select
+                      value={newExp.category}
+                      onChange={(e) => setNewExp({ ...newExp, category: e.target.value })}
+                      className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs"
+                    >
+                      <option>Logistique</option>
+                      <option>Restauration / Pause Café</option>
+                      <option>Impression &amp; Com</option>
+                      <option>Sonorisation / Médias</option>
+                      <option>Trophées &amp; Cadeaux</option>
+                      <option>Transport / Invités</option>
+                    </select>
+                    <input
+                      required
+                      value={newExp.label}
+                      onChange={(e) => setNewExp({ ...newExp, label: e.target.value })}
+                      placeholder="Libellé dépense *"
+                      className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs"
+                    />
+                    <input
+                      required
+                      type="number"
+                      min={1}
+                      step="0.01"
+                      value={newExp.amount_dh}
+                      onChange={(e) => setNewExp({ ...newExp, amount_dh: e.target.value })}
+                      placeholder="Montant DH *"
+                      className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs"
+                    />
+                    <input
+                      value={newExp.receipt_ref}
+                      onChange={(e) => setNewExp({ ...newExp, receipt_ref: e.target.value })}
+                      placeholder="N° Facture / Reçu"
+                      className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs"
+                    />
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <label className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border border-dashed text-xs font-bold cursor-pointer transition ${
+                      expReceiptFile
+                        ? 'border-emerald-400 bg-emerald-50 text-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-300'
+                        : !isAgent
+                          ? 'border-amber-400 bg-amber-50/70 text-amber-900 dark:bg-amber-950/30 dark:text-amber-200'
+                          : 'border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300'
+                    }`}>
+                      <Upload className="w-3.5 h-3.5" />
+                      {expReceiptFile
+                        ? `Facture jointe : ${expReceiptFile.name}`
+                        : isAgent
+                          ? 'Joindre Facture PDF / Photo (optionnel)'
+                          : 'Joindre Facture / Reçu Officiel (PDF ou Photo) * Obligatoire'}
+                      <input
+                        type="file"
+                        accept=".pdf,image/jpeg,image/png,image/webp"
+                        className="hidden"
+                        onChange={(e) => setExpReceiptFile(e.target.files?.[0] || null)}
+                      />
+                    </label>
+                    <button
+                      type="submit"
+                      disabled={saving}
+                      className="rounded-xl bg-[#0c2340] hover:bg-[#16365f] text-white text-xs font-bold px-4 py-1.5 disabled:opacity-50"
+                    >
+                      {saving ? 'Envoi...' : '+ Enregistrer la dépense'}
+                    </button>
+                  </div>
                 </form>
               </div>
 

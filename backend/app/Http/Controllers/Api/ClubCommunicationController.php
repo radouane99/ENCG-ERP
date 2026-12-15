@@ -1099,9 +1099,9 @@ class ClubCommunicationController extends Controller
     }
 
     /**
-     * Add an itemized expense to a club activity.
+     * Add an itemized expense to a club activity (with mandatory invoice/receipt for club presidents).
      */
-    public function addExpense(Request $request, string $activityId): JsonResponse
+    public function addExpense(Request $request, string $activityId, bool $requireReceipt = false): JsonResponse
     {
         $validated = $request->validate([
             'category' => 'required|string|max:80',
@@ -1109,20 +1109,43 @@ class ClubCommunicationController extends Controller
             'amount_dh' => 'required|numeric|min:0.01|max:2000000',
             'receipt_ref' => 'nullable|string|max:100',
             'expense_date' => 'nullable|date',
+            'receipt_file' => ($requireReceipt ? 'required' : 'nullable').'|file|mimes:pdf,jpg,jpeg,png,webp|max:6144',
+        ], [
+            'receipt_file.required' => 'La facture ou le reçu justificatif (PDF ou photo) est obligatoire pour enregistrer une dépense.',
+            'receipt_file.mimes' => 'La facture doit être au format PDF, JPG, PNG ou WEBP (max 6 Mo).',
         ]);
 
         $institution = Institution::find($request->user()->institution_id ?? 1) ?? Institution::first();
         $store = $this->getStore($institution);
         $expense = null;
+        $actClubName = 'Club ENCG';
+        $actTitle = '';
+
+        $receiptPath = null;
+        $receiptUrl = null;
+        $receiptOriginalName = null;
+        if ($request->hasFile('receipt_file')) {
+            $file = $request->file('receipt_file');
+            $ext = strtolower($file->getClientOriginalExtension() ?: 'pdf');
+            $receiptPath = "clubs/receipts/{$activityId}/".Str::uuid().'.'.$ext;
+            Storage::disk('public')->put($receiptPath, file_get_contents($file->getRealPath()));
+            $receiptUrl = '/storage/'.$receiptPath;
+            $receiptOriginalName = $file->getClientOriginalName();
+        }
 
         foreach ($store['activities'] as &$act) {
             if ((string) ($act['id'] ?? '') === $activityId) {
+                $actClubName = (string) ($act['club_name'] ?? 'Club ENCG');
+                $actTitle = (string) ($act['title'] ?? '');
                 $expense = [
                     'id' => 'exp-'.bin2hex(random_bytes(5)),
                     'category' => trim($validated['category']),
                     'label' => trim($validated['label']),
                     'amount_dh' => round((float) $validated['amount_dh'], 2),
                     'receipt_ref' => trim((string) ($validated['receipt_ref'] ?? '')),
+                    'receipt_path' => $receiptPath,
+                    'receipt_url' => $receiptUrl,
+                    'receipt_original_name' => $receiptOriginalName,
                     'expense_date' => $validated['expense_date'] ?? now()->format('Y-m-d'),
                     'recorded_by' => $request->user()?->name ?? 'Agent Communication',
                 ];
@@ -1135,10 +1158,23 @@ class ClubCommunicationController extends Controller
         unset($act);
 
         if (! $expense) {
+            if ($receiptPath) {
+                Storage::disk('public')->delete($receiptPath);
+            }
+
             return response()->json(['success' => false, 'message' => 'Activité introuvable.'], 404);
         }
 
         $this->saveStore($institution, $store);
+
+        if ($requireReceipt) {
+            $this->notifyCommunicationAgentsEvent(
+                $actClubName,
+                'Nouvelle dépense avec facture 🧾',
+                "{$actClubName} a déclaré une dépense de {$expense['amount_dh']} DH ({$expense['label']}) pour « {$actTitle} » avec facture justificative jointe.",
+                'club_expense_receipt'
+            );
+        }
 
         return response()->json(['success' => true, 'data' => $expense], 201);
     }
@@ -1150,10 +1186,17 @@ class ClubCommunicationController extends Controller
 
         foreach ($store['activities'] as &$act) {
             if ((string) ($act['id'] ?? '') === $activityId) {
-                $act['expenses'] = array_values(array_filter(
-                    is_array($act['expenses'] ?? null) ? $act['expenses'] : [],
-                    fn ($e) => (string) ($e['id'] ?? '') !== $expenseId
-                ));
+                $remaining = [];
+                foreach (is_array($act['expenses'] ?? null) ? $act['expenses'] : [] as $e) {
+                    if ((string) ($e['id'] ?? '') === $expenseId) {
+                        if (! empty($e['receipt_path'])) {
+                            Storage::disk('public')->delete($e['receipt_path']);
+                        }
+                        continue;
+                    }
+                    $remaining[] = $e;
+                }
+                $act['expenses'] = $remaining;
                 $act['updated_at'] = now()->toIso8601String();
                 break;
             }
@@ -3574,7 +3617,7 @@ class ClubCommunicationController extends Controller
             return response()->json(['success' => false, 'message' => 'Accès refusé pour cette activité.'], 403);
         }
 
-        return $this->addExpense($request, $activityId);
+        return $this->addExpense($request, $activityId, true);
     }
 
     public function studentMyClubDeleteExpense(Request $request, string $activityId, string $expenseId): JsonResponse

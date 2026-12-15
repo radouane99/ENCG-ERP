@@ -102,6 +102,8 @@ export interface ActivityExpense {
   label: string;
   amount_dh: number;
   receipt_ref?: string;
+  receipt_url?: string | null;
+  receipt_original_name?: string | null;
   expense_date?: string;
   recorded_by?: string;
 }
