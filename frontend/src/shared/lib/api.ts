@@ -2,6 +2,7 @@ import i18n from '@app/i18n'
 import axios from 'axios'
 import { toast } from 'sonner'
 import { useAuthStore } from '@stores/authStore'
+import { getMobileAuthToken, isNativeMobileApp } from '@shared/lib/mobileAuth'
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || '/api',
@@ -22,6 +23,13 @@ api.interceptors.request.use((config) => {
   config.headers['Accept-Language'] = lang
   const sudoToken = sessionStorage.getItem('encg_sudo_token')
   if (sudoToken) config.headers['X-Sudo-Token'] = sudoToken
+  if (isNativeMobileApp()) {
+    config.headers['X-Client'] = 'mobile'
+    const mobileToken = getMobileAuthToken()
+    if (mobileToken) {
+      config.headers['Authorization'] = `Bearer ${mobileToken}`
+    }
+  }
   return config
 })
 

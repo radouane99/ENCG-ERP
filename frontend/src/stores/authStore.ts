@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import api from '@shared/lib/api'
 import { resetPrivateQueryClient } from '@shared/lib/queryClient'
+import { clearMobileAuthToken, setMobileAuthToken } from '@shared/lib/mobileAuth'
 
 let sessionGeneration = 0
 
@@ -78,7 +79,7 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
 
   login: async (email, password, remember = false) => {
     const response = await api.post('/v1/auth/login', { email, password, remember })
-    const { user, requires_two_factor, two_factor_challenge_token } = response.data?.data || {}
+    const { user, token, requires_two_factor, two_factor_challenge_token } = response.data?.data || {}
 
     if (requires_two_factor) {
       if (typeof two_factor_challenge_token !== 'string' || !two_factor_challenge_token) throw new Error('Réponse de connexion invalide.')
@@ -87,6 +88,7 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
     }
 
     if (!user || !Array.isArray(user.roles) || !Array.isArray(user.permissions)) throw new Error('Réponse de connexion invalide.')
+    setMobileAuthToken(token)
     get().setActiveRole(null)
     set({ user, isAuthenticated: true, requiresTwoFactor: false, twoFactorChallengeToken: null, isLoading: false })
     return { requiresTwoFactor: false }
@@ -101,7 +103,7 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
 
   verifyEmailOtp: async (email, code, remember = false) => {
     const response = await api.post('/v1/auth/otp/verify', { email, code, remember })
-    const { user, requires_two_factor, two_factor_challenge_token } = response.data?.data || {}
+    const { user, token, requires_two_factor, two_factor_challenge_token } = response.data?.data || {}
 
     if (requires_two_factor) {
       if (typeof two_factor_challenge_token !== 'string' || !two_factor_challenge_token) throw new Error('Réponse de connexion invalide.')
@@ -110,6 +112,7 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
     }
 
     if (!user || !Array.isArray(user.roles) || !Array.isArray(user.permissions)) throw new Error('Réponse de connexion invalide.')
+    setMobileAuthToken(token)
     get().setActiveRole(null)
     set({ user, isAuthenticated: true, requiresTwoFactor: false, twoFactorChallengeToken: null, isLoading: false })
     return { requiresTwoFactor: false }
@@ -123,8 +126,9 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
       code,
       challenge_token: challengeToken,
     })
-    const { user } = response.data.data
+    const { user, token } = response.data.data
     if (!user || !Array.isArray(user.roles) || !Array.isArray(user.permissions)) throw new Error('Réponse de connexion invalide.')
+    setMobileAuthToken(token)
     get().setActiveRole(null)
     set({ user, isAuthenticated: true, requiresTwoFactor: false, twoFactorChallengeToken: null, isLoading: false })
   },
@@ -141,6 +145,7 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
     sessionGeneration++
     sessionInFlight = null
     clearPrivateState()
+    clearMobileAuthToken()
     sessionStorage.removeItem('encg_active_role')
     set({ user: null, activeRole: null, isAuthenticated: false, isLoading: false, requiresTwoFactor: false, twoFactorChallengeToken: null, sessionError: null })
   },
