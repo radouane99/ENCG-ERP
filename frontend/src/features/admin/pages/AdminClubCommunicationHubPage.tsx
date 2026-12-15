@@ -173,40 +173,37 @@ export const AdminClubCommunicationHubPage: React.FC<{ initialTab?: HubTab }> = 
 
   return (
     <div className="space-y-6 pb-10">
-      {/* Zellige Hero Banner */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0c2340] via-[#13325b] to-[#0a1c33] text-white p-6 shadow-xl border border-amber-400/20">
-        <div className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-amber-400 via-emerald-400 to-amber-500" />
-        <div className="relative flex flex-wrap items-center justify-between gap-4">
+      {/* Zellige Hero Banner — Compact & Scannable */}
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#0c2340] via-[#13325b] to-[#0a1c33] text-white p-5 shadow-lg border border-amber-400/20">
+        <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-amber-400 via-emerald-400 to-amber-500" />
+        <div className="relative flex flex-wrap items-center justify-between gap-3">
           <div>
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/15 border border-amber-400/30 text-amber-300 text-[11px] font-bold uppercase tracking-wider">
-              <Sparkles className="w-3.5 h-3.5" /> ENCG Fès · Service Communication &amp; Vie Associative
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-400/15 border border-amber-400/30 text-amber-300 text-[10px] font-bold uppercase tracking-wider">
+              <Sparkles className="w-3 h-3" /> ENCG Fès · Service Communication &amp; Vie Associative
             </span>
-            <h1 className="text-2xl sm:text-3xl font-extrabold mt-2 tracking-tight">
+            <h1 className="text-xl sm:text-2xl font-extrabold mt-1.5 tracking-tight">
               Pilotage des Clubs, Événements, Affiches &amp; Budgets
             </h1>
-            <p className="text-xs sm:text-sm text-slate-300 mt-1 max-w-2xl">
-              Espace dédié Agent Communication : identité &amp; logos des clubs, agenda campus anti-conflit, validation charte graphique, QR pointage &amp; attestations PDF, autorisations sécurité et rapport annuel Direction.
-            </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => void handleDownloadExcel()}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-100 text-xs font-bold transition"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-100 text-xs font-bold transition"
             >
               <FileSpreadsheet className="w-4 h-4 text-emerald-300" /> Excel Comptable
             </button>
             <button
               type="button"
               onClick={() => void handleDownloadPdf('/clubs/communication/annual-report-pdf', 'Rapport Annuel')}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs font-bold transition"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs font-bold transition"
             >
               <Download className="w-4 h-4 text-amber-300" /> Rapport Annuel PDF
             </button>
             <button
               type="button"
               onClick={() => setShowCreateAct(true)}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-[#0c2340] text-xs font-extrabold shadow-lg transition"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-[#0c2340] text-xs font-extrabold shadow-md transition"
             >
               <Plus className="w-4 h-4" /> Nouvelle Activité
             </button>
@@ -267,36 +264,48 @@ export const AdminClubCommunicationHubPage: React.FC<{ initialTab?: HubTab }> = 
         </div>
       </div>
 
-      {/* Navigation Tabs */}
-      <div className="flex overflow-x-auto gap-2 pb-1">
-        {([
-          { id: 'ranking' as HubTab, label: 'Classement & Clubs Actifs', icon: Trophy },
-          { id: 'governance' as HubTab, label: `Créations & Présidents${(kpis?.pending_creation_requests_count ?? 0) > 0 ? ` (${kpis?.pending_creation_requests_count})` : ''}`, icon: Crown },
-          { id: 'identity' as HubTab, label: 'Identité & Clubs', icon: Sparkles },
-          { id: 'activities' as HubTab, label: `Activités, Affiches & QR (${data?.activities.length ?? 0})`, icon: Camera },
-          { id: 'calendar' as HubTab, label: `Calendrier Anti-Conflit${(kpis?.conflicts_count ?? 0) > 0 ? ` (${kpis?.conflicts_count})` : ''}`, icon: Calendar },
-          { id: 'budgets' as HubTab, label: 'Budgets & Dépenses', icon: DollarSign },
-          { id: 'growth' as HubTab, label: `Recrutement, Sponsors & Passation${(kpis?.pending_applications_count ?? 0) > 0 ? ` (${kpis?.pending_applications_count})` : ''}`, icon: Briefcase },
-          { id: 'messages' as HubTab, label: `Messagerie & Demandes${(kpis?.replied_threads_count ?? 0) > 0 ? ` (${kpis?.replied_threads_count}✓)` : ''}`, icon: MessageSquare },
-          { id: 'equipment' as HubTab, label: `Matériel, Badges & Awards${(kpis?.overdue_equipment_count ?? 0) > 0 ? ` (⚠${kpis?.overdue_equipment_count})` : ''}`, icon: Package },
-        ]).map((t) => {
-          const Icon = t.icon;
-          const active = activeTab === t.id;
-          return (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => setActiveTab(t.id)}
-              className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition ${
-                active
-                  ? 'bg-[#0c2340] text-white shadow-md'
-                  : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800'
-              }`}
-            >
-              <Icon className="w-4 h-4" /> {t.label}
-            </button>
-          );
-        })}
+      {/* Navigation Tabs — Zero Horizontal Scroll, All Visible at a Glance */}
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-2 shadow-sm">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1.5">
+          {([
+            { id: 'ranking' as HubTab, label: 'Classement', icon: Trophy, badge: null, badgeCls: '' },
+            { id: 'governance' as HubTab, label: 'Créations & Présidents', icon: Crown, badge: (kpis?.pending_creation_requests_count ?? 0) > 0 ? String(kpis?.pending_creation_requests_count) : null, badgeCls: 'bg-amber-400 text-[#0c2340]' },
+            { id: 'identity' as HubTab, label: 'Identité & Logos', icon: Sparkles, badge: null, badgeCls: '' },
+            { id: 'activities' as HubTab, label: 'Activités & Affiches', icon: Camera, badge: String(data?.activities.length ?? 0), badgeCls: 'bg-sky-100 text-sky-800 dark:bg-sky-900/50 dark:text-sky-200' },
+            { id: 'calendar' as HubTab, label: 'Calendrier Campus', icon: Calendar, badge: (kpis?.conflicts_count ?? 0) > 0 ? `⚠ ${kpis?.conflicts_count}` : null, badgeCls: 'bg-rose-500 text-white' },
+            { id: 'budgets' as HubTab, label: 'Budgets & Dépenses', icon: DollarSign, badge: null, badgeCls: '' },
+            { id: 'messages' as HubTab, label: 'Messagerie & Forms', icon: MessageSquare, badge: (kpis?.replied_threads_count ?? 0) > 0 ? `${kpis?.replied_threads_count}✓` : null, badgeCls: 'bg-emerald-500 text-white' },
+            { id: 'growth' as HubTab, label: 'Sponsors & Recrut.', icon: Briefcase, badge: (kpis?.pending_applications_count ?? 0) > 0 ? String(kpis?.pending_applications_count) : null, badgeCls: 'bg-indigo-500 text-white' },
+            { id: 'equipment' as HubTab, label: 'Matériel, Badges & TV', icon: Package, badge: (kpis?.overdue_equipment_count ?? 0) > 0 ? `⚠ ${kpis?.overdue_equipment_count}` : null, badgeCls: 'bg-rose-500 text-white' },
+          ]).map((t) => {
+            const Icon = t.icon;
+            const active = activeTab === t.id;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setActiveTab(t.id)}
+                className={`flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-xs font-bold transition text-left ${
+                  active
+                    ? 'bg-[#0c2340] text-white shadow-md ring-2 ring-amber-400/50'
+                    : 'bg-slate-50/80 dark:bg-slate-800/50 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+                }`}
+              >
+                <span className="inline-flex items-center gap-2 min-w-0">
+                  <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-amber-300' : 'text-slate-500 dark:text-slate-400'}`} />
+                  <span className="truncate">{t.label}</span>
+                </span>
+                {t.badge && (
+                  <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-extrabold shrink-0 ${
+                    active ? 'bg-amber-400 text-[#0c2340]' : t.badgeCls
+                  }`}>
+                    {t.badge}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* TAB 1: RANKING */}
