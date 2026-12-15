@@ -36,6 +36,7 @@ export const AdminClubCommunicationHubPage: React.FC<{ initialTab?: HubTab }> = 
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<HubTab>(initialTab);
   const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [academicYear, setAcademicYear] = useState<string>('all');
   const [selectedActivityId, setSelectedActivityId] = useState<string | null>(null);
   const [showCreateAct, setShowCreateAct] = useState(false);
   const [editingBudgetClub, setEditingBudgetClub] = useState<ClubStat | null>(null);
@@ -58,7 +59,8 @@ export const AdminClubCommunicationHubPage: React.FC<{ initialTab?: HubTab }> = 
 
   const loadOverview = useCallback(async () => {
     try {
-      const res = await api.get('/clubs/communication/overview');
+      const qs = academicYear && academicYear !== 'all' ? `?academic_year=${encodeURIComponent(academicYear)}` : '';
+      const res = await api.get(`/clubs/communication/overview${qs}`);
       const payload = res.data?.data as HubOverview;
       setData(payload);
       if (payload?.clubs?.length && actForm.club_id === 0) {
@@ -69,7 +71,7 @@ export const AdminClubCommunicationHubPage: React.FC<{ initialTab?: HubTab }> = 
     } finally {
       setLoading(false);
     }
-  }, [actForm.club_id]);
+  }, [actForm.club_id, academicYear]);
 
   useEffect(() => {
     void loadOverview();
@@ -186,6 +188,17 @@ export const AdminClubCommunicationHubPage: React.FC<{ initialTab?: HubTab }> = 
             </h1>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            <select
+              aria-label="Année Universitaire"
+              value={academicYear}
+              onChange={(e) => setAcademicYear(e.target.value)}
+              className="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-amber-300/40 text-amber-200 text-xs font-bold focus:outline-none cursor-pointer"
+            >
+              <option value="all" className="text-slate-900">Toutes les années</option>
+              {(data?.available_years || []).map((yr) => (
+                <option key={yr} value={yr} className="text-slate-900">Année {yr}</option>
+              ))}
+            </select>
             <button
               type="button"
               onClick={() => void handleDownloadExcel()}
@@ -195,7 +208,10 @@ export const AdminClubCommunicationHubPage: React.FC<{ initialTab?: HubTab }> = 
             </button>
             <button
               type="button"
-              onClick={() => void handleDownloadPdf('/clubs/communication/annual-report-pdf', 'Rapport Annuel')}
+              onClick={() => void handleDownloadPdf(
+                `/clubs/communication/annual-report-pdf${academicYear !== 'all' ? `?academic_year=${encodeURIComponent(academicYear)}` : ''}`,
+                'Rapport Annuel'
+              )}
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs font-bold transition"
             >
               <Download className="w-4 h-4 text-amber-300" /> Rapport Annuel PDF

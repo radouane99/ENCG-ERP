@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Mail\ClubCertificateMail;
 use App\Mail\ClubCommunicationMail;
 use App\Models\Club;
 use App\Models\Institution;
@@ -323,7 +324,16 @@ class ClubCommunicationController extends Controller
         return $conflicts;
     }
 
-    private function buildOverviewData(Institution $institution): array
+    private function inferAcademicYear(?string $dateStr): string
+    {
+        $ts = $dateStr ? strtotime($dateStr) : false;
+        $year = $ts ? (int) date('Y', $ts) : (int) date('Y');
+        $month = $ts ? (int) date('m', $ts) : (int) date('m');
+
+        return $month >= 9 ? $year.'-'.($year + 1) : ($year - 1).'-'.$year;
+    }
+
+    private function buildOverviewData(Institution $institution, ?string $academicYearFilter = null): array
     {
         $store = $this->getStore($institution);
         $budgetsMap = $store['budgets'];
@@ -387,10 +397,30 @@ class ClubCommunicationController extends Controller
                 'total_spent_dh' => round($totalSpent, 2),
                 'photos' => $photos,
                 'photos_count' => count($photos),
+                'academic_year' => ! empty($act['academic_year'])
+                    ? (string) $act['academic_year']
+                    : $this->inferAcademicYear((string) ($act['event_date'] ?? '')),
             ]);
         }, $activities);
 
         usort($enrichedActivities, fn ($a, $b) => strcmp((string) ($b['event_date'] ?? ''), (string) ($a['event_date'] ?? '')));
+
+        $currentAcYear = $this->inferAcademicYear(now()->format('Y-m-d'));
+        $availableYears = array_values(array_unique(array_merge(
+            [$currentAcYear],
+            array_filter(array_column($enrichedActivities, 'academic_year'))
+        )));
+        rsort($availableYears);
+
+        $selectedAcYear = trim((string) ($academicYearFilter ?? ''));
+        if ($selectedAcYear !== '' && strtolower($selectedAcYear) !== 'all') {
+            $enrichedActivities = array_values(array_filter(
+                $enrichedActivities,
+                fn ($a) => ($a['academic_year'] ?? '') === $selectedAcYear
+            ));
+        } else {
+            $selectedAcYear = 'all';
+        }
 
         $conflicts = $this->detectConflicts($enrichedActivities);
 
@@ -586,6 +616,8 @@ class ClubCommunicationController extends Controller
             'threads' => $threads,
             'equipment' => $equipment,
             'creation_requests' => $creationRequests,
+            'selected_academic_year' => $selectedAcYear,
+            'available_years' => $availableYears,
         ];
     }
 
@@ -595,10 +627,11 @@ class ClubCommunicationController extends Controller
     public function overview(Request $request): JsonResponse
     {
         $institution = Institution::find($request->user()->institution_id ?? 1) ?? Institution::first();
+        $academicYear = $request->query('academic_year');
 
         return response()->json([
             'success' => true,
-            'data' => $this->buildOverviewData($institution),
+            'data' => $this->buildOverviewData($institution, is_string($academicYear) ? $academicYear : null),
         ]);
     }
 
@@ -1443,7 +1476,7 @@ class ClubCommunicationController extends Controller
         string $certRef
     ) {
         $frontendUrl = rtrim((string) (config('app.frontend_url') ?: 'https://erp.irsale.fr'), '/');
-        $verifyUrl = $frontendUrl.'/evenement/presence/'.($activity['checkin_token'] ?? '');
+        $verifyUrl = $frontendUrl.'/verifier-certificat/'.urlencode($certRef);
         $theme = array_merge([
             'preset' => 'royal_fassi',
             'primary_color' => '#0c2340',
@@ -1485,6 +1518,7 @@ class ClubCommunicationController extends Controller
             $scope = 'all';
         }
 
+        $frontendUrl = rtrim((string) (config('app.frontend_url') ?: 'https://erp.irsale.fr'), '/');
         $items = [];
         if (in_array($scope, ['speakers', 'all'], true)) {
             foreach ($activity['speakers'] ?? [] as $idx => $sp) {
@@ -1492,12 +1526,14 @@ class ClubCommunicationController extends Controller
                 if ($name === '') {
                     continue;
                 }
+                $certRef = 'CERT-SPK-'.strtoupper(substr(md5($activityId.'|'.$idx.'|'.$name), 0, 8));
                 $items[] = [
                     'type' => 'speaker',
                     'recipientName' => $name,
                     'recipientRole' => trim((string) ($sp['role'] ?? '')) ?: 'Intervenant(e)',
                     'recipientOrg' => trim((string) ($sp['organization'] ?? '')) ?: 'ENCG Fès',
-                    'certRef' => 'CERT-SPK-'.strtoupper(substr(md5($activityId.'|'.$idx.'|'.$name), 0, 8)),
+                    'certRef' => $certRef,
+                    'qrBase64' => $this->makeQrDataUri($frontendUrl.'/verifier-certificat/'.urlencode($certRef), 96),
                 ];
             }
         }
@@ -1508,12 +1544,14 @@ class ClubCommunicationController extends Controller
                 if ($name === '') {
                     continue;
                 }
+                $certRef = trim((string) ($att['ref'] ?? '')) ?: ('CERT-ATT-'.strtoupper(substr(md5($activityId.'|'.$idx.'|'.$name), 0, 8)));
                 $items[] = [
                     'type' => 'participant',
                     'recipientName' => $name,
                     'recipientRole' => ($att['attendee_type'] ?? 'student') === 'student' ? 'Étudiant(e) Participant(e)' : 'Invité(e) Participant(e)',
                     'recipientOrg' => trim((string) ($att['filiere_or_org'] ?? '')) ?: 'ENCG Fès',
-                    'certRef' => trim((string) ($att['ref'] ?? '')) ?: ('CERT-ATT-'.strtoupper(substr(md5($activityId.'|'.$idx.'|'.$name), 0, 8))),
+                    'certRef' => $certRef,
+                    'qrBase64' => $this->makeQrDataUri($frontendUrl.'/verifier-certificat/'.urlencode($certRef), 96),
                 ];
             }
         }
@@ -1525,8 +1563,6 @@ class ClubCommunicationController extends Controller
             ], 422);
         }
 
-        $frontendUrl = rtrim((string) (config('app.frontend_url') ?: 'https://erp.irsale.fr'), '/');
-        $verifyUrl = $frontendUrl.'/evenement/presence/'.($activity['checkin_token'] ?? '');
         $theme = array_merge([
             'preset' => 'royal_fassi',
             'primary_color' => '#0c2340',
@@ -1540,7 +1576,7 @@ class ClubCommunicationController extends Controller
             'club' => $club,
             'items' => $items,
             'dateIssued' => now()->format('d/m/Y'),
-            'qrBase64' => $this->makeQrDataUri($verifyUrl, 96),
+            'qrBase64' => $items[0]['qrBase64'] ?? '',
             'clubLogoBase64' => $this->publicImageToBase64($club['logo_url'] ?? null),
             'clubStampBase64' => $this->publicImageToBase64($club['stamp_url'] ?? null),
             'zelligeFriezeBase64' => $this->makeZelligeFriezeDataUri((string) $theme['primary_color'], (string) $theme['accent_color']),
@@ -1551,11 +1587,372 @@ class ClubCommunicationController extends Controller
         return $pdf->stream('Lot_Certificats_'.$scope.'_'.Str::slug($activity['title'] ?? 'event').'.pdf');
     }
 
+    public function publicVerifyCertificate(string $ref): JsonResponse
+    {
+        $cleanRef = strtoupper(trim(urldecode($ref)));
+        $institution = Institution::first();
+        if (! $institution || $cleanRef === '') {
+            return response()->json(['verified' => false, 'message' => 'Référence introuvable ou invalide.'], 404);
+        }
+
+        $overview = $this->buildOverviewData($institution);
+        $clubsById = collect($overview['clubs'])->keyBy('id');
+
+        foreach ($overview['activities'] as $act) {
+            $actId = (string) ($act['id'] ?? '');
+            $club = $clubsById->get((int) ($act['club_id'] ?? 0));
+
+            foreach ($act['attendees'] ?? [] as $idx => $att) {
+                $name = trim((string) ($att['full_name'] ?? ''));
+                $storedRef = strtoupper(trim((string) ($att['ref'] ?? '')));
+                $fallbackBatchRef = 'CERT-ATT-'.strtoupper(substr(md5($actId.'|'.$idx.'|'.$name), 0, 8));
+                $singleRef = 'CERT-'.strtoupper(substr(md5($actId.$name.'participant'), 0, 8));
+
+                if ($cleanRef === $storedRef || $cleanRef === $fallbackBatchRef || $cleanRef === $singleRef) {
+                    return response()->json([
+                        'verified' => true,
+                        'data' => [
+                            'cert_ref' => $cleanRef,
+                            'type' => 'participant',
+                            'type_label' => 'Attestation de Participation',
+                            'recipient_name' => $name,
+                            'recipient_role' => ($att['attendee_type'] ?? 'student') === 'student' ? 'Étudiant(e) Participant(e)' : 'Invité(e) Participant(e)',
+                            'recipient_org' => trim((string) ($att['filiere_or_org'] ?? '')) ?: 'ENCG Fès',
+                            'activity_title' => $act['title'] ?? '',
+                            'event_date' => $act['event_date'] ?? '',
+                            'location' => $act['location'] ?? 'ENCG Fès',
+                            'club_name' => $club['name'] ?? ($act['club_name'] ?? 'Club ENCG Fès'),
+                            'club_logo_url' => $club['logo_url'] ?? null,
+                            'president_name' => $club['president_name'] ?? 'Bureau Exécutif',
+                            'academic_year' => $act['academic_year'] ?? $this->inferAcademicYear($act['event_date'] ?? null),
+                        ],
+                    ]);
+                }
+            }
+
+            foreach ($act['speakers'] ?? [] as $idx => $sp) {
+                $name = trim((string) ($sp['name'] ?? ''));
+                if ($name === '') {
+                    continue;
+                }
+                $batchRef = 'CERT-SPK-'.strtoupper(substr(md5($actId.'|'.$idx.'|'.$name), 0, 8));
+                $singleRef = 'CERT-'.strtoupper(substr(md5($actId.$name.'speaker'), 0, 8));
+
+                if ($cleanRef === $batchRef || $cleanRef === $singleRef) {
+                    return response()->json([
+                        'verified' => true,
+                        'data' => [
+                            'cert_ref' => $cleanRef,
+                            'type' => 'speaker',
+                            'type_label' => 'Certificat de Remerciement',
+                            'recipient_name' => $name,
+                            'recipient_role' => trim((string) ($sp['role'] ?? '')) ?: 'Intervenant(e) Invité(e)',
+                            'recipient_org' => trim((string) ($sp['organization'] ?? '')) ?: 'ENCG Fès',
+                            'activity_title' => $act['title'] ?? '',
+                            'event_date' => $act['event_date'] ?? '',
+                            'location' => $act['location'] ?? 'ENCG Fès',
+                            'club_name' => $club['name'] ?? ($act['club_name'] ?? 'Club ENCG Fès'),
+                            'club_logo_url' => $club['logo_url'] ?? null,
+                            'president_name' => $club['president_name'] ?? 'Bureau Exécutif',
+                            'academic_year' => $act['academic_year'] ?? $this->inferAcademicYear($act['event_date'] ?? null),
+                        ],
+                    ]);
+                }
+            }
+        }
+
+        return response()->json([
+            'verified' => false,
+            'message' => 'Aucun certificat officiel ENCG Fès ne correspond à cette référence.',
+        ], 404);
+    }
+
+    public function addManualAttendee(Request $request, string $activityId): JsonResponse
+    {
+        $validated = $request->validate([
+            'full_name' => 'required|string|max:140',
+            'cne_or_cin' => 'nullable|string|max:40',
+            'filiere_or_org' => 'nullable|string|max:140',
+            'email' => 'nullable|email|max:140',
+            'attendee_type' => 'nullable|in:student,guest',
+        ]);
+
+        $institution = Institution::find($request->user()->institution_id ?? 1) ?? Institution::first();
+        $store = $this->getStore($institution);
+        $idx = collect($store['activities'])->search(fn ($a) => ($a['id'] ?? '') === $activityId);
+        if ($idx === false) {
+            return response()->json(['success' => false, 'message' => 'Activité introuvable.'], 404);
+        }
+
+        $attendees = is_array($store['activities'][$idx]['attendees'] ?? null) ? $store['activities'][$idx]['attendees'] : [];
+        $fullName = trim((string) $validated['full_name']);
+        $cneOrCin = strtoupper(trim((string) ($validated['cne_or_cin'] ?? '')));
+
+        $entry = [
+            'ref' => 'CERT-'.strtoupper(substr(bin2hex(random_bytes(5)), 0, 8)),
+            'full_name' => $fullName,
+            'cne_or_cin' => $cneOrCin !== '' ? $cneOrCin : 'MANUEL',
+            'filiere_or_org' => trim((string) ($validated['filiere_or_org'] ?? '')) ?: 'ENCG Fès',
+            'email' => trim((string) ($validated['email'] ?? '')),
+            'attendee_type' => $validated['attendee_type'] ?? 'student',
+            'source' => 'manual',
+            'checked_in_at' => now()->toIso8601String(),
+        ];
+
+        $attendees[] = $entry;
+        $store['activities'][$idx]['attendees'] = $attendees;
+        $store['activities'][$idx]['participants_count'] = max((int) ($store['activities'][$idx]['participants_count'] ?? 0), count($attendees));
+        $this->saveStore($institution, $store);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Participant ajouté avec succès.',
+            'data' => $entry,
+        ], 201);
+    }
+
+    public function importAttendeesCsv(Request $request, string $activityId): JsonResponse
+    {
+        $request->validate([
+            'file' => 'required|file|max:4096',
+        ]);
+
+        $institution = Institution::find($request->user()->institution_id ?? 1) ?? Institution::first();
+        $store = $this->getStore($institution);
+        $idx = collect($store['activities'])->search(fn ($a) => ($a['id'] ?? '') === $activityId);
+        if ($idx === false) {
+            return response()->json(['success' => false, 'message' => 'Activité introuvable.'], 404);
+        }
+
+        $raw = (string) file_get_contents($request->file('file')->getRealPath());
+        $raw = preg_replace('/^\xEF\xBB\xBF/', '', $raw) ?? $raw;
+        if (! mb_check_encoding($raw, 'UTF-8')) {
+            $raw = mb_convert_encoding($raw, 'UTF-8', 'Windows-1252,ISO-8859-1');
+        }
+
+        $lines = preg_split('/\r\n|\r|\n/', trim($raw)) ?: [];
+        if (count($lines) === 0) {
+            return response()->json(['success' => false, 'message' => 'Fichier CSV vide.'], 422);
+        }
+
+        $firstLine = $lines[0];
+        $delimiter = substr_count($firstLine, ';') >= substr_count($firstLine, ',') ? ';' : ',';
+        $headers = array_map(fn ($h) => mb_strtolower(trim((string) $h)), str_getcsv($firstLine, $delimiter));
+        $hasHeader = collect($headers)->contains(fn ($h) => str_contains($h, 'nom') || str_contains($h, 'name') || str_contains($h, 'cne') || str_contains($h, 'email'));
+        $startIdx = $hasHeader ? 1 : 0;
+
+        $attendees = is_array($store['activities'][$idx]['attendees'] ?? null) ? $store['activities'][$idx]['attendees'] : [];
+        $existingKeys = [];
+        foreach ($attendees as $a) {
+            $existingKeys[mb_strtolower(trim((string) ($a['full_name'] ?? ''))).'|'.strtoupper(trim((string) ($a['cne_or_cin'] ?? '')))] = true;
+        }
+
+        $imported = 0;
+        $skipped = 0;
+        for ($i = $startIdx; $i < count($lines); $i++) {
+            if (trim($lines[$i]) === '') {
+                continue;
+            }
+            $cols = str_getcsv($lines[$i], $delimiter);
+            $name = '';
+            $cne = '';
+            $org = 'ENCG Fès';
+            $email = '';
+            $type = 'student';
+
+            if ($hasHeader) {
+                foreach ($headers as $ci => $h) {
+                    $val = trim((string) ($cols[$ci] ?? ''));
+                    if ($val === '') {
+                        continue;
+                    }
+                    if (str_contains($h, 'nom') || str_contains($h, 'name') || str_contains($h, 'participant')) {
+                        $name = $name === '' ? $val : $name.' '.$val;
+                    } elseif (str_contains($h, 'cne') || str_contains($h, 'cin') || str_contains($h, 'code')) {
+                        $cne = strtoupper($val);
+                    } elseif (str_contains($h, 'email') || str_contains($h, 'mail')) {
+                        $email = $val;
+                    } elseif (str_contains($h, 'fili') || str_contains($h, 'org') || str_contains($h, 'entrep') || str_contains($h, 'groupe')) {
+                        $org = $val;
+                    } elseif (str_contains($h, 'type') && (str_contains(mb_strtolower($val), 'invit') || str_contains(mb_strtolower($val), 'guest'))) {
+                        $type = 'guest';
+                    }
+                }
+            } else {
+                $name = trim((string) ($cols[0] ?? ''));
+                $cne = strtoupper(trim((string) ($cols[1] ?? '')));
+                $org = trim((string) ($cols[2] ?? '')) ?: 'ENCG Fès';
+                $email = trim((string) ($cols[3] ?? ''));
+            }
+
+            if ($name === '') {
+                $skipped++;
+                continue;
+            }
+
+            $key = mb_strtolower($name).'|'.($cne !== '' ? $cne : 'IMPORT');
+            if (isset($existingKeys[$key])) {
+                $skipped++;
+                continue;
+            }
+            $existingKeys[$key] = true;
+
+            $attendees[] = [
+                'ref' => 'CERT-'.strtoupper(substr(bin2hex(random_bytes(5)), 0, 8)),
+                'full_name' => $name,
+                'cne_or_cin' => $cne !== '' ? $cne : 'IMPORT',
+                'filiere_or_org' => $org,
+                'email' => filter_var($email, FILTER_VALIDATE_EMAIL) ? $email : '',
+                'attendee_type' => $type,
+                'source' => 'csv_import',
+                'checked_in_at' => now()->toIso8601String(),
+            ];
+            $imported++;
+        }
+
+        $store['activities'][$idx]['attendees'] = $attendees;
+        $store['activities'][$idx]['participants_count'] = max((int) ($store['activities'][$idx]['participants_count'] ?? 0), count($attendees));
+        $this->saveStore($institution, $store);
+
+        return response()->json([
+            'success' => true,
+            'message' => "{$imported} participant(s) importé(s) avec succès".($skipped > 0 ? " ({$skipped} ignoré(s) / doublons)." : '.'),
+            'data' => ['imported' => $imported, 'skipped' => $skipped, 'total' => count($attendees)],
+        ]);
+    }
+
+    public function sendCertificatesEmail(Request $request, string $activityId): JsonResponse
+    {
+        $validated = $request->validate([
+            'scope' => 'nullable|in:speakers,participants,all',
+        ]);
+        $scope = $validated['scope'] ?? 'all';
+
+        $institution = Institution::find($request->user()->institution_id ?? 1) ?? Institution::first();
+        $overview = $this->buildOverviewData($institution);
+        $activity = collect($overview['activities'])->firstWhere('id', $activityId);
+        if (! $activity) {
+            return response()->json(['success' => false, 'message' => 'Activité introuvable.'], 404);
+        }
+
+        $club = collect($overview['clubs'])->firstWhere('id', (int) $activity['club_id']);
+        $frontendUrl = rtrim((string) (config('app.frontend_url') ?: 'https://erp.irsale.fr'), '/');
+        $theme = array_merge([
+            'preset' => 'royal_fassi',
+            'primary_color' => '#0c2340',
+            'accent_color' => '#c59b27',
+            'border_style' => 'zellige_royal',
+            'custom_footer' => '',
+        ], is_array($club['cert_theme'] ?? null) ? $club['cert_theme'] : []);
+
+        $clubLogoBase64 = $this->publicImageToBase64($club['logo_url'] ?? null);
+        $clubStampBase64 = $this->publicImageToBase64($club['stamp_url'] ?? null);
+        $zelligeFriezeBase64 = $this->makeZelligeFriezeDataUri((string) $theme['primary_color'], (string) $theme['accent_color']);
+        $encgLogoBase64 = $this->localAssetToBase64('images/encg-fes-logo.png');
+
+        $targets = [];
+        if (in_array($scope, ['speakers', 'all'], true)) {
+            foreach ($activity['speakers'] ?? [] as $idx => $sp) {
+                $name = trim((string) ($sp['name'] ?? ''));
+                if ($name === '') {
+                    continue;
+                }
+                $targets[] = [
+                    'type' => 'speaker',
+                    'name' => $name,
+                    'role' => trim((string) ($sp['role'] ?? '')) ?: 'Intervenant(e)',
+                    'org' => trim((string) ($sp['organization'] ?? '')) ?: 'ENCG Fès',
+                    'email' => trim((string) ($sp['email'] ?? '')),
+                    'ref' => 'CERT-SPK-'.strtoupper(substr(md5($activityId.'|'.$idx.'|'.$name), 0, 8)),
+                ];
+            }
+        }
+        if (in_array($scope, ['participants', 'all'], true)) {
+            foreach ($activity['attendees'] ?? [] as $idx => $att) {
+                $name = trim((string) ($att['full_name'] ?? ''));
+                if ($name === '') {
+                    continue;
+                }
+                $targets[] = [
+                    'type' => 'participant',
+                    'name' => $name,
+                    'role' => ($att['attendee_type'] ?? 'student') === 'student' ? 'Étudiant(e) Participant(e)' : 'Invité(e) Participant(e)',
+                    'org' => trim((string) ($att['filiere_or_org'] ?? '')) ?: 'ENCG Fès',
+                    'email' => trim((string) ($att['email'] ?? '')),
+                    'ref' => trim((string) ($att['ref'] ?? '')) ?: ('CERT-ATT-'.strtoupper(substr(md5($activityId.'|'.$idx.'|'.$name), 0, 8))),
+                ];
+            }
+        }
+
+        $sent = 0;
+        $skippedNoEmail = 0;
+        $failed = 0;
+
+        foreach ($targets as $t) {
+            if (! filter_var($t['email'], FILTER_VALIDATE_EMAIL)) {
+                $skippedNoEmail++;
+                continue;
+            }
+            try {
+                $verifyUrl = $frontendUrl.'/verifier-certificat/'.urlencode($t['ref']);
+                $pdfBytes = Pdf::loadView('pdf.club_event_certificate', [
+                    'activity' => $activity,
+                    'club' => $club,
+                    'type' => $t['type'],
+                    'recipientName' => $t['name'],
+                    'recipientRole' => $t['role'],
+                    'recipientOrg' => $t['org'],
+                    'certRef' => $t['ref'],
+                    'dateIssued' => now()->format('d/m/Y'),
+                    'qrBase64' => $this->makeQrDataUri($verifyUrl, 96),
+                    'clubLogoBase64' => $clubLogoBase64,
+                    'clubStampBase64' => $clubStampBase64,
+                    'zelligeFriezeBase64' => $zelligeFriezeBase64,
+                    'certTheme' => $theme,
+                    'encgLogoBase64' => $encgLogoBase64,
+                ])->setPaper('a4', 'landscape')->setOptions(['isRemoteEnabled' => true])->output();
+
+                $filename = ($t['type'] === 'speaker' ? 'Certificat_' : 'Attestation_').Str::slug($t['name']).'.pdf';
+
+                Mail::to($t['email'])->send(new ClubCertificateMail(
+                    recipientName: $t['name'],
+                    clubName: (string) ($club['name'] ?? ($activity['club_name'] ?? 'Club ENCG Fès')),
+                    activityTitle: (string) ($activity['title'] ?? 'Événement ENCG Fès'),
+                    eventDate: (string) ($activity['event_date'] ?? now()->format('d/m/Y')),
+                    location: (string) ($activity['location'] ?? 'ENCG Fès'),
+                    certificateType: $t['type'],
+                    certRef: $t['ref'],
+                    verifyUrl: $verifyUrl,
+                    pdfBytes: $pdfBytes,
+                    pdfFilename: $filename,
+                ));
+                $sent++;
+            } catch (\Throwable) {
+                $failed++;
+            }
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => $sent > 0
+                ? "{$sent} certificat(s) PDF envoyé(s) par email !".($skippedNoEmail > 0 ? " ({$skippedNoEmail} sans email)." : '')
+                : "Aucun email envoyé ({$skippedNoEmail} bénéficiaire(s) sans adresse email renseignée).",
+            'data' => [
+                'sent_count' => $sent,
+                'skipped_no_email_count' => $skippedNoEmail,
+                'failed_count' => $failed,
+            ],
+        ]);
+    }
+
     public function downloadAnnualReportPdf(Request $request)
     {
         $institution = Institution::find($request->user()->institution_id ?? 1) ?? Institution::first();
-        $overview = $this->buildOverviewData($institution);
-        $academicYear = date('m') >= 9 ? date('Y').'-'.(date('Y') + 1) : (date('Y') - 1).'-'.date('Y');
+        $requestedYear = trim((string) $request->query('academic_year', ''));
+        $overview = $this->buildOverviewData($institution, $requestedYear !== '' ? $requestedYear : null);
+        $academicYear = ($requestedYear !== '' && strtolower($requestedYear) !== 'all')
+            ? $requestedYear
+            : (date('m') >= 9 ? date('Y').'-'.(date('Y') + 1) : (date('Y') - 1).'-'.date('Y'));
 
         // Collect up to 6 recent event photos as base64 for the report gallery
         $featuredPhotos = [];
@@ -3000,6 +3397,33 @@ class ClubCommunicationController extends Controller
         abort_if(! $this->assertPresidentOwnsActivity($request, $activityId), 403, 'Accès refusé.');
 
         return $this->downloadCertificatesBatchPdf($request, $activityId);
+    }
+
+    public function studentMyClubAddManualAttendee(Request $request, string $activityId): JsonResponse
+    {
+        if (! $this->assertPresidentOwnsActivity($request, $activityId)) {
+            return response()->json(['success' => false, 'message' => 'Accès refusé.'], 403);
+        }
+
+        return $this->addManualAttendee($request, $activityId);
+    }
+
+    public function studentMyClubImportAttendeesCsv(Request $request, string $activityId): JsonResponse
+    {
+        if (! $this->assertPresidentOwnsActivity($request, $activityId)) {
+            return response()->json(['success' => false, 'message' => 'Accès refusé.'], 403);
+        }
+
+        return $this->importAttendeesCsv($request, $activityId);
+    }
+
+    public function studentMyClubSendCertificatesEmail(Request $request, string $activityId): JsonResponse
+    {
+        if (! $this->assertPresidentOwnsActivity($request, $activityId)) {
+            return response()->json(['success' => false, 'message' => 'Accès refusé.'], 403);
+        }
+
+        return $this->sendCertificatesEmail($request, $activityId);
     }
 
     public function studentMyClubAttendancePdf(Request $request, string $activityId)

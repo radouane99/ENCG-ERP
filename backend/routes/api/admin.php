@@ -1369,6 +1369,9 @@ Route::middleware(['auth:sanctum', 'institution.context', 'role:communication-cl
     Route::get('clubs/communication/activities/{activityId}/authorization-pdf', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'downloadAuthorizationPdf']);
     Route::get('clubs/communication/activities/{activityId}/certificate-pdf', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'downloadCertificatePdf']);
     Route::get('clubs/communication/activities/{activityId}/certificates-batch-pdf', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'downloadCertificatesBatchPdf']);
+    Route::post('clubs/communication/activities/{activityId}/attendees', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'addManualAttendee']);
+    Route::post('clubs/communication/activities/{activityId}/attendees/import-csv', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'importAttendeesCsv'])->middleware('throttle:uploads');
+    Route::post('clubs/communication/activities/{activityId}/send-certificates-email', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'sendCertificatesEmail']);
     Route::get('clubs/communication/activities/{activityId}/attendance-pdf', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'downloadAttendanceListPdf']);
     Route::get('clubs/communication/activities/{activityId}/attendance-csv', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'exportAttendanceCsv']);
     Route::get('clubs/communication/annual-report-pdf', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'downloadAnnualReportPdf']);
@@ -1404,6 +1407,7 @@ Route::middleware('throttle:30,1')->group(function () {
     Route::post('public/club-events/{token}/checkin', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'publicEventCheckin']);
     Route::post('public/club-events/{token}/feedback', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'publicEventFeedback']);
     Route::get('public/club-events/{token}/certificate-pdf', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'publicCertificatePdf']);
+    Route::get('public/club-certificates/{ref}', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'publicVerifyCertificate']);
 });
 
 // ──────────────────────────────────────────────────────────────────────────────

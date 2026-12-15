@@ -140,6 +140,9 @@ $studentPortalRoutes = function () {
         Route::get('/my-club/activities/{activityId}/authorization-pdf', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'studentMyClubAuthorizationPdf']);
         Route::get('/my-club/activities/{activityId}/certificate-pdf', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'studentMyClubCertificatePdf']);
         Route::get('/my-club/activities/{activityId}/certificates-batch-pdf', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'studentMyClubCertificatesBatchPdf']);
+        Route::post('/my-club/activities/{activityId}/attendees', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'studentMyClubAddManualAttendee']);
+        Route::post('/my-club/activities/{activityId}/attendees/import-csv', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'studentMyClubImportAttendeesCsv'])->middleware('throttle:uploads');
+        Route::post('/my-club/activities/{activityId}/send-certificates-email', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'studentMyClubSendCertificatesEmail']);
         Route::get('/my-club/activities/{activityId}/attendance-pdf', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'studentMyClubAttendancePdf']);
         Route::get('/my-club/activities/{activityId}/attendance-csv', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'studentMyClubAttendanceCsv']);
         Route::post('/my-club/messages/{threadId}/reply', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'studentMyClubReplyThread']);

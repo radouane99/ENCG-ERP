@@ -162,8 +162,9 @@
                 <div class="sig-sub">{{ $club['president_name'] ?? 'Bureau Exécutif' }}</div>
               </td>
               <td>
-                @if(!empty($qrBase64))
-                  <img src="{{ $qrBase64 }}" style="height: 58px; border: 1.5px solid {{ $accent }}; padding: 3px; border-radius: 5px; background: #fff;" alt="QR">
+                @php $itemQr = $item['qrBase64'] ?? ($qrBase64 ?? null); @endphp
+                @if(!empty($itemQr))
+                  <img src="{{ $itemQr }}" style="height: 58px; border: 1.5px solid {{ $accent }}; padding: 3px; border-radius: 5px; background: #fff;" alt="QR">
                 @endif
                 <div style="font-size: 8px; color: #475569; margin-top: 3px;">Réf. Authentique : <strong>{{ $item['certRef'] }}</strong></div>
               </td>

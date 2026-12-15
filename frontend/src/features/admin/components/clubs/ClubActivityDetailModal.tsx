@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import {
   Award, Camera, CheckCircle2, ClipboardList, Copy, DollarSign, Download,
-  ExternalLink, FileText, Image as ImageIcon, Plus, Printer, QrCode, ShieldCheck,
-  Trash2, Upload, Users, X, XCircle,
+  ExternalLink, FileText, Image as ImageIcon, Mail, Plus, Printer, QrCode, ShieldCheck,
+  Trash2, Upload, UserPlus, Users, X, XCircle,
 } from 'lucide-react';
 import api from '@shared/lib/api';
 import { toast } from 'sonner';
@@ -29,7 +29,19 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, mode = 'age
   const [externalGuestsCount, setExternalGuestsCount] = useState(activity.external_guests_count);
   const [adminNote, setAdminNote] = useState(activity.admin_note || '');
   const [speakers, setSpeakers] = useState(activity.speakers || []);
-  const [newSpeaker, setNewSpeaker] = useState({ name: '', role: '', organization: '' });
+  const [newSpeaker, setNewSpeaker] = useState({ name: '', role: '', organization: '', email: '' });
+
+  // Manual attendee & CSV import state
+  const [manualAtt, setManualAtt] = useState({
+    full_name: '',
+    cne_or_cin: '',
+    filiere_or_org: '',
+    email: '',
+    attendee_type: 'student' as 'student' | 'guest',
+  });
+  const [addingManual, setAddingManual] = useState(false);
+  const [importingCsv, setImportingCsv] = useState(false);
+  const [sendingEmailScope, setSendingEmailScope] = useState<string | null>(null);
 
   // Logistics & Security state
   const [logistics, setLogistics] = useState<ClubLogistics>(activity.logistics);
@@ -190,6 +202,51 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, mode = 'age
     }
   };
 
+  const handleAddManualAttendee = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!manualAtt.full_name.trim()) return;
+    setAddingManual(true);
+    try {
+      await api.post(`${apiPrefix}/${activity.id}/attendees`, manualAtt);
+      setManualAtt({ full_name: '', cne_or_cin: '', filiere_or_org: '', email: '', attendee_type: 'student' });
+      toast.success('Participant ajouté à la liste officielle !');
+      await onRefresh();
+    } catch {
+      toast.error('Erreur lors de l’ajout du participant.');
+    } finally {
+      setAddingManual(false);
+    }
+  };
+
+  const handleImportCsv = async (file: File) => {
+    setImportingCsv(true);
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      const res = await api.post(`${apiPrefix}/${activity.id}/attendees/import-csv`, fd, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      toast.success(res.data?.message || 'Import CSV terminé !');
+      await onRefresh();
+    } catch {
+      toast.error('Échec import CSV (vérifiez le format du fichier).');
+    } finally {
+      setImportingCsv(false);
+    }
+  };
+
+  const handleSendEmails = async (scope: 'speakers' | 'participants' | 'all') => {
+    setSendingEmailScope(scope);
+    try {
+      const res = await api.post(`${apiPrefix}/${activity.id}/send-certificates-email`, { scope });
+      toast.success(res.data?.message || 'Envoi par email terminé.');
+    } catch {
+      toast.error('Erreur lors de l’envoi des certificats par email.');
+    } finally {
+      setSendingEmailScope(null);
+    }
+  };
+
   const checkinUrl = activity.checkin_url || `${window.location.origin}/evenement/presence/${activity.checkin_token}`;
   const qrImageSrc = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(checkinUrl)}`;
 
@@ -316,15 +373,27 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, mode = 'age
                     Intervenants &amp; Certificats de Remerciement PDF ({speakers.length})
                   </div>
                   {speakers.length > 0 && (
-                    <button
-                      type="button"
-                      disabled={downloadingBatch !== null}
-                      onClick={() => void openAuthPdf(`${apiPrefix}/${activity.id}/certificates-batch-pdf?scope=speakers`, 'Lot Certificats Intervenants', 'speakers')}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0c2340] hover:bg-[#16365f] text-amber-300 text-xs font-bold transition disabled:opacity-50"
-                    >
-                      <Printer className="w-3.5 h-3.5" />
-                      {downloadingBatch === 'speakers' ? 'Génération...' : `Tout imprimer — Lot PDF (${speakers.length})`}
-                    </button>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <button
+                        type="button"
+                        disabled={sendingEmailScope !== null}
+                        onClick={() => void handleSendEmails('speakers')}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold transition disabled:opacity-50"
+                        title="Envoyer par email le Certificat PDF à chaque intervenant ayant une adresse email"
+                      >
+                        <Mail className="w-3.5 h-3.5" />
+                        {sendingEmailScope === 'speakers' ? 'Envoi...' : 'Envoyer par Email'}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={downloadingBatch !== null}
+                        onClick={() => void openAuthPdf(`${apiPrefix}/${activity.id}/certificates-batch-pdf?scope=speakers`, 'Lot Certificats Intervenants', 'speakers')}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0c2340] hover:bg-[#16365f] text-amber-300 text-xs font-bold transition disabled:opacity-50"
+                      >
+                        <Printer className="w-3.5 h-3.5" />
+                        {downloadingBatch === 'speakers' ? 'Génération...' : `Tout imprimer — Lot PDF (${speakers.length})`}
+                      </button>
+                    </div>
                   )}
                 </div>
                 <div className="space-y-2">
@@ -334,6 +403,7 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, mode = 'age
                         <span className="font-bold text-slate-900 dark:text-white">{sp.name}</span>
                         {sp.role && <span className="text-slate-500"> · {sp.role}</span>}
                         {sp.organization && <span className="text-slate-500"> ({sp.organization})</span>}
+                        {sp.email && <span className="text-sky-600 dark:text-sky-400"> · {sp.email}</span>}
                       </div>
                       <div className="flex items-center gap-1.5">
                         <button
@@ -358,7 +428,7 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, mode = 'age
                   ))}
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-5 gap-2">
                   <input
                     value={newSpeaker.name}
                     onChange={(e) => setNewSpeaker({ ...newSpeaker, name: e.target.value })}
@@ -377,12 +447,19 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, mode = 'age
                     placeholder="Entreprise / Organisme"
                     className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-xs"
                   />
+                  <input
+                    type="email"
+                    value={newSpeaker.email}
+                    onChange={(e) => setNewSpeaker({ ...newSpeaker, email: e.target.value })}
+                    placeholder="Email (envoi PDF)"
+                    className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-xs"
+                  />
                   <button
                     type="button"
                     onClick={() => {
                       if (!newSpeaker.name.trim()) return;
                       setSpeakers([...speakers, newSpeaker]);
-                      setNewSpeaker({ name: '', role: '', organization: '' });
+                      setNewSpeaker({ name: '', role: '', organization: '', email: '' });
                     }}
                     className="inline-flex items-center justify-center gap-1 rounded-xl bg-slate-900 dark:bg-slate-700 text-white text-xs font-bold px-3 py-1.5"
                   >
@@ -706,16 +783,43 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, mode = 'age
                   </h4>
                   <div className="flex flex-wrap items-center gap-1.5">
                     {activity.attendees.length > 0 && (
-                      <button
-                        type="button"
-                        disabled={downloadingBatch !== null}
-                        onClick={() => void openAuthPdf(`${apiPrefix}/${activity.id}/certificates-batch-pdf?scope=participants`, 'Lot Attestations Participants', 'participants')}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#0c2340] hover:bg-[#16365f] text-amber-300 text-[11px] font-bold transition disabled:opacity-50"
-                      >
-                        <Printer className="w-3.5 h-3.5" />
-                        {downloadingBatch === 'participants' ? 'Génération...' : `Lot Attestations PDF (${activity.attendees.length})`}
-                      </button>
+                      <>
+                        <button
+                          type="button"
+                          disabled={sendingEmailScope !== null}
+                          onClick={() => void handleSendEmails('participants')}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-bold transition disabled:opacity-50"
+                          title="Envoyer par email l'Attestation PDF à chaque participant ayant renseigné son email"
+                        >
+                          <Mail className="w-3.5 h-3.5" />
+                          {sendingEmailScope === 'participants' ? 'Envoi...' : 'Email PDF'}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={downloadingBatch !== null}
+                          onClick={() => void openAuthPdf(`${apiPrefix}/${activity.id}/certificates-batch-pdf?scope=participants`, 'Lot Attestations Participants', 'participants')}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#0c2340] hover:bg-[#16365f] text-amber-300 text-[11px] font-bold transition disabled:opacity-50"
+                        >
+                          <Printer className="w-3.5 h-3.5" />
+                          {downloadingBatch === 'participants' ? 'Génération...' : `Lot Attestations PDF (${activity.attendees.length})`}
+                        </button>
+                      </>
                     )}
+                    <label className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 text-[11px] font-bold cursor-pointer">
+                      <Upload className="w-3.5 h-3.5" />
+                      {importingCsv ? 'Import...' : 'Importer CSV'}
+                      <input
+                        type="file"
+                        accept=".csv,text/csv"
+                        className="hidden"
+                        disabled={importingCsv}
+                        onChange={(e) => {
+                          const f = e.target.files?.[0];
+                          if (f) void handleImportCsv(f);
+                          e.target.value = '';
+                        }}
+                      />
+                    </label>
                     <button
                       type="button"
                       onClick={() => void openAuthPdf(`${apiPrefix}/${activity.id}/attendance-pdf`, 'Liste Présence')}
@@ -744,6 +848,52 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, mode = 'age
                     </button>
                   </div>
                 </div>
+
+                {/* Ajout manuel rapide (hors-ligne / sans smartphone) */}
+                <form
+                  onSubmit={(e) => void handleAddManualAttendee(e)}
+                  className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 p-3 space-y-2"
+                >
+                  <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase text-slate-600 dark:text-slate-300">
+                    <UserPlus className="w-3.5 h-3.5 text-[#0c2340] dark:text-amber-300" />
+                    Ajout Manuel Rapide (sans smartphone / hors-ligne)
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-5 gap-2">
+                    <input
+                      required
+                      value={manualAtt.full_name}
+                      onChange={(e) => setManualAtt({ ...manualAtt, full_name: e.target.value })}
+                      placeholder="Nom & Prénom *"
+                      className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs"
+                    />
+                    <input
+                      value={manualAtt.cne_or_cin}
+                      onChange={(e) => setManualAtt({ ...manualAtt, cne_or_cin: e.target.value })}
+                      placeholder="CNE / CIN"
+                      className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs"
+                    />
+                    <input
+                      value={manualAtt.filiere_or_org}
+                      onChange={(e) => setManualAtt({ ...manualAtt, filiere_or_org: e.target.value })}
+                      placeholder="Filière / Organisme"
+                      className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs"
+                    />
+                    <input
+                      type="email"
+                      value={manualAtt.email}
+                      onChange={(e) => setManualAtt({ ...manualAtt, email: e.target.value })}
+                      placeholder="Email (optionnel)"
+                      className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs"
+                    />
+                    <button
+                      type="submit"
+                      disabled={addingManual}
+                      className="inline-flex items-center justify-center gap-1 rounded-lg bg-[#0c2340] hover:bg-[#16365f] text-white text-xs font-bold px-3 py-1.5 disabled:opacity-50"
+                    >
+                      <Plus className="w-3.5 h-3.5" /> {addingManual ? '...' : 'Ajouter'}
+                    </button>
+                  </div>
+                </form>
 
                 {activity.attendees.length === 0 ? (
                   <div className="rounded-xl border border-dashed border-slate-300 dark:border-slate-700 p-8 text-center text-xs text-slate-500">

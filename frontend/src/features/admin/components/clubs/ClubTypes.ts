@@ -73,6 +73,7 @@ export interface ActivitySpeaker {
   name: string;
   role?: string;
   organization?: string;
+  email?: string;
 }
 
 export interface ActivityExpense {
@@ -274,6 +275,8 @@ export interface HubOverview {
   threads: ClubMessageThread[];
   equipment: ClubEquipmentItem[];
   creation_requests?: ClubCreationRequest[];
+  selected_academic_year?: string;
+  available_years?: string[];
 }
 
 export const CLUB_GENRES = [
