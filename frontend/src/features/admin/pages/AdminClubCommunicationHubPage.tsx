@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  AlertTriangle, Award, Briefcase, Calendar, Camera, DollarSign,
+  AlertTriangle, Award, Briefcase, Calendar, Camera, Crown, DollarSign,
   Download, FileSpreadsheet, FileText, MapPin, MessageSquare, Package, Plus, QrCode, RefreshCw,
   Sparkles, Star, Trophy, Users, Wallet, X,
 } from 'lucide-react';
@@ -13,8 +13,9 @@ import { ClubActivityDetailModal } from '../components/clubs/ClubActivityDetailM
 import { ClubGrowthPassationTab } from '../components/clubs/ClubGrowthPassationTab';
 import { ClubMessagingTab } from '../components/clubs/ClubMessagingTab';
 import { ClubEquipmentAndBadgesTab } from '../components/clubs/ClubEquipmentAndBadgesTab';
+import { ClubGovernanceCreationsTab } from '../components/clubs/ClubGovernanceCreationsTab';
 
-type HubTab = 'ranking' | 'identity' | 'activities' | 'calendar' | 'budgets' | 'growth' | 'messages' | 'equipment';
+type HubTab = 'ranking' | 'governance' | 'identity' | 'activities' | 'calendar' | 'budgets' | 'growth' | 'messages' | 'equipment';
 
 const STATUS_BADGE: Record<ClubActivity['status'], { label: string; cls: string }> = {
   pending: { label: 'En attente', cls: 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200' },
@@ -270,7 +271,8 @@ export const AdminClubCommunicationHubPage: React.FC<{ initialTab?: HubTab }> = 
       <div className="flex overflow-x-auto gap-2 pb-1">
         {([
           { id: 'ranking' as HubTab, label: 'Classement & Clubs Actifs', icon: Trophy },
-          { id: 'identity' as HubTab, label: `Identité & Clubs${(kpis?.pending_creation_requests_count ?? 0) > 0 ? ` (${kpis?.pending_creation_requests_count} new)` : ''}`, icon: Sparkles },
+          { id: 'governance' as HubTab, label: `Créations & Présidents${(kpis?.pending_creation_requests_count ?? 0) > 0 ? ` (${kpis?.pending_creation_requests_count})` : ''}`, icon: Crown },
+          { id: 'identity' as HubTab, label: 'Identité & Clubs', icon: Sparkles },
           { id: 'activities' as HubTab, label: `Activités, Affiches & QR (${data?.activities.length ?? 0})`, icon: Camera },
           { id: 'calendar' as HubTab, label: `Calendrier Anti-Conflit${(kpis?.conflicts_count ?? 0) > 0 ? ` (${kpis?.conflicts_count})` : ''}`, icon: Calendar },
           { id: 'budgets' as HubTab, label: 'Budgets & Dépenses', icon: DollarSign },
@@ -376,6 +378,15 @@ export const AdminClubCommunicationHubPage: React.FC<{ initialTab?: HubTab }> = 
             </table>
           </div>
         </div>
+      )}
+
+      {/* TAB 1B: CLUB CREATION REQUESTS & PRESIDENT APPOINTMENT */}
+      {activeTab === 'governance' && (
+        <ClubGovernanceCreationsTab
+          clubs={data?.clubs || []}
+          creationRequests={data?.creation_requests || []}
+          onRefresh={loadOverview}
+        />
       )}
 
       {/* TAB 2: CLUB IDENTITY */}
