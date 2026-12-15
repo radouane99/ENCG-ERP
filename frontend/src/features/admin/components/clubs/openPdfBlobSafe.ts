@@ -8,8 +8,9 @@ import { toast } from 'sonner';
  */
 export async function openPdfBlobSafe(endpoint: string, label: string): Promise<boolean> {
   const popup = window.open('', '_blank');
+  const toastId = toast.loading(`Génération du PDF (${label}) en cours...`);
   try {
-    const res = await api.get(endpoint, { responseType: 'blob' });
+    const res = await api.get(endpoint, { responseType: 'blob', timeout: 120_000 });
     const blob = new Blob([res.data], { type: 'application/pdf' });
     const url = window.URL.createObjectURL(blob);
 
@@ -23,9 +24,11 @@ export async function openPdfBlobSafe(endpoint: string, label: string): Promise<
       a.click();
       a.remove();
     }
+    toast.dismiss(toastId);
     return true;
   } catch {
     if (popup && !popup.closed) popup.close();
+    toast.dismiss(toastId);
     toast.error(`Impossible de générer le PDF (${label}).`);
     return false;
   }
