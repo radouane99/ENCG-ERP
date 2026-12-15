@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
-  AlertTriangle, Award, CheckCircle2, CreditCard, MonitorPlay,
+  AlertTriangle, Award, CheckCircle2, CreditCard, FileText, MonitorPlay,
   Package, Plus, RotateCcw, Trash2, Trophy, X,
 } from 'lucide-react';
 import api from '@shared/lib/api';
@@ -278,13 +278,29 @@ export const ClubEquipmentAndBadgesTab: React.FC<Props> = ({ clubs, equipment, t
                       Prêter
                     </button>
                   ) : (
-                    <button
-                      type="button"
-                      onClick={() => void handleReturn(eq.id)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white font-bold text-[11px]"
-                    >
-                      <RotateCcw className="w-3 h-3" /> Retourné
-                    </button>
+                    <>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          try {
+                            const res = await api.get(`/clubs/communication/equipment/${eq.id}/discharge-pdf`, { responseType: 'blob' });
+                            window.open(URL.createObjectURL(new Blob([res.data], { type: 'application/pdf' })), '_blank', 'noopener,noreferrer');
+                          } catch {
+                            toast.error('Impossible de générer le Bon de Décharge.');
+                          }
+                        }}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold text-[11px]"
+                      >
+                        <FileText className="w-3 h-3" /> Décharge PDF
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void handleReturn(eq.id)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white font-bold text-[11px]"
+                      >
+                        <RotateCcw className="w-3 h-3" /> Retourné
+                      </button>
+                    </>
                   )}
                   <button type="button" onClick={() => void handleDeleteEq(eq.id)} className="p-1 text-rose-500">
                     <Trash2 className="w-3.5 h-3.5" />

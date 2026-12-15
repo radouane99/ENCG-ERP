@@ -2209,4 +2209,62 @@ class ClubCommunicationController extends Controller
             ],
         ]);
     }
+
+    public function downloadEquipmentDischargePdf(Request $request, string $equipmentId)
+    {
+        $institution = Institution::find($request->user()->institution_id ?? 1) ?? Institution::first();
+        $store = $this->getStore($institution);
+        $equipment = collect($store['equipment'])->firstWhere('id', $equipmentId);
+        abort_if(! $equipment, 404, 'Équipement introuvable.');
+
+        $ref = 'DECH-MAT-'.date('Y').'-'.strtoupper(substr(md5($equipmentId), 0, 6));
+        $pdf = Pdf::loadView('pdf.club_equipment_discharge', [
+            'equipment' => $equipment,
+            'ref' => $ref,
+            'dateIssued' => now()->format('d/m/Y'),
+        ])->setPaper('a4', 'portrait');
+
+        return $pdf->stream('Bon_Decharge_Materiel_'.Str::slug($equipment['name'] ?? 'materiel').'.pdf');
+    }
+
+    public function downloadAttendanceListPdf(Request $request, string $activityId)
+    {
+        $institution = Institution::find($request->user()->institution_id ?? 1) ?? Institution::first();
+        $overview = $this->buildOverviewData($institution);
+        $activity = collect($overview['activities'])->firstWhere('id', $activityId);
+        abort_if(! $activity, 404, 'Activité introuvable.');
+
+        $pdf = Pdf::loadView('pdf.club_attendance_list', [
+            'activity' => $activity,
+            'attendees' => $activity['attendees'] ?? [],
+            'dateIssued' => now()->format('d/m/Y'),
+        ])->setPaper('a4', 'portrait');
+
+        return $pdf->stream('Liste_Presence_'.Str::slug($activity['title'] ?? 'event').'.pdf');
+    }
+
+    public function exportAttendanceCsv(Request $request, string $activityId)
+    {
+        $institution = Institution::find($request->user()->institution_id ?? 1) ?? Institution::first();
+        $overview = $this->buildOverviewData($institution);
+        $activity = collect($overview['activities'])->firstWhere('id', $activityId);
+        abort_if(! $activity, 404, 'Activité introuvable.');
+
+        $lines = ["\xEF\xBB\xBFNom Complet;CNE / CIN;Filiere / Organisme;Type;Reference Attestation;Date Pointage"];
+        foreach ($activity['attendees'] ?? [] as $att) {
+            $lines[] = implode(';', [
+                str_replace(';', ',', (string) ($att['full_name'] ?? '')),
+                str_replace(';', ',', (string) ($att['cne_or_cin'] ?? '')),
+                str_replace(';', ',', (string) ($att['filiere_or_org'] ?? '')),
+                ($att['attendee_type'] ?? 'student') === 'student' ? 'Etudiant' : 'Invite',
+                (string) ($att['ref'] ?? ''),
+                (string) ($att['checked_in_at'] ?? ''),
+            ]);
+        }
+
+        return response(implode("\n", $lines), 200, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="Liste_Presence_'.Str::slug($activity['title'] ?? 'event').'.csv"',
+        ]);
+    }
 }

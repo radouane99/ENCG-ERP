@@ -1364,6 +1364,8 @@ Route::middleware(['auth:sanctum', 'institution.context', 'role:communication-cl
     Route::delete('clubs/communication/activities/{activityId}/photos/{photoId}', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'deletePhoto']);
     Route::get('clubs/communication/activities/{activityId}/authorization-pdf', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'downloadAuthorizationPdf']);
     Route::get('clubs/communication/activities/{activityId}/certificate-pdf', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'downloadCertificatePdf']);
+    Route::get('clubs/communication/activities/{activityId}/attendance-pdf', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'downloadAttendanceListPdf']);
+    Route::get('clubs/communication/activities/{activityId}/attendance-csv', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'exportAttendanceCsv']);
     Route::get('clubs/communication/annual-report-pdf', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'downloadAnnualReportPdf']);
     Route::patch('clubs/communication/applications/{appId}', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'reviewApplication']);
     Route::post('clubs/communication/clubs/{clubId}/sponsors', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'addSponsor'])->whereNumber('clubId');
@@ -1375,6 +1377,7 @@ Route::middleware(['auth:sanctum', 'institution.context', 'role:communication-cl
     Route::post('clubs/communication/equipment', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'storeEquipment']);
     Route::post('clubs/communication/equipment/{equipmentId}/loan', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'loanEquipment']);
     Route::post('clubs/communication/equipment/{equipmentId}/return', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'returnEquipment']);
+    Route::get('clubs/communication/equipment/{equipmentId}/discharge-pdf', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'downloadEquipmentDischargePdf']);
     Route::delete('clubs/communication/equipment/{equipmentId}', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'deleteEquipment']);
     Route::post('clubs/communication/messages', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'storeMessageThread']);
     Route::post('clubs/communication/messages/{threadId}/reply', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'replyMessageThread']);

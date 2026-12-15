@@ -598,6 +598,12 @@ export default function LandingPage() {
               <a href="#contact" className="portal-nav-link whitespace-nowrap hover:text-[var(--portal-ink)]">
                 {t.navContact}
               </a>
+              <Link
+                to="/clubs-encg"
+                className="portal-nav-link whitespace-nowrap font-bold text-[#9E711C] dark:text-[#DFA642] hover:opacity-80"
+              >
+                {lang === 'ar' ? 'الأندية الطلابية' : lang === 'en' ? 'Clubs' : 'Clubs ENCG'}
+              </Link>
             </div>
 
             {/* Right Actions */}

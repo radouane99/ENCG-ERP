@@ -655,10 +655,38 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, onClose, on
               </div>
 
               <div className="md:col-span-2 space-y-3">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <h4 className="font-bold text-xs uppercase text-slate-600 dark:text-slate-300">
                     Participants Pointés par QR ({activity.attendees.length})
                   </h4>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => void openAuthPdf(`/clubs/communication/activities/${activity.id}/attendance-pdf`, 'Liste Présence')}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-[11px] font-bold"
+                    >
+                      <FileText className="w-3.5 h-3.5 text-amber-600" /> Liste Présents PDF
+                    </button>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        try {
+                          const res = await api.get(`/clubs/communication/activities/${activity.id}/attendance-csv`, { responseType: 'blob' });
+                          const url = URL.createObjectURL(new Blob([res.data], { type: 'text/csv;charset=utf-8;' }));
+                          const a = document.createElement('a');
+                          a.href = url;
+                          a.download = `Liste_Presence_${activity.id}.csv`;
+                          a.click();
+                          URL.revokeObjectURL(url);
+                        } catch {
+                          toast.error('Export CSV impossible.');
+                        }
+                      }}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-900 text-[11px] font-bold"
+                    >
+                      <Download className="w-3.5 h-3.5" /> CSV
+                    </button>
+                  </div>
                 </div>
 
                 {activity.attendees.length === 0 ? (
