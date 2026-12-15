@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ArrowRightLeft, Calendar, CheckCircle2, ClipboardList, ExternalLink, FileText, Image as ImageIcon, MapPin,
   MessageSquare, Package, Palette, Plus, QrCode, RefreshCw, Send, ShieldCheck, Sparkles, Stamp, Trash2,
@@ -1138,12 +1139,17 @@ export const StudentMyClubBureauPage: React.FC = () => {
         ) : null;
       })()}
 
-      {/* New Activity Modal — Official ENCG Fès Request Form */}
-      {showNewAct && (
-        <div className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+      {/* New Activity Modal — Official ENCG Fès Request Form (Portaled above AppShell) */}
+      {showNewAct && typeof document !== 'undefined' && createPortal(
+        <div
+          className="fixed inset-0 z-[9999] bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setShowNewAct(false);
+          }}
+        >
           <form
             onSubmit={handleCreateActivity}
-            className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 w-full max-w-2xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden"
+            className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 w-full max-w-2xl max-h-[88vh] flex flex-col shadow-2xl overflow-hidden"
           >
             {/* Royal Header */}
             <div className="px-5 py-4 bg-[#0c2340] text-white border-b-2 border-amber-400 flex items-center justify-between gap-3">
@@ -1378,7 +1384,8 @@ export const StudentMyClubBureauPage: React.FC = () => {
               </div>
             </div>
           </form>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );

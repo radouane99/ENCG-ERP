@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Award, Camera, CheckCircle2, ClipboardList, Copy, DollarSign, Download,
   ExternalLink, FileText, Image as ImageIcon, Mail, Plus, Printer, QrCode, ShieldCheck,
@@ -297,11 +298,16 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, mode = 'age
   const checkinUrl = activity.checkin_url || `${window.location.origin}/evenement/presence/${activity.checkin_token}`;
   const qrImageSrc = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(checkinUrl)}`;
 
-  return (
-    <div className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 w-full max-w-4xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+  const modalContent = (
+    <div
+      className="fixed inset-0 z-[9999] bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 w-full max-w-4xl max-h-[88vh] flex flex-col shadow-2xl overflow-hidden">
         {/* Header */}
-        <div className="px-5 py-4 bg-[#0c2340] text-white flex items-start justify-between gap-3">
+        <div className="px-5 py-4 bg-[#0c2340] text-white border-b-2 border-amber-400 flex items-center justify-between gap-3 shrink-0">
           <div>
             <div className="text-[11px] font-bold uppercase tracking-wider text-amber-300">
               {activity.club_name} · {activity.event_date} ({activity.start_time}–{activity.end_time}) · {activity.location}
@@ -1234,4 +1240,6 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, mode = 'age
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalContent, document.body) : modalContent;
 };
