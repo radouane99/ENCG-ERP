@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import {
   Award, Camera, CheckCircle2, ClipboardList, Copy, DollarSign, Download,
-  ExternalLink, FileText, Image as ImageIcon, Plus, QrCode, ShieldCheck,
+  ExternalLink, FileText, Image as ImageIcon, Plus, Printer, QrCode, ShieldCheck,
   Trash2, Upload, Users, X, XCircle,
 } from 'lucide-react';
 import api from '@shared/lib/api';
@@ -44,14 +44,18 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, mode = 'age
   const [newExp, setNewExp] = useState({ category: 'Logistique', label: '', amount_dh: '', receipt_ref: '' });
   const [photoCaption, setPhotoCaption] = useState('');
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [downloadingBatch, setDownloadingBatch] = useState<string | null>(null);
 
-  const openAuthPdf = async (endpoint: string, fallbackName: string) => {
+  const openAuthPdf = async (endpoint: string, fallbackName: string, batchKey?: string) => {
+    if (batchKey) setDownloadingBatch(batchKey);
     try {
       const res = await api.get(endpoint, { responseType: 'blob' });
       const url = URL.createObjectURL(new Blob([res.data], { type: 'application/pdf' }));
       window.open(url, '_blank', 'noopener,noreferrer');
     } catch {
       toast.error(`Impossible de générer le PDF (${fallbackName}).`);
+    } finally {
+      if (batchKey) setDownloadingBatch(null);
     }
   };
 
@@ -200,7 +204,19 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, mode = 'age
             </div>
             <h3 className="text-lg font-bold leading-snug mt-0.5">{activity.title}</h3>
           </div>
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {(speakers.length + activity.attendees.length) > 0 && (
+              <button
+                type="button"
+                disabled={downloadingBatch !== null}
+                onClick={() => void openAuthPdf(`${apiPrefix}/${activity.id}/certificates-batch-pdf?scope=all`, 'Lot Certificats PDF', 'all')}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white text-xs font-extrabold transition disabled:opacity-50"
+                title="Réunir tous les certificats (Intervenants + Participants QR) dans un seul PDF prêt à imprimer par lots"
+              >
+                <Printer className="w-3.5 h-3.5" />
+                {downloadingBatch === 'all' ? 'Génération...' : `Lot PDF (${speakers.length + activity.attendees.length})`}
+              </button>
+            )}
             <button
               type="button"
               onClick={() => void openAuthPdf(`${apiPrefix}/${activity.id}/authorization-pdf`, 'Autorisation')}
@@ -295,8 +311,21 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, mode = 'age
 
               {/* Speakers + Certificate PDF */}
               <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-4 space-y-3">
-                <div className="font-bold text-xs uppercase text-slate-600 dark:text-slate-300">
-                  Intervenants &amp; Certificats de Remerciement PDF ({speakers.length})
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="font-bold text-xs uppercase text-slate-600 dark:text-slate-300">
+                    Intervenants &amp; Certificats de Remerciement PDF ({speakers.length})
+                  </div>
+                  {speakers.length > 0 && (
+                    <button
+                      type="button"
+                      disabled={downloadingBatch !== null}
+                      onClick={() => void openAuthPdf(`${apiPrefix}/${activity.id}/certificates-batch-pdf?scope=speakers`, 'Lot Certificats Intervenants', 'speakers')}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0c2340] hover:bg-[#16365f] text-amber-300 text-xs font-bold transition disabled:opacity-50"
+                    >
+                      <Printer className="w-3.5 h-3.5" />
+                      {downloadingBatch === 'speakers' ? 'Génération...' : `Tout imprimer — Lot PDF (${speakers.length})`}
+                    </button>
+                  )}
                 </div>
                 <div className="space-y-2">
                   {speakers.map((sp, i) => (
@@ -675,7 +704,18 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, mode = 'age
                   <h4 className="font-bold text-xs uppercase text-slate-600 dark:text-slate-300">
                     Participants Pointés par QR ({activity.attendees.length})
                   </h4>
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {activity.attendees.length > 0 && (
+                      <button
+                        type="button"
+                        disabled={downloadingBatch !== null}
+                        onClick={() => void openAuthPdf(`${apiPrefix}/${activity.id}/certificates-batch-pdf?scope=participants`, 'Lot Attestations Participants', 'participants')}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#0c2340] hover:bg-[#16365f] text-amber-300 text-[11px] font-bold transition disabled:opacity-50"
+                      >
+                        <Printer className="w-3.5 h-3.5" />
+                        {downloadingBatch === 'participants' ? 'Génération...' : `Lot Attestations PDF (${activity.attendees.length})`}
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => void openAuthPdf(`${apiPrefix}/${activity.id}/attendance-pdf`, 'Liste Présence')}

@@ -139,6 +139,7 @@ $studentPortalRoutes = function () {
         Route::delete('/my-club/activities/{activityId}/photos/{photoId}', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'studentMyClubDeletePhoto']);
         Route::get('/my-club/activities/{activityId}/authorization-pdf', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'studentMyClubAuthorizationPdf']);
         Route::get('/my-club/activities/{activityId}/certificate-pdf', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'studentMyClubCertificatePdf']);
+        Route::get('/my-club/activities/{activityId}/certificates-batch-pdf', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'studentMyClubCertificatesBatchPdf']);
         Route::get('/my-club/activities/{activityId}/attendance-pdf', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'studentMyClubAttendancePdf']);
         Route::get('/my-club/activities/{activityId}/attendance-csv', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'studentMyClubAttendanceCsv']);
         Route::post('/my-club/messages/{threadId}/reply', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'studentMyClubReplyThread']);

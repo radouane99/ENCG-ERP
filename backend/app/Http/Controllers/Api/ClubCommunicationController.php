@@ -1472,6 +1472,85 @@ class ClubCommunicationController extends Controller
         return $pdf->stream('Attestation_'.Str::slug($recipientName).'_'.Str::slug($activity['title'] ?? 'event').'.pdf');
     }
 
+    public function downloadCertificatesBatchPdf(Request $request, string $activityId)
+    {
+        $institution = Institution::find($request->user()->institution_id ?? 1) ?? Institution::first();
+        $overview = $this->buildOverviewData($institution);
+        $activity = collect($overview['activities'])->firstWhere('id', $activityId);
+        abort_if(! $activity, 404, 'Activité introuvable.');
+
+        $club = collect($overview['clubs'])->firstWhere('id', (int) $activity['club_id']);
+        $scope = strtolower(trim((string) $request->query('scope', 'all')));
+        if (! in_array($scope, ['speakers', 'participants', 'all'], true)) {
+            $scope = 'all';
+        }
+
+        $items = [];
+        if (in_array($scope, ['speakers', 'all'], true)) {
+            foreach ($activity['speakers'] ?? [] as $idx => $sp) {
+                $name = trim((string) ($sp['name'] ?? ''));
+                if ($name === '') {
+                    continue;
+                }
+                $items[] = [
+                    'type' => 'speaker',
+                    'recipientName' => $name,
+                    'recipientRole' => trim((string) ($sp['role'] ?? '')) ?: 'Intervenant(e)',
+                    'recipientOrg' => trim((string) ($sp['organization'] ?? '')) ?: 'ENCG Fès',
+                    'certRef' => 'CERT-SPK-'.strtoupper(substr(md5($activityId.'|'.$idx.'|'.$name), 0, 8)),
+                ];
+            }
+        }
+
+        if (in_array($scope, ['participants', 'all'], true)) {
+            foreach ($activity['attendees'] ?? [] as $idx => $att) {
+                $name = trim((string) ($att['full_name'] ?? ''));
+                if ($name === '') {
+                    continue;
+                }
+                $items[] = [
+                    'type' => 'participant',
+                    'recipientName' => $name,
+                    'recipientRole' => ($att['attendee_type'] ?? 'student') === 'student' ? 'Étudiant(e) Participant(e)' : 'Invité(e) Participant(e)',
+                    'recipientOrg' => trim((string) ($att['filiere_or_org'] ?? '')) ?: 'ENCG Fès',
+                    'certRef' => trim((string) ($att['ref'] ?? '')) ?: ('CERT-ATT-'.strtoupper(substr(md5($activityId.'|'.$idx.'|'.$name), 0, 8))),
+                ];
+            }
+        }
+
+        if (count($items) === 0) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Aucun bénéficiaire trouvé pour générer le lot de certificats.',
+            ], 422);
+        }
+
+        $frontendUrl = rtrim((string) (config('app.frontend_url') ?: 'https://erp.irsale.fr'), '/');
+        $verifyUrl = $frontendUrl.'/evenement/presence/'.($activity['checkin_token'] ?? '');
+        $theme = array_merge([
+            'preset' => 'royal_fassi',
+            'primary_color' => '#0c2340',
+            'accent_color' => '#c59b27',
+            'border_style' => 'zellige_royal',
+            'custom_footer' => '',
+        ], is_array($club['cert_theme'] ?? null) ? $club['cert_theme'] : []);
+
+        $pdf = Pdf::loadView('pdf.club_event_certificates_batch', [
+            'activity' => $activity,
+            'club' => $club,
+            'items' => $items,
+            'dateIssued' => now()->format('d/m/Y'),
+            'qrBase64' => $this->makeQrDataUri($verifyUrl, 96),
+            'clubLogoBase64' => $this->publicImageToBase64($club['logo_url'] ?? null),
+            'clubStampBase64' => $this->publicImageToBase64($club['stamp_url'] ?? null),
+            'zelligeFriezeBase64' => $this->makeZelligeFriezeDataUri((string) $theme['primary_color'], (string) $theme['accent_color']),
+            'certTheme' => $theme,
+            'encgLogoBase64' => $this->localAssetToBase64('images/encg-fes-logo.png'),
+        ])->setPaper('a4', 'landscape')->setOptions(['isRemoteEnabled' => true]);
+
+        return $pdf->stream('Lot_Certificats_'.$scope.'_'.Str::slug($activity['title'] ?? 'event').'.pdf');
+    }
+
     public function downloadAnnualReportPdf(Request $request)
     {
         $institution = Institution::find($request->user()->institution_id ?? 1) ?? Institution::first();
@@ -2914,6 +2993,13 @@ class ClubCommunicationController extends Controller
         abort_if(! $this->assertPresidentOwnsActivity($request, $activityId), 403, 'Accès refusé.');
 
         return $this->downloadCertificatePdf($request, $activityId);
+    }
+
+    public function studentMyClubCertificatesBatchPdf(Request $request, string $activityId)
+    {
+        abort_if(! $this->assertPresidentOwnsActivity($request, $activityId), 403, 'Accès refusé.');
+
+        return $this->downloadCertificatesBatchPdf($request, $activityId);
     }
 
     public function studentMyClubAttendancePdf(Request $request, string $activityId)

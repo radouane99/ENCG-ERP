@@ -1368,6 +1368,7 @@ Route::middleware(['auth:sanctum', 'institution.context', 'role:communication-cl
     Route::delete('clubs/communication/activities/{activityId}/photos/{photoId}', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'deletePhoto']);
     Route::get('clubs/communication/activities/{activityId}/authorization-pdf', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'downloadAuthorizationPdf']);
     Route::get('clubs/communication/activities/{activityId}/certificate-pdf', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'downloadCertificatePdf']);
+    Route::get('clubs/communication/activities/{activityId}/certificates-batch-pdf', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'downloadCertificatesBatchPdf']);
     Route::get('clubs/communication/activities/{activityId}/attendance-pdf', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'downloadAttendanceListPdf']);
     Route::get('clubs/communication/activities/{activityId}/attendance-csv', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'exportAttendanceCsv']);
     Route::get('clubs/communication/annual-report-pdf', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'downloadAnnualReportPdf']);
