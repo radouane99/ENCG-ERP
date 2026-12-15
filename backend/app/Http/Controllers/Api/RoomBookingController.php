@@ -27,7 +27,7 @@ use SimpleSoftwareIO\QrCode\Facades\QrCode;
 class RoomBookingController extends Controller
 {
     private const APPROVER_ROLES = [
-        'super-admin', 'super_admin', 'admin', 'institution-admin', 'institution_admin', 'director', 'scolarite',
+        'super-admin', 'super_admin', 'admin', 'institution-admin', 'institution_admin', 'director', 'scolarite', 'communication-clubs',
     ];
 
     /**

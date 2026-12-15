@@ -7,11 +7,14 @@ use App\Mail\ClubCertificateMail;
 use App\Mail\ClubCommunicationMail;
 use App\Models\Club;
 use App\Models\Institution;
+use App\Models\Room;
+use App\Models\RoomBooking;
 use App\Models\User;
 use App\Notifications\ClubCommunicationAgentNotification;
 use App\Notifications\ClubStudentNotification;
 use App\Notifications\NewClubActivityAdminNotification;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -837,6 +840,64 @@ class ClubCommunicationController extends Controller
         ], 201);
     }
 
+    private function syncActivityRoomBooking(array &$activity, ?User $actor, string $clubName): void
+    {
+        try {
+            $location = trim((string) ($activity['location'] ?? ''));
+            if ($location === '' || str_starts_with(mb_strtolower($location), 'externe')) {
+                return;
+            }
+            $room = Room::whereRaw('LOWER(name) = ?', [mb_strtolower($location)])->first();
+            if (! $room) {
+                return;
+            }
+            $date = trim((string) ($activity['event_date'] ?? now()->format('Y-m-d')));
+            $startStr = trim((string) ($activity['start_time'] ?? '14:00')) ?: '14:00';
+            $endStr = trim((string) ($activity['end_time'] ?? '18:00')) ?: '18:00';
+            $startDt = Carbon::parse("{$date} {$startStr}");
+            $endDt = Carbon::parse("{$date} {$endStr}");
+            if ($endDt->lessThanOrEqualTo($startDt)) {
+                $endDt = $startDt->copy()->addHours(2);
+            }
+            $mappedStatus = match ($activity['status'] ?? 'pending') {
+                'approved', 'completed' => 'approved',
+                'rejected' => 'rejected',
+                default => 'pending',
+            };
+            $purpose = "[CLUB] {$clubName} — ".($activity['title'] ?? 'Événement');
+            $existingId = (int) ($activity['room_booking_id'] ?? 0);
+            $booking = $existingId > 0 ? RoomBooking::find($existingId) : null;
+
+            if ($booking) {
+                $booking->update([
+                    'room_id' => $room->id,
+                    'room_name' => $room->name,
+                    'purpose' => $purpose,
+                    'start_time' => $startDt,
+                    'end_time' => $endDt,
+                    'status' => $mappedStatus,
+                ]);
+            } else {
+                $bookedBy = $actor?->id ?? User::first()?->id;
+                if (! $bookedBy) {
+                    return;
+                }
+                $booking = RoomBooking::create([
+                    'room_id' => $room->id,
+                    'room_name' => $room->name,
+                    'booked_by' => $bookedBy,
+                    'purpose' => $purpose,
+                    'start_time' => $startDt,
+                    'end_time' => $endDt,
+                    'status' => $mappedStatus,
+                ]);
+                $activity['room_booking_id'] = $booking->id;
+            }
+        } catch (\Throwable) {
+            // Never block activity save if room booking sync fails
+        }
+    }
+
     /**
      * Create a new club activity / event request.
      */
@@ -910,6 +971,8 @@ class ClubCommunicationController extends Controller
             'updated_at' => now()->toIso8601String(),
         ];
 
+        $this->syncActivityRoomBooking($activity, $request->user(), $club->name);
+
         array_unshift($store['activities'], $activity);
         $this->saveStore($institution, $store);
 
@@ -968,6 +1031,7 @@ class ClubCommunicationController extends Controller
                     }
                 }
                 $act['updated_at'] = now()->toIso8601String();
+                $this->syncActivityRoomBooking($act, $request->user(), (string) ($act['club_name'] ?? 'Club ENCG'));
                 $updated = $act;
                 break;
             }
@@ -1033,6 +1097,7 @@ class ClubCommunicationController extends Controller
                 $act['poster_status'] = 'pending_review';
                 $act['poster_feedback'] = '';
                 $act['updated_at'] = now()->toIso8601String();
+                $this->syncActivityRoomBooking($act, $request->user(), (string) ($act['club_name'] ?? 'Club ENCG'));
                 $updated = $act;
                 break;
             }
@@ -1084,6 +1149,7 @@ class ClubCommunicationController extends Controller
                 $act['poster_reviewed_by'] = $request->user()?->name ?? 'Agent Communication';
                 $act['poster_reviewed_at'] = now()->toIso8601String();
                 $act['updated_at'] = now()->toIso8601String();
+                $this->syncActivityRoomBooking($act, $request->user(), (string) ($act['club_name'] ?? 'Club ENCG'));
                 $updated = $act;
                 break;
             }
