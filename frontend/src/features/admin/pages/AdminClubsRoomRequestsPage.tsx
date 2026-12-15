@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom'
 import { Building,ArrowLeft,Check,X,Clock,Sparkles,Key,QrCode,Printer,CheckCircle2 } from 'lucide-react'
 import { cn } from '@shared/lib/utils'
 import api from '@shared/lib/api'
-import { openAuthenticatedUrl } from '@shared/lib/documentAccess'
 import { toast } from 'sonner'
 import { format } from 'date-fns'
 import { fr } from 'date-fns/locale'
@@ -42,7 +41,8 @@ export default function AdminClubsRoomRequestsPage() {
   }
 
   const handlePrintEventNotice = async (req: any) => {
-    toast.loading("Génération du document officiel PDF d'autorisation d'occupation...");
+    const popup = window.open('', '_blank');
+    const toastId = toast.loading("Génération du document officiel PDF d'autorisation d'occupation...");
     try {
       const bookerName = req.booker
         ? (req.booker.name || `${req.booker.first_name || ''} ${req.booker.last_name || ''}`.trim())
@@ -57,13 +57,25 @@ export default function AdminClubsRoomRequestsPage() {
         responseType: 'blob'
       });
 
-      const url = window.URL.createObjectURL(new Blob([response.data], { type: 'application/pdf' }));
-      window.open(url, '_blank', 'noopener,noreferrer');
-      toast.dismiss();
+      const blob = new Blob([response.data], { type: 'application/pdf' });
+      const url = window.URL.createObjectURL(blob);
+      const filename = `Autorisation_Salle_${(req.room_name || 'Amphi').replace(/\s+/g, '_')}_${req.id}.pdf`;
+
+      if (popup && !popup.closed) {
+        popup.location.href = url;
+      } else {
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+      }
+      toast.dismiss(toastId);
       toast.success("📄 Autorisation Officielle d'Occupation d'Amphi générée en PDF !");
     } catch {
-      toast.dismiss();
-      openAuthenticatedUrl(`/api/communication/room-bookings/${req.id}/autorisation-pdf`);
+      if (popup && !popup.closed) popup.close();
+      toast.dismiss(toastId);
       toast.error("Impossible de générer le PDF d'autorisation.");
     }
   }
