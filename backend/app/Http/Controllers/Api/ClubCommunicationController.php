@@ -2794,6 +2794,99 @@ class ClubCommunicationController extends Controller
         ]);
     }
 
+    private function assertPresidentOwnsActivity(Request $request, string $activityId): ?array
+    {
+        $user = $request->user();
+        $institution = Institution::find($user->institution_id ?? 1) ?? Institution::first();
+        $access = $this->resolveClubBureauAccess($institution, $user);
+        if (! $access || ! in_array($access['role'], ['president', 'vice_president'], true)) {
+            return null;
+        }
+        $store = $this->getStore($institution);
+        $act = collect($store['activities'])->firstWhere('id', $activityId);
+        if (! $act || (int) ($act['club_id'] ?? 0) !== $access['club_id']) {
+            return null;
+        }
+
+        return [$institution, $access, $act];
+    }
+
+    public function studentMyClubUpdateActivity(Request $request, string $activityId): JsonResponse
+    {
+        if (! $this->assertPresidentOwnsActivity($request, $activityId)) {
+            return response()->json(['success' => false, 'message' => 'Accès réservé au Président ou Vice-Président de ce club.'], 403);
+        }
+        // President/VP cannot self-approve status or overwrite admin_note
+        $request->request->remove('status');
+        $request->request->remove('admin_note');
+
+        return $this->updateActivity($request, $activityId);
+    }
+
+    public function studentMyClubAddExpense(Request $request, string $activityId): JsonResponse
+    {
+        if (! $this->assertPresidentOwnsActivity($request, $activityId)) {
+            return response()->json(['success' => false, 'message' => 'Accès refusé pour cette activité.'], 403);
+        }
+
+        return $this->addExpense($request, $activityId);
+    }
+
+    public function studentMyClubDeleteExpense(Request $request, string $activityId, string $expenseId): JsonResponse
+    {
+        if (! $this->assertPresidentOwnsActivity($request, $activityId)) {
+            return response()->json(['success' => false, 'message' => 'Accès refusé pour cette activité.'], 403);
+        }
+
+        return $this->deleteExpense($request, $activityId, $expenseId);
+    }
+
+    public function studentMyClubUploadPhoto(Request $request, string $activityId): JsonResponse
+    {
+        if (! $this->assertPresidentOwnsActivity($request, $activityId)) {
+            return response()->json(['success' => false, 'message' => 'Accès refusé pour cette activité.'], 403);
+        }
+
+        return $this->uploadPhoto($request, $activityId);
+    }
+
+    public function studentMyClubDeletePhoto(Request $request, string $activityId, string $photoId): JsonResponse
+    {
+        if (! $this->assertPresidentOwnsActivity($request, $activityId)) {
+            return response()->json(['success' => false, 'message' => 'Accès refusé pour cette activité.'], 403);
+        }
+
+        return $this->deletePhoto($request, $activityId, $photoId);
+    }
+
+    public function studentMyClubAuthorizationPdf(Request $request, string $activityId)
+    {
+        abort_if(! $this->assertPresidentOwnsActivity($request, $activityId), 403, 'Accès refusé.');
+
+        return $this->downloadAuthorizationPdf($request, $activityId);
+    }
+
+    public function studentMyClubCertificatePdf(Request $request, string $activityId)
+    {
+        abort_if(! $this->assertPresidentOwnsActivity($request, $activityId), 403, 'Accès refusé.');
+
+        return $this->downloadCertificatePdf($request, $activityId);
+    }
+
+    public function studentMyClubAttendancePdf(Request $request, string $activityId)
+    {
+        abort_if(! $this->assertPresidentOwnsActivity($request, $activityId), 403, 'Accès refusé.');
+
+        return $this->downloadAttendanceListPdf($request, $activityId);
+    }
+
+    public function studentMyClubAttendanceCsv(Request $request, string $activityId)
+    {
+        abort_if(! $this->assertPresidentOwnsActivity($request, $activityId), 403, 'Accès refusé.');
+
+        return $this->exportAttendanceCsv($request, $activityId);
+    }
+
     public function studentMyClubUploadPoster(Request $request, string $activityId): JsonResponse
     {
         $user = $request->user();

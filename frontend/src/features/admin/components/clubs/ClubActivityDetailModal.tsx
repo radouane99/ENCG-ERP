@@ -10,13 +10,16 @@ import { ClubActivity, ClubLogistics, ExternalGuest } from './ClubTypes';
 
 interface Props {
   activity: ClubActivity;
+  mode?: 'agent' | 'club';
   onClose: () => void;
   onRefresh: () => Promise<void>;
 }
 
 type ModalTab = 'bilan' | 'logistics' | 'poster' | 'qr' | 'finance';
 
-export const ClubActivityDetailModal: React.FC<Props> = ({ activity, onClose, onRefresh }) => {
+export const ClubActivityDetailModal: React.FC<Props> = ({ activity, mode = 'agent', onClose, onRefresh }) => {
+  const isAgent = mode === 'agent';
+  const apiPrefix = isAgent ? '/clubs/communication/activities' : '/student/clubs/my-club/activities';
   const [tab, setTab] = useState<ModalTab>('bilan');
   const [saving, setSaving] = useState(false);
 
@@ -55,14 +58,17 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, onClose, on
   const handleSaveBilan = async () => {
     setSaving(true);
     try {
-      await api.patch(`/clubs/communication/activities/${activity.id}`, {
-        status,
+      const payload: Record<string, unknown> = {
         participants_count: participantsCount,
         external_guests_count: externalGuestsCount,
-        admin_note: adminNote,
         speakers,
-      });
-      toast.success('Bilan et statut mis à jour.');
+      };
+      if (isAgent) {
+        payload.status = status;
+        payload.admin_note = adminNote;
+      }
+      await api.patch(`${apiPrefix}/${activity.id}`, payload);
+      toast.success('Bilan et intervenants mis à jour.');
       await onRefresh();
     } catch {
       toast.error('Erreur lors de la sauvegarde du bilan.');
@@ -74,7 +80,7 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, onClose, on
   const handleSaveLogistics = async () => {
     setSaving(true);
     try {
-      await api.patch(`/clubs/communication/activities/${activity.id}`, {
+      await api.patch(`${apiPrefix}/${activity.id}`, {
         logistics,
         external_guests: externalGuests,
       });
@@ -92,7 +98,7 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, onClose, on
     try {
       const fd = new FormData();
       fd.append('poster', file);
-      await api.post(`/clubs/communication/activities/${activity.id}/poster`, fd, {
+      await api.post(`${apiPrefix}/${activity.id}/poster`, fd, {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
       toast.success('Affiche transmise pour validation.');
@@ -107,7 +113,7 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, onClose, on
   const handlePosterReview = async (decision: 'approved' | 'changes_requested') => {
     setSaving(true);
     try {
-      await api.patch(`/clubs/communication/activities/${activity.id}/poster-review`, {
+      await api.patch(`${apiPrefix}/${activity.id}/poster-review`, {
         poster_status: decision,
         poster_feedback: posterFeedback,
       });
@@ -125,7 +131,7 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, onClose, on
     if (!newExp.label || !newExp.amount_dh) return;
     setSaving(true);
     try {
-      await api.post(`/clubs/communication/activities/${activity.id}/expenses`, {
+      await api.post(`${apiPrefix}/${activity.id}/expenses`, {
         category: newExp.category,
         label: newExp.label,
         amount_dh: Number(newExp.amount_dh),
@@ -143,7 +149,7 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, onClose, on
 
   const handleDeleteExpense = async (expenseId: string) => {
     try {
-      await api.delete(`/clubs/communication/activities/${activity.id}/expenses/${expenseId}`);
+      await api.delete(`${apiPrefix}/${activity.id}/expenses/${expenseId}`);
       toast.success('Dépense supprimée.');
       await onRefresh();
     } catch {
@@ -157,7 +163,7 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, onClose, on
       const fd = new FormData();
       fd.append('photo', file);
       if (photoCaption.trim()) fd.append('caption', photoCaption.trim());
-      await api.post(`/clubs/communication/activities/${activity.id}/photos`, fd, {
+      await api.post(`${apiPrefix}/${activity.id}/photos`, fd, {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
       setPhotoCaption('');
@@ -172,7 +178,7 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, onClose, on
 
   const handleDeletePhoto = async (photoId: string) => {
     try {
-      await api.delete(`/clubs/communication/activities/${activity.id}/photos/${photoId}`);
+      await api.delete(`${apiPrefix}/${activity.id}/photos/${photoId}`);
       toast.success('Photo supprimée.');
       await onRefresh();
     } catch {
@@ -197,7 +203,7 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, onClose, on
           <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
-              onClick={() => void openAuthPdf(`/clubs/communication/activities/${activity.id}/authorization-pdf`, 'Autorisation')}
+              onClick={() => void openAuthPdf(`${apiPrefix}/${activity.id}/authorization-pdf`, 'Autorisation')}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-[#0c2340] text-xs font-extrabold transition"
             >
               <FileText className="w-3.5 h-3.5" /> Autorisation PDF
@@ -244,9 +250,10 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, onClose, on
                 <div>
                   <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Statut de l’activité</label>
                   <select
+                    disabled={!isAgent}
                     value={status}
                     onChange={(e) => setStatus(e.target.value as ClubActivity['status'])}
-                    className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm font-semibold"
+                    className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm font-semibold disabled:opacity-60"
                   >
                     <option value="pending">En attente validation</option>
                     <option value="approved">Approuvée / Autorisée</option>
@@ -303,7 +310,7 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, onClose, on
                         <button
                           type="button"
                           onClick={() => void openAuthPdf(
-                            `/clubs/communication/activities/${activity.id}/certificate-pdf?type=speaker&name=${encodeURIComponent(sp.name)}&role=${encodeURIComponent(sp.role || 'Intervenant(e)')}&org=${encodeURIComponent(sp.organization || 'ENCG Fès')}`,
+                            `${apiPrefix}/${activity.id}/certificate-pdf?type=speaker&name=${encodeURIComponent(sp.name)}&role=${encodeURIComponent(sp.role || 'Intervenant(e)')}&org=${encodeURIComponent(sp.organization || 'ENCG Fès')}`,
                             'Certificat Intervenant'
                           )}
                           className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold"
@@ -507,7 +514,7 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, onClose, on
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <button
                   type="button"
-                  onClick={() => void openAuthPdf(`/clubs/communication/activities/${activity.id}/authorization-pdf`, 'Autorisation')}
+                  onClick={() => void openAuthPdf(`${apiPrefix}/${activity.id}/authorization-pdf`, 'Autorisation')}
                   className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-amber-400 bg-amber-50 text-amber-900 text-xs font-bold hover:bg-amber-100"
                 >
                   <Download className="w-3.5 h-3.5" /> Télécharger Autorisation &amp; Fiche Sécurité PDF
@@ -582,37 +589,46 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, onClose, on
                   </div>
                 </div>
 
-                <div className="space-y-2">
-                  <label className="block text-xs font-bold text-slate-600 dark:text-slate-300">
-                    Remarque de l’Agent Communication (Logo USMBA/ENCG, orthographe, date...)
-                  </label>
-                  <textarea
-                    rows={4}
-                    value={posterFeedback}
-                    onChange={(e) => setPosterFeedback(e.target.value)}
-                    placeholder="Ex: Merci d'ajouter le logo officiel ENCG Fès en haut à droite et de corriger la date..."
-                    className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-3 text-xs"
-                  />
-                </div>
+                {isAgent ? (
+                  <>
+                    <div className="space-y-2">
+                      <label className="block text-xs font-bold text-slate-600 dark:text-slate-300">
+                        Remarque de l’Agent Communication (Logo USMBA/ENCG, orthographe, date...)
+                      </label>
+                      <textarea
+                        rows={4}
+                        value={posterFeedback}
+                        onChange={(e) => setPosterFeedback(e.target.value)}
+                        placeholder="Ex: Merci d'ajouter le logo officiel ENCG Fès en haut à droite et de corriger la date..."
+                        className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-3 text-xs"
+                      />
+                    </div>
 
-                <div className="flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    disabled={saving || !activity.poster_url}
-                    onClick={() => void handlePosterReview('approved')}
-                    className="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold disabled:opacity-40"
-                  >
-                    <CheckCircle2 className="w-4 h-4" /> Valider Affiche
-                  </button>
-                  <button
-                    type="button"
-                    disabled={saving || !activity.poster_url}
-                    onClick={() => void handlePosterReview('changes_requested')}
-                    className="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold disabled:opacity-40"
-                  >
-                    <XCircle className="w-4 h-4" /> Demander Correction
-                  </button>
-                </div>
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        disabled={saving || !activity.poster_url}
+                        onClick={() => void handlePosterReview('approved')}
+                        className="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold disabled:opacity-40"
+                      >
+                        <CheckCircle2 className="w-4 h-4" /> Valider Affiche
+                      </button>
+                      <button
+                        type="button"
+                        disabled={saving || !activity.poster_url}
+                        onClick={() => void handlePosterReview('changes_requested')}
+                        className="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold disabled:opacity-40"
+                      >
+                        <XCircle className="w-4 h-4" /> Demander Correction
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                  <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 text-xs text-slate-600 dark:text-slate-300">
+                    <div className="font-bold text-slate-800 dark:text-white mb-1">Retour de l’Agent Communication :</div>
+                    {activity.poster_feedback || 'Aucune remarque pour le moment. Déposez votre affiche pour validation.'}
+                  </div>
+                )}
               </div>
             </div>
           )}
@@ -662,7 +678,7 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, onClose, on
                   <div className="flex items-center gap-1.5">
                     <button
                       type="button"
-                      onClick={() => void openAuthPdf(`/clubs/communication/activities/${activity.id}/attendance-pdf`, 'Liste Présence')}
+                      onClick={() => void openAuthPdf(`${apiPrefix}/${activity.id}/attendance-pdf`, 'Liste Présence')}
                       className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-[11px] font-bold"
                     >
                       <FileText className="w-3.5 h-3.5 text-amber-600" /> Liste Présents PDF
@@ -671,7 +687,7 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, onClose, on
                       type="button"
                       onClick={async () => {
                         try {
-                          const res = await api.get(`/clubs/communication/activities/${activity.id}/attendance-csv`, { responseType: 'blob' });
+                          const res = await api.get(`${apiPrefix}/${activity.id}/attendance-csv`, { responseType: 'blob' });
                           const url = URL.createObjectURL(new Blob([res.data], { type: 'text/csv;charset=utf-8;' }));
                           const a = document.createElement('a');
                           a.href = url;
@@ -709,7 +725,7 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, onClose, on
                         <button
                           type="button"
                           onClick={() => void openAuthPdf(
-                            `/clubs/communication/activities/${activity.id}/certificate-pdf?type=participant&name=${encodeURIComponent(att.full_name)}&org=${encodeURIComponent(att.filiere_or_org || 'ENCG Fès')}`,
+                            `${apiPrefix}/${activity.id}/certificate-pdf?type=participant&name=${encodeURIComponent(att.full_name)}&org=${encodeURIComponent(att.filiere_or_org || 'ENCG Fès')}`,
                             'Attestation'
                           )}
                           className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-900 font-bold"

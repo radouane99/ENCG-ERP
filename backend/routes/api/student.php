@@ -129,7 +129,16 @@ $studentPortalRoutes = function () {
         Route::get('/students-search', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'searchStudents']);
         Route::get('/my-club', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'studentMyClub']);
         Route::put('/my-club/bureau', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'studentUpdateBureau']);
+        Route::patch('/my-club/activities/{activityId}', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'studentMyClubUpdateActivity']);
         Route::post('/my-club/activities/{activityId}/poster', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'studentMyClubUploadPoster'])->middleware('throttle:uploads');
+        Route::post('/my-club/activities/{activityId}/expenses', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'studentMyClubAddExpense']);
+        Route::delete('/my-club/activities/{activityId}/expenses/{expenseId}', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'studentMyClubDeleteExpense']);
+        Route::post('/my-club/activities/{activityId}/photos', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'studentMyClubUploadPhoto'])->middleware('throttle:uploads');
+        Route::delete('/my-club/activities/{activityId}/photos/{photoId}', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'studentMyClubDeletePhoto']);
+        Route::get('/my-club/activities/{activityId}/authorization-pdf', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'studentMyClubAuthorizationPdf']);
+        Route::get('/my-club/activities/{activityId}/certificate-pdf', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'studentMyClubCertificatePdf']);
+        Route::get('/my-club/activities/{activityId}/attendance-pdf', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'studentMyClubAttendancePdf']);
+        Route::get('/my-club/activities/{activityId}/attendance-csv', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'studentMyClubAttendanceCsv']);
         Route::post('/my-club/messages/{threadId}/reply', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'studentMyClubReplyThread']);
     });
 

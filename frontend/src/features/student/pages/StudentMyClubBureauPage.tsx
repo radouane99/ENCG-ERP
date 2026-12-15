@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  Calendar, CheckCircle2, ClipboardList, ExternalLink, Image as ImageIcon, MapPin,
-  MessageSquare, Package, Plus, RefreshCw, Send, ShieldCheck, Sparkles, Trash2,
+  Calendar, CheckCircle2, ClipboardList, ExternalLink, FileText, Image as ImageIcon, MapPin,
+  MessageSquare, Package, Plus, QrCode, RefreshCw, Send, ShieldCheck, Sparkles, Trash2,
   Trophy, Upload, UserCheck, UserPlus, Users, Wallet, X,
 } from 'lucide-react';
 import api from '@shared/lib/api';
 import { toast } from 'sonner';
+import { ClubActivityDetailModal } from '@features/admin/components/clubs/ClubActivityDetailModal';
 import {
   CLUB_GENRES,
   type ClubActivity, type ClubApplication, type ClubBureauMember,
@@ -38,6 +39,7 @@ export const StudentMyClubBureauPage: React.FC = () => {
   const [data, setData] = useState<MyClubPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<'activities' | 'messages' | 'bureau' | 'applications'>('activities');
+  const [selectedActivityId, setSelectedActivityId] = useState<string | null>(null);
   const [showNewAct, setShowNewAct] = useState(false);
   const [saving, setSaving] = useState(false);
   const [replyBodies, setReplyBodies] = useState<Record<string, string>>({});
@@ -332,6 +334,12 @@ export const StudentMyClubBureauPage: React.FC = () => {
                   <span className="inline-flex items-center gap-0.5"><MapPin className="w-3 h-3" /> {act.location}</span>
                 </div>
               </div>
+              <div className="grid grid-cols-4 gap-2 text-center bg-slate-50 dark:bg-slate-800/60 rounded-xl p-2 text-[11px]">
+                <div><div className="font-extrabold">{act.participants_count + act.external_guests_count}</div><div className="text-slate-500">Participants</div></div>
+                <div><div className="font-extrabold">{act.speakers.length}</div><div className="text-slate-500">Intervenants</div></div>
+                <div><div className="font-extrabold">{act.checked_in_count}</div><div className="text-slate-500">Scans QR</div></div>
+                <div><div className="font-extrabold">{act.photos_count}</div><div className="text-slate-500">Photos</div></div>
+              </div>
               {act.poster_feedback && (
                 <div className="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/30 text-amber-900 dark:text-amber-200 text-xs">
                   <strong>Remarque Affiche :</strong> {act.poster_feedback}
@@ -339,23 +347,32 @@ export const StudentMyClubBureauPage: React.FC = () => {
               )}
               <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                 {canManageOps && (
-                  <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-xs font-bold cursor-pointer">
-                    <Upload className="w-3.5 h-3.5 text-indigo-600" />
-                    <ImageIcon className="w-3.5 h-3.5" /> Soumettre Affiche
-                    <input
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp"
-                      className="hidden"
-                      onChange={(e) => {
-                        const f = e.target.files?.[0];
-                        if (f) void handleUploadPoster(act.id, f);
-                      }}
-                    />
-                  </label>
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedActivityId(act.id)}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0c2340] hover:bg-[#16365f] text-white text-xs font-bold transition"
+                    >
+                      <QrCode className="w-3.5 h-3.5 text-amber-300" /> Gérer (Participants, Intervenants, QR, Photos, PDF)
+                    </button>
+                    <label className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-[11px] font-bold cursor-pointer">
+                      <Upload className="w-3 h-3 text-indigo-600" />
+                      <ImageIcon className="w-3 h-3" /> Affiche
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        className="hidden"
+                        onChange={(e) => {
+                          const f = e.target.files?.[0];
+                          if (f) void handleUploadPoster(act.id, f);
+                        }}
+                      />
+                    </label>
+                  </>
                 )}
-                {act.checkin_url && (
+                {!canManageOps && act.checkin_url && (
                   <a href={act.checkin_url} target="_blank" rel="noreferrer" className="text-xs font-bold text-emerald-700 hover:underline inline-flex items-center gap-1">
-                    <ExternalLink className="w-3.5 h-3.5" /> Page Pointage QR ({act.checked_in_count})
+                    <FileText className="w-3.5 h-3.5" /> Page Pointage QR ({act.checked_in_count})
                   </a>
                 )}
               </div>
@@ -556,6 +573,19 @@ export const StudentMyClubBureauPage: React.FC = () => {
           ))}
         </div>
       )}
+
+      {/* Full Club Activity Detail Modal (Scoped to President/VP's own club) */}
+      {selectedActivityId && (() => {
+        const selectedAct = activities.find((a) => a.id === selectedActivityId);
+        return selectedAct ? (
+          <ClubActivityDetailModal
+            activity={selectedAct}
+            mode="club"
+            onClose={() => setSelectedActivityId(null)}
+            onRefresh={loadMyClub}
+          />
+        ) : null;
+      })()}
 
       {/* New Activity Modal */}
       {showNewAct && (
