@@ -13,15 +13,54 @@ import NetworkStatusBanner from './NetworkStatusBanner'
 import PushNotificationBanner from './PushNotificationBanner'
 import PullToRefresh from './PullToRefresh'
 import MobileQrScannerModal from './MobileQrScannerModal'
+import MobilePinLock from './MobilePinLock'
+import { clearUserPin, hasUserPin } from '@shared/lib/mobilePin'
+import { useAuthStore } from '@stores/authStore'
+import { toast } from 'sonner'
 import { cn } from '@shared/lib/utils'
 import { ZelligeCornerWatermark } from './FassiZelligeMotifs'
 
 export default function AppShell() {
+  const { user } = useAuthStore()
   const [searchOpen, setSearchOpen] = useState(false)
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [scannerOpen, setScannerOpen] = useState(false)
+  const [pinSetupOpen, setPinSetupOpen] = useState(false)
+  const [pinEnabled, setPinEnabled] = useState(() => hasUserPin(user?.id))
+  const [pinLocked, setPinLocked] = useState(() => {
+    if (!user?.id || !hasUserPin(user.id)) return false
+    try {
+      return window.sessionStorage.getItem(`encg_pin_locked_v1:${user.id}`) === '1'
+    } catch {
+      return false
+    }
+  })
   const mainScrollRef = useRef<HTMLElement | null>(null)
   const location = useLocation()
+
+  useEffect(() => {
+    setPinEnabled(hasUserPin(user?.id))
+  }, [user?.id])
+
+  const handleLockNow = () => {
+    if (!user?.id || !hasUserPin(user.id)) {
+      setPinSetupOpen(true)
+      return
+    }
+    try {
+      window.sessionStorage.setItem(`encg_pin_locked_v1:${user.id}`, '1')
+    } catch {
+      // ignore
+    }
+    setPinLocked(true)
+  }
+
+  const handleDisablePin = () => {
+    clearUserPin(user?.id)
+    setPinEnabled(false)
+    setPinLocked(false)
+    toast.info('Code PIN rapide désactivé.')
+  }
 
   const isFullWidthPage = location.pathname.startsWith('/admin/grades/pv') || location.pathname.startsWith('/exams/deliberations')
 
@@ -57,6 +96,10 @@ export default function AppShell() {
           onOpenCommand={() => setSearchOpen(true)} 
           onOpenSidebar={() => setSidebarOpen(true)}
           onOpenQrScanner={() => setScannerOpen(true)}
+          pinEnabled={pinEnabled}
+          onSetupPin={() => setPinSetupOpen(true)}
+          onLockNow={handleLockNow}
+          onDisablePin={handleDisablePin}
         />
         
         {/* Search Modal */}
@@ -64,6 +107,15 @@ export default function AppShell() {
 
         {/* 1-Click Campus QR Scanner Modal */}
         <MobileQrScannerModal isOpen={scannerOpen} onClose={() => setScannerOpen(false)} />
+
+        {/* 4-Digit Mobile PIN Quick Lock */}
+        <MobilePinLock
+          setupOpen={pinSetupOpen}
+          onCloseSetup={() => setPinSetupOpen(false)}
+          locked={pinLocked}
+          onSetLocked={setPinLocked}
+          onPinChanged={() => setPinEnabled(hasUserPin(user?.id))}
+        />
         
         <main ref={mainScrollRef} data-design-system="encg" className="erp-workspace relative min-h-0 flex-1 overflow-y-auto p-3 sm:p-4 lg:p-6 pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-8 scroll-smooth">
           <PullToRefresh scrollContainerRef={mainScrollRef} />

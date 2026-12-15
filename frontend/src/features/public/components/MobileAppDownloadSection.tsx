@@ -23,7 +23,7 @@ interface BeforeInstallPromptEvent extends Event {
 
 const APK_DOWNLOAD_URL =
   (import.meta.env.VITE_ANDROID_APK_URL as string | undefined) ||
-  'https://github.com/radouane99/ENCG-ERP/actions/workflows/android-apk.yml';
+  'https://github.com/radouane99/ENCG-ERP/releases/download/mobile-latest/ENCG-Fes-ERP.apk';
 
 const COPY = {
   fr: {

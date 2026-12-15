@@ -4,7 +4,7 @@ import { useNavigate,useLocation } from 'react-router-dom'
 import { useAuthStore } from '@stores/authStore'
 import {
 Search,LogOut,User,Menu,ChevronDown,
-Compass,Settings,Command,ScanLine
+Compass,Settings,Command,ScanLine,Lock,Unlock
 } from 'lucide-react'
 import { cn } from '@shared/lib/utils'
 import { ThemeToggle } from './ThemeToggle'
@@ -19,9 +19,21 @@ interface HeaderProps {
   onOpenCommand?: () => void;
   onOpenSidebar?: () => void;
   onOpenQrScanner?: () => void;
+  pinEnabled?: boolean;
+  onSetupPin?: () => void;
+  onLockNow?: () => void;
+  onDisablePin?: () => void;
 }
 
-export default function Header({ onOpenCommand, onOpenSidebar, onOpenQrScanner }: HeaderProps) {
+export default function Header({
+  onOpenCommand,
+  onOpenSidebar,
+  onOpenQrScanner,
+  pinEnabled = false,
+  onSetupPin,
+  onLockNow,
+  onDisablePin,
+}: HeaderProps) {
   const { t } = useTranslation(['common', 'pages'])
   const { user, logout } = useAuthStore()
   const navigate = useNavigate()
@@ -201,6 +213,37 @@ export default function Header({ onOpenCommand, onOpenSidebar, onOpenQrScanner }
                     >
                       <Settings className="w-4 h-4 text-slate-400 dark:text-slate-500" />
                       {t('settings', { defaultValue: 'Settings' })}
+                    </button>
+                  )}
+
+                  {/* 4-Digit Mobile PIN Quick Lock */}
+                  {pinEnabled ? (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => { setShowUserMenu(false); onLockNow?.() }}
+                        className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-[#0c2340] dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/30 rounded-xl transition-colors text-start cursor-pointer"
+                      >
+                        <Lock className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+                        Verrouiller maintenant (PIN)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => { setShowUserMenu(false); onDisablePin?.() }}
+                        className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-muted rounded-xl transition-colors text-start cursor-pointer"
+                      >
+                        <Unlock className="w-4 h-4 text-slate-400" />
+                        Désactiver le Code PIN
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => { setShowUserMenu(false); onSetupPin?.() }}
+                      className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-slate-700 dark:text-foreground hover:bg-primary/5 dark:hover:bg-indigo-950/40 hover:text-primary dark:hover:text-indigo-400 rounded-xl transition-colors text-start cursor-pointer"
+                    >
+                      <Lock className="w-4 h-4 text-slate-400 dark:text-slate-500" />
+                      Activer Code PIN (4 chiffres)
                     </button>
                   )}
                 </div>

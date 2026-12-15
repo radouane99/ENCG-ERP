@@ -15,6 +15,8 @@ jobs:
   build-android-apk:
     name: 📦 Build ENCG-Fes-ERP.apk (Capacitor + Gradle)
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
 
     steps:
       - name: 📥 Checkout repository
@@ -61,3 +63,17 @@ jobs:
           name: ENCG-Fes-ERP-Android-APK
           path: frontend/android/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 30
+
+      - name: 🚀 Publish Direct 1-Click APK Download (GitHub Release mobile-latest)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cp frontend/android/app/build/outputs/apk/debug/app-debug.apk ENCG-Fes-ERP.apk
+          if gh release view mobile-latest >/dev/null 2>&1; then
+            gh release upload mobile-latest ENCG-Fes-ERP.apk --clobber
+          else
+            gh release create mobile-latest ENCG-Fes-ERP.apk \
+              --title "ENCG Fès ERP — Application Android (.APK)" \
+              --notes "Téléchargement direct 1-clic de l'application officielle ENCG Fès ERP (Android)." \
+              --latest
+          fi
