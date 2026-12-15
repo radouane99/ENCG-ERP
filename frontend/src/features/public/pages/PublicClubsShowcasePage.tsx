@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  ArrowLeft, Building2, Calendar, CheckCircle2, MapPin, Send,
-  Sparkles, Star, Trophy, Users, X,
+  ArrowLeft, Building2, Calendar, CheckCircle2, Download, MapPin, Palette, Send,
+  Sparkles, Star, Trophy, Users, Vote, X,
 } from 'lucide-react';
 import api from '@shared/lib/api';
 
@@ -22,6 +22,8 @@ interface PublicClub {
   activities_completed: number;
   total_participants: number;
   avg_rating: number;
+  award_votes?: number;
+  award_score?: number;
   photos: Array<{ id: string; url: string; caption?: string }>;
 }
 
@@ -54,6 +56,11 @@ export const PublicClubsShowcasePage: React.FC = () => {
   const [submitting, setSubmitting] = useState(false);
   const [submittedMsg, setSubmittedMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [voteClubId, setVoteClubId] = useState<number>(0);
+  const [voteCne, setVoteCne] = useState('');
+  const [voteMsg, setVoteMsg] = useState<string | null>(null);
+  const [voteErr, setVoteErr] = useState<string | null>(null);
+  const [voting, setVoting] = useState(false);
 
   const [form, setForm] = useState({
     full_name: '',
@@ -69,7 +76,9 @@ export const PublicClubsShowcasePage: React.FC = () => {
     api
       .get('/public/clubs')
       .then((res: { data?: { data?: { clubs?: PublicClub[]; upcoming_events?: UpcomingEvent[] } } }) => {
-        setClubs(res.data?.data?.clubs || []);
+        const loadedClubs = res.data?.data?.clubs || [];
+        setClubs(loadedClubs);
+        if (loadedClubs.length > 0) setVoteClubId(loadedClubs[0].id);
         setEvents(res.data?.data?.upcoming_events || []);
       })
       .finally(() => setLoading(false));
@@ -243,6 +252,115 @@ export const PublicClubsShowcasePage: React.FC = () => {
             </div>
           </div>
         )}
+
+        {/* ENCG Fès Club Awards (Student Vote by CNE) + Kit Charte Graphique */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div className="bg-gradient-to-br from-[#0c2340] to-[#163a69] text-white rounded-2xl p-6 space-y-4 shadow-lg">
+            <div>
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-400/20 text-amber-300 text-[10px] font-bold uppercase">
+                <Trophy className="w-3 h-3" /> ENCG Fès Club Awards
+              </span>
+              <h2 className="text-lg font-extrabold mt-1">Votez pour le Meilleur Club de l’Année</h2>
+              <p className="text-xs text-slate-300">
+                1 seul vote par CNE (compte pour 40 % de la note finale, combiné à 60 % d’activité réelle).
+              </p>
+            </div>
+
+            {voteMsg ? (
+              <div className="p-3.5 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-xs font-bold flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 shrink-0" /> {voteMsg}
+              </div>
+            ) : (
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  if (!voteClubId || !voteCne.trim()) return;
+                  setVoting(true);
+                  setVoteErr(null);
+                  try {
+                    const res = await api.post('/public/clubs/awards/vote', {
+                      club_id: voteClubId,
+                      voter_cne: voteCne.trim(),
+                    });
+                    setVoteMsg(res.data?.message || 'Vote enregistré !');
+                  } catch (err: unknown) {
+                    const m = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
+                    setVoteErr(m || 'Vote impossible.');
+                  } finally {
+                    setVoting(false);
+                  }
+                }}
+                className="space-y-2.5"
+              >
+                {voteErr && <div className="p-2.5 rounded-xl bg-rose-500/20 text-rose-200 text-xs font-semibold">{voteErr}</div>}
+                <select
+                  value={voteClubId}
+                  onChange={(e) => setVoteClubId(Number(e.target.value))}
+                  className="w-full rounded-xl bg-white/10 border border-white/20 px-3 py-2 text-xs font-bold text-white"
+                >
+                  {clubs.map((c) => (
+                    <option key={c.id} value={c.id} className="text-slate-900">
+                      {c.name} ({c.award_votes || 0} votes)
+                    </option>
+                  ))}
+                </select>
+                <div className="flex gap-2">
+                  <input
+                    required
+                    value={voteCne}
+                    onChange={(e) => setVoteCne(e.target.value)}
+                    placeholder="Votre Code Massar / CNE (ex: N134567890)"
+                    className="flex-1 rounded-xl bg-white/10 border border-white/20 px-3 py-2 text-xs text-white placeholder:text-slate-300 uppercase"
+                  />
+                  <button
+                    type="submit"
+                    disabled={voting}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-[#0c2340] text-xs font-extrabold disabled:opacity-50"
+                  >
+                    <Vote className="w-4 h-4" /> Voter
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 space-y-4 shadow-sm">
+            <div>
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-sky-50 dark:bg-sky-900/30 text-sky-700 dark:text-sky-300 text-[10px] font-bold uppercase">
+                <Palette className="w-3 h-3" /> Kit Officiel Clubs ENCG Fès
+              </span>
+              <h2 className="text-lg font-extrabold text-slate-900 dark:text-white mt-1">
+                Charte Graphique &amp; Logos Officiels HD
+              </h2>
+              <p className="text-xs text-slate-500">
+                Téléchargez les logos officiels transparents à utiliser obligatoirement sur vos affiches avant validation.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              <a
+                href="/images/encg-fes-logo.png"
+                download
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-bold"
+              >
+                <Download className="w-3.5 h-3.5 text-amber-600" /> Logo ENCG Fès (PNG)
+              </a>
+              <a
+                href="/images/royaume-maroc-mesrsi.png"
+                download
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-bold"
+              >
+                <Download className="w-3.5 h-3.5 text-emerald-600" /> Logo MESRSI (PNG)
+              </a>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3 pt-1 text-[11px] font-bold text-slate-600 dark:text-slate-300">
+              <span className="inline-flex items-center gap-1.5"><span className="w-4 h-4 rounded-full bg-[#0C2340] border" /> Bleu ENCG #0C2340</span>
+              <span className="inline-flex items-center gap-1.5"><span className="w-4 h-4 rounded-full bg-[#C59B27] border" /> Or Fassi #C59B27</span>
+              <span className="inline-flex items-center gap-1.5"><span className="w-4 h-4 rounded-full bg-[#047857] border" /> Vert État #047857</span>
+            </div>
+          </div>
+        </div>
       </div>
 
       {/* Recruitment Modal */}

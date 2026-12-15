@@ -30,6 +30,8 @@ export interface ClubStat {
   total_photos: number;
   avg_rating: number;
   feedback_count: number;
+  award_votes: number;
+  award_score: number;
   activity_score: number;
 }
 
@@ -164,6 +166,50 @@ export interface ClubSponsor {
   notes: string;
 }
 
+export interface ClubMessageItem {
+  id: string;
+  sender_type: 'agent' | 'club';
+  sender_name: string;
+  body: string;
+  attachment_url?: string | null;
+  attachment_name?: string | null;
+  created_at: string;
+}
+
+export interface ClubMessageThread {
+  id: string;
+  reply_token: string;
+  reply_url: string | null;
+  club_id: number;
+  club_name: string;
+  subject: string;
+  kind: 'message' | 'info_request' | 'form';
+  priority: 'normal' | 'urgent';
+  deadline?: string | null;
+  form_fields: string[];
+  form_answers: Record<string, string>;
+  status: 'open' | 'replied' | 'closed';
+  messages: ClubMessageItem[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ClubEquipmentItem {
+  id: string;
+  name: string;
+  category: string;
+  quantity: number;
+  condition: string;
+  notes: string;
+  status: 'available' | 'loaned';
+  loaned_club_id: number | null;
+  loaned_club_name: string | null;
+  borrower_name: string | null;
+  loaned_at: string | null;
+  due_date: string | null;
+  is_overdue: boolean;
+}
+
 export interface HubOverview {
   kpis: {
     active_clubs: number;
@@ -179,12 +225,19 @@ export interface HubOverview {
     posters_pending_count: number;
     pending_applications_count: number;
     sponsors_count: number;
+    threads_count: number;
+    replied_threads_count: number;
+    equipment_count: number;
+    overdue_equipment_count: number;
+    total_award_votes: number;
   };
   clubs: ClubStat[];
   activities: ClubActivity[];
   conflicts: ClubConflict[];
   applications: ClubApplication[];
   sponsors: ClubSponsor[];
+  threads: ClubMessageThread[];
+  equipment: ClubEquipmentItem[];
 }
 
 export const CLUB_GENRES = [

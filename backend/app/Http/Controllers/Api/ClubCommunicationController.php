@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Mail\ClubCommunicationMail;
 use App\Models\Club;
 use App\Models\Institution;
 use App\Models\User;
@@ -11,10 +12,14 @@ use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Style\Fill;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use SimpleSoftwareIO\QrCode\Facades\QrCode;
 
 class ClubCommunicationController extends Controller
@@ -32,6 +37,9 @@ class ClubCommunicationController extends Controller
             'activities' => is_array($store['activities'] ?? null) ? $store['activities'] : [],
             'applications' => is_array($store['applications'] ?? null) ? $store['applications'] : [],
             'sponsors' => is_array($store['sponsors'] ?? null) ? $store['sponsors'] : [],
+            'threads' => is_array($store['threads'] ?? null) ? $store['threads'] : [],
+            'equipment' => is_array($store['equipment'] ?? null) ? $store['equipment'] : [],
+            'award_votes' => is_array($store['award_votes'] ?? null) ? $store['award_votes'] : [],
         ];
     }
 
@@ -105,6 +113,29 @@ class ClubCommunicationController extends Controller
         $mime = $ext === 'jpg' || $ext === 'jpeg' ? 'image/jpeg' : ($ext === 'svg' ? 'image/svg+xml' : 'image/png');
 
         return 'data:'.$mime.';base64,'.base64_encode((string) file_get_contents($full));
+    }
+
+    private function sendClubEmailIfConfigured(array $profilesMap, int $clubId, string $clubName, string $subject, string $headline, string $body, ?string $actionLabel = null, ?string $actionUrl = null, ?string $deadline = null): bool
+    {
+        $email = trim((string) ($profilesMap[(string) $clubId]['president_email'] ?? ''));
+        if ($email === '' || ! filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            return false;
+        }
+        try {
+            Mail::to($email)->send(new ClubCommunicationMail(
+                clubName: $clubName,
+                mailSubject: $subject,
+                headline: $headline,
+                bodyText: $body,
+                actionLabel: $actionLabel,
+                actionUrl: $actionUrl,
+                deadline: $deadline,
+            ));
+
+            return true;
+        } catch (\Throwable) {
+            return false;
+        }
     }
 
     private function notifyCommunicationAgents(array $activity, string $clubName): void
@@ -375,7 +406,46 @@ class ClubCommunicationController extends Controller
 
         $applications = array_values($store['applications']);
         $sponsors = array_values($store['sponsors']);
+        $awardVotes = is_array($store['award_votes'] ?? null) ? $store['award_votes'] : [];
+        $votesByClub = [];
+        foreach ($awardVotes as $v) {
+            $cid = (int) ($v['club_id'] ?? 0);
+            if ($cid > 0) {
+                $votesByClub[$cid] = ($votesByClub[$cid] ?? 0) + 1;
+            }
+        }
+        $maxActScore = max(1, ...array_map(fn ($c) => (int) ($c['activity_score'] ?? 0), $rankedClubs ?: [['activity_score' => 1]]));
+        $maxVotes = max(1, ...array_values($votesByClub ?: [1]));
+
+        $rankedClubs = array_map(function (array $c) use ($votesByClub, $maxActScore, $maxVotes) {
+            $votes = (int) ($votesByClub[$c['id']] ?? 0);
+            $awardScore = round((($c['activity_score'] / $maxActScore) * 60) + (($votes / $maxVotes) * 40), 1);
+
+            return array_merge($c, [
+                'award_votes' => $votes,
+                'award_score' => $awardScore,
+            ]);
+        }, $rankedClubs);
+
+        $todayStr = now()->format('Y-m-d');
+        $equipment = array_values(array_map(function (array $eq) use ($todayStr) {
+            $isOverdue = ($eq['status'] ?? 'available') === 'loaned'
+                && ! empty($eq['due_date'])
+                && strcmp((string) $eq['due_date'], $todayStr) < 0;
+
+            return array_merge($eq, ['is_overdue' => $isOverdue]);
+        }, $store['equipment']));
+        $overdueEquipmentCount = count(array_filter($equipment, fn ($e) => ! empty($e['is_overdue'])));
+
+        $threads = array_values(array_map(function (array $t) use ($frontendUrl) {
+            $tok = (string) ($t['reply_token'] ?? '');
+
+            return array_merge($t, [
+                'reply_url' => $tok ? $frontendUrl.'/clubs-encg/message/'.$tok : null,
+            ]);
+        }, $store['threads']));
         $kpiPendingApps = count(array_filter($applications, fn ($a) => ($a['status'] ?? 'pending') === 'pending'));
+        $kpiRepliedThreads = count(array_filter($threads, fn ($t) => ($t['status'] ?? '') === 'replied'));
 
         return [
             'kpis' => [
@@ -392,12 +462,19 @@ class ClubCommunicationController extends Controller
                 'posters_pending_count' => $kpiPostersPending,
                 'pending_applications_count' => $kpiPendingApps,
                 'sponsors_count' => count($sponsors),
+                'threads_count' => count($threads),
+                'replied_threads_count' => $kpiRepliedThreads,
+                'equipment_count' => count($equipment),
+                'overdue_equipment_count' => $overdueEquipmentCount,
+                'total_award_votes' => count($awardVotes),
             ],
             'clubs' => $rankedClubs,
             'activities' => $enrichedActivities,
             'conflicts' => $conflicts,
             'applications' => $applications,
             'sponsors' => $sponsors,
+            'threads' => $threads,
+            'equipment' => $equipment,
         ];
     }
 
@@ -812,6 +889,18 @@ class ClubCommunicationController extends Controller
         }
 
         $this->saveStore($institution, $store);
+
+        // Notify club president by email (Resend Mailable) when poster is reviewed
+        $this->sendClubEmailIfConfigured(
+            $store['profiles'],
+            (int) ($updated['club_id'] ?? 0),
+            (string) ($updated['club_name'] ?? 'Club ENCG'),
+            $validated['poster_status'] === 'approved' ? 'Affiche Validée — '.$updated['title'] : 'Correction Affiche demandée — '.$updated['title'],
+            $validated['poster_status'] === 'approved' ? 'Votre affiche officielle est validée ✓' : 'Corrections demandées sur votre affiche',
+            $validated['poster_status'] === 'approved'
+                ? "L'affiche de votre événement « {$updated['title']} » est conforme à la charte graphique ENCG Fès. Vous pouvez la publier."
+                : "L'Agent Communication demande les ajustements suivants sur votre affiche « {$updated['title']} » :\n\n".($updated['poster_feedback'] ?: 'Merci de vérifier les logos officiels ENCG Fès / USMBA.'),
+        );
 
         return response()->json([
             'success' => true,
@@ -1301,6 +1390,8 @@ class ClubCommunicationController extends Controller
                 'activities_completed' => $c['activities_completed'],
                 'total_participants' => $c['total_participants'],
                 'avg_rating' => $c['avg_rating'],
+                'award_votes' => $c['award_votes'] ?? 0,
+                'award_score' => $c['award_score'] ?? 0,
                 'photos' => $clubPhotos,
             ];
         }, array_filter($overview['clubs'], fn ($c) => $c['is_active'])));
@@ -1558,5 +1649,564 @@ class ClubCommunicationController extends Controller
         ])->setPaper('a4', 'portrait')->setOptions(['isRemoteEnabled' => true]);
 
         return $pdf->stream('PV_Passation_'.Str::slug($club['name']).'_'.$academicYear.'.pdf');
+    }
+
+    // ──────────────────────────────────────────────────────────────────────────
+    // DIRECT COMMUNICATION, INFO REQUESTS & CUSTOM FORMS (Agent <-> Clubs)
+    // ──────────────────────────────────────────────────────────────────────────
+
+    public function storeMessageThread(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'target_club_id' => 'nullable|integer',
+            'subject' => 'required|string|max:200',
+            'body' => 'required|string|max:2500',
+            'kind' => 'required|in:message,info_request,form',
+            'priority' => 'required|in:normal,urgent',
+            'deadline' => 'nullable|date',
+            'form_fields' => 'nullable|array|max:15',
+            'form_fields.*' => 'string|max:160',
+        ]);
+
+        $institution = Institution::find($request->user()->institution_id ?? 1) ?? Institution::first();
+        $store = $this->getStore($institution);
+        $targetId = (int) ($validated['target_club_id'] ?? 0);
+
+        $targetClubs = $targetId > 0
+            ? Club::where('id', $targetId)->get()
+            : Club::orderBy('name')->get();
+
+        if ($targetClubs->isEmpty()) {
+            return response()->json(['success' => false, 'message' => 'Aucun club cible trouvé.'], 404);
+        }
+
+        $formFields = array_values(array_filter(array_map('trim', $validated['form_fields'] ?? [])));
+        $senderName = $request->user()?->name ?? 'Agent Communication';
+        $created = [];
+
+        foreach ($targetClubs as $club) {
+            $thread = [
+                'id' => 'thr-'.bin2hex(random_bytes(5)),
+                'reply_token' => 'msg-'.bin2hex(random_bytes(8)),
+                'club_id' => $club->id,
+                'club_name' => $club->name,
+                'subject' => trim($validated['subject']),
+                'kind' => $validated['kind'],
+                'priority' => $validated['priority'],
+                'deadline' => $validated['deadline'] ?? null,
+                'form_fields' => $formFields,
+                'form_answers' => [],
+                'status' => 'open',
+                'messages' => [
+                    [
+                        'id' => 'm-'.bin2hex(random_bytes(4)),
+                        'sender_type' => 'agent',
+                        'sender_name' => $senderName,
+                        'body' => trim($validated['body']),
+                        'attachment_url' => null,
+                        'attachment_name' => null,
+                        'created_at' => now()->toIso8601String(),
+                    ],
+                ],
+                'created_at' => now()->toIso8601String(),
+                'updated_at' => now()->toIso8601String(),
+            ];
+            array_unshift($store['threads'], $thread);
+            $created[] = $thread;
+        }
+
+        $this->saveStore($institution, $store);
+
+        $frontendUrl = rtrim((string) (config('app.frontend_url') ?: config('app.url') ?: 'https://erp.irsale.fr'), '/');
+        $emailedCount = 0;
+        foreach ($created as $thr) {
+            $sent = $this->sendClubEmailIfConfigured(
+                $store['profiles'],
+                (int) $thr['club_id'],
+                (string) $thr['club_name'],
+                (string) $thr['subject'],
+                $thr['kind'] === 'form' ? 'Formulaire à compléter — Service Communication' : (string) $thr['subject'],
+                (string) $validated['body'],
+                'Répondre directement sur la plateforme',
+                $frontendUrl.'/clubs-encg/message/'.$thr['reply_token'],
+                $thr['deadline'] ?? null,
+            );
+            if ($sent) {
+                $emailedCount++;
+            }
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => count($created) > 1
+                ? 'Demande envoyée à '.count($created).' clubs'.($emailedCount > 0 ? " ({$emailedCount} email(s) envoyé(s))." : '.')
+                : 'Message envoyé au club avec succès'.($emailedCount > 0 ? ' (email envoyé au président).' : '.'),
+            'data' => $created[0],
+            'count' => count($created),
+            'emailed_count' => $emailedCount,
+        ], 201);
+    }
+
+    public function replyMessageThread(Request $request, string $threadId): JsonResponse
+    {
+        $validated = $request->validate([
+            'body' => 'required|string|max:2500',
+            'status' => 'sometimes|in:open,replied,closed',
+        ]);
+
+        $institution = Institution::find($request->user()->institution_id ?? 1) ?? Institution::first();
+        $store = $this->getStore($institution);
+        $updated = null;
+
+        foreach ($store['threads'] as &$thr) {
+            if ((string) ($thr['id'] ?? '') === $threadId) {
+                $thr['messages'] = is_array($thr['messages'] ?? null) ? $thr['messages'] : [];
+                $thr['messages'][] = [
+                    'id' => 'm-'.bin2hex(random_bytes(4)),
+                    'sender_type' => 'agent',
+                    'sender_name' => $request->user()?->name ?? 'Agent Communication',
+                    'body' => trim($validated['body']),
+                    'attachment_url' => null,
+                    'attachment_name' => null,
+                    'created_at' => now()->toIso8601String(),
+                ];
+                if (! empty($validated['status'])) {
+                    $thr['status'] = $validated['status'];
+                }
+                $thr['updated_at'] = now()->toIso8601String();
+                $updated = $thr;
+                break;
+            }
+        }
+        unset($thr);
+
+        if (! $updated) {
+            return response()->json(['success' => false, 'message' => 'Conversation introuvable.'], 404);
+        }
+
+        $this->saveStore($institution, $store);
+
+        return response()->json(['success' => true, 'data' => $updated]);
+    }
+
+    public function updateMessageThreadStatus(Request $request, string $threadId): JsonResponse
+    {
+        $validated = $request->validate([
+            'status' => 'required|in:open,replied,closed',
+        ]);
+
+        $institution = Institution::find($request->user()->institution_id ?? 1) ?? Institution::first();
+        $store = $this->getStore($institution);
+        $found = false;
+
+        foreach ($store['threads'] as &$thr) {
+            if ((string) ($thr['id'] ?? '') === $threadId) {
+                $thr['status'] = $validated['status'];
+                $thr['updated_at'] = now()->toIso8601String();
+                $found = true;
+                break;
+            }
+        }
+        unset($thr);
+
+        if (! $found) {
+            return response()->json(['success' => false, 'message' => 'Conversation introuvable.'], 404);
+        }
+
+        $this->saveStore($institution, $store);
+
+        return response()->json(['success' => true, 'message' => 'Statut mis à jour.']);
+    }
+
+    private function findThreadByToken(string $token): ?array
+    {
+        foreach (Institution::all() as $institution) {
+            $store = $this->getStore($institution);
+            foreach ($store['threads'] as $idx => $thr) {
+                if ((string) ($thr['reply_token'] ?? '') === $token) {
+                    return [$institution, $store, $idx, $thr];
+                }
+            }
+        }
+
+        return null;
+    }
+
+    public function publicThreadInfo(string $token): JsonResponse
+    {
+        $found = $this->findThreadByToken($token);
+        if (! $found) {
+            return response()->json(['success' => false, 'message' => 'Lien de conversation introuvable ou expiré.'], 404);
+        }
+
+        [, $store, , $thr] = $found;
+        $prof = is_array($store['profiles'][(string) ($thr['club_id'] ?? 0)] ?? null)
+            ? $store['profiles'][(string) ($thr['club_id'] ?? 0)]
+            : [];
+
+        return response()->json([
+            'success' => true,
+            'data' => array_merge($thr, [
+                'club_logo_url' => $prof['logo_url'] ?? null,
+                'club_slogan' => $prof['slogan'] ?? '',
+            ]),
+        ]);
+    }
+
+    public function publicThreadReply(Request $request, string $token): JsonResponse
+    {
+        $validated = $request->validate([
+            'sender_name' => 'required|string|max:120',
+            'body' => 'required|string|max:2500',
+            'form_answers' => 'nullable',
+            'attachment' => 'nullable|file|mimes:pdf,jpg,jpeg,png,webp,doc,docx,xls,xlsx|max:6144',
+        ]);
+
+        $found = $this->findThreadByToken($token);
+        if (! $found) {
+            return response()->json(['success' => false, 'message' => 'Conversation introuvable.'], 404);
+        }
+
+        [$institution, $store, $idx, $thr] = $found;
+        if (($thr['status'] ?? '') === 'closed') {
+            return response()->json(['success' => false, 'message' => 'Cette demande est clôturée par le Service Communication.'], 422);
+        }
+
+        $attUrl = null;
+        $attName = null;
+        if ($request->hasFile('attachment')) {
+            $file = $request->file('attachment');
+            $ext = strtolower($file->getClientOriginalExtension() ?: 'pdf');
+            $path = "clubs/messages/{$thr['id']}/".Str::uuid().'.'.$ext;
+            Storage::disk('public')->put($path, file_get_contents($file->getRealPath()));
+            $attUrl = '/storage/'.$path;
+            $attName = $file->getClientOriginalName();
+        }
+
+        $answers = $request->input('form_answers');
+        if (is_string($answers)) {
+            $decoded = json_decode($answers, true);
+            $answers = is_array($decoded) ? $decoded : [];
+        }
+        if (is_array($answers) && ! empty($answers)) {
+            $thr['form_answers'] = array_merge(is_array($thr['form_answers'] ?? null) ? $thr['form_answers'] : [], $answers);
+        }
+
+        $thr['messages'] = is_array($thr['messages'] ?? null) ? $thr['messages'] : [];
+        $thr['messages'][] = [
+            'id' => 'm-'.bin2hex(random_bytes(4)),
+            'sender_type' => 'club',
+            'sender_name' => trim($validated['sender_name']),
+            'body' => trim($validated['body']),
+            'attachment_url' => $attUrl,
+            'attachment_name' => $attName,
+            'created_at' => now()->toIso8601String(),
+        ];
+        $thr['status'] = 'replied';
+        $thr['updated_at'] = now()->toIso8601String();
+
+        $store['threads'][$idx] = $thr;
+        $this->saveStore($institution, $store);
+
+        // Notify Agent Communication in-app
+        $this->notifyCommunicationAgents([
+            'id' => $thr['id'],
+            'title' => 'Réponse club : '.$thr['subject'],
+            'estimated_budget_dh' => 0,
+            'event_date' => now()->format('Y-m-d'),
+        ], (string) ($thr['club_name'] ?? 'Club ENCG'));
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Votre réponse a bien été transmise à l’Agent Communication !',
+            'data' => $thr,
+        ], 201);
+    }
+
+    // ──────────────────────────────────────────────────────────────────────────
+    // CLUB MEMBER PVC BADGE PDF, ACCOUNTING EXCEL .XLSX, EQUIPMENT STOCK,
+    // CLUB AWARDS VOTING & CAMPUS TV KIOSK DISPLAY
+    // ──────────────────────────────────────────────────────────────────────────
+
+    public function downloadMemberBadgePdf(Request $request, int $clubId)
+    {
+        $institution = Institution::find($request->user()->institution_id ?? 1) ?? Institution::first();
+        $overview = $this->buildOverviewData($institution);
+        $club = collect($overview['clubs'])->firstWhere('id', $clubId);
+        abort_if(! $club, 404, 'Club introuvable.');
+
+        $memberName = trim((string) $request->query('name', $club['president_name'] ?? 'Membre Bureau'));
+        $memberRole = trim((string) $request->query('role', 'Président du Club'));
+        $memberCne = strtoupper(trim((string) $request->query('cne', '')));
+        $academicYear = date('m') >= 9 ? date('Y').'-'.(date('Y') + 1) : (date('Y') - 1).'-'.date('Y');
+        $badgeRef = 'BDG-'.str_pad((string) $clubId, 2, '0', STR_PAD_LEFT).'-'.strtoupper(substr(md5($clubId.$memberName.$memberRole), 0, 6));
+        $frontendUrl = rtrim((string) (config('app.frontend_url') ?: 'https://erp.irsale.fr'), '/');
+
+        $pdf = Pdf::loadView('pdf.club_member_badge', [
+            'club' => $club,
+            'memberName' => $memberName,
+            'memberRole' => $memberRole,
+            'memberCne' => $memberCne,
+            'academicYear' => $academicYear,
+            'badgeRef' => $badgeRef,
+            'qrBase64' => $this->makeQrDataUri($frontendUrl.'/clubs-encg', 90),
+            'clubLogoBase64' => $this->publicImageToBase64($club['logo_url'] ?? null),
+            'encgLogoBase64' => $this->localAssetToBase64('images/encg-fes-logo.png'),
+        ])->setPaper([0, 0, 242.65, 153.07], 'portrait')->setOptions(['isRemoteEnabled' => true]);
+
+        return $pdf->stream('Badge_Club_'.Str::slug($memberName).'.pdf');
+    }
+
+    public function exportBudgetsExcel(Request $request)
+    {
+        $institution = Institution::find($request->user()->institution_id ?? 1) ?? Institution::first();
+        $overview = $this->buildOverviewData($institution);
+
+        $spreadsheet = new Spreadsheet();
+
+        $sheet1 = $spreadsheet->getActiveSheet();
+        $sheet1->setTitle('Budgets & Classement');
+        $headers1 = ['Rang', 'Club', 'Genre', 'Président', 'Activités Réalisées', 'Participants', 'Note ★', 'Score', 'Dotation ENCG (DH)', 'Sponsoring (DH)', 'Budget Global (DH)', 'Dépensé (DH)', 'Reliquat (DH)'];
+        $sheet1->fromArray($headers1, null, 'A1');
+        $sheet1->getStyle('A1:M1')->applyFromArray([
+            'font' => ['bold' => true, 'color' => ['rgb' => 'FFFFFF']],
+            'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => '0C2340']],
+        ]);
+
+        $r = 2;
+        foreach ($overview['clubs'] as $c) {
+            $sheet1->fromArray([
+                $c['rank'],
+                $c['name'],
+                $c['category'],
+                $c['president_name'],
+                $c['activities_completed'],
+                $c['total_participants'],
+                $c['avg_rating'],
+                $c['activity_score'],
+                $c['allocated_budget_dh'],
+                $c['sponsoring_dh'],
+                $c['total_budget_dh'],
+                $c['total_spent_dh'],
+                $c['remaining_budget_dh'],
+            ], null, 'A'.$r);
+            $r++;
+        }
+        foreach (range('A', 'M') as $col) {
+            $sheet1->getColumnDimension($col)->setAutoSize(true);
+        }
+
+        $sheet2 = $spreadsheet->createSheet();
+        $sheet2->setTitle('Détail Dépenses');
+        $headers2 = ['Date', 'Club', 'Événement', 'Catégorie', 'Libellé Dépense', 'Réf. Facture / Reçu', 'Montant (DH)', 'Enregistré par'];
+        $sheet2->fromArray($headers2, null, 'A1');
+        $sheet2->getStyle('A1:H1')->applyFromArray([
+            'font' => ['bold' => true, 'color' => ['rgb' => 'FFFFFF']],
+            'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => '0C2340']],
+        ]);
+
+        $r2 = 2;
+        foreach ($overview['activities'] as $act) {
+            foreach ($act['expenses'] ?? [] as $exp) {
+                $sheet2->fromArray([
+                    $exp['expense_date'] ?? $act['event_date'],
+                    $act['club_name'],
+                    $act['title'],
+                    $exp['category'] ?? '',
+                    $exp['label'] ?? '',
+                    $exp['receipt_ref'] ?? '',
+                    $exp['amount_dh'] ?? 0,
+                    $exp['recorded_by'] ?? '',
+                ], null, 'A'.$r2);
+                $r2++;
+            }
+        }
+        foreach (range('A', 'H') as $col) {
+            $sheet2->getColumnDimension($col)->setAutoSize(true);
+        }
+
+        $tmpFile = tempnam(sys_get_temp_dir(), 'clubs_budget_').'.xlsx';
+        (new Xlsx($spreadsheet))->save($tmpFile);
+        $content = (string) file_get_contents($tmpFile);
+        @unlink($tmpFile);
+
+        return response($content, 200, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Content-Disposition' => 'attachment; filename="Bilan_Budgets_Depenses_Clubs_ENCG_Fes_'.date('Y').'.xlsx"',
+        ]);
+    }
+
+    public function storeEquipment(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'name' => 'required|string|max:140',
+            'category' => 'required|string|max:80',
+            'quantity' => 'required|integer|min:1|max:500',
+            'condition' => 'nullable|string|max:60',
+            'notes' => 'nullable|string|max:300',
+        ]);
+
+        $institution = Institution::find($request->user()->institution_id ?? 1) ?? Institution::first();
+        $store = $this->getStore($institution);
+        $item = [
+            'id' => 'eq-'.bin2hex(random_bytes(5)),
+            'name' => trim($validated['name']),
+            'category' => trim($validated['category']),
+            'quantity' => (int) $validated['quantity'],
+            'condition' => trim((string) ($validated['condition'] ?? 'Bon état')),
+            'notes' => trim((string) ($validated['notes'] ?? '')),
+            'status' => 'available',
+            'loaned_club_id' => null,
+            'loaned_club_name' => null,
+            'borrower_name' => null,
+            'loaned_at' => null,
+            'due_date' => null,
+        ];
+        array_unshift($store['equipment'], $item);
+        $this->saveStore($institution, $store);
+
+        return response()->json(['success' => true, 'data' => $item], 201);
+    }
+
+    public function loanEquipment(Request $request, string $equipmentId): JsonResponse
+    {
+        $validated = $request->validate([
+            'club_id' => 'required|integer|exists:clubs,id',
+            'borrower_name' => 'required|string|max:120',
+            'due_date' => 'required|date',
+        ]);
+
+        $club = Club::findOrFail($validated['club_id']);
+        $institution = Institution::find($request->user()->institution_id ?? 1) ?? Institution::first();
+        $store = $this->getStore($institution);
+        $found = false;
+
+        foreach ($store['equipment'] as &$eq) {
+            if ((string) ($eq['id'] ?? '') === $equipmentId) {
+                $eq['status'] = 'loaned';
+                $eq['loaned_club_id'] = $club->id;
+                $eq['loaned_club_name'] = $club->name;
+                $eq['borrower_name'] = trim($validated['borrower_name']);
+                $eq['loaned_at'] = now()->format('Y-m-d');
+                $eq['due_date'] = $validated['due_date'];
+                $found = true;
+                break;
+            }
+        }
+        unset($eq);
+
+        if (! $found) {
+            return response()->json(['success' => false, 'message' => 'Équipement introuvable.'], 404);
+        }
+
+        $this->saveStore($institution, $store);
+
+        return response()->json(['success' => true, 'message' => 'Prêt enregistré.']);
+    }
+
+    public function returnEquipment(Request $request, string $equipmentId): JsonResponse
+    {
+        $institution = Institution::find($request->user()->institution_id ?? 1) ?? Institution::first();
+        $store = $this->getStore($institution);
+
+        foreach ($store['equipment'] as &$eq) {
+            if ((string) ($eq['id'] ?? '') === $equipmentId) {
+                $eq['status'] = 'available';
+                $eq['loaned_club_id'] = null;
+                $eq['loaned_club_name'] = null;
+                $eq['borrower_name'] = null;
+                $eq['loaned_at'] = null;
+                $eq['due_date'] = null;
+                break;
+            }
+        }
+        unset($eq);
+
+        $this->saveStore($institution, $store);
+
+        return response()->json(['success' => true, 'message' => 'Retour matériel confirmé.']);
+    }
+
+    public function deleteEquipment(Request $request, string $equipmentId): JsonResponse
+    {
+        $institution = Institution::find($request->user()->institution_id ?? 1) ?? Institution::first();
+        $store = $this->getStore($institution);
+        $store['equipment'] = array_values(array_filter(
+            $store['equipment'],
+            fn ($e) => (string) ($e['id'] ?? '') !== $equipmentId
+        ));
+        $this->saveStore($institution, $store);
+
+        return response()->json(['success' => true]);
+    }
+
+    public function publicVoteAward(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'club_id' => 'required|integer|exists:clubs,id',
+            'voter_cne' => 'required|string|min:5|max:30',
+        ]);
+
+        $club = Club::findOrFail($validated['club_id']);
+        $institution = Institution::find($club->institution_id ?? 1) ?? Institution::first();
+        $store = $this->getStore($institution);
+        $normCne = strtoupper(preg_replace('/\s+/', '', trim($validated['voter_cne'])));
+
+        foreach ($store['award_votes'] as $v) {
+            if (strtoupper((string) ($v['voter_cne'] ?? '')) === $normCne) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Ce CNE a déjà voté pour les ENCG Fès Club Awards cette année.',
+                ], 422);
+            }
+        }
+
+        $store['award_votes'][] = [
+            'club_id' => $club->id,
+            'club_name' => $club->name,
+            'voter_cne' => $normCne,
+            'voted_at' => now()->toIso8601String(),
+        ];
+        $this->saveStore($institution, $store);
+
+        return response()->json([
+            'success' => true,
+            'message' => "Vote enregistré pour « {$club->name} » ! Merci pour votre participation aux ENCG Fès Club Awards.",
+        ], 201);
+    }
+
+    public function publicTvDisplay(): JsonResponse
+    {
+        $institution = Institution::first();
+        if (! $institution) {
+            return response()->json(['success' => true, 'data' => ['events' => [], 'top_clubs' => [], 'awards_top' => []]]);
+        }
+
+        $overview = $this->buildOverviewData($institution);
+        $events = array_values(array_map(fn ($a) => [
+            'id' => $a['id'],
+            'title' => $a['title'],
+            'club_name' => $a['club_name'],
+            'club_logo_url' => $a['club_logo_url'] ?? null,
+            'event_date' => $a['event_date'],
+            'start_time' => $a['start_time'],
+            'location' => $a['location'],
+            'poster_url' => $a['poster_status'] === 'approved' ? $a['poster_url'] : null,
+            'checkin_url' => $a['checkin_url'],
+            'participants_count' => (int) $a['participants_count'] + (int) $a['external_guests_count'],
+        ], array_filter($overview['activities'], fn ($a) => in_array($a['status'] ?? '', ['approved', 'completed'], true))));
+
+        $awardsSorted = $overview['clubs'];
+        usort($awardsSorted, fn ($a, $b) => ($b['award_score'] ?? 0) <=> ($a['award_score'] ?? 0));
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'events' => array_slice($events, 0, 8),
+                'top_clubs' => array_slice($overview['clubs'], 0, 3),
+                'awards_top' => array_slice($awardsSorted, 0, 3),
+                'total_votes' => $overview['kpis']['total_award_votes'] ?? 0,
+            ],
+        ]);
     }
 }

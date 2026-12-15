@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle, Award, Briefcase, Calendar, Camera, DollarSign,
-  Download, FileText, MapPin, Plus, QrCode, RefreshCw,
+  Download, FileSpreadsheet, FileText, MapPin, MessageSquare, Package, Plus, QrCode, RefreshCw,
   Sparkles, Star, Trophy, Users, Wallet, X,
 } from 'lucide-react';
 import api from '@shared/lib/api';
@@ -11,8 +11,10 @@ import { ClubIdentityTab } from '../components/clubs/ClubIdentityTab';
 import { ClubCalendarTab } from '../components/clubs/ClubCalendarTab';
 import { ClubActivityDetailModal } from '../components/clubs/ClubActivityDetailModal';
 import { ClubGrowthPassationTab } from '../components/clubs/ClubGrowthPassationTab';
+import { ClubMessagingTab } from '../components/clubs/ClubMessagingTab';
+import { ClubEquipmentAndBadgesTab } from '../components/clubs/ClubEquipmentAndBadgesTab';
 
-type HubTab = 'ranking' | 'identity' | 'activities' | 'calendar' | 'budgets' | 'growth';
+type HubTab = 'ranking' | 'identity' | 'activities' | 'calendar' | 'budgets' | 'growth' | 'messages' | 'equipment';
 
 const STATUS_BADGE: Record<ClubActivity['status'], { label: string; cls: string }> = {
   pending: { label: 'En attente', cls: 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200' },
@@ -96,6 +98,21 @@ export const AdminClubCommunicationHubPage: React.FC<{ initialTab?: HubTab }> = 
     );
   }, [data, actForm.event_date]);
 
+  const handleDownloadExcel = async () => {
+    try {
+      const res = await api.get('/clubs/communication/budgets-excel', { responseType: 'blob' });
+      const url = URL.createObjectURL(new Blob([res.data], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Bilan_Budgets_Clubs_ENCG_Fes_${new Date().getFullYear()}.xlsx`;
+      a.click();
+      URL.revokeObjectURL(url);
+      toast.success('Export Excel comptable téléchargé !');
+    } catch {
+      toast.error('Impossible d’exporter le fichier Excel.');
+    }
+  };
+
   const handleDownloadPdf = async (endpoint: string, label: string) => {
     try {
       const res = await api.get(endpoint, { responseType: 'blob' });
@@ -171,6 +188,13 @@ export const AdminClubCommunicationHubPage: React.FC<{ initialTab?: HubTab }> = 
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => void handleDownloadExcel()}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-100 text-xs font-bold transition"
+            >
+              <FileSpreadsheet className="w-4 h-4 text-emerald-300" /> Excel Comptable
+            </button>
             <button
               type="button"
               onClick={() => void handleDownloadPdf('/clubs/communication/annual-report-pdf', 'Rapport Annuel')}
@@ -251,6 +275,8 @@ export const AdminClubCommunicationHubPage: React.FC<{ initialTab?: HubTab }> = 
           { id: 'calendar' as HubTab, label: `Calendrier Anti-Conflit${(kpis?.conflicts_count ?? 0) > 0 ? ` (${kpis?.conflicts_count})` : ''}`, icon: Calendar },
           { id: 'budgets' as HubTab, label: 'Budgets & Dépenses', icon: DollarSign },
           { id: 'growth' as HubTab, label: `Recrutement, Sponsors & Passation${(kpis?.pending_applications_count ?? 0) > 0 ? ` (${kpis?.pending_applications_count})` : ''}`, icon: Briefcase },
+          { id: 'messages' as HubTab, label: `Messagerie & Demandes${(kpis?.replied_threads_count ?? 0) > 0 ? ` (${kpis?.replied_threads_count}✓)` : ''}`, icon: MessageSquare },
+          { id: 'equipment' as HubTab, label: `Matériel, Badges & Awards${(kpis?.overdue_equipment_count ?? 0) > 0 ? ` (⚠${kpis?.overdue_equipment_count})` : ''}`, icon: Package },
         ]).map((t) => {
           const Icon = t.icon;
           const active = activeTab === t.id;
@@ -524,6 +550,25 @@ export const AdminClubCommunicationHubPage: React.FC<{ initialTab?: HubTab }> = 
           clubs={data?.clubs || []}
           applications={data?.applications || []}
           sponsors={data?.sponsors || []}
+          onRefresh={loadOverview}
+        />
+      )}
+
+      {/* TAB 7: DIRECT MESSAGING & FORMS */}
+      {activeTab === 'messages' && (
+        <ClubMessagingTab
+          clubs={data?.clubs || []}
+          threads={data?.threads || []}
+          onRefresh={loadOverview}
+        />
+      )}
+
+      {/* TAB 8: EQUIPMENT STOCK, PVC BADGES, TV KIOSK & CLUB AWARDS */}
+      {activeTab === 'equipment' && (
+        <ClubEquipmentAndBadgesTab
+          clubs={data?.clubs || []}
+          equipment={data?.equipment || []}
+          totalVotes={kpis?.total_award_votes ?? 0}
           onRefresh={loadOverview}
         />
       )}

@@ -116,6 +116,8 @@ const PublicDocumentVerification = lazy(() => import('@features/documents/pages/
 const PublicConventionAcceptancePage = lazy(() => import('@features/internships/ui/pages/PublicConventionAcceptancePage'))
 const PublicClubEventCheckinPage = lazy(() => import('@features/public/pages/PublicClubEventCheckinPage'))
 const PublicClubsShowcasePage = lazy(() => import('@features/public/pages/PublicClubsShowcasePage'))
+const PublicClubMessageReplyPage = lazy(() => import('@features/public/pages/PublicClubMessageReplyPage'))
+const PublicCampusTvDisplayPage = lazy(() => import('@features/public/pages/PublicCampusTvDisplayPage'))
 const AdmissionCampaignManager = lazy(() => import('@features/admissions/pages/AdmissionCampaignManager'))
 const AlumniDashboard = lazy(() => import('@features/alumni/pages/AlumniDashboard'))
 const DisciplinePage = lazy(() => import('@features/discipline/pages/DisciplinePage'))
@@ -276,6 +278,8 @@ export default function RootRouter() {
         <Route path="/" element={<LandingPage />} />
         <Route path="/evenement/presence/:token" element={<PublicClubEventCheckinPage />} />
         <Route path="/clubs-encg" element={<PublicClubsShowcasePage />} />
+        <Route path="/clubs-encg/message/:token" element={<PublicClubMessageReplyPage />} />
+        <Route path="/affichage-campus" element={<PublicCampusTvDisplayPage />} />
 
         {/* Public Verification Routes */}
         <Route path="/verify" element={<PublicQrVerifyPage />} />
