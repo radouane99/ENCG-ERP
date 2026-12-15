@@ -8,6 +8,7 @@ import ChatbotWidget from '../ui/ChatbotWidget'
 import { ErrorBoundary } from '@shared/components/ui/ErrorBoundary'
 
 import MobileBottomNav from './MobileBottomNav'
+import PwaInstallBanner from './PwaInstallBanner'
 import { cn } from '@shared/lib/utils'
 import { ZelligeCornerWatermark } from './FassiZelligeMotifs'
 
@@ -57,6 +58,7 @@ export default function AppShell() {
         <main data-design-system="encg" className="erp-workspace relative min-h-0 flex-1 overflow-y-auto p-3 sm:p-4 lg:p-6 pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-8 scroll-smooth">
           <ZelligeCornerWatermark side="end" />
           <div className={cn("relative z-10 mx-auto animate-fade-in", isFullWidthPage ? "max-w-none w-full px-0" : "max-w-7xl")}>
+            <PwaInstallBanner />
             <ErrorBoundary>
               <Outlet />
             </ErrorBoundary>

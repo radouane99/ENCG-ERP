@@ -11,27 +11,45 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'mask-icon.svg'],
+      includeAssets: ['favicon.svg', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png', 'pwa-maskable-512x512.png'],
       manifest: {
-        name: 'ENCG Fès ERP',
-        short_name: 'ENCG ERP',
-        description: 'University Management System for ENCG Fès',
-        theme_color: '#133A72',
-        background_color: '#FCFBF8',
+        id: '/',
+        name: 'ENCG Fès — Portail Universitaire ERP',
+        short_name: 'ENCG Fès',
+        description: 'Portail officiel étudiant, enseignant & vie associative — ENCG Fès (USMBA)',
+        lang: 'fr',
+        start_url: '/dashboard',
+        scope: '/',
+        theme_color: '#0c2340',
+        background_color: '#0c2340',
         display: 'standalone',
+        orientation: 'portrait',
+        categories: ['education', 'productivity'],
         shortcuts: [
-          { name: 'Notes', short_name: 'Notes', url: '/student/grades', description: 'Consulter les notes' },
-          { name: 'Convocations', short_name: 'Convocs', url: '/student/convocations' },
-          { name: 'Justificatif', short_name: 'Absence', url: '/student/absences' },
-          { name: 'Carte Étudiant', short_name: 'Carte QR', url: '/student/card', description: 'Carte officielle et QR Code' },
+          { name: 'Emploi du Temps', short_name: 'Emploi', url: '/student/schedule', description: 'Consulter votre emploi du temps' },
+          { name: 'Mes Notes', short_name: 'Notes', url: '/student/grades', description: 'Consulter les notes LMD' },
+          { name: 'Carte Étudiant QR', short_name: 'Carte QR', url: '/student/card', description: 'Carte officielle et QR Code' },
+          { name: 'Mon Club', short_name: 'Clubs', url: '/student/mon-club', description: 'Espace clubs et événements' },
         ],
         icons: [
           {
-            src: '/pwa-icon.svg',
-            sizes: '192x192 512x512',
-            type: 'image/svg+xml',
-            purpose: 'any maskable'
-          }
+            src: '/pwa-192x192.png',
+            sizes: '192x192',
+            type: 'image/png',
+            purpose: 'any',
+          },
+          {
+            src: '/pwa-512x512.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'any',
+          },
+          {
+            src: '/pwa-maskable-512x512.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'maskable',
+          },
         ]
       },
       devOptions: {

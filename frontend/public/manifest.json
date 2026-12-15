@@ -1,16 +1,16 @@
 {
-  "short_name": "ENCG ERP",
-  "name": "ENCG Fès — ERP Académique",
+  "id": "/",
+  "short_name": "ENCG Fès",
+  "name": "ENCG Fès — Portail Universitaire ERP",
   "icons": [
-    {
-      "src": "/logo-encg.png",
-      "sizes": "192x192 512x512",
-      "type": "image/png"
-    }
+    { "src": "/pwa-192x192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/pwa-512x512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/pwa-maskable-512x512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
-  "start_url": ".",
-  "background_color": "#0f2863",
-  "theme_color": "#0f2863",
+  "start_url": "/dashboard",
+  "scope": "/",
+  "background_color": "#0c2340",
+  "theme_color": "#0c2340",
   "display": "standalone",
   "orientation": "portrait"
 }

@@ -1,15 +1,18 @@
-import { NavLink,useLocation } from 'react-router-dom'
+import { NavLink, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
-LayoutDashboard,
-Search,
-BookOpen,
-Stamp,
-UserX,
-ClipboardCheck,
-Calendar,
-FileSpreadsheet,
-Mail,
+  Award,
+  BookOpen,
+  Building2,
+  Calendar,
+  ClipboardCheck,
+  FileSpreadsheet,
+  LayoutDashboard,
+  Mail,
+  QrCode,
+  Search,
+  Stamp,
+  Wallet,
 } from 'lucide-react'
 import { cn } from '@shared/lib/utils'
 import { useAuthStore } from '@stores/authStore'
@@ -19,6 +22,13 @@ interface MobileBottomNavProps {
   onOpenSearch?: () => void
 }
 
+interface NavItem {
+  label: string
+  rawLabel?: string
+  path: string
+  icon: typeof LayoutDashboard
+}
+
 export default function MobileBottomNav({ onOpenSearch }: MobileBottomNavProps) {
   const { t } = useTranslation('common')
   const location = useLocation()
@@ -26,70 +36,85 @@ export default function MobileBottomNav({ onOpenSearch }: MobileBottomNavProps) 
 
   const isStudent = hasAnyRole(['student'])
   const isProfessor = hasAnyRole(['professor', 'vacataire'])
-  const isStaff = hasAnyRole(['admin', 'super-admin', 'institution-admin', 'scolarite', 'scolarité', 'director'])
+  const isClubComm = hasAnyRole(['communication-clubs']) && !hasAnyRole(['admin', 'super-admin', 'super_admin', 'institution-admin', 'director'])
+  const isStaff = hasAnyRole(['admin', 'super-admin', 'super_admin', 'institution-admin', 'scolarite', 'scolarité', 'director'])
 
-  const navItems = isStudent
+  const navItems: NavItem[] = isStudent
     ? [
-        { label: 'home', path: '/dashboard', icon: LayoutDashboard },
-        { label: 'grades', path: '/student/grades', icon: BookOpen },
-        { label: 'desk', path: '/student/documents', icon: Stamp },
-        { label: 'absences', path: '/student/absences', icon: UserX },
+        { label: 'home', rawLabel: 'Accueil', path: '/dashboard', icon: LayoutDashboard },
+        { label: 'schedule', rawLabel: 'Emploi', path: '/student/schedule', icon: Calendar },
+        { label: 'grades', rawLabel: 'Notes', path: '/student/grades', icon: BookOpen },
+        { label: 'card', rawLabel: 'Carte QR', path: '/student/card', icon: QrCode },
+        { label: 'clubs', rawLabel: 'Clubs', path: '/student/mon-club', icon: Award },
       ]
-    : isProfessor
+    : isClubComm
       ? [
-          { label: 'home', path: '/dashboard', icon: LayoutDashboard },
-          { label: 'attendance', path: '/attendance/manage', icon: ClipboardCheck },
-          { label: 'grades', path: '/professor/grades', icon: BookOpen },
-          { label: 'schedule', path: '/professor/schedules', icon: Calendar },
+          { label: 'home', rawLabel: 'Hub Clubs', path: '/dashboard', icon: Award },
+          { label: 'rooms', rawLabel: 'Salles', path: '/admin/clubs-room-requests', icon: Building2 },
+          { label: 'budgets', rawLabel: 'Budgets', path: '/admin/club-finance', icon: Wallet },
         ]
-      : isStaff
+      : isProfessor
         ? [
             { label: 'home', path: '/dashboard', icon: LayoutDashboard },
-            { label: 'admissions', path: '/admin/tafem', icon: FileSpreadsheet },
-            { label: 'desk', path: '/admin/guichet', icon: Stamp },
-            { label: 'convocations', path: '/admin/convocations', icon: Mail },
+            { label: 'attendance', path: '/attendance/manage', icon: ClipboardCheck },
+            { label: 'grades', path: '/professor/grades', icon: BookOpen },
+            { label: 'schedule', path: '/professor/schedules', icon: Calendar },
           ]
-        : [
-            { label: 'home', path: '/dashboard', icon: LayoutDashboard },
-          ]
+        : isStaff
+          ? [
+              { label: 'home', path: '/dashboard', icon: LayoutDashboard },
+              { label: 'admissions', path: '/admin/tafem', icon: FileSpreadsheet },
+              { label: 'desk', path: '/admin/guichet', icon: Stamp },
+              { label: 'convocations', path: '/admin/convocations', icon: Mail },
+            ]
+          : [
+              { label: 'home', path: '/dashboard', icon: LayoutDashboard },
+            ]
 
   return (
-    <nav aria-label={t('navigation.mobile')} className="fixed bottom-0 inset-x-0 z-40 bg-card/95 backdrop-blur-xl border-t border-border lg:hidden shadow-sm transition-colors">
+    <nav
+      aria-label={t('navigation.mobile')}
+      className="fixed bottom-0 inset-x-0 z-40 bg-card/95 backdrop-blur-xl border-t border-border lg:hidden shadow-lg transition-colors"
+    >
       <ZelligeFrieze height={3} />
       <div className="px-1 pt-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))] flex items-center justify-around">
-      {navItems.map((item) => {
-        const Icon = item.icon
-        const isActive =
-          item.path === '/dashboard'
-            ? location.pathname === '/dashboard'
-            : location.pathname === item.path || location.pathname.startsWith(`${item.path}/`)
+        {navItems.map((item) => {
+          const Icon = item.icon
+          const isActive =
+            item.path === '/dashboard'
+              ? location.pathname === '/dashboard'
+              : location.pathname === item.path || location.pathname.startsWith(`${item.path}/`)
 
-        return (
-          <NavLink
-            key={item.path}
-            to={item.path}
-            className={cn(
-              'flex flex-col items-center justify-center min-w-0 flex-1 py-1 px-1 sm:px-3 rounded-xl text-[10px] font-semibold transition-all touch-target select-none min-h-11',
-              isActive
-                ? 'text-primary dark:text-blue-300 bg-primary/10 dark:bg-blue-950/50 scale-105'
-                : "text-muted-foreground hover:text-foreground dark:hover:text-slate-200"
-            )}
+          const text = item.rawLabel || t(`navigation.${item.label}`)
+
+          return (
+            <NavLink
+              key={item.path}
+              to={item.path}
+              className={cn(
+                'flex flex-col items-center justify-center min-w-0 flex-1 py-1 px-1 sm:px-3 rounded-xl text-[10px] font-semibold transition-all touch-target select-none min-h-11',
+                isActive
+                  ? 'text-[#0c2340] dark:text-amber-300 bg-[#0c2340]/10 dark:bg-amber-400/15 scale-105 font-bold'
+                  : 'text-muted-foreground hover:text-foreground dark:hover:text-slate-200'
+              )}
+            >
+              <Icon className={cn('w-5 h-5 mb-0.5 transition-transform', isActive && 'scale-110')} />
+              <span className="truncate max-w-full">{text}</span>
+            </NavLink>
+          )
+        })}
+
+        {!isStudent && (
+          <button
+            type="button"
+            onClick={onOpenSearch}
+            className="flex flex-col items-center justify-center min-w-0 flex-1 py-1 px-1 sm:px-3 rounded-xl text-[10px] font-semibold text-muted-foreground hover:text-foreground dark:hover:text-slate-200 touch-target select-none min-h-11"
+            aria-label={t('navigation.quick_search')}
           >
-            <Icon className={cn('w-5 h-5 mb-0.5 transition-transform', isActive && 'scale-110')} />
-            <span className="truncate max-w-full">{t(`navigation.${item.label}`)}</span>
-          </NavLink>
-        )
-      })}
-
-      <button
-        type="button"
-        onClick={onOpenSearch}
-        className="flex flex-col items-center justify-center min-w-0 flex-1 py-1 px-1 sm:px-3 rounded-xl text-[10px] font-semibold text-muted-foreground hover:text-foreground dark:hover:text-slate-200 touch-target select-none min-h-11"
-        aria-label={t('navigation.quick_search')}
-      >
-        <Search className="w-5 h-5 mb-0.5 text-primary" />
-        <span>{t('navigation.search')}</span>
-      </button>
+            <Search className="w-5 h-5 mb-0.5 text-primary" />
+            <span>{t('navigation.search')}</span>
+          </button>
+        )}
       </div>
     </nav>
   )
