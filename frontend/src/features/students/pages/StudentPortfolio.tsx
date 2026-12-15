@@ -50,6 +50,22 @@ export default function StudentPortfolio() {
 
   const internships = portfolioData?.internships || [];
   const clubs = portfolioData?.clubs || [];
+  const associativeMandates: Array<{
+    club_id: number;
+    club_name: string;
+    role: string;
+    status: 'active' | 'archived';
+    academic_year: string;
+  }> = portfolioData?.associative_journey?.mandates || [];
+  const associativeCertificates: Array<{
+    cert_ref: string;
+    activity_title: string;
+    club_name: string;
+    event_date: string;
+    location: string;
+    verify_url: string | null;
+    pdf_url: string | null;
+  }> = portfolioData?.associative_journey?.certificates || [];
   const academicModules: any[] = portfolioData?.academic_modules || portfolioData?.competencies || [];
   const badges: any[] = portfolioData?.badges || [];
   const milestones: any[] = portfolioData?.milestones || [];
@@ -248,10 +264,12 @@ export default function StudentPortfolio() {
             </div>
           </div>
           <div className="text-2xl font-bold text-purple-600 dark:text-purple-400">
-            {clubs.length} club(s)
+            {Math.max(clubs.length, associativeMandates.length)} club(s) · {associativeCertificates.length} cert.
           </div>
           <p className="text-[11px] text-muted-foreground font-bold truncate">
-            {clubs.length > 0 ? clubs[0].name : 'Engagement campus ENCG'}
+            {associativeMandates[0]
+              ? `${associativeMandates[0].role} — ${associativeMandates[0].club_name}`
+              : clubs.length > 0 ? clubs[0].name : 'Engagement campus ENCG'}
           </p>
           <div className="pt-1 flex items-center gap-1.5 text-[9px] font-bold text-purple-600 dark:text-purple-400">
             <Sparkles className="w-3 h-3" /> Activités Parascolaires
@@ -482,6 +500,93 @@ export default function StudentPortfolio() {
                 </div>
               )}
             </div>
+          </div>
+
+          {/* Institutional Contact & Verification Box */}
+          <div className="bg-card rounded-2xl p-6 shadow-xs border border-slate-200/80 dark:border-border space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-border">
+              <div className="flex items-center gap-2 text-purple-700 dark:text-purple-400">
+                <Award className="w-5 h-5" />
+                <div>
+                  <h3 className="text-sm font-bold text-foreground dark:text-white uppercase tracking-widest">
+                    Parcours Associatif &amp; Attestations Clubs
+                  </h3>
+                  <p className="text-[11px] text-muted-foreground">
+                    Mandats officiels et attestations d’événements certifiés QR ENCG Fès
+                  </p>
+                </div>
+              </div>
+              <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300">
+                {associativeMandates.length} mandat(s) · {associativeCertificates.length} attestation(s)
+              </span>
+            </div>
+
+            {associativeMandates.length > 0 && (
+              <div className="space-y-2">
+                <div className="text-[11px] font-bold uppercase text-muted-foreground">Responsabilités &amp; Mandats Bureau</div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  {associativeMandates.map((m, idx) => (
+                    <div key={`${m.club_id}-${idx}`} className="rounded-xl border border-purple-200/70 dark:border-purple-900/60 bg-purple-50/40 dark:bg-purple-950/20 p-3 flex items-center justify-between gap-2">
+                      <div>
+                        <div className="text-xs font-extrabold text-foreground dark:text-white">{m.role}</div>
+                        <div className="text-[11px] text-muted-foreground">{m.club_name} · {m.academic_year}</div>
+                      </div>
+                      <span className={`px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase ${
+                        m.status === 'active'
+                          ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                          : 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                      }`}>
+                        {m.status === 'active' ? 'En cours' : 'Archivé'}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {associativeCertificates.length > 0 ? (
+              <div className="space-y-2">
+                <div className="text-[11px] font-bold uppercase text-muted-foreground">Attestations de Participation Vérifiées QR</div>
+                <div className="space-y-2">
+                  {associativeCertificates.map((c) => (
+                    <div key={c.cert_ref} className="rounded-xl border border-slate-200 dark:border-border bg-muted/30 p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <div>
+                        <div className="font-bold text-foreground dark:text-white">{c.activity_title}</div>
+                        <div className="text-[11px] text-muted-foreground">
+                          {c.club_name} · {c.event_date} · <span className="font-mono">{c.cert_ref}</span>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        {c.verify_url && (
+                          <a
+                            href={c.verify_url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-[11px] font-bold"
+                          >
+                            <QrCode className="w-3.5 h-3.5" /> Vérifier QR
+                          </a>
+                        )}
+                        {c.pdf_url && (
+                          <a
+                            href={c.pdf_url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#0c2340] hover:bg-[#16365f] text-amber-300 text-[11px] font-bold"
+                          >
+                            <Download className="w-3.5 h-3.5" /> Attestation PDF
+                          </a>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : associativeMandates.length === 0 ? (
+              <div className="text-center py-6 text-xs text-muted-foreground">
+                Participez aux événements des clubs ENCG Fès (pointage QR) pour enrichir automatiquement votre portfolio certifié.
+              </div>
+            ) : null}
           </div>
 
           {/* Institutional Contact & Verification Box */}

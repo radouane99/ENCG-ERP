@@ -158,17 +158,55 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, mode = 'age
       fd.append('amount_dh', String(Number(newExp.amount_dh)));
       if (newExp.receipt_ref.trim()) fd.append('receipt_ref', newExp.receipt_ref.trim());
       if (expReceiptFile) fd.append('receipt_file', expReceiptFile);
-      await api.post(`${apiPrefix}/${activity.id}/expenses`, fd, {
+      const res = await api.post(`${apiPrefix}/${activity.id}/expenses`, fd, {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
       setNewExp({ category: 'Logistique', label: '', amount_dh: '', receipt_ref: '' });
       setExpReceiptFile(null);
       toast.success(expReceiptFile ? 'Dépense et facture justificative enregistrées !' : 'Dépense ajoutée.');
+      if (res.data?.budget_warning) {
+        toast.warning(String(res.data.budget_warning));
+      }
       await onRefresh();
-    } catch {
-      toast.error('Erreur ajout dépense (vérifiez la facture PDF/JPG/PNG max 6 Mo).');
+    } catch (err: unknown) {
+      const apiMsg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
+      toast.error(apiMsg || 'Erreur ajout dépense (vérifiez la facture PDF/JPG/PNG max 6 Mo).');
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleReviewReceipt = async (expenseId: string, decision: 'verified' | 'rejected') => {
+    let feedback = '';
+    if (decision === 'rejected') {
+      const reason = window.prompt('Motif du rejet de la facture (ex: illisible, montant différent, sans cachet) :');
+      if (reason === null) return;
+      feedback = reason.trim();
+    }
+    try {
+      const res = await api.patch(`${apiPrefix}/${activity.id}/expenses/${expenseId}/receipt-review`, {
+        receipt_status: decision,
+        receipt_feedback: feedback,
+      });
+      toast.success(res.data?.message || (decision === 'verified' ? 'Facture validée !' : 'Facture rejetée.'));
+      await onRefresh();
+    } catch {
+      toast.error('Impossible de mettre à jour le statut de la facture.');
+    }
+  };
+
+  const handleDownloadActivityReceiptsZip = async () => {
+    try {
+      const res = await api.get(`/clubs/communication/receipts-zip?activity_id=${encodeURIComponent(activity.id)}`, { responseType: 'blob' });
+      const url = URL.createObjectURL(new Blob([res.data], { type: 'application/zip' }));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Factures_${activity.id}.zip`;
+      a.click();
+      URL.revokeObjectURL(url);
+      toast.success('Archive ZIP des factures téléchargée !');
+    } catch {
+      toast.error('Aucune facture disponible pour cet export ZIP.');
     }
   };
 
@@ -944,39 +982,133 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, mode = 'age
             <div className="space-y-5">
               {/* Expenses */}
               <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-4 space-y-3">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="font-bold text-xs uppercase text-slate-600 dark:text-slate-300">
-                    Dépenses détaillées — Total : {activity.total_spent_dh.toLocaleString('fr-FR')} DH
+                    Dépenses détaillées — Total événement : {activity.total_spent_dh.toLocaleString('fr-FR')} DH
                   </div>
+                  {isAgent && activity.expenses.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => void handleDownloadActivityReceiptsZip()}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#0c2340] hover:bg-[#16365f] text-amber-300 text-[11px] font-bold"
+                    >
+                      <Download className="w-3.5 h-3.5" /> Dossier Factures (.ZIP)
+                    </button>
+                  )}
                 </div>
+
+                {/* Live Club Budget Cap Gauge */}
+                {typeof activity.club_total_budget_dh === 'number' && (
+                  <div className={`rounded-xl p-3 border text-xs space-y-1.5 ${
+                    (activity.club_budget_usage_pct ?? 0) >= 100
+                      ? 'bg-rose-50 dark:bg-rose-950/30 border-rose-300 dark:border-rose-800 text-rose-900 dark:text-rose-200'
+                      : (activity.club_budget_usage_pct ?? 0) >= 80
+                        ? 'bg-amber-50 dark:bg-amber-950/30 border-amber-300 dark:border-amber-800 text-amber-900 dark:text-amber-200'
+                        : 'bg-slate-50 dark:bg-slate-800/50 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+                  }`}>
+                    <div className="flex flex-wrap items-center justify-between gap-2 font-bold">
+                      <span>
+                        Plafond Budget Club : {(activity.club_total_spent_dh ?? 0).toLocaleString('fr-FR')} DH / {activity.club_total_budget_dh.toLocaleString('fr-FR')} DH ({activity.club_budget_usage_pct ?? 0}%)
+                      </span>
+                      <span>
+                        Reliquat : {(activity.club_remaining_budget_dh ?? 0).toLocaleString('fr-FR')} DH
+                      </span>
+                    </div>
+                    <div className="h-2 rounded-full bg-white/80 dark:bg-slate-900 overflow-hidden">
+                      <div
+                        className={`h-full rounded-full transition-all ${
+                          (activity.club_budget_usage_pct ?? 0) >= 100
+                            ? 'bg-rose-600'
+                            : (activity.club_budget_usage_pct ?? 0) >= 80
+                              ? 'bg-amber-500'
+                              : 'bg-emerald-500'
+                        }`}
+                        style={{ width: `${Math.min(100, activity.club_budget_usage_pct ?? 0)}%` }}
+                      />
+                    </div>
+                    {(activity.club_budget_usage_pct ?? 0) >= 100 && (
+                      <div className="text-[11px] font-bold">
+                        Plafond atteint : toute nouvelle dépense est bloquée pour le club jusqu’à ajustement de la dotation ou ajout d’un sponsor par l’Agent Communication.
+                      </div>
+                    )}
+                    {(activity.club_budget_usage_pct ?? 0) >= 80 && (activity.club_budget_usage_pct ?? 0) < 100 && (
+                      <div className="text-[11px] font-semibold">
+                        Alerte budget : plus de 80% du budget annuel du club est déjà consommé.
+                      </div>
+                    )}
+                  </div>
+                )}
+
                 {activity.expenses.map((exp) => (
-                  <div key={exp.id} className="flex flex-wrap items-center justify-between gap-2 bg-slate-50 dark:bg-slate-800/60 px-3 py-2 rounded-xl text-xs">
-                    <div>
-                      <span className="font-bold">{exp.label}</span>
-                      <span className="text-slate-500"> · {exp.category}</span>
-                      {exp.receipt_ref && <span className="text-slate-400"> (Réf. {exp.receipt_ref})</span>}
+                  <div key={exp.id} className="rounded-xl bg-slate-50 dark:bg-slate-800/60 px-3 py-2 text-xs space-y-1">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <span className="font-bold">{exp.label}</span>
+                        <span className="text-slate-500"> · {exp.category}</span>
+                        {exp.receipt_ref && <span className="text-slate-400"> (Réf. {exp.receipt_ref})</span>}
+                      </div>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {exp.receipt_url ? (
+                          <a
+                            href={exp.receipt_url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-sky-100 hover:bg-sky-200 text-sky-900 text-[11px] font-bold"
+                            title={exp.receipt_original_name || 'Ouvrir la facture'}
+                          >
+                            <FileText className="w-3 h-3" /> Voir Facture
+                          </a>
+                        ) : (
+                          <span className="px-2 py-0.5 rounded-lg bg-rose-100 text-rose-700 text-[10px] font-bold">
+                            Facture manquante
+                          </span>
+                        )}
+                        {exp.receipt_status === 'verified' && (
+                          <span className="px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">
+                            Validée ✓
+                          </span>
+                        )}
+                        {exp.receipt_status === 'rejected' && (
+                          <span className="px-2 py-0.5 rounded-lg bg-rose-100 text-rose-800 text-[10px] font-extrabold">
+                            Rejetée
+                          </span>
+                        )}
+                        {exp.receipt_url && (!exp.receipt_status || exp.receipt_status === 'pending') && (
+                          <span className="px-2 py-0.5 rounded-lg bg-amber-100 text-amber-800 text-[10px] font-bold">
+                            À vérifier
+                          </span>
+                        )}
+                        {isAgent && exp.receipt_url && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => void handleReviewReceipt(exp.id, 'verified')}
+                              className="px-2 py-0.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold"
+                              title="Valider la conformité comptable de la facture"
+                            >
+                              ✓
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => void handleReviewReceipt(exp.id, 'rejected')}
+                              className="px-2 py-0.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-bold"
+                              title="Rejeter la facture avec motif"
+                            >
+                              ✕
+                            </button>
+                          </>
+                        )}
+                        <span className="font-bold text-emerald-700 dark:text-emerald-400">{exp.amount_dh.toLocaleString('fr-FR')} DH</span>
+                        <button type="button" onClick={() => void handleDeleteExpense(exp.id)} className="text-rose-500 p-1">
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
                     </div>
-                    <div className="flex items-center gap-2">
-                      {exp.receipt_url ? (
-                        <a
-                          href={exp.receipt_url}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-900 text-[11px] font-bold"
-                          title={exp.receipt_original_name || 'Ouvrir la facture'}
-                        >
-                          <FileText className="w-3 h-3" /> Voir Facture
-                        </a>
-                      ) : (
-                        <span className="px-2 py-0.5 rounded-lg bg-rose-100 text-rose-700 text-[10px] font-bold">
-                          Facture manquante
-                        </span>
-                      )}
-                      <span className="font-bold text-emerald-700 dark:text-emerald-400">{exp.amount_dh.toLocaleString('fr-FR')} DH</span>
-                      <button type="button" onClick={() => void handleDeleteExpense(exp.id)} className="text-rose-500 p-1">
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
+                    {exp.receipt_status === 'rejected' && exp.receipt_feedback && (
+                      <div className="text-[11px] text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/30 px-2.5 py-1 rounded-lg">
+                        <strong>Motif rejet Agent :</strong> {exp.receipt_feedback}
+                      </div>
+                    )}
                   </div>
                 ))}
                 <form onSubmit={handleAddExpense} className="space-y-2 pt-1">

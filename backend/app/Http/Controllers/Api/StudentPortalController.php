@@ -9,9 +9,11 @@ use App\Models\Assessment;
 use App\Models\Book;
 use App\Models\BookCopy;
 use App\Models\Borrowing;
+use App\Models\Club;
 use App\Models\Exam;
 use App\Models\Grade;
 use App\Models\Holiday;
+use App\Models\Institution;
 use App\Models\Internship;
 use App\Models\LearningMaterial;
 use App\Models\Module;
@@ -315,11 +317,124 @@ class StudentPortalController extends Controller
     {
         $studentId = $this->resolveAuthenticatedStudentId($request);
         $portfolio = $this->portalService->getPortfolio($studentId);
+        $portfolio['associative_journey'] = $this->buildStudentAssociativeJourney($request->user(), Student::find($studentId));
 
         return response()->json([
             'success' => true,
             'data' => $portfolio,
         ]);
+    }
+
+    private function buildStudentAssociativeJourney($user, ?Student $student): array
+    {
+        $mandates = [];
+        $certificates = [];
+        $institution = Institution::find($user?->institution_id ?? 1) ?? Institution::first();
+        if (! $institution) {
+            return ['mandates' => [], 'certificates' => []];
+        }
+
+        $settings = is_array($institution->settings) ? $institution->settings : [];
+        $store = is_array($settings['clubs_communication_hub_v1'] ?? null) ? $settings['clubs_communication_hub_v1'] : [];
+        $profiles = is_array($store['profiles'] ?? null) ? $store['profiles'] : [];
+        $activities = is_array($store['activities'] ?? null) ? $store['activities'] : [];
+        $clubsById = Club::all()->keyBy('id');
+
+        $email = mb_strtolower(trim((string) ($user?->email ?? '')));
+        $cne = strtoupper(trim((string) ($student?->cne ?? '')));
+        $cin = strtoupper(trim((string) ($student?->cin ?? '')));
+        $fullName = mb_strtolower(trim((string) ($student?->full_name ?? $user?->name ?? '')));
+
+        // 1. Current & Archived Club Mandates (President, VP, Bureau)
+        foreach ($profiles as $clubIdKey => $prof) {
+            if (! is_array($prof)) {
+                continue;
+            }
+            $club = $clubsById->get((int) $clubIdKey);
+            $clubName = $club?->name ?? ('Club #'.$clubIdKey);
+
+            if ($email !== '' && mb_strtolower(trim((string) ($prof['president_email'] ?? ''))) === $email) {
+                $mandates[] = [
+                    'club_id' => (int) $clubIdKey,
+                    'club_name' => $clubName,
+                    'role' => 'Président(e) du Club',
+                    'status' => 'active',
+                    'academic_year' => date('m') >= 9 ? date('Y').'-'.(date('Y') + 1) : (date('Y') - 1).'-'.date('Y'),
+                ];
+            }
+            foreach (is_array($prof['bureau'] ?? null) ? $prof['bureau'] : [] as $bm) {
+                if ($email !== '' && mb_strtolower(trim((string) ($bm['email'] ?? ''))) === $email) {
+                    $mandates[] = [
+                        'club_id' => (int) $clubIdKey,
+                        'club_name' => $clubName,
+                        'role' => (string) ($bm['role_label'] ?? 'Membre Bureau Exécutif'),
+                        'status' => 'active',
+                        'academic_year' => date('m') >= 9 ? date('Y').'-'.(date('Y') + 1) : (date('Y') - 1).'-'.date('Y'),
+                    ];
+                }
+            }
+            foreach (is_array($prof['mandate_history'] ?? null) ? $prof['mandate_history'] : [] as $mh) {
+                if ($email !== '' && mb_strtolower(trim((string) ($mh['outgoing_president_email'] ?? ''))) === $email) {
+                    $mandates[] = [
+                        'club_id' => (int) $clubIdKey,
+                        'club_name' => $clubName,
+                        'role' => 'Ancien(ne) Président(e) du Club',
+                        'status' => 'archived',
+                        'academic_year' => (string) ($mh['academic_year'] ?? ''),
+                    ];
+                }
+                foreach (is_array($mh['outgoing_bureau'] ?? null) ? $mh['outgoing_bureau'] : [] as $ob) {
+                    if ($email !== '' && mb_strtolower(trim((string) ($ob['email'] ?? ''))) === $email) {
+                        $mandates[] = [
+                            'club_id' => (int) $clubIdKey,
+                            'club_name' => $clubName,
+                            'role' => 'Ancien(ne) '.($ob['role_label'] ?? 'Membre Bureau'),
+                            'status' => 'archived',
+                            'academic_year' => (string) ($mh['academic_year'] ?? ''),
+                        ];
+                    }
+                }
+            }
+        }
+
+        // 2. Verified Event Participation Certificates
+        foreach ($activities as $act) {
+            if (! is_array($act)) {
+                continue;
+            }
+            $token = (string) ($act['checkin_token'] ?? '');
+            $club = $clubsById->get((int) ($act['club_id'] ?? 0));
+            $clubName = $club?->name ?? ($act['club_name'] ?? 'Club ENCG Fès');
+
+            foreach (is_array($act['attendees'] ?? null) ? $act['attendees'] : [] as $att) {
+                $attEmail = mb_strtolower(trim((string) ($att['email'] ?? '')));
+                $attCode = strtoupper(trim((string) ($att['cne_or_cin'] ?? '')));
+                $attName = mb_strtolower(trim((string) ($att['full_name'] ?? '')));
+
+                $matched = ($email !== '' && $attEmail === $email)
+                    || ($cne !== '' && $attCode === $cne)
+                    || ($cin !== '' && $attCode === $cin)
+                    || ($fullName !== '' && $attName === $fullName);
+
+                if ($matched) {
+                    $certRef = (string) ($att['ref'] ?? '');
+                    $certificates[] = [
+                        'cert_ref' => $certRef,
+                        'activity_title' => (string) ($act['title'] ?? 'Événement ENCG Fès'),
+                        'club_name' => $clubName,
+                        'event_date' => (string) ($act['event_date'] ?? ''),
+                        'location' => (string) ($act['location'] ?? 'ENCG Fès'),
+                        'verify_url' => $certRef ? '/verifier-certificat/'.urlencode($certRef) : null,
+                        'pdf_url' => ($token && $certRef) ? '/api/public/club-events/'.urlencode($token).'/certificate-pdf?ref='.urlencode($certRef) : null,
+                    ];
+                }
+            }
+        }
+
+        return [
+            'mandates' => $mandates,
+            'certificates' => $certificates,
+        ];
     }
 
     /**

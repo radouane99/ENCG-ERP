@@ -104,6 +104,8 @@ export interface ActivityExpense {
   receipt_ref?: string;
   receipt_url?: string | null;
   receipt_original_name?: string | null;
+  receipt_status?: 'pending' | 'verified' | 'rejected' | 'missing';
+  receipt_feedback?: string;
   expense_date?: string;
   recorded_by?: string;
 }
@@ -179,6 +181,10 @@ export interface ClubActivity {
   admin_note?: string;
   expenses: ActivityExpense[];
   total_spent_dh: number;
+  club_total_budget_dh?: number;
+  club_total_spent_dh?: number;
+  club_remaining_budget_dh?: number;
+  club_budget_usage_pct?: number;
   photos: ActivityPhoto[];
   photos_count: number;
   submitted_by?: string;

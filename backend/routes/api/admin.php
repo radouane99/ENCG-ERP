@@ -1364,7 +1364,9 @@ Route::middleware(['auth:sanctum', 'institution.context', 'role:communication-cl
     Route::post('clubs/communication/activities/{activityId}/poster', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'uploadPoster'])->middleware('throttle:uploads');
     Route::patch('clubs/communication/activities/{activityId}/poster-review', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'reviewPoster']);
     Route::post('clubs/communication/activities/{activityId}/expenses', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'addExpense']);
+    Route::patch('clubs/communication/activities/{activityId}/expenses/{expenseId}/receipt-review', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'reviewExpenseReceipt']);
     Route::delete('clubs/communication/activities/{activityId}/expenses/{expenseId}', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'deleteExpense']);
+    Route::get('clubs/communication/receipts-zip', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'exportReceiptsZip']);
     Route::post('clubs/communication/activities/{activityId}/photos', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'uploadPhoto'])->middleware('throttle:uploads');
     Route::delete('clubs/communication/activities/{activityId}/photos/{photoId}', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'deletePhoto']);
     Route::get('clubs/communication/activities/{activityId}/authorization-pdf', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'downloadAuthorizationPdf']);

@@ -534,6 +534,17 @@ class ClubCommunicationController extends Controller
         })->sortByDesc('activity_score')->values();
 
         $rankedClubs = $clubStats->map(fn ($row, $idx) => array_merge($row, ['rank' => $idx + 1]))->all();
+        $clubsStatsById = collect($rankedClubs)->keyBy('id');
+        $enrichedActivities = array_map(function (array $act) use ($clubsStatsById) {
+            $cs = $clubsStatsById->get((int) ($act['club_id'] ?? 0));
+
+            return array_merge($act, [
+                'club_total_budget_dh' => $cs['total_budget_dh'] ?? 15000,
+                'club_total_spent_dh' => $cs['total_spent_dh'] ?? 0,
+                'club_remaining_budget_dh' => $cs['remaining_budget_dh'] ?? 15000,
+                'club_budget_usage_pct' => $cs['budget_usage_pct'] ?? 0,
+            ]);
+        }, $enrichedActivities);
 
         $kpiTotalBudget = array_reduce($rankedClubs, fn (float $s, $c) => $s + $c['total_budget_dh'], 0.0);
         $kpiTotalSpent = array_reduce($rankedClubs, fn (float $s, $c) => $s + $c['total_spent_dh'], 0.0);
@@ -1120,6 +1131,31 @@ class ClubCommunicationController extends Controller
         $expense = null;
         $actClubName = 'Club ENCG';
         $actTitle = '';
+        $amountDh = round((float) $validated['amount_dh'], 2);
+
+        // Budget cap & over-budget guard for Club President/VP
+        $targetAct = collect($store['activities'])->firstWhere('id', $activityId);
+        if (! $targetAct) {
+            return response()->json(['success' => false, 'message' => 'Activité introuvable.'], 404);
+        }
+        $targetClubId = (int) ($targetAct['club_id'] ?? 0);
+        $bConf = is_array($store['budgets'][(string) $targetClubId] ?? null) ? $store['budgets'][(string) $targetClubId] : [];
+        $clubTotalBudget = (float) ($bConf['allocated_budget_dh'] ?? 15000) + (float) ($bConf['sponsoring_dh'] ?? 0);
+        $clubSpentSoFar = 0.0;
+        foreach ($store['activities'] as $a) {
+            if ((int) ($a['club_id'] ?? 0) === $targetClubId) {
+                foreach (is_array($a['expenses'] ?? null) ? $a['expenses'] : [] as $ex) {
+                    $clubSpentSoFar += (float) ($ex['amount_dh'] ?? 0);
+                }
+            }
+        }
+        $remainingBefore = max(0.0, round($clubTotalBudget - $clubSpentSoFar, 2));
+        if ($requireReceipt && ($clubSpentSoFar + $amountDh) > ($clubTotalBudget + 0.01)) {
+            return response()->json([
+                'success' => false,
+                'message' => "Dépassement de budget bloqué : reliquat disponible {$remainingBefore} DH (dépense demandée : {$amountDh} DH). Demandez à l'Agent Communication d'ajuster votre dotation ou d'enregistrer un sponsor.",
+            ], 422);
+        }
 
         $receiptPath = null;
         $receiptUrl = null;
@@ -1141,11 +1177,13 @@ class ClubCommunicationController extends Controller
                     'id' => 'exp-'.bin2hex(random_bytes(5)),
                     'category' => trim($validated['category']),
                     'label' => trim($validated['label']),
-                    'amount_dh' => round((float) $validated['amount_dh'], 2),
+                    'amount_dh' => $amountDh,
                     'receipt_ref' => trim((string) ($validated['receipt_ref'] ?? '')),
                     'receipt_path' => $receiptPath,
                     'receipt_url' => $receiptUrl,
                     'receipt_original_name' => $receiptOriginalName,
+                    'receipt_status' => $receiptUrl ? ($requireReceipt ? 'pending' : 'verified') : 'missing',
+                    'receipt_feedback' => '',
                     'expense_date' => $validated['expense_date'] ?? now()->format('Y-m-d'),
                     'recorded_by' => $request->user()?->name ?? 'Agent Communication',
                 ];
@@ -1176,7 +1214,154 @@ class ClubCommunicationController extends Controller
             );
         }
 
-        return response()->json(['success' => true, 'data' => $expense], 201);
+        $newUsagePct = $clubTotalBudget > 0 ? round((($clubSpentSoFar + $amountDh) / $clubTotalBudget) * 100, 1) : 0;
+
+        return response()->json([
+            'success' => true,
+            'data' => $expense,
+            'budget_usage_pct' => $newUsagePct,
+            'budget_warning' => $newUsagePct >= 80
+                ? "Attention : votre club a consommé {$newUsagePct}% de son budget annuel."
+                : null,
+        ], 201);
+    }
+
+    public function reviewExpenseReceipt(Request $request, string $activityId, string $expenseId): JsonResponse
+    {
+        $validated = $request->validate([
+            'receipt_status' => 'required|in:verified,rejected',
+            'receipt_feedback' => 'nullable|string|max:500',
+        ]);
+
+        $institution = Institution::find($request->user()->institution_id ?? 1) ?? Institution::first();
+        $store = $this->getStore($institution);
+        $updatedExp = null;
+        $targetClubId = 0;
+        $actClubName = 'Club ENCG';
+        $actTitle = '';
+
+        foreach ($store['activities'] as &$act) {
+            if ((string) ($act['id'] ?? '') === $activityId) {
+                $targetClubId = (int) ($act['club_id'] ?? 0);
+                $actClubName = (string) ($act['club_name'] ?? 'Club ENCG');
+                $actTitle = (string) ($act['title'] ?? '');
+                foreach ($act['expenses'] ?? [] as &$e) {
+                    if ((string) ($e['id'] ?? '') === $expenseId) {
+                        $e['receipt_status'] = $validated['receipt_status'];
+                        $e['receipt_feedback'] = trim((string) ($validated['receipt_feedback'] ?? ''));
+                        $e['receipt_reviewed_by'] = $request->user()?->name ?? 'Agent Communication';
+                        $e['receipt_reviewed_at'] = now()->toIso8601String();
+                        $updatedExp = $e;
+                        break;
+                    }
+                }
+                unset($e);
+                $act['updated_at'] = now()->toIso8601String();
+                break;
+            }
+        }
+        unset($act);
+
+        if (! $updatedExp) {
+            return response()->json(['success' => false, 'message' => 'Dépense introuvable.'], 404);
+        }
+
+        $this->saveStore($institution, $store);
+
+        // Notify President / VP in-app
+        try {
+            $emails = $this->collectClubExecutiveEmails($store['profiles'], $targetClubId);
+            foreach ($emails as $em) {
+                $u = User::whereRaw('LOWER(email) = ?', [$em])->first();
+                if ($u) {
+                    $u->notify(new ClubStudentNotification(
+                        title: $validated['receipt_status'] === 'verified' ? 'Facture Validée ✓' : 'Facture Rejetée — Correction requise',
+                        message: $validated['receipt_status'] === 'verified'
+                            ? "La facture de {$updatedExp['amount_dh']} DH ({$updatedExp['label']} · {$actTitle}) a été validée par l'Agent Communication."
+                            : "La facture de {$updatedExp['amount_dh']} DH ({$updatedExp['label']} · {$actTitle}) a été rejetée : ".($updatedExp['receipt_feedback'] ?: 'Merci de déposer un justificatif conforme.'),
+                        clubName: $actClubName,
+                        actionUrl: '/student/mon-club'
+                    ));
+                }
+            }
+        } catch (\Throwable) {
+            // Non-blocking
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => $validated['receipt_status'] === 'verified' ? 'Facture validée conforme !' : 'Facture rejetée et club notifié.',
+            'data' => $updatedExp,
+        ]);
+    }
+
+    public function exportReceiptsZip(Request $request)
+    {
+        if (! class_exists(\ZipArchive::class)) {
+            return response()->json(['success' => false, 'message' => 'Extension ZIP non disponible sur le serveur.'], 500);
+        }
+
+        $institution = Institution::find($request->user()->institution_id ?? 1) ?? Institution::first();
+        $academicYear = $request->query('academic_year');
+        $activityFilter = trim((string) $request->query('activity_id', ''));
+        $clubFilter = (int) $request->query('club_id', 0);
+        $overview = $this->buildOverviewData($institution, is_string($academicYear) ? $academicYear : null);
+
+        $tmpPath = tempnam(sys_get_temp_dir(), 'encg_receipts_').'.zip';
+        $zip = new \ZipArchive();
+        if ($zip->open($tmpPath, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) !== true) {
+            return response()->json(['success' => false, 'message' => 'Impossible de créer l’archive ZIP.'], 500);
+        }
+
+        $csvRows = ["\xEF\xBB\xBFClub;Événement;Date;Catégorie;Libellé;Montant (DH);N° Réf;Statut Facture;Fichier"];
+        $filesAdded = 0;
+
+        foreach ($overview['activities'] as $act) {
+            if ($activityFilter !== '' && (string) ($act['id'] ?? '') !== $activityFilter) {
+                continue;
+            }
+            if ($clubFilter > 0 && (int) ($act['club_id'] ?? 0) !== $clubFilter) {
+                continue;
+            }
+            $clubSlug = Str::slug((string) ($act['club_name'] ?? 'club'));
+            $actSlug = Str::slug((string) ($act['title'] ?? 'event'));
+            foreach ($act['expenses'] ?? [] as $idx => $e) {
+                $path = (string) ($e['receipt_path'] ?? '');
+                $entryName = '';
+                if ($path !== '' && Storage::disk('public')->exists($path)) {
+                    $ext = pathinfo($path, PATHINFO_EXTENSION) ?: 'pdf';
+                    $entryName = "{$clubSlug}/{$act['event_date']}_{$actSlug}/".($idx + 1).'_'.Str::slug((string) ($e['label'] ?? 'facture')).'.'.$ext;
+                    $zip->addFromString($entryName, Storage::disk('public')->get($path));
+                    $filesAdded++;
+                }
+                $csvRows[] = implode(';', [
+                    str_replace(';', ',', (string) ($act['club_name'] ?? '')),
+                    str_replace(';', ',', (string) ($act['title'] ?? '')),
+                    (string) ($e['expense_date'] ?? $act['event_date'] ?? ''),
+                    str_replace(';', ',', (string) ($e['category'] ?? '')),
+                    str_replace(';', ',', (string) ($e['label'] ?? '')),
+                    number_format((float) ($e['amount_dh'] ?? 0), 2, '.', ''),
+                    str_replace(';', ',', (string) ($e['receipt_ref'] ?? '')),
+                    (string) ($e['receipt_status'] ?? ($entryName !== '' ? 'pending' : 'missing')),
+                    $entryName ?: 'MANQUANTE',
+                ]);
+            }
+        }
+
+        $zip->addFromString('BORDEREAU_FACTURES_ENCG_FES.csv', implode("\r\n", $csvRows));
+        $zip->close();
+
+        if ($filesAdded === 0 && count($csvRows) <= 1) {
+            @unlink($tmpPath);
+
+            return response()->json(['success' => false, 'message' => 'Aucune dépense ou facture disponible pour cet export.'], 422);
+        }
+
+        $downloadName = 'Dossier_Factures_Clubs_ENCG_Fes_'.now()->format('Y-m-d').'.zip';
+
+        return response()->download($tmpPath, $downloadName, [
+            'Content-Type' => 'application/zip',
+        ])->deleteFileAfterSend(true);
     }
 
     public function deleteExpense(Request $request, string $activityId, string $expenseId): JsonResponse

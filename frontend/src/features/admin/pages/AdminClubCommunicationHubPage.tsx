@@ -116,6 +116,22 @@ export const AdminClubCommunicationHubPage: React.FC<{ initialTab?: HubTab }> = 
     }
   };
 
+  const handleDownloadReceiptsZip = async () => {
+    try {
+      const qs = academicYear && academicYear !== 'all' ? `?academic_year=${encodeURIComponent(academicYear)}` : '';
+      const res = await api.get(`/clubs/communication/receipts-zip${qs}`, { responseType: 'blob' });
+      const url = URL.createObjectURL(new Blob([res.data], { type: 'application/zip' }));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Dossier_Factures_Clubs_ENCG_Fes_${academicYear === 'all' ? new Date().getFullYear() : academicYear}.zip`;
+      a.click();
+      URL.revokeObjectURL(url);
+      toast.success('Dossier ZIP des factures téléchargé !');
+    } catch {
+      toast.error('Aucune facture disponible pour cet export ZIP.');
+    }
+  };
+
   const handleDownloadPdf = async (endpoint: string, label: string) => {
     try {
       const res = await api.get(endpoint, { responseType: 'blob' });
@@ -205,6 +221,14 @@ export const AdminClubCommunicationHubPage: React.FC<{ initialTab?: HubTab }> = 
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-100 text-xs font-bold transition"
             >
               <FileSpreadsheet className="w-4 h-4 text-emerald-300" /> Excel Comptable
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleDownloadReceiptsZip()}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-400/40 text-indigo-100 text-xs font-bold transition"
+              title="Exporter toutes les factures justificatives et le bordereau comptable en .ZIP"
+            >
+              <Download className="w-4 h-4 text-indigo-300" /> Factures (.ZIP)
             </button>
             <button
               type="button"
