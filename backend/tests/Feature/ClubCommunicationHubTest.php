@@ -295,5 +295,8 @@ class ClubCommunicationHubTest extends TestCase
                 'body' => 'Confirmé par le Vice-Président (suppléant) !',
             ])
             ->assertStatus(201);
+
+        // Verify Agent Communication received in-app notifications (club creation, bureau update, VP reply)
+        $this->assertGreaterThanOrEqual(3, $this->agentUser->fresh()->notifications()->count());
     }
 }

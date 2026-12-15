@@ -7,6 +7,7 @@ use App\Mail\ClubCommunicationMail;
 use App\Models\Club;
 use App\Models\Institution;
 use App\Models\User;
+use App\Notifications\ClubCommunicationAgentNotification;
 use App\Notifications\ClubStudentNotification;
 use App\Notifications\NewClubActivityAdminNotification;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -187,6 +188,30 @@ class ClubCommunicationController extends Controller
             } catch (\Throwable) {
                 // Non-blocking
             }
+        }
+    }
+
+    private function notifyCommunicationAgentsEvent(string $clubName, string $title, string $message, string $category = 'club_agent_alert', string $actionUrl = '/admin/clubs-communication'): void
+    {
+        try {
+            $recipients = User::whereHas('roles', function ($q) {
+                $q->whereIn('name', [
+                    'communication-clubs', 'super-admin', 'super_admin',
+                    'admin', 'institution-admin', 'director',
+                ]);
+            })->get();
+
+            if ($recipients->isNotEmpty()) {
+                Notification::send($recipients, new ClubCommunicationAgentNotification(
+                    title: $title,
+                    message: $message,
+                    clubName: $clubName,
+                    category: $category,
+                    actionUrl: $actionUrl,
+                ));
+            }
+        } catch (\Throwable) {
+            // Non-blocking
         }
     }
 
@@ -923,6 +948,14 @@ class ClubCommunicationController extends Controller
 
         $this->saveStore($institution, $store);
 
+        // Notify Agent Communication that a new poster is waiting for graphic charter review
+        $this->notifyCommunicationAgentsEvent(
+            (string) ($updated['club_name'] ?? 'Club ENCG'),
+            'Nouvelle affiche à valider 🎨',
+            "Le club « {$updated['club_name']} » a soumis l'affiche de « {$updated['title']} » pour validation de la charte ENCG Fès.",
+            'club_poster_submitted'
+        );
+
         return response()->json([
             'success' => true,
             'message' => 'Affiche soumise pour validation de la charte graphique.',
@@ -1554,6 +1587,12 @@ class ClubCommunicationController extends Controller
             "{$entry['full_name']} ({$entry['filiere']}) souhaite rejoindre le pôle « {$entry['pole']} » de votre club.",
             'club_recruitment'
         );
+        $this->notifyCommunicationAgentsEvent(
+            $club->name,
+            'Nouvelle candidature club',
+            "{$entry['full_name']} ({$entry['filiere']}) a postulé pour rejoindre « {$club->name} » (Pôle : {$entry['pole']}).",
+            'club_recruitment'
+        );
 
         return response()->json([
             'success' => true,
@@ -2021,12 +2060,12 @@ class ClubCommunicationController extends Controller
         $this->saveStore($institution, $store);
 
         // Notify Agent Communication in-app
-        $this->notifyCommunicationAgents([
-            'id' => $thr['id'],
-            'title' => 'Réponse club : '.$thr['subject'],
-            'estimated_budget_dh' => 0,
-            'event_date' => now()->format('Y-m-d'),
-        ], (string) ($thr['club_name'] ?? 'Club ENCG'));
+        $this->notifyCommunicationAgentsEvent(
+            (string) ($thr['club_name'] ?? 'Club ENCG'),
+            'Réponse club reçue 💬',
+            "{$validated['sender_name']} ({$thr['club_name']}) a répondu sur « {$thr['subject']} » : ".Str::limit(trim($validated['body']), 110),
+            'club_message_reply'
+        );
 
         return response()->json([
             'success' => true,
@@ -2467,12 +2506,12 @@ class ClubCommunicationController extends Controller
         array_unshift($store['creation_requests'], $reqItem);
         $this->saveStore($institution, $store);
 
-        $this->notifyCommunicationAgents([
-            'id' => $reqItem['id'],
-            'title' => 'Demande création club : '.$reqItem['name'],
-            'estimated_budget_dh' => 0,
-            'event_date' => now()->format('Y-m-d'),
-        ], $reqItem['name']);
+        $this->notifyCommunicationAgentsEvent(
+            $reqItem['name'],
+            'Demande de création de club ✨',
+            "{$user->name} propose la création du club « {$reqItem['name']} » ({$reqItem['genre']}). En attente d'approbation et désignation du Président.",
+            'club_creation_request'
+        );
 
         return response()->json([
             'success' => true,
@@ -2722,6 +2761,14 @@ class ClubCommunicationController extends Controller
             'updated_at' => now()->toIso8601String(),
         ]);
         $this->saveStore($institution, $store);
+
+        // Notify Agent Communication of Bureau Exécutif update (VP fallback info)
+        $this->notifyCommunicationAgentsEvent(
+            $club->name,
+            'Bureau Exécutif mis à jour 👥',
+            "Le Président de « {$club->name} » a mis à jour son Bureau (".count($cleanBureau).' membre(s)'.(! empty($vp['name']) ? ", Vice-Président : {$vp['name']}" : '').').',
+            'club_bureau_updated'
+        );
 
         // Notify newly nominated Bureau members in-app
         foreach ($cleanBureau as $member) {
