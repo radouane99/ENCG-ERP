@@ -2698,7 +2698,7 @@ class PdfExportController extends Controller
         ];
 
         return $this->getPdfInstance('pdf.autorisation_salle', $data)
-            ->download(sprintf('Autorisation_Salle_%s_%s.pdf', \Illuminate\Str::slug($roomName), $id));
+            ->download(sprintf('Autorisation_Salle_%s_%s.pdf', \Illuminate\Support\Str::slug($roomName), $id));
     }
 
     /**
