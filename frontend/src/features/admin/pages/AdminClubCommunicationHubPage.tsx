@@ -90,6 +90,39 @@ export const AdminClubCommunicationHubPage: React.FC<{ initialTab?: HubTab }> = 
     return data.activities.filter((a) => a.status === statusFilter);
   }, [data, statusFilter]);
 
+  const pendingActivities = useMemo(
+    () => (data?.activities || []).filter((a) => a.status === 'pending'),
+    [data]
+  );
+
+  const pendingReceiptsCount = useMemo(() => {
+    let count = 0;
+    (data?.activities || []).forEach((a) => {
+      (a.expenses || []).forEach((e) => {
+        if (e.receipt_url && (!e.receipt_status || e.receipt_status === 'pending')) count++;
+      });
+    });
+    return count;
+  }, [data]);
+
+  const handleQuickActivityDecision = async (activityId: string, decision: 'approved' | 'rejected') => {
+    setSaving(true);
+    try {
+      await api.patch(`/clubs/communication/activities/${activityId}`, {
+        status: decision,
+        admin_note: decision === 'approved'
+          ? 'Activité approuvée par l’Agent Communication.'
+          : 'Activité refusée par le Service Communication.',
+      });
+      toast.success(decision === 'approved' ? 'Activité approuvée et club notifié !' : 'Activité refusée.');
+      await loadOverview();
+    } catch {
+      toast.error('Impossible de mettre à jour le statut.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const conflictActivityIds = useMemo(() => {
     const s = new Set<string>();
     (data?.conflicts || []).forEach((c) => c.activity_ids.forEach((id) => s.add(id)));
@@ -317,6 +350,110 @@ export const AdminClubCommunicationHubPage: React.FC<{ initialTab?: HubTab }> = 
         </div>
       </div>
 
+      {/* Urgent Action Queue — Immediately Catches Agent Communication's Attention */}
+      {(pendingActivities.length > 0 ||
+        (kpis?.posters_pending_count ?? 0) > 0 ||
+        ((kpis?.pending_creation_requests_count ?? 0) + (kpis?.pending_passation_requests_count ?? 0)) > 0 ||
+        pendingReceiptsCount > 0) && (
+        <div className="rounded-2xl border-2 border-amber-400/80 dark:border-amber-600/70 bg-gradient-to-r from-amber-50 via-white to-amber-50/60 dark:from-amber-950/30 dark:via-slate-900 dark:to-amber-950/20 p-4 shadow-sm space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <span className="inline-flex h-2.5 w-2.5 rounded-full bg-amber-500 animate-ping" />
+              <h2 className="text-xs sm:text-sm font-extrabold text-[#0c2340] dark:text-amber-200 uppercase tracking-wide">
+                Demandes en Attente — Action Requise
+              </h2>
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
+              {pendingActivities.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStatusFilter('pending');
+                    setActiveTab('activities');
+                  }}
+                  className="px-2.5 py-1 rounded-full bg-amber-400 text-[#0c2340] hover:bg-amber-300 transition"
+                >
+                  {pendingActivities.length} activité(s) à approuver
+                </button>
+              )}
+              {(kpis?.posters_pending_count ?? 0) > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStatusFilter('all');
+                    setActiveTab('activities');
+                  }}
+                  className="px-2.5 py-1 rounded-full bg-sky-100 text-sky-900 hover:bg-sky-200 transition"
+                >
+                  {kpis?.posters_pending_count} affiche(s) à valider
+                </button>
+              )}
+              {((kpis?.pending_creation_requests_count ?? 0) + (kpis?.pending_passation_requests_count ?? 0)) > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('governance')}
+                  className="px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-900 hover:bg-indigo-200 transition"
+                >
+                  {(kpis?.pending_creation_requests_count ?? 0) + (kpis?.pending_passation_requests_count ?? 0)} création/passation
+                </button>
+              )}
+              {pendingReceiptsCount > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('activities')}
+                  className="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-900 hover:bg-emerald-200 transition"
+                >
+                  {pendingReceiptsCount} facture(s) à vérifier
+                </button>
+              )}
+            </div>
+          </div>
+
+          {pendingActivities.length > 0 && (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-2.5">
+              {pendingActivities.slice(0, 4).map((act) => (
+                <div
+                  key={act.id}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-800/60 px-3.5 py-2.5 shadow-xs"
+                >
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[9px] font-extrabold uppercase">
+                        Nouvelle demande
+                      </span>
+                      <span className="text-[11px] font-bold text-slate-500 truncate">{act.club_name}</span>
+                    </div>
+                    <div className="font-extrabold text-xs text-slate-900 dark:text-white truncate mt-0.5">
+                      {act.title}
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      {act.event_date} · {act.location} · {act.estimated_budget_dh.toLocaleString('fr-FR')} DH
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      disabled={saving}
+                      onClick={() => void handleQuickActivityDecision(act.id, 'approved')}
+                      className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold transition disabled:opacity-50"
+                    >
+                      ✓ Approuver
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedActivityId(act.id)}
+                      className="px-2.5 py-1.5 rounded-lg bg-[#0c2340] hover:bg-[#16365f] text-amber-300 text-[11px] font-bold transition"
+                    >
+                      Examiner
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Navigation Tabs — Zero Horizontal Scroll, All Visible at a Glance */}
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-2 shadow-sm">
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1.5">
@@ -332,7 +469,17 @@ export const AdminClubCommunicationHubPage: React.FC<{ initialTab?: HubTab }> = 
               badgeCls: 'bg-amber-400 text-[#0c2340]',
             },
             { id: 'identity' as HubTab, label: 'Identité & Logos', icon: Sparkles, badge: null, badgeCls: '' },
-            { id: 'activities' as HubTab, label: 'Activités & Affiches', icon: Camera, badge: String(data?.activities.length ?? 0), badgeCls: 'bg-sky-100 text-sky-800 dark:bg-sky-900/50 dark:text-sky-200' },
+            {
+              id: 'activities' as HubTab,
+              label: 'Activités & Affiches',
+              icon: Camera,
+              badge: (kpis?.pending_requests ?? 0) > 0
+                ? `${kpis?.pending_requests} à valider`
+                : String(data?.activities.length ?? 0),
+              badgeCls: (kpis?.pending_requests ?? 0) > 0
+                ? 'bg-amber-400 text-[#0c2340] animate-pulse'
+                : 'bg-sky-100 text-sky-800 dark:bg-sky-900/50 dark:text-sky-200',
+            },
             { id: 'calendar' as HubTab, label: 'Calendrier Campus', icon: Calendar, badge: (kpis?.conflicts_count ?? 0) > 0 ? `⚠ ${kpis?.conflicts_count}` : null, badgeCls: 'bg-rose-500 text-white' },
             { id: 'budgets' as HubTab, label: 'Budgets & Dépenses', icon: DollarSign, badge: null, badgeCls: '' },
             { id: 'messages' as HubTab, label: 'Messagerie & Forms', icon: MessageSquare, badge: (kpis?.replied_threads_count ?? 0) > 0 ? `${kpis?.replied_threads_count}✓` : null, badgeCls: 'bg-emerald-500 text-white' },
