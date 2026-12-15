@@ -228,4 +228,72 @@ class ClubCommunicationHubTest extends TestCase
             ->assertOk()
             ->assertJsonPath('success', true);
     }
+
+    public function test_club_creation_governance_president_nomination_and_vp_fallback(): void
+    {
+        $vpRole = Role::firstOrCreate(['name' => 'student', 'guard_name' => 'sanctum']);
+        $vpUser = User::factory()->create([
+            'institution_id' => $this->institution->id,
+            'email' => 'vp.club@encg-fes.ac.ma',
+            'name' => 'Kenza Vice-Présidente',
+        ]);
+        $vpUser->syncRoles([$vpRole]);
+
+        // 1. Student proposes creating a new club
+        $req = $this->actingAs($this->studentUser, 'sanctum')
+            ->postJson('/api/student/clubs/creation-requests', [
+                'name' => 'Club IA & Data ENCG Fès',
+                'genre' => 'Tech, Data & Innovation',
+                'slogan' => 'Data pour Décider',
+                'description' => 'Club dédié à la Data Science et IA.',
+            ])
+            ->assertStatus(201);
+
+        // 2. Agent Communication approves and appoints the President
+        $this->actingAs($this->agentUser, 'sanctum')
+            ->postJson('/api/clubs/communication/creation-requests/'.$req->json('data.id').'/review', [
+                'decision' => 'approved',
+                'president_email' => $this->studentUser->email,
+                'president_name' => $this->studentUser->name,
+                'allocated_budget_dh' => 12000,
+            ])
+            ->assertOk();
+
+        // 3. Appointed President nominates Vice-President & Community Manager
+        $this->actingAs($this->studentUser, 'sanctum')
+            ->putJson('/api/student/clubs/my-club/bureau', [
+                'bureau' => [
+                    ['role_key' => 'vice_president', 'role_label' => 'Vice-Président(e)', 'name' => 'Kenza VP', 'email' => $vpUser->email],
+                    ['role_key' => 'community_manager', 'role_label' => 'Community Manager', 'name' => 'Mehdi CM', 'email' => 'cm@encg-fes.ac.ma'],
+                ],
+            ])
+            ->assertOk();
+
+        // 4. Verify VP has fallback access to /api/student/clubs/my-club
+        $myClubVp = $this->actingAs($vpUser, 'sanctum')
+            ->getJson('/api/student/clubs/my-club')
+            ->assertOk()
+            ->json('data');
+        $this->assertTrue($myClubVp['is_vice_president']);
+        $newClubId = $myClubVp['club']['id'];
+
+        // 5. Agent sends a message -> both President & VP get notified, and VP replies as fallback!
+        $thr = $this->actingAs($this->agentUser, 'sanctum')
+            ->postJson('/api/clubs/communication/messages', [
+                'target_club_id' => $newClubId,
+                'subject' => 'Confirmation Stand',
+                'body' => 'Confirmez votre stand svp.',
+                'kind' => 'info_request',
+                'priority' => 'normal',
+            ])
+            ->assertStatus(201);
+
+        $this->assertGreaterThan(0, $vpUser->fresh()->notifications()->count());
+
+        $this->actingAs($vpUser, 'sanctum')
+            ->postJson('/api/student/clubs/my-club/messages/'.$thr->json('data.id').'/reply', [
+                'body' => 'Confirmé par le Vice-Président (suppléant) !',
+            ])
+            ->assertStatus(201);
+    }
 }

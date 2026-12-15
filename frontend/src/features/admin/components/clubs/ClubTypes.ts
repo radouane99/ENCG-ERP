@@ -1,3 +1,26 @@
+export interface ClubBureauMember {
+  role_key: string;
+  role_label: string;
+  name: string;
+  email: string;
+  phone?: string;
+}
+
+export interface ClubCreationRequest {
+  id: string;
+  name: string;
+  genre: string;
+  slogan: string;
+  description: string;
+  objectives: string;
+  requested_by_name: string;
+  requested_by_email: string;
+  proposed_president_email: string;
+  status: 'pending' | 'approved' | 'rejected';
+  admin_note?: string;
+  created_at: string;
+}
+
 export interface ClubStat {
   id: number;
   rank: number;
@@ -11,6 +34,9 @@ export interface ClubStat {
   president_name: string;
   president_email: string;
   president_phone: string;
+  vice_president_name?: string;
+  vice_president_email?: string;
+  bureau?: ClubBureauMember[];
   instagram_url: string;
   linkedin_url: string;
   is_active: boolean;
@@ -230,6 +256,7 @@ export interface HubOverview {
     equipment_count: number;
     overdue_equipment_count: number;
     total_award_votes: number;
+    pending_creation_requests_count?: number;
   };
   clubs: ClubStat[];
   activities: ClubActivity[];
@@ -238,6 +265,7 @@ export interface HubOverview {
   sponsors: ClubSponsor[];
   threads: ClubMessageThread[];
   equipment: ClubEquipmentItem[];
+  creation_requests?: ClubCreationRequest[];
 }
 
 export const CLUB_GENRES = [

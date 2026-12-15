@@ -1351,6 +1351,9 @@ Route::middleware(['auth:sanctum', 'institution.context', $staffRoles])->group(f
 Route::middleware(['auth:sanctum', 'institution.context', 'role:communication-clubs|admin|super-admin|super_admin|institution-admin|institution_admin|director'])->group(function () {
     Route::get('clubs/communication/overview', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'overview']);
     Route::post('clubs/communication/clubs', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'storeClub']);
+    Route::get('clubs/communication/students-search', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'searchStudents']);
+    Route::post('clubs/communication/creation-requests/{reqId}/review', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'reviewClubCreationRequest']);
+    Route::patch('clubs/communication/clubs/{clubId}/president', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'assignClubPresident'])->whereNumber('clubId');
     Route::patch('clubs/communication/clubs/{clubId}/profile', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'updateClubProfile'])->whereNumber('clubId');
     Route::post('clubs/communication/clubs/{clubId}/logo', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'uploadClubLogo'])->whereNumber('clubId')->middleware('throttle:uploads');
     Route::patch('clubs/communication/clubs/{clubId}/budget', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'updateClubBudget'])->whereNumber('clubId');

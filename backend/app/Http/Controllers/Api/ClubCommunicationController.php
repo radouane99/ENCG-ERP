@@ -41,6 +41,7 @@ class ClubCommunicationController extends Controller
             'threads' => is_array($store['threads'] ?? null) ? $store['threads'] : [],
             'equipment' => is_array($store['equipment'] ?? null) ? $store['equipment'] : [],
             'award_votes' => is_array($store['award_votes'] ?? null) ? $store['award_votes'] : [],
+            'creation_requests' => is_array($store['creation_requests'] ?? null) ? $store['creation_requests'] : [],
         ];
     }
 
@@ -116,48 +117,76 @@ class ClubCommunicationController extends Controller
         return 'data:'.$mime.';base64,'.base64_encode((string) file_get_contents($full));
     }
 
+    private function collectClubExecutiveEmails(array $profilesMap, int $clubId): array
+    {
+        $prof = is_array($profilesMap[(string) $clubId] ?? null) ? $profilesMap[(string) $clubId] : [];
+        $emails = [];
+        $presEmail = mb_strtolower(trim((string) ($prof['president_email'] ?? '')));
+        if ($presEmail !== '' && filter_var($presEmail, FILTER_VALIDATE_EMAIL)) {
+            $emails[] = $presEmail;
+        }
+        // Fallback / CC Vice-President automatically so communication continues even if President is absent
+        $vpEmail = mb_strtolower(trim((string) ($prof['vice_president_email'] ?? '')));
+        if ($vpEmail !== '' && filter_var($vpEmail, FILTER_VALIDATE_EMAIL) && ! in_array($vpEmail, $emails, true)) {
+            $emails[] = $vpEmail;
+        }
+        foreach (is_array($prof['bureau'] ?? null) ? $prof['bureau'] : [] as $member) {
+            if (($member['role_key'] ?? '') === 'vice_president') {
+                $mEmail = mb_strtolower(trim((string) ($member['email'] ?? '')));
+                if ($mEmail !== '' && filter_var($mEmail, FILTER_VALIDATE_EMAIL) && ! in_array($mEmail, $emails, true)) {
+                    $emails[] = $mEmail;
+                }
+            }
+        }
+
+        return $emails;
+    }
+
     private function sendClubEmailIfConfigured(array $profilesMap, int $clubId, string $clubName, string $subject, string $headline, string $body, ?string $actionLabel = null, ?string $actionUrl = null, ?string $deadline = null): bool
     {
-        $email = trim((string) ($profilesMap[(string) $clubId]['president_email'] ?? ''));
-        if ($email === '' || ! filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        $emails = $this->collectClubExecutiveEmails($profilesMap, $clubId);
+        if (empty($emails)) {
             return false;
         }
-        try {
-            Mail::to($email)->send(new ClubCommunicationMail(
-                clubName: $clubName,
-                mailSubject: $subject,
-                headline: $headline,
-                bodyText: $body,
-                actionLabel: $actionLabel,
-                actionUrl: $actionUrl,
-                deadline: $deadline,
-            ));
+        $sentAny = false;
+        foreach ($emails as $email) {
+            try {
+                Mail::to($email)->send(new ClubCommunicationMail(
+                    clubName: $clubName,
+                    mailSubject: $subject,
+                    headline: $headline,
+                    bodyText: $body,
+                    actionLabel: $actionLabel,
+                    actionUrl: $actionUrl,
+                    deadline: $deadline,
+                ));
+                $sentAny = true;
+            } catch (\Throwable) {
+                // Continue to fallback recipient (e.g. Vice-President)
+            }
+        }
 
-            return true;
-        } catch (\Throwable) {
-            return false;
-        }
+        return $sentAny;
     }
 
     private function notifyClubPresident(array $profilesMap, int $clubId, string $clubName, string $title, string $message, string $category = 'club_update', string $actionUrl = '/student/mon-club'): void
     {
-        $email = mb_strtolower(trim((string) ($profilesMap[(string) $clubId]['president_email'] ?? '')));
-        if ($email === '') {
-            return;
-        }
-        try {
-            $presidentUser = User::whereRaw('LOWER(email) = ?', [$email])->first();
-            if ($presidentUser) {
-                $presidentUser->notify(new ClubStudentNotification(
-                    title: $title,
-                    message: $message,
-                    clubName: $clubName,
-                    category: $category,
-                    actionUrl: $actionUrl,
-                ));
+        $emails = $this->collectClubExecutiveEmails($profilesMap, $clubId);
+        foreach ($emails as $email) {
+            try {
+                $targetUser = User::whereRaw('LOWER(email) = ?', [$email])->first();
+                if ($targetUser) {
+                    $targetUser->notify(new ClubStudentNotification(
+                        title: $title,
+                        message: $message,
+                        clubName: $clubName,
+                        category: $category,
+                        actionUrl: $actionUrl,
+                    ));
+                }
+            } catch (\Throwable) {
+                // Non-blocking
             }
-        } catch (\Throwable) {
-            // Non-blocking
         }
     }
 
@@ -395,6 +424,9 @@ class ClubCommunicationController extends Controller
                 'president_name' => $p['president_name'] ?? ($club->president_name ?? 'Bureau Exécutif'),
                 'president_email' => $p['president_email'] ?? '',
                 'president_phone' => $p['president_phone'] ?? '',
+                'vice_president_name' => $p['vice_president_name'] ?? '',
+                'vice_president_email' => $p['vice_president_email'] ?? '',
+                'bureau' => is_array($p['bureau'] ?? null) ? array_values($p['bureau']) : [],
                 'instagram_url' => $p['instagram_url'] ?? '',
                 'linkedin_url' => $p['linkedin_url'] ?? '',
                 'is_active' => (bool) ($p['is_active'] ?? $club->is_active ?? true),
@@ -469,6 +501,8 @@ class ClubCommunicationController extends Controller
         }, $store['threads']));
         $kpiPendingApps = count(array_filter($applications, fn ($a) => ($a['status'] ?? 'pending') === 'pending'));
         $kpiRepliedThreads = count(array_filter($threads, fn ($t) => ($t['status'] ?? '') === 'replied'));
+        $creationRequests = array_values($store['creation_requests']);
+        $kpiPendingCreations = count(array_filter($creationRequests, fn ($r) => ($r['status'] ?? 'pending') === 'pending'));
 
         return [
             'kpis' => [
@@ -490,6 +524,7 @@ class ClubCommunicationController extends Controller
                 'equipment_count' => count($equipment),
                 'overdue_equipment_count' => $overdueEquipmentCount,
                 'total_award_votes' => count($awardVotes),
+                'pending_creation_requests_count' => $kpiPendingCreations,
             ],
             'clubs' => $rankedClubs,
             'activities' => $enrichedActivities,
@@ -498,6 +533,7 @@ class ClubCommunicationController extends Controller
             'sponsors' => $sponsors,
             'threads' => $threads,
             'equipment' => $equipment,
+            'creation_requests' => $creationRequests,
         ];
     }
 
@@ -2345,20 +2381,259 @@ class ClubCommunicationController extends Controller
     }
 
     // ──────────────────────────────────────────────────────────────────────────
-    // STUDENT CLUB PRESIDENT PORTAL ("Mon Club — Bureau")
+    // STUDENT CLUB PRESIDENT & VICE-PRESIDENT PORTAL ("Mon Club — Bureau")
+    // + CLUB CREATION WORKFLOW & EXECUTIVE BUREAU NOMINATIONS
     // ──────────────────────────────────────────────────────────────────────────
 
-    private function resolvePresidentClubId(Institution $institution, User $user): ?int
+    private function resolveClubBureauAccess(Institution $institution, User $user): ?array
     {
         $store = $this->getStore($institution);
         $email = mb_strtolower(trim((string) $user->email));
+        if ($email === '') {
+            return null;
+        }
         foreach ($store['profiles'] as $cid => $prof) {
-            if (mb_strtolower(trim((string) ($prof['president_email'] ?? ''))) === $email && $email !== '') {
-                return (int) $cid;
+            if (mb_strtolower(trim((string) ($prof['president_email'] ?? ''))) === $email) {
+                return ['club_id' => (int) $cid, 'role' => 'president'];
+            }
+            if (mb_strtolower(trim((string) ($prof['vice_president_email'] ?? ''))) === $email) {
+                return ['club_id' => (int) $cid, 'role' => 'vice_president'];
+            }
+            foreach (is_array($prof['bureau'] ?? null) ? $prof['bureau'] : [] as $member) {
+                if (mb_strtolower(trim((string) ($member['email'] ?? ''))) === $email) {
+                    return [
+                        'club_id' => (int) $cid,
+                        'role' => ($member['role_key'] ?? '') === 'vice_president' ? 'vice_president' : 'bureau_member',
+                        'role_label' => $member['role_label'] ?? 'Membre Bureau',
+                    ];
+                }
             }
         }
 
         return null;
+    }
+
+    public function searchStudents(Request $request): JsonResponse
+    {
+        $q = trim((string) $request->query('q', ''));
+        $query = User::whereHas('roles', fn ($r) => $r->where('name', 'student'))
+            ->select(['id', 'name', 'email']);
+
+        if ($q !== '') {
+            $query->where(function ($sub) use ($q) {
+                $sub->where('name', 'ilike', "%{$q}%")
+                    ->orWhere('email', 'ilike', "%{$q}%");
+            });
+        }
+
+        return response()->json([
+            'success' => true,
+            'data' => $query->orderBy('name')->limit(25)->get(),
+        ]);
+    }
+
+    public function studentRequestClubCreation(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'name' => 'required|string|max:160',
+            'genre' => 'required|string|max:100',
+            'slogan' => 'nullable|string|max:200',
+            'description' => 'required|string|max:2000',
+            'objectives' => 'nullable|string|max:1000',
+            'proposed_president_email' => 'nullable|email|max:140',
+        ]);
+
+        $user = $request->user();
+        $institution = Institution::find($user->institution_id ?? 1) ?? Institution::first();
+        $store = $this->getStore($institution);
+
+        $reqItem = [
+            'id' => 'creq-'.bin2hex(random_bytes(5)),
+            'name' => trim($validated['name']),
+            'genre' => trim($validated['genre']),
+            'slogan' => trim((string) ($validated['slogan'] ?? '')),
+            'description' => trim($validated['description']),
+            'objectives' => trim((string) ($validated['objectives'] ?? '')),
+            'requested_by_user_id' => $user->id,
+            'requested_by_name' => $user->name,
+            'requested_by_email' => $user->email,
+            'proposed_president_email' => trim((string) ($validated['proposed_president_email'] ?? $user->email)),
+            'status' => 'pending',
+            'admin_note' => '',
+            'created_club_id' => null,
+            'created_at' => now()->toIso8601String(),
+        ];
+
+        array_unshift($store['creation_requests'], $reqItem);
+        $this->saveStore($institution, $store);
+
+        $this->notifyCommunicationAgents([
+            'id' => $reqItem['id'],
+            'title' => 'Demande création club : '.$reqItem['name'],
+            'estimated_budget_dh' => 0,
+            'event_date' => now()->format('Y-m-d'),
+        ], $reqItem['name']);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Demande de création de club envoyée à l’Agent Communication pour approbation et désignation du Président.',
+            'data' => $reqItem,
+        ], 201);
+    }
+
+    public function reviewClubCreationRequest(Request $request, string $reqId): JsonResponse
+    {
+        $validated = $request->validate([
+            'decision' => 'required|in:approved,rejected',
+            'president_email' => 'required_if:decision,approved|nullable|email|max:140',
+            'president_name' => 'nullable|string|max:140',
+            'allocated_budget_dh' => 'nullable|numeric|min:0|max:5000000',
+            'admin_note' => 'nullable|string|max:600',
+        ]);
+
+        $institution = Institution::find($request->user()->institution_id ?? 1) ?? Institution::first();
+        $store = $this->getStore($institution);
+        $updated = null;
+        $createdClub = null;
+
+        foreach ($store['creation_requests'] as &$cr) {
+            if ((string) ($cr['id'] ?? '') === $reqId) {
+                $cr['status'] = $validated['decision'];
+                $cr['admin_note'] = trim((string) ($validated['admin_note'] ?? ''));
+                $cr['reviewed_by'] = $request->user()?->name ?? 'Agent Communication';
+                $cr['reviewed_at'] = now()->toIso8601String();
+
+                if ($validated['decision'] === 'approved') {
+                    $presEmail = mb_strtolower(trim((string) $validated['president_email']));
+                    $presUser = User::whereRaw('LOWER(email) = ?', [$presEmail])->first();
+                    $presName = trim((string) ($validated['president_name'] ?: ($presUser?->name ?: 'Président du Club')));
+
+                    $attrs = [
+                        'institution_id' => $institution->id,
+                        'name' => $cr['name'],
+                        'description' => $cr['description'],
+                    ];
+                    if (Schema::hasColumn('clubs', 'category')) {
+                        $attrs['category'] = $cr['genre'];
+                    }
+                    if (Schema::hasColumn('clubs', 'president_name')) {
+                        $attrs['president_name'] = $presName;
+                    }
+                    if (Schema::hasColumn('clubs', 'is_active')) {
+                        $attrs['is_active'] = true;
+                    }
+
+                    $createdClub = Club::create($attrs);
+                    $cr['created_club_id'] = $createdClub->id;
+                    $cr['assigned_president_name'] = $presName;
+                    $cr['assigned_president_email'] = $presEmail;
+
+                    $store['profiles'][(string) $createdClub->id] = [
+                        'genre' => $cr['genre'],
+                        'slogan' => $cr['slogan'] ?? '',
+                        'description' => $cr['description'],
+                        'president_name' => $presName,
+                        'president_email' => $presEmail,
+                        'president_phone' => '',
+                        'vice_president_name' => '',
+                        'vice_president_email' => '',
+                        'bureau' => [],
+                        'founded_year' => date('Y'),
+                        'accent_color' => '#0c2340',
+                        'is_active' => true,
+                        'updated_at' => now()->toIso8601String(),
+                    ];
+                    $store['budgets'][(string) $createdClub->id] = [
+                        'allocated_budget_dh' => round((float) ($validated['allocated_budget_dh'] ?? 15000), 2),
+                        'sponsoring_dh' => 0,
+                        'notes' => 'Dotation initiale à la création du club',
+                        'updated_at' => now()->toIso8601String(),
+                    ];
+                }
+
+                $updated = $cr;
+                break;
+            }
+        }
+        unset($cr);
+
+        if (! $updated) {
+            return response()->json(['success' => false, 'message' => 'Demande introuvable.'], 404);
+        }
+
+        $this->saveStore($institution, $store);
+
+        if ($createdClub) {
+            $this->notifyClubPresident(
+                $store['profiles'],
+                $createdClub->id,
+                $createdClub->name,
+                'Félicitations ! Vous êtes désigné(e) Président(e) du Club',
+                "L'Agent Communication a approuvé le club « {$createdClub->name} » et vous a officiellement désigné(e) Président(e). Rendez-vous sur Mon Club (Bureau) pour nommer votre Vice-Président, Secrétaire Général et Community Manager.",
+                'club_created'
+            );
+        } elseif (! empty($updated['requested_by_user_id'])) {
+            $reqUser = User::find((int) $updated['requested_by_user_id']);
+            if ($reqUser) {
+                $reqUser->notify(new ClubStudentNotification(
+                    title: 'Demande de création de club non retenue',
+                    message: "Votre demande pour « {$updated['name']} » : ".($updated['admin_note'] ?: 'Merci de contacter le Service Communication.'),
+                    clubName: (string) $updated['name'],
+                    category: 'club_rejected'
+                ));
+            }
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => $createdClub
+                ? "Club « {$createdClub->name} » approuvé et Président désigné avec succès !"
+                : 'Demande de création refusée.',
+            'data' => $updated,
+        ]);
+    }
+
+    public function assignClubPresident(Request $request, int $clubId): JsonResponse
+    {
+        $validated = $request->validate([
+            'president_email' => 'required|email|max:140',
+            'president_name' => 'nullable|string|max:140',
+        ]);
+
+        $club = Club::findOrFail($clubId);
+        $institution = Institution::find($request->user()->institution_id ?? 1) ?? Institution::first();
+        $store = $this->getStore($institution);
+
+        $presEmail = mb_strtolower(trim($validated['president_email']));
+        $presUser = User::whereRaw('LOWER(email) = ?', [$presEmail])->first();
+        $presName = trim((string) ($validated['president_name'] ?: ($presUser?->name ?: 'Président du Club')));
+
+        if (Schema::hasColumn('clubs', 'president_name')) {
+            $club->president_name = $presName;
+            $club->save();
+        }
+
+        $existing = is_array($store['profiles'][(string) $clubId] ?? null) ? $store['profiles'][(string) $clubId] : [];
+        $store['profiles'][(string) $clubId] = array_merge($existing, [
+            'president_name' => $presName,
+            'president_email' => $presEmail,
+            'updated_at' => now()->toIso8601String(),
+        ]);
+        $this->saveStore($institution, $store);
+
+        $this->notifyClubPresident(
+            $store['profiles'],
+            $club->id,
+            $club->name,
+            'Nomination Officielle — Président(e) de Club',
+            "Vous avez été affecté(e) Président(e) du club « {$club->name} » par l'Agent Communication. Vous pouvez maintenant composer votre Bureau Exécutif.",
+            'club_president_assigned'
+        );
+
+        return response()->json([
+            'success' => true,
+            'message' => "{$presName} désigné(e) Président(e) de « {$club->name} ».",
+        ]);
     }
 
     public function studentMyClub(Request $request): JsonResponse
@@ -2366,27 +2641,109 @@ class ClubCommunicationController extends Controller
         $user = $request->user();
         $institution = Institution::find($user->institution_id ?? 1) ?? Institution::first();
         if (! $institution) {
-            return response()->json(['success' => true, 'data' => ['is_president' => false]]);
-        }
-
-        $clubId = $this->resolvePresidentClubId($institution, $user);
-        if (! $clubId) {
-            return response()->json(['success' => true, 'data' => ['is_president' => false]]);
+            return response()->json(['success' => true, 'data' => ['is_president' => false, 'bureau_role' => null, 'my_creation_requests' => []]]);
         }
 
         $overview = $this->buildOverviewData($institution);
+        $myCreationRequests = array_values(array_filter(
+            $overview['creation_requests'],
+            fn ($r) => (int) ($r['requested_by_user_id'] ?? 0) === (int) $user->id
+        ));
+
+        $access = $this->resolveClubBureauAccess($institution, $user);
+        if (! $access) {
+            return response()->json([
+                'success' => true,
+                'data' => [
+                    'is_president' => false,
+                    'bureau_role' => null,
+                    'my_creation_requests' => $myCreationRequests,
+                ],
+            ]);
+        }
+
+        $clubId = $access['club_id'];
         $club = collect($overview['clubs'])->firstWhere('id', $clubId);
 
         return response()->json([
             'success' => true,
             'data' => [
-                'is_president' => true,
+                'is_president' => $access['role'] === 'president',
+                'is_vice_president' => $access['role'] === 'vice_president',
+                'bureau_role' => $access['role'],
+                'bureau_role_label' => $access['role'] === 'president' ? 'Président(e)' : ($access['role'] === 'vice_president' ? 'Vice-Président(e) (Suppléant)' : ($access['role_label'] ?? 'Membre Bureau')),
                 'club' => $club,
                 'activities' => array_values(array_filter($overview['activities'], fn ($a) => (int) ($a['club_id'] ?? 0) === $clubId)),
                 'applications' => array_values(array_filter($overview['applications'], fn ($a) => (int) ($a['club_id'] ?? 0) === $clubId)),
                 'threads' => array_values(array_filter($overview['threads'], fn ($t) => (int) ($t['club_id'] ?? 0) === $clubId)),
                 'equipment' => array_values(array_filter($overview['equipment'], fn ($e) => (int) ($e['loaned_club_id'] ?? 0) === $clubId)),
+                'my_creation_requests' => $myCreationRequests,
             ],
+        ]);
+    }
+
+    public function studentUpdateBureau(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'bureau' => 'required|array|max:12',
+            'bureau.*.role_key' => 'required|string|max:60',
+            'bureau.*.role_label' => 'required|string|max:100',
+            'bureau.*.name' => 'required|string|max:140',
+            'bureau.*.email' => 'required|email|max:140',
+            'bureau.*.phone' => 'nullable|string|max:40',
+        ]);
+
+        $user = $request->user();
+        $institution = Institution::find($user->institution_id ?? 1) ?? Institution::first();
+        $access = $this->resolveClubBureauAccess($institution, $user);
+
+        if (! $access || $access['role'] !== 'president') {
+            return response()->json(['success' => false, 'message' => 'Seul le Président du Club peut nommer les membres du Bureau Exécutif.'], 403);
+        }
+
+        $clubId = $access['club_id'];
+        $club = Club::findOrFail($clubId);
+        $store = $this->getStore($institution);
+        $existing = is_array($store['profiles'][(string) $clubId] ?? null) ? $store['profiles'][(string) $clubId] : [];
+
+        $cleanBureau = array_values(array_map(fn ($m) => [
+            'role_key' => trim($m['role_key']),
+            'role_label' => trim($m['role_label']),
+            'name' => trim($m['name']),
+            'email' => mb_strtolower(trim($m['email'])),
+            'phone' => trim((string) ($m['phone'] ?? '')),
+        ], $validated['bureau']));
+
+        $vp = collect($cleanBureau)->firstWhere('role_key', 'vice_president');
+        $store['profiles'][(string) $clubId] = array_merge($existing, [
+            'bureau' => $cleanBureau,
+            'vice_president_name' => $vp['name'] ?? '',
+            'vice_president_email' => $vp['email'] ?? '',
+            'updated_at' => now()->toIso8601String(),
+        ]);
+        $this->saveStore($institution, $store);
+
+        // Notify newly nominated Bureau members in-app
+        foreach ($cleanBureau as $member) {
+            try {
+                $mUser = User::whereRaw('LOWER(email) = ?', [$member['email']])->first();
+                if ($mUser) {
+                    $mUser->notify(new ClubStudentNotification(
+                        title: "Nomination Bureau : {$member['role_label']}",
+                        message: "Le Président du club « {$club->name} » vous a nommé(e) {$member['role_label']}. Accédez à votre espace Mon Club (Bureau).",
+                        clubName: $club->name,
+                        category: 'club_bureau_nomination'
+                    ));
+                }
+            } catch (\Throwable) {
+                // Non-blocking
+            }
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Bureau Exécutif mis à jour ! Le Vice-Président dispose désormais de l’accès de suppléance.',
+            'data' => $cleanBureau,
         ]);
     }
 
@@ -2394,12 +2751,12 @@ class ClubCommunicationController extends Controller
     {
         $user = $request->user();
         $institution = Institution::find($user->institution_id ?? 1) ?? Institution::first();
-        $clubId = $this->resolvePresidentClubId($institution, $user);
+        $access = $this->resolveClubBureauAccess($institution, $user);
         $store = $this->getStore($institution);
         $act = collect($store['activities'])->firstWhere('id', $activityId);
 
-        if (! $clubId || ! $act || (int) ($act['club_id'] ?? 0) !== $clubId) {
-            return response()->json(['success' => false, 'message' => 'Accès refusé pour cette activité.'], 403);
+        if (! $access || ! in_array($access['role'], ['president', 'vice_president'], true) || ! $act || (int) ($act['club_id'] ?? 0) !== $access['club_id']) {
+            return response()->json(['success' => false, 'message' => 'Accès réservé au Président ou Vice-Président du club.'], 403);
         }
 
         return $this->uploadPoster($request, $activityId);
@@ -2409,15 +2766,16 @@ class ClubCommunicationController extends Controller
     {
         $user = $request->user();
         $institution = Institution::find($user->institution_id ?? 1) ?? Institution::first();
-        $clubId = $this->resolvePresidentClubId($institution, $user);
+        $access = $this->resolveClubBureauAccess($institution, $user);
         $store = $this->getStore($institution);
         $thr = collect($store['threads'])->firstWhere('id', $threadId);
 
-        if (! $clubId || ! $thr || (int) ($thr['club_id'] ?? 0) !== $clubId) {
-            return response()->json(['success' => false, 'message' => 'Accès refusé pour cette conversation.'], 403);
+        if (! $access || ! in_array($access['role'], ['president', 'vice_president'], true) || ! $thr || (int) ($thr['club_id'] ?? 0) !== $access['club_id']) {
+            return response()->json(['success' => false, 'message' => 'Accès réservé au Président ou Vice-Président du club.'], 403);
         }
 
-        $request->merge(['sender_name' => $request->input('sender_name') ?: ($user->name.' (Président)')]);
+        $roleSuffix = $access['role'] === 'president' ? 'Président' : 'Vice-Président';
+        $request->merge(['sender_name' => $request->input('sender_name') ?: ($user->name." ({$roleSuffix})")]);
 
         return $this->publicThreadReply($request, (string) $thr['reply_token']);
     }

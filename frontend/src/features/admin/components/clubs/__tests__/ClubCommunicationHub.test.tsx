@@ -132,7 +132,7 @@ describe('Club Communication Hub Components', () => {
 
     expect(screen.getByText("Club d'Entrepreneuriat ENCG Fès")).toBeTruthy();
     expect(screen.getByText(/Innover, Entreprendre, Impacter/i)).toBeTruthy();
-    expect(screen.getByText('Youssef Alami')).toBeTruthy();
+    expect(screen.getByText(/Youssef Alami/i)).toBeTruthy();
   });
 
   it('renders Direct Messaging inbox with custom form answers and chat thread', () => {
@@ -146,7 +146,7 @@ describe('Club Communication Hub Components', () => {
 
     expect(screen.getAllByText('Formulaire Journée Intégration').length).toBeGreaterThan(0);
     expect(screen.getByText('Responsable Stand')).toBeTruthy();
-    expect(screen.getByText('Youssef Alami')).toBeTruthy();
+    expect(screen.getAllByText(/Youssef Alami/i).length).toBeGreaterThan(0);
     expect(screen.getByText('Formulaire complété !')).toBeTruthy();
   });
 });

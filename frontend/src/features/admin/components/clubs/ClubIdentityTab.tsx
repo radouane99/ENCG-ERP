@@ -1,19 +1,22 @@
 import React, { useState } from 'react';
 import {
-  Building2, Edit3, Globe, Mail, Phone, Plus, Sparkles, Upload, Users, X,
+  Building2, CheckCircle2, Edit3, Globe, Mail, Phone, Plus, Sparkles, Upload, UserCheck, Users, X, XCircle,
 } from 'lucide-react';
 import api from '@shared/lib/api';
 import { toast } from 'sonner';
-import { CLUB_GENRES, ClubStat } from './ClubTypes';
+import { CLUB_GENRES, ClubCreationRequest, ClubStat } from './ClubTypes';
 
 interface Props {
   clubs: ClubStat[];
+  creationRequests?: ClubCreationRequest[];
   onRefresh: () => Promise<void>;
 }
 
-export const ClubIdentityTab: React.FC<Props> = ({ clubs, onRefresh }) => {
+export const ClubIdentityTab: React.FC<Props> = ({ clubs, creationRequests = [], onRefresh }) => {
   const [editingClub, setEditingClub] = useState<ClubStat | null>(null);
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const [approvingReq, setApprovingReq] = useState<ClubCreationRequest | null>(null);
+  const [approveForm, setApproveForm] = useState({ president_email: '', president_name: '', allocated_budget_dh: 15000 });
   const [saving, setSaving] = useState(false);
   const [uploadingLogoId, setUploadingLogoId] = useState<number | null>(null);
 
@@ -106,8 +109,91 @@ export const ClubIdentityTab: React.FC<Props> = ({ clubs, onRefresh }) => {
     }
   };
 
+  const pendingCreations = creationRequests.filter((r) => r.status === 'pending');
+
+  const handleApproveCreation = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!approvingReq) return;
+    setSaving(true);
+    try {
+      await api.post(`/clubs/communication/creation-requests/${approvingReq.id}/review`, {
+        decision: 'approved',
+        ...approveForm,
+      });
+      toast.success('Club approuvé et Président désigné !');
+      setApprovingReq(null);
+      await onRefresh();
+    } catch {
+      toast.error('Impossible d’approuver la création du club.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleRejectCreation = async (reqId: string) => {
+    try {
+      await api.post(`/clubs/communication/creation-requests/${reqId}/review`, {
+        decision: 'rejected',
+        admin_note: 'Demande non retenue par le Service Communication.',
+      });
+      toast.success('Demande refusée.');
+      await onRefresh();
+    } catch {
+      toast.error('Erreur refus demande.');
+    }
+  };
+
   return (
     <div className="space-y-5">
+      {/* Pending Club Creation Requests from Students */}
+      {pendingCreations.length > 0 && (
+        <div className="rounded-2xl border-2 border-amber-400/70 bg-amber-50/70 dark:bg-amber-950/20 p-5 space-y-3">
+          <div className="font-extrabold text-sm text-amber-900 dark:text-amber-200 flex items-center gap-2">
+            <UserCheck className="w-4 h-4 text-amber-600" />
+            {pendingCreations.length} Demande(s) de Création de Club soumise(s) par des Étudiants
+          </div>
+          <div className="space-y-2.5">
+            {pendingCreations.map((req) => (
+              <div key={req.id} className="bg-white dark:bg-slate-900 rounded-xl border border-amber-200 dark:border-slate-700 p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
+                <div className="space-y-0.5">
+                  <div className="font-extrabold text-sm text-slate-900 dark:text-white">
+                    {req.name}
+                    <span className="ml-2 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">{req.genre}</span>
+                  </div>
+                  <div className="text-slate-600 dark:text-slate-300">{req.description}</div>
+                  <div className="text-[11px] text-slate-500">
+                    Demandé par <strong>{req.requested_by_name}</strong> ({req.requested_by_email}) · Président proposé : <strong>{req.proposed_president_email}</strong>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setApprovingReq(req);
+                      setApproveForm({
+                        president_email: req.proposed_president_email || req.requested_by_email,
+                        president_name: req.requested_by_name,
+                        allocated_budget_dh: 15000,
+                      });
+                    }}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold"
+                  >
+                    <CheckCircle2 className="w-3.5 h-3.5" /> Approuver &amp; Désigner Président
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleRejectCreation(req.id)}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold"
+                  >
+                    <XCircle className="w-3.5 h-3.5" /> Refuser
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       <div className="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4">
         <div>
           <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
@@ -189,9 +275,15 @@ export const ClubIdentityTab: React.FC<Props> = ({ clubs, onRefresh }) => {
               <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-1 text-[11px] text-slate-500 dark:text-slate-400">
                 <div className="flex items-center gap-1.5">
                   <Users className="w-3.5 h-3.5 text-slate-400" />
-                  <span className="font-semibold text-slate-700 dark:text-slate-200">{club.president_name}</span>
+                  <span className="font-semibold text-slate-700 dark:text-slate-200">Prés. : {club.president_name}</span>
                   <span>· {club.members_count} membres</span>
                 </div>
+                {club.vice_president_name && (
+                  <div className="flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400 font-semibold">
+                    <UserCheck className="w-3.5 h-3.5" />
+                    <span>VP (Suppléant) : {club.vice_president_name}</span>
+                  </div>
+                )}
                 {club.president_email && (
                   <div className="flex items-center gap-1.5 truncate">
                     <Mail className="w-3.5 h-3.5 text-slate-400" />
@@ -232,6 +324,51 @@ export const ClubIdentityTab: React.FC<Props> = ({ clubs, onRefresh }) => {
           </div>
         ))}
       </div>
+
+      {/* Approve Club Creation & Assign President Modal */}
+      {approvingReq && (
+        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <form onSubmit={handleApproveCreation} className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 w-full max-w-md p-6 space-y-4 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+              <h3 className="font-bold text-sm">Approuver « {approvingReq.name} » &amp; Affecter Président</h3>
+              <button type="button" onClick={() => setApprovingReq(null)}><X className="w-4 h-4" /></button>
+            </div>
+            <div>
+              <label className="block text-xs font-bold mb-1">Email du Président désigné (compte étudiant) *</label>
+              <input
+                required
+                type="email"
+                value={approveForm.president_email}
+                onChange={(e) => setApproveForm({ ...approveForm, president_email: e.target.value })}
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold mb-1">Nom &amp; Prénom du Président *</label>
+              <input
+                required
+                value={approveForm.president_name}
+                onChange={(e) => setApproveForm({ ...approveForm, president_name: e.target.value })}
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold mb-1">Dotation initiale ENCG (DH)</label>
+              <input
+                type="number"
+                min={0}
+                value={approveForm.allocated_budget_dh}
+                onChange={(e) => setApproveForm({ ...approveForm, allocated_budget_dh: Number(e.target.value) })}
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm"
+              />
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <button type="button" onClick={() => setApprovingReq(null)} className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold">Annuler</button>
+              <button type="submit" disabled={saving} className="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">Confirmer &amp; Créer le Club</button>
+            </div>
+          </form>
+        </div>
+      )}
 
       {(editingClub || showCreateModal) && (
         <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">

@@ -270,7 +270,7 @@ export const AdminClubCommunicationHubPage: React.FC<{ initialTab?: HubTab }> = 
       <div className="flex overflow-x-auto gap-2 pb-1">
         {([
           { id: 'ranking' as HubTab, label: 'Classement & Clubs Actifs', icon: Trophy },
-          { id: 'identity' as HubTab, label: 'Identité & Espace Clubs', icon: Sparkles },
+          { id: 'identity' as HubTab, label: `Identité & Clubs${(kpis?.pending_creation_requests_count ?? 0) > 0 ? ` (${kpis?.pending_creation_requests_count} new)` : ''}`, icon: Sparkles },
           { id: 'activities' as HubTab, label: `Activités, Affiches & QR (${data?.activities.length ?? 0})`, icon: Camera },
           { id: 'calendar' as HubTab, label: `Calendrier Anti-Conflit${(kpis?.conflicts_count ?? 0) > 0 ? ` (${kpis?.conflicts_count})` : ''}`, icon: Calendar },
           { id: 'budgets' as HubTab, label: 'Budgets & Dépenses', icon: DollarSign },
@@ -380,7 +380,11 @@ export const AdminClubCommunicationHubPage: React.FC<{ initialTab?: HubTab }> = 
 
       {/* TAB 2: CLUB IDENTITY */}
       {activeTab === 'identity' && (
-        <ClubIdentityTab clubs={data?.clubs || []} onRefresh={loadOverview} />
+        <ClubIdentityTab
+          clubs={data?.clubs || []}
+          creationRequests={data?.creation_requests || []}
+          onRefresh={loadOverview}
+        />
       )}
 
       {/* TAB 3: ACTIVITIES, POSTERS & QR */}

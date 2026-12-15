@@ -125,7 +125,10 @@ $studentPortalRoutes = function () {
         Route::post('/events', [ClubController::class, 'createEvent']);
         Route::post('/events/{id}/participate', [ClubController::class, 'participate']);
         Route::post('/activities', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'storeActivity']);
+        Route::post('/creation-requests', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'studentRequestClubCreation']);
+        Route::get('/students-search', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'searchStudents']);
         Route::get('/my-club', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'studentMyClub']);
+        Route::put('/my-club/bureau', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'studentUpdateBureau']);
         Route::post('/my-club/activities/{activityId}/poster', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'studentMyClubUploadPoster'])->middleware('throttle:uploads');
         Route::post('/my-club/messages/{threadId}/reply', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'studentMyClubReplyThread']);
     });

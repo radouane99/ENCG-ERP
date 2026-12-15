@@ -1,32 +1,66 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  Calendar, ClipboardList, ExternalLink, Image as ImageIcon, MapPin,
-  MessageSquare, Package, Plus, RefreshCw, Send, Sparkles, Trophy,
-  Upload, UserPlus, Wallet, X,
+  Calendar, CheckCircle2, ClipboardList, ExternalLink, Image as ImageIcon, MapPin,
+  MessageSquare, Package, Plus, RefreshCw, Send, ShieldCheck, Sparkles, Trash2,
+  Trophy, Upload, UserCheck, UserPlus, Users, Wallet, X,
 } from 'lucide-react';
 import api from '@shared/lib/api';
 import { toast } from 'sonner';
-import type {
-  ClubActivity, ClubApplication, ClubEquipmentItem, ClubMessageThread, ClubStat,
+import {
+  CLUB_GENRES,
+  type ClubActivity, type ClubApplication, type ClubBureauMember,
+  type ClubCreationRequest, type ClubEquipmentItem, type ClubMessageThread, type ClubStat,
 } from '@features/admin/components/clubs/ClubTypes';
 
 interface MyClubPayload {
   is_president: boolean;
+  is_vice_president?: boolean;
+  bureau_role?: 'president' | 'vice_president' | 'bureau_member' | null;
+  bureau_role_label?: string;
   club?: ClubStat;
   activities?: ClubActivity[];
   applications?: ClubApplication[];
   threads?: ClubMessageThread[];
   equipment?: ClubEquipmentItem[];
+  my_creation_requests?: ClubCreationRequest[];
 }
+
+const BUREAU_ROLES = [
+  { key: 'vice_president', label: 'Vice-Président(e) (Suppléant officiel)' },
+  { key: 'secretary_general', label: 'Secrétaire Général(e)' },
+  { key: 'treasurer', label: 'Trésorier(e)' },
+  { key: 'community_manager', label: 'Community Manager / Resp. Com' },
+  { key: 'sponsoring_lead', label: 'Resp. Sponsoring & Partenariats' },
+  { key: 'events_lead', label: 'Resp. Événementiel & Logistique' },
+];
 
 export const StudentMyClubBureauPage: React.FC = () => {
   const [data, setData] = useState<MyClubPayload | null>(null);
   const [loading, setLoading] = useState(true);
-  const [tab, setTab] = useState<'activities' | 'messages' | 'applications'>('activities');
+  const [tab, setTab] = useState<'activities' | 'messages' | 'bureau' | 'applications'>('activities');
   const [showNewAct, setShowNewAct] = useState(false);
   const [saving, setSaving] = useState(false);
   const [replyBodies, setReplyBodies] = useState<Record<string, string>>({});
   const [formAnswers, setFormAnswers] = useState<Record<string, Record<string, string>>>({});
+
+  // Bureau Editor (for President only)
+  const [bureauList, setBureauList] = useState<ClubBureauMember[]>([]);
+  const [newMember, setNewMember] = useState<ClubBureauMember>({
+    role_key: BUREAU_ROLES[0].key,
+    role_label: BUREAU_ROLES[0].label,
+    name: '',
+    email: '',
+    phone: '',
+  });
+
+  // Club Creation Request (for any student)
+  const [createClubForm, setCreateClubForm] = useState({
+    name: '',
+    genre: CLUB_GENRES[0],
+    slogan: '',
+    description: '',
+    objectives: '',
+  });
 
   const [actForm, setActForm] = useState({
     title: '',
@@ -43,7 +77,11 @@ export const StudentMyClubBureauPage: React.FC = () => {
   const loadMyClub = useCallback(async () => {
     try {
       const res = await api.get('/student/clubs/my-club');
-      setData(res.data?.data as MyClubPayload);
+      const payload = res.data?.data as MyClubPayload;
+      setData(payload);
+      if (payload?.club?.bureau) {
+        setBureauList(payload.club.bureau);
+      }
     } catch {
       toast.error('Impossible de charger votre Espace Bureau de Club.');
     } finally {
@@ -54,6 +92,34 @@ export const StudentMyClubBureauPage: React.FC = () => {
   useEffect(() => {
     void loadMyClub();
   }, [loadMyClub]);
+
+  const handleRequestClubCreation = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      await api.post('/student/clubs/creation-requests', createClubForm);
+      toast.success('Demande envoyée à l’Agent Communication pour approbation !');
+      setCreateClubForm({ name: '', genre: CLUB_GENRES[0], slogan: '', description: '', objectives: '' });
+      await loadMyClub();
+    } catch {
+      toast.error('Impossible d’envoyer la demande de création.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleSaveBureau = async () => {
+    setSaving(true);
+    try {
+      await api.put('/student/clubs/my-club/bureau', { bureau: bureauList });
+      toast.success('Bureau Exécutif enregistré ! Les membres nommés ont été notifiés.');
+      await loadMyClub();
+    } catch {
+      toast.error('Seul le Président peut modifier le Bureau Exécutif.');
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const handleCreateActivity = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -113,25 +179,77 @@ export const StudentMyClubBureauPage: React.FC = () => {
     );
   }
 
-  if (!data?.is_president || !data.club) {
+  // Non-bureau student view: Propose creating a new Club (approved by Agent Communication)
+  if (!data?.club) {
+    const myReqs = data?.my_creation_requests || [];
     return (
-      <div className="max-w-2xl mx-auto p-6 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 text-center space-y-3 shadow-sm">
-        <Sparkles className="w-10 h-10 text-amber-500 mx-auto" />
-        <h2 className="text-lg font-extrabold text-slate-900 dark:text-white">Espace Bureau de Club ENCG Fès</h2>
-        <p className="text-xs text-slate-500">
-          Cet espace est réservé aux Présidents de Clubs enregistrés par le Service Communication. Vous pouvez découvrir et rejoindre les clubs sur la vitrine officielle.
-        </p>
-        <a
-          href="/clubs-encg"
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0c2340] text-white text-xs font-bold"
-        >
-          <ExternalLink className="w-3.5 h-3.5" /> Découvrir les Clubs ENCG Fès
-        </a>
+      <div className="max-w-3xl mx-auto space-y-6 pb-10">
+        <div className="rounded-3xl bg-gradient-to-r from-[#0c2340] to-[#163a69] text-white p-6 shadow-lg flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/20 text-amber-300 text-[11px] font-bold uppercase">
+              <Sparkles className="w-3.5 h-3.5" /> Vie Associative ENCG Fès
+            </span>
+            <h1 className="text-xl font-extrabold mt-2">Proposer la Création d’un Nouveau Club</h1>
+            <p className="text-xs text-slate-300 mt-1">
+              Soumettez votre projet à l’Agent Communication. Après validation, il désignera officiellement le Président qui composera ensuite son Bureau Exécutif.
+            </p>
+          </div>
+          <a
+            href="/clubs-encg"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-400 text-[#0c2340] text-xs font-extrabold"
+          >
+            <ExternalLink className="w-3.5 h-3.5" /> Voir tous les Clubs
+          </a>
+        </div>
+
+        <form onSubmit={handleRequestClubCreation} className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 space-y-3 shadow-sm">
+          <h2 className="font-bold text-sm text-slate-900 dark:text-white">Dossier de Demande de Création</h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-bold mb-1">Nom du Club proposé *</label>
+              <input required value={createClubForm.name} onChange={(e) => setCreateClubForm({ ...createClubForm, name: e.target.value })} placeholder="Ex: Club IA & Data ENCG Fès" className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label className="block text-xs font-bold mb-1">Genre / Catégorie *</label>
+              <select value={createClubForm.genre} onChange={(e) => setCreateClubForm({ ...createClubForm, genre: e.target.value })} className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm">
+                {CLUB_GENRES.map((g) => <option key={g} value={g}>{g}</option>)}
+              </select>
+            </div>
+            <div className="sm:col-span-2">
+              <label className="block text-xs font-bold mb-1">Slogan</label>
+              <input value={createClubForm.slogan} onChange={(e) => setCreateClubForm({ ...createClubForm, slogan: e.target.value })} placeholder="Ex: Penser Demain, Agir Aujourd'hui" className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm" />
+            </div>
+            <div className="sm:col-span-2">
+              <label className="block text-xs font-bold mb-1">Description &amp; Mission du Club *</label>
+              <textarea required rows={3} value={createClubForm.description} onChange={(e) => setCreateClubForm({ ...createClubForm, description: e.target.value })} placeholder="Décrivez la vision, les activités envisagées et la valeur ajoutée pour les étudiants ENCG Fès..." className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs" />
+            </div>
+          </div>
+          <div className="flex justify-end">
+            <button type="submit" disabled={saving} className="px-5 py-2.5 rounded-xl bg-[#0c2340] text-white text-xs font-bold disabled:opacity-50">
+              {saving ? 'Envoi...' : 'Soumettre à l’Agent Communication'}
+            </button>
+          </div>
+        </form>
+
+        {myReqs.length > 0 && (
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-2.5">
+            <h3 className="font-bold text-xs uppercase text-slate-500">Mes Demandes de Création ({myReqs.length})</h3>
+            {myReqs.map((r) => (
+              <div key={r.id} className="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 text-xs">
+                <div>
+                  <span className="font-bold">{r.name}</span> <span className="text-slate-500">({r.genre})</span>
+                </div>
+                <span className="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold text-[10px] uppercase">{r.status}</span>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     );
   }
 
   const { club, activities = [], applications = [], threads = [], equipment = [] } = data;
+  const canManageOps = data.is_president || data.is_vice_president;
 
   return (
     <div className="space-y-6 pb-10">
@@ -139,18 +257,20 @@ export const StudentMyClubBureauPage: React.FC = () => {
       <div className="rounded-3xl bg-gradient-to-r from-[#0c2340] to-[#163a69] text-white p-6 shadow-lg flex flex-wrap items-center justify-between gap-4">
         <div>
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/20 text-amber-300 text-[11px] font-bold uppercase">
-            <Trophy className="w-3.5 h-3.5" /> Espace Bureau · Rang #{club.rank} ({club.activity_score} pts)
+            <Trophy className="w-3.5 h-3.5" /> {data.bureau_role_label || 'Bureau'} · Rang #{club.rank} ({club.activity_score} pts)
           </span>
           <h1 className="text-2xl font-extrabold mt-2">{club.name}</h1>
           {club.slogan && <p className="text-xs italic text-amber-200 mt-0.5">« {club.slogan} »</p>}
         </div>
-        <button
-          type="button"
-          onClick={() => setShowNewAct(true)}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-[#0c2340] text-xs font-extrabold shadow transition"
-        >
-          <Plus className="w-4 h-4" /> Demander une Activité
-        </button>
+        {canManageOps && (
+          <button
+            type="button"
+            onClick={() => setShowNewAct(true)}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-[#0c2340] text-xs font-extrabold shadow transition"
+          >
+            <Plus className="w-4 h-4" /> Demander une Activité
+          </button>
+        )}
       </div>
 
       {/* Quick KPIs */}
@@ -178,6 +298,7 @@ export const StudentMyClubBureauPage: React.FC = () => {
         {[
           { id: 'activities' as const, label: `Mes Activités & Affiches (${activities.length})`, icon: Calendar },
           { id: 'messages' as const, label: `Messages & Formulaires Agent (${threads.length})`, icon: MessageSquare },
+          { id: 'bureau' as const, label: `Bureau Exécutif (${bureauList.length})`, icon: Users },
           { id: 'applications' as const, label: `Candidatures Recrutement (${applications.length})`, icon: UserPlus },
         ].map((t) => {
           const Icon = t.icon;
@@ -203,14 +324,12 @@ export const StudentMyClubBureauPage: React.FC = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {activities.map((act) => (
             <div key={act.id} className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 space-y-3 shadow-sm">
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-800 uppercase">{act.status}</span>
-                  <h3 className="font-bold text-sm mt-1">{act.title}</h3>
-                  <div className="text-xs text-slate-500 flex items-center gap-2 mt-0.5">
-                    <span>{act.event_date}</span>
-                    <span className="inline-flex items-center gap-0.5"><MapPin className="w-3 h-3" /> {act.location}</span>
-                  </div>
+              <div>
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-800 uppercase">{act.status}</span>
+                <h3 className="font-bold text-sm mt-1">{act.title}</h3>
+                <div className="text-xs text-slate-500 flex items-center gap-2 mt-0.5">
+                  <span>{act.event_date}</span>
+                  <span className="inline-flex items-center gap-0.5"><MapPin className="w-3 h-3" /> {act.location}</span>
                 </div>
               </div>
               {act.poster_feedback && (
@@ -219,19 +338,21 @@ export const StudentMyClubBureauPage: React.FC = () => {
                 </div>
               )}
               <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-xs font-bold cursor-pointer">
-                  <Upload className="w-3.5 h-3.5 text-indigo-600" />
-                  <ImageIcon className="w-3.5 h-3.5" /> Soumettre Affiche
-                  <input
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    className="hidden"
-                    onChange={(e) => {
-                      const f = e.target.files?.[0];
-                      if (f) void handleUploadPoster(act.id, f);
-                    }}
-                  />
-                </label>
+                {canManageOps && (
+                  <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-xs font-bold cursor-pointer">
+                    <Upload className="w-3.5 h-3.5 text-indigo-600" />
+                    <ImageIcon className="w-3.5 h-3.5" /> Soumettre Affiche
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      className="hidden"
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        if (f) void handleUploadPoster(act.id, f);
+                      }}
+                    />
+                  </label>
+                )}
                 {act.checkin_url && (
                   <a href={act.checkin_url} target="_blank" rel="noreferrer" className="text-xs font-bold text-emerald-700 hover:underline inline-flex items-center gap-1">
                     <ExternalLink className="w-3.5 h-3.5" /> Page Pointage QR ({act.checked_in_count})
@@ -243,7 +364,7 @@ export const StudentMyClubBureauPage: React.FC = () => {
         </div>
       )}
 
-      {/* TAB 2: MESSAGES & FORMS FROM AGENT */}
+      {/* TAB 2: MESSAGES & FORMS */}
       {tab === 'messages' && (
         <div className="space-y-4">
           {threads.length === 0 ? (
@@ -265,7 +386,6 @@ export const StudentMyClubBureauPage: React.FC = () => {
                     </div>
                   ))}
                 </div>
-
                 {thr.form_fields.length > 0 && (
                   <div className="rounded-xl bg-indigo-50/70 dark:bg-indigo-950/30 p-3 space-y-2">
                     <div className="text-[11px] font-bold text-indigo-800 dark:text-indigo-300 flex items-center gap-1">
@@ -276,6 +396,7 @@ export const StudentMyClubBureauPage: React.FC = () => {
                         <div key={field}>
                           <label className="block text-[10px] font-bold text-slate-600 mb-0.5">{field}</label>
                           <input
+                            disabled={!canManageOps}
                             value={formAnswers[thr.id]?.[field] ?? thr.form_answers?.[field] ?? ''}
                             onChange={(e) => setFormAnswers((prev) => ({
                               ...prev,
@@ -288,8 +409,7 @@ export const StudentMyClubBureauPage: React.FC = () => {
                     </div>
                   </div>
                 )}
-
-                {thr.status !== 'closed' && (
+                {thr.status !== 'closed' && canManageOps && (
                   <div className="flex gap-2">
                     <input
                       value={replyBodies[thr.id] || ''}
@@ -313,7 +433,116 @@ export const StudentMyClubBureauPage: React.FC = () => {
         </div>
       )}
 
-      {/* TAB 3: APPLICATIONS */}
+      {/* TAB 3: BUREAU EXÉCUTIF (Président nomme Vice-Président, SG, CM, Trésorier...) */}
+      {tab === 'bureau' && (
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-4 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-2">
+                <UserCheck className="w-4 h-4 text-emerald-600" />
+                Composition du Bureau Exécutif — {club.name}
+              </h3>
+              <p className="text-xs text-slate-500">
+                Le <strong>Vice-Président</strong> reçoit automatiquement les mêmes notifications et peut répondre à l’Agent Communication en cas d’absence du Président.
+              </p>
+            </div>
+            {data.is_president && (
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => void handleSaveBureau()}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold"
+              >
+                <CheckCircle2 className="w-4 h-4" /> Enregistrer le Bureau
+              </button>
+            )}
+          </div>
+
+          <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-xs flex items-center justify-between">
+            <div>
+              <span className="font-extrabold text-amber-900 dark:text-amber-200">👑 Président(e) Officiel(le) : {club.president_name}</span>
+              <span className="text-slate-500 ml-2">({club.president_email})</span>
+            </div>
+            <span className="text-[10px] font-bold uppercase text-amber-700">Désigné par l’Agent Communication</span>
+          </div>
+
+          {bureauList.length > 0 && (
+            <div className="space-y-2">
+              {bureauList.map((m, idx) => (
+                <div key={idx} className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 text-xs">
+                  <div>
+                    <span className="px-2 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-900/40 text-indigo-800 dark:text-indigo-200 font-bold text-[10px] mr-2">
+                      {m.role_label}
+                    </span>
+                    <span className="font-bold text-slate-900 dark:text-white">{m.name}</span>
+                    <span className="text-slate-500 ml-2">{m.email}{m.phone ? ` · ${m.phone}` : ''}</span>
+                  </div>
+                  {data.is_president && (
+                    <button
+                      type="button"
+                      onClick={() => setBureauList(bureauList.filter((_, i) => i !== idx))}
+                      className="text-rose-500 p-1"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+
+          {data.is_president && (
+            <div className="grid grid-cols-1 sm:grid-cols-5 gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+              <select
+                value={newMember.role_key}
+                onChange={(e) => {
+                  const found = BUREAU_ROLES.find((r) => r.key === e.target.value) || BUREAU_ROLES[0];
+                  setNewMember({ ...newMember, role_key: found.key, role_label: found.label });
+                }}
+                className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-2 text-xs font-semibold"
+              >
+                {BUREAU_ROLES.map((r) => <option key={r.key} value={r.key}>{r.label}</option>)}
+              </select>
+              <input
+                value={newMember.name}
+                onChange={(e) => setNewMember({ ...newMember, name: e.target.value })}
+                placeholder="Nom & Prénom *"
+                className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-2 text-xs"
+              />
+              <input
+                type="email"
+                value={newMember.email}
+                onChange={(e) => setNewMember({ ...newMember, email: e.target.value })}
+                placeholder="Email étudiant *"
+                className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-2 text-xs"
+              />
+              <input
+                value={newMember.phone || ''}
+                onChange={(e) => setNewMember({ ...newMember, phone: e.target.value })}
+                placeholder="Téléphone"
+                className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-2 text-xs"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  if (!newMember.name.trim() || !newMember.email.trim()) return;
+                  setBureauList([...bureauList, newMember]);
+                  setNewMember({ role_key: BUREAU_ROLES[0].key, role_label: BUREAU_ROLES[0].label, name: '', email: '', phone: '' });
+                }}
+                className="inline-flex items-center justify-center gap-1 rounded-xl bg-[#0c2340] text-white text-xs font-bold px-3 py-2"
+              >
+                <Plus className="w-3.5 h-3.5" /> Nommer
+              </button>
+            </div>
+          )}
+
+          <div className="flex items-center gap-1.5 text-[11px] text-slate-400">
+            <ShieldCheck className="w-3.5 h-3.5" /> Gouvernance ENCG Fès : Agent Communication nomme le Président ➔ Président nomme le Bureau (VP suppléant, SG, Trésorier, CM).
+          </div>
+        </div>
+      )}
+
+      {/* TAB 4: APPLICATIONS */}
       {tab === 'applications' && (
         <div className="space-y-2.5">
           {applications.map((app) => (
