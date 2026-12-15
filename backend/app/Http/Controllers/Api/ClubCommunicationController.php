@@ -1308,7 +1308,7 @@ class ClubCommunicationController extends Controller
         $overview = $this->buildOverviewData($institution, is_string($academicYear) ? $academicYear : null);
 
         $tmpPath = tempnam(sys_get_temp_dir(), 'encg_receipts_').'.zip';
-        $zip = new \ZipArchive();
+        $zip = new \ZipArchive;
         if ($zip->open($tmpPath, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) !== true) {
             return response()->json(['success' => false, 'message' => 'Impossible de créer l’archive ZIP.'], 500);
         }
@@ -1377,6 +1377,7 @@ class ClubCommunicationController extends Controller
                         if (! empty($e['receipt_path'])) {
                             Storage::disk('public')->delete($e['receipt_path']);
                         }
+
                         continue;
                     }
                     $remaining[] = $e;
@@ -1451,6 +1452,7 @@ class ClubCommunicationController extends Controller
                         if (! empty($ph['path'])) {
                             Storage::disk('public')->delete($ph['path']);
                         }
+
                         continue;
                     }
                     $remaining[] = $ph;
@@ -2020,12 +2022,14 @@ class ClubCommunicationController extends Controller
 
             if ($name === '') {
                 $skipped++;
+
                 continue;
             }
 
             $key = mb_strtolower($name).'|'.($cne !== '' ? $cne : 'IMPORT');
             if (isset($existingKeys[$key])) {
                 $skipped++;
+
                 continue;
             }
             $existingKeys[$key] = true;
@@ -2124,6 +2128,7 @@ class ClubCommunicationController extends Controller
         foreach ($targets as $t) {
             if (! filter_var($t['email'], FILTER_VALIDATE_EMAIL)) {
                 $skippedNoEmail++;
+
                 continue;
             }
             try {
@@ -2865,7 +2870,7 @@ class ClubCommunicationController extends Controller
         $institution = Institution::find($request->user()->institution_id ?? 1) ?? Institution::first();
         $overview = $this->buildOverviewData($institution);
 
-        $spreadsheet = new Spreadsheet();
+        $spreadsheet = new Spreadsheet;
 
         $sheet1 = $spreadsheet->getActiveSheet();
         $sheet1->setTitle('Budgets & Classement');
@@ -3644,7 +3649,7 @@ class ClubCommunicationController extends Controller
             $outUser = User::whereRaw('LOWER(email) = ?', [mb_strtolower((string) ($pass['outgoing_president_email'] ?? ''))])->first();
             if ($outUser) {
                 $outUser->notify(new ClubStudentNotification(
-                    title: "Passation Validée — Merci ! 🎓",
+                    title: 'Passation Validée — Merci ! 🎓',
                     message: "La passation de « {$clubName} » vers {$newPresName} a été validée par l'Agent Communication. Votre mandat a été archivé avec succès.",
                     clubName: $clubName,
                     actionUrl: '/student/clubs'
@@ -3659,7 +3664,7 @@ class ClubCommunicationController extends Controller
             $inUser = User::whereRaw('LOWER(email) = ?', [$newPresEmail])->first();
             if ($inUser) {
                 $inUser->notify(new ClubStudentNotification(
-                    title: "Passation Officielle : Nouveau Président 👑",
+                    title: 'Passation Officielle : Nouveau Président 👑',
                     message: "Félicitations ! Suite à la passation validée par l'Agent Communication, vous êtes désormais Président(e) officiel(le) de « {$clubName} » ({$pass['new_academic_year']}).",
                     clubName: $clubName,
                     actionUrl: '/student/mon-club'
