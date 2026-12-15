@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Mail\ClubCertificateMail;
 use App\Mail\ClubCommunicationMail;
+use App\Models\Announcement;
 use App\Models\Club;
 use App\Models\Institution;
 use App\Models\Room;
@@ -3194,6 +3195,53 @@ class ClubCommunicationController extends Controller
         $awardsSorted = $overview['clubs'];
         usort($awardsSorted, fn ($a, $b) => ($b['award_score'] ?? 0) <=> ($a['award_score'] ?? 0));
 
+        $announcements = [];
+        try {
+            $announcements = Announcement::query()
+                ->where('is_published', true)
+                ->where(function ($q) {
+                    $q->whereNull('expires_at')->orWhere('expires_at', '>=', now());
+                })
+                ->orderByDesc('is_pinned')
+                ->latest('published_at')
+                ->latest('created_at')
+                ->limit(6)
+                ->get(['id', 'title', 'body', 'type', 'is_pinned', 'published_at', 'created_at'])
+                ->map(fn ($ann) => [
+                    'id' => (string) $ann->id,
+                    'title' => (string) $ann->title,
+                    'body' => Str::limit(strip_tags((string) $ann->body), 180),
+                    'type' => (string) ($ann->type ?: 'info'),
+                    'is_pinned' => (bool) $ann->is_pinned,
+                    'date' => optional($ann->published_at ?? $ann->created_at)->format('d/m/Y H:i'),
+                ])
+                ->values()
+                ->all();
+        } catch (\Throwable) {
+            $announcements = [];
+        }
+
+        $roomUpdates = [];
+        try {
+            $roomUpdates = RoomBooking::query()
+                ->where('status', 'approved')
+                ->where('end_time', '>=', now()->startOfDay())
+                ->orderBy('start_time')
+                ->limit(6)
+                ->get(['id', 'room_name', 'purpose', 'start_time', 'end_time'])
+                ->map(fn ($rb) => [
+                    'id' => (string) $rb->id,
+                    'room_name' => (string) ($rb->room_name ?: 'Amphithéâtre ENCG'),
+                    'purpose' => Str::limit((string) $rb->purpose, 90),
+                    'date' => optional($rb->start_time)->format('d/m/Y'),
+                    'slot' => trim((optional($rb->start_time)->format('H:i') ?? '').' - '.(optional($rb->end_time)->format('H:i') ?? '')),
+                ])
+                ->values()
+                ->all();
+        } catch (\Throwable) {
+            $roomUpdates = [];
+        }
+
         return response()->json([
             'success' => true,
             'data' => [
@@ -3201,6 +3249,8 @@ class ClubCommunicationController extends Controller
                 'top_clubs' => array_slice($overview['clubs'], 0, 3),
                 'awards_top' => array_slice($awardsSorted, 0, 3),
                 'total_votes' => $overview['kpis']['total_award_votes'] ?? 0,
+                'announcements' => $announcements,
+                'room_updates' => $roomUpdates,
             ],
         ]);
     }

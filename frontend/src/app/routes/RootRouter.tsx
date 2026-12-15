@@ -284,6 +284,7 @@ export default function RootRouter() {
         <Route path="/clubs-encg" element={<PublicClubsShowcasePage />} />
         <Route path="/clubs-encg/message/:token" element={<PublicClubMessageReplyPage />} />
         <Route path="/affichage-campus" element={<PublicCampusTvDisplayPage />} />
+        <Route path="/campus-tv" element={<PublicCampusTvDisplayPage />} />
 
         {/* Public Verification Routes */}
         <Route path="/verify" element={<PublicQrVerifyPage />} />
