@@ -118,6 +118,7 @@ const PublicClubEventCheckinPage = lazy(() => import('@features/public/pages/Pub
 const PublicClubsShowcasePage = lazy(() => import('@features/public/pages/PublicClubsShowcasePage'))
 const PublicClubMessageReplyPage = lazy(() => import('@features/public/pages/PublicClubMessageReplyPage'))
 const PublicCampusTvDisplayPage = lazy(() => import('@features/public/pages/PublicCampusTvDisplayPage'))
+const StudentMyClubBureauPage = lazy(() => import('@features/student/pages/StudentMyClubBureauPage'))
 const AdmissionCampaignManager = lazy(() => import('@features/admissions/pages/AdmissionCampaignManager'))
 const AlumniDashboard = lazy(() => import('@features/alumni/pages/AlumniDashboard'))
 const DisciplinePage = lazy(() => import('@features/discipline/pages/DisciplinePage'))
@@ -348,6 +349,7 @@ export default function RootRouter() {
 
           {/* Student Portal */}
           <Route element={<ProtectedRoute roles={['student']} />}>
+            <Route path="/student/mon-club" element={<StudentMyClubBureauPage />} />
             <Route path="student/*" element={<StudentRouter />} />
           </Route>
 

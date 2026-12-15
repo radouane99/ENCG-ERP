@@ -158,6 +158,7 @@ const navigation: (NavItem | NavGroup)[] = [
       { label: 'Carrières & Offres de Stages', labelAr: 'عروض التداريب والتوظيف', href: '/student/careers', icon: Landmark, badge: 'Stages', roles: ['student'] },
       { label: 'Lettres de Recommandation', labelAr: 'رسائل التوصية الأكاديمية', href: '/student/recommendations', icon: MailCheck, roles: ['student'] },
       { label: 'Évaluation des Enseignements', labelAr: 'تقييم الدروس (جودة)', href: '/student/evaluations', icon: Award, roles: ['student'] },
+      { label: 'Mon Club (Bureau)', labelAr: 'مكتب النادي الطلابي', href: '/student/mon-club', icon: Award, badge: 'Club', roles: ['student'] },
       { label: 'Portfolio & Compétences', labelAr: 'ملفي المفهومي والمهارات', href: '/student/portfolio', icon: Crown, roles: ['student'] },
       { label: 'Clubs Étudiants', labelAr: 'أنديتي الطلابية', href: '/student/clubs', icon: HeartHandshake, roles: ['student'] },
       { label: 'Mobilité & Échanges', labelAr: 'برامج الحركية', href: '/student/mobility', icon: Globe, roles: ['student'] },

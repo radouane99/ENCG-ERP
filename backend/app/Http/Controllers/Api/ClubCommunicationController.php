@@ -2267,4 +2267,82 @@ class ClubCommunicationController extends Controller
             'Content-Disposition' => 'attachment; filename="Liste_Presence_'.Str::slug($activity['title'] ?? 'event').'.csv"',
         ]);
     }
+
+    // ──────────────────────────────────────────────────────────────────────────
+    // STUDENT CLUB PRESIDENT PORTAL ("Mon Club — Bureau")
+    // ──────────────────────────────────────────────────────────────────────────
+
+    private function resolvePresidentClubId(Institution $institution, User $user): ?int
+    {
+        $store = $this->getStore($institution);
+        $email = mb_strtolower(trim((string) $user->email));
+        foreach ($store['profiles'] as $cid => $prof) {
+            if (mb_strtolower(trim((string) ($prof['president_email'] ?? ''))) === $email && $email !== '') {
+                return (int) $cid;
+            }
+        }
+
+        return null;
+    }
+
+    public function studentMyClub(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $institution = Institution::find($user->institution_id ?? 1) ?? Institution::first();
+        if (! $institution) {
+            return response()->json(['success' => true, 'data' => ['is_president' => false]]);
+        }
+
+        $clubId = $this->resolvePresidentClubId($institution, $user);
+        if (! $clubId) {
+            return response()->json(['success' => true, 'data' => ['is_president' => false]]);
+        }
+
+        $overview = $this->buildOverviewData($institution);
+        $club = collect($overview['clubs'])->firstWhere('id', $clubId);
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'is_president' => true,
+                'club' => $club,
+                'activities' => array_values(array_filter($overview['activities'], fn ($a) => (int) ($a['club_id'] ?? 0) === $clubId)),
+                'applications' => array_values(array_filter($overview['applications'], fn ($a) => (int) ($a['club_id'] ?? 0) === $clubId)),
+                'threads' => array_values(array_filter($overview['threads'], fn ($t) => (int) ($t['club_id'] ?? 0) === $clubId)),
+                'equipment' => array_values(array_filter($overview['equipment'], fn ($e) => (int) ($e['loaned_club_id'] ?? 0) === $clubId)),
+            ],
+        ]);
+    }
+
+    public function studentMyClubUploadPoster(Request $request, string $activityId): JsonResponse
+    {
+        $user = $request->user();
+        $institution = Institution::find($user->institution_id ?? 1) ?? Institution::first();
+        $clubId = $this->resolvePresidentClubId($institution, $user);
+        $store = $this->getStore($institution);
+        $act = collect($store['activities'])->firstWhere('id', $activityId);
+
+        if (! $clubId || ! $act || (int) ($act['club_id'] ?? 0) !== $clubId) {
+            return response()->json(['success' => false, 'message' => 'Accès refusé pour cette activité.'], 403);
+        }
+
+        return $this->uploadPoster($request, $activityId);
+    }
+
+    public function studentMyClubReplyThread(Request $request, string $threadId): JsonResponse
+    {
+        $user = $request->user();
+        $institution = Institution::find($user->institution_id ?? 1) ?? Institution::first();
+        $clubId = $this->resolvePresidentClubId($institution, $user);
+        $store = $this->getStore($institution);
+        $thr = collect($store['threads'])->firstWhere('id', $threadId);
+
+        if (! $clubId || ! $thr || (int) ($thr['club_id'] ?? 0) !== $clubId) {
+            return response()->json(['success' => false, 'message' => 'Accès refusé pour cette conversation.'], 403);
+        }
+
+        $request->merge(['sender_name' => $request->input('sender_name') ?: ($user->name.' (Président)')]);
+
+        return $this->publicThreadReply($request, (string) $thr['reply_token']);
+    }
 }

@@ -125,6 +125,9 @@ $studentPortalRoutes = function () {
         Route::post('/events', [ClubController::class, 'createEvent']);
         Route::post('/events/{id}/participate', [ClubController::class, 'participate']);
         Route::post('/activities', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'storeActivity']);
+        Route::get('/my-club', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'studentMyClub']);
+        Route::post('/my-club/activities/{activityId}/poster', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'studentMyClubUploadPoster'])->middleware('throttle:uploads');
+        Route::post('/my-club/messages/{threadId}/reply', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'studentMyClubReplyThread']);
     });
 
     // Official Documents PDF (Relevé, Attestation de Réussite, Diplôme d'État ENCG)
