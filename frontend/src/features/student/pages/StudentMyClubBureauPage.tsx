@@ -47,6 +47,36 @@ const CERT_PRESETS = [
   { id: 'obsidienne', label: 'Obsidienne & Or', primary: '#111827', accent: '#eab308' },
 ];
 
+const ACTIVITY_STATUS_META: Record<
+  ClubActivity['status'],
+  { label: string; badgeCls: string; dotCls: string; borderCls: string }
+> = {
+  pending: {
+    label: 'En attente de validation',
+    badgeCls: 'bg-amber-100 text-amber-900 border border-amber-300 dark:bg-amber-950/60 dark:text-amber-200 dark:border-amber-700',
+    dotCls: 'bg-amber-500 animate-pulse',
+    borderCls: 'border-t-4 border-t-amber-400',
+  },
+  approved: {
+    label: 'Approuvée / Autorisée ✓',
+    badgeCls: 'bg-sky-100 text-sky-900 border border-sky-300 dark:bg-sky-950/60 dark:text-sky-200 dark:border-sky-700',
+    dotCls: 'bg-sky-500',
+    borderCls: 'border-t-4 border-t-sky-500',
+  },
+  completed: {
+    label: 'Réalisée (Clôturée) ✓',
+    badgeCls: 'bg-emerald-100 text-emerald-900 border border-emerald-300 dark:bg-emerald-950/60 dark:text-emerald-200 dark:border-emerald-700',
+    dotCls: 'bg-emerald-500',
+    borderCls: 'border-t-4 border-t-emerald-500',
+  },
+  rejected: {
+    label: 'Refusée ✕',
+    badgeCls: 'bg-rose-100 text-rose-900 border border-rose-300 dark:bg-rose-950/60 dark:text-rose-200 dark:border-rose-700',
+    dotCls: 'bg-rose-500',
+    borderCls: 'border-t-4 border-t-rose-500',
+  },
+};
+
 export const StudentMyClubBureauPage: React.FC = () => {
   const [data, setData] = useState<MyClubPayload | null>(null);
   const [loading, setLoading] = useState(true);
@@ -417,16 +447,36 @@ export const StudentMyClubBureauPage: React.FC = () => {
       {/* TAB 1: ACTIVITIES */}
       {tab === 'activities' && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {activities.map((act) => (
-            <div key={act.id} className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 space-y-3 shadow-sm">
+          {activities.map((act) => {
+            const st = ACTIVITY_STATUS_META[act.status] || ACTIVITY_STATUS_META.pending;
+            return (
+            <div key={act.id} className={`bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 ${st.borderCls} p-4 space-y-3 shadow-sm`}>
               <div>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-800 uppercase">{act.status}</span>
-                <h3 className="font-bold text-sm mt-1">{act.title}</h3>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wide ${st.badgeCls}`}>
+                    <span className={`w-1.5 h-1.5 rounded-full ${st.dotCls}`} />
+                    {st.label}
+                  </span>
+                  {act.type && (
+                    <span className="text-[10px] font-semibold text-slate-400">{act.type}</span>
+                  )}
+                </div>
+                <h3 className="font-bold text-sm mt-1.5 text-slate-900 dark:text-white">{act.title}</h3>
                 <div className="text-xs text-slate-500 flex items-center gap-2 mt-0.5">
                   <span>{act.event_date}</span>
                   <span className="inline-flex items-center gap-0.5"><MapPin className="w-3 h-3" /> {act.location}</span>
                 </div>
               </div>
+              {act.status === 'pending' && (
+                <div className="p-2 rounded-xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/60 text-amber-900 dark:text-amber-200 text-[11px] font-medium">
+                  En attente d’approbation par l’Agent Communication avant publication officielle.
+                </div>
+              )}
+              {act.status === 'rejected' && (
+                <div className="p-2 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800/60 text-rose-900 dark:text-rose-200 text-[11px]">
+                  <strong>Motif du refus :</strong> {act.admin_note || 'Activité non retenue par le Service Communication.'}
+                </div>
+              )}
               <div className="grid grid-cols-4 gap-2 text-center bg-slate-50 dark:bg-slate-800/60 rounded-xl p-2 text-[11px]">
                 <div><div className="font-extrabold">{act.participants_count + act.external_guests_count}</div><div className="text-slate-500">Participants</div></div>
                 <div><div className="font-extrabold">{act.speakers.length}</div><div className="text-slate-500">Intervenants</div></div>
@@ -470,7 +520,8 @@ export const StudentMyClubBureauPage: React.FC = () => {
                 )}
               </div>
             </div>
-          ))}
+            );
+          })}
         </div>
       )}
 
