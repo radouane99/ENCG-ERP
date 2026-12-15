@@ -21,6 +21,26 @@ export interface ClubCreationRequest {
   created_at: string;
 }
 
+export interface ClubPassationRequest {
+  id: string;
+  club_id: number;
+  club_name: string;
+  new_academic_year: string;
+  reason: string;
+  outgoing_president_name: string;
+  outgoing_president_email: string;
+  new_president_name: string;
+  new_president_email: string;
+  new_president_phone?: string;
+  new_bureau: ClubBureauMember[];
+  handover_notes?: string;
+  status: 'pending' | 'approved' | 'rejected';
+  admin_note?: string;
+  reviewed_by?: string;
+  reviewed_at?: string;
+  created_at: string;
+}
+
 export interface ClubStat {
   id: number;
   rank: number;
@@ -266,6 +286,7 @@ export interface HubOverview {
     overdue_equipment_count: number;
     total_award_votes: number;
     pending_creation_requests_count?: number;
+    pending_passation_requests_count?: number;
   };
   clubs: ClubStat[];
   activities: ClubActivity[];
@@ -275,6 +296,7 @@ export interface HubOverview {
   threads: ClubMessageThread[];
   equipment: ClubEquipmentItem[];
   creation_requests?: ClubCreationRequest[];
+  passation_requests?: ClubPassationRequest[];
   selected_academic_year?: string;
   available_years?: string[];
 }

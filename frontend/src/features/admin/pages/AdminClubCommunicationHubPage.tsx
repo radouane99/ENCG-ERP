@@ -285,7 +285,15 @@ export const AdminClubCommunicationHubPage: React.FC<{ initialTab?: HubTab }> = 
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1.5">
           {([
             { id: 'ranking' as HubTab, label: 'Classement', icon: Trophy, badge: null, badgeCls: '' },
-            { id: 'governance' as HubTab, label: 'Créations & Présidents', icon: Crown, badge: (kpis?.pending_creation_requests_count ?? 0) > 0 ? String(kpis?.pending_creation_requests_count) : null, badgeCls: 'bg-amber-400 text-[#0c2340]' },
+            {
+              id: 'governance' as HubTab,
+              label: 'Créations & Passations',
+              icon: Crown,
+              badge: ((kpis?.pending_creation_requests_count ?? 0) + (kpis?.pending_passation_requests_count ?? 0)) > 0
+                ? String((kpis?.pending_creation_requests_count ?? 0) + (kpis?.pending_passation_requests_count ?? 0))
+                : null,
+              badgeCls: 'bg-amber-400 text-[#0c2340]',
+            },
             { id: 'identity' as HubTab, label: 'Identité & Logos', icon: Sparkles, badge: null, badgeCls: '' },
             { id: 'activities' as HubTab, label: 'Activités & Affiches', icon: Camera, badge: String(data?.activities.length ?? 0), badgeCls: 'bg-sky-100 text-sky-800 dark:bg-sky-900/50 dark:text-sky-200' },
             { id: 'calendar' as HubTab, label: 'Calendrier Campus', icon: Calendar, badge: (kpis?.conflicts_count ?? 0) > 0 ? `⚠ ${kpis?.conflicts_count}` : null, badgeCls: 'bg-rose-500 text-white' },
@@ -405,11 +413,12 @@ export const AdminClubCommunicationHubPage: React.FC<{ initialTab?: HubTab }> = 
         </div>
       )}
 
-      {/* TAB 1B: CLUB CREATION REQUESTS & PRESIDENT APPOINTMENT */}
+      {/* TAB 1B: CLUB CREATION REQUESTS, PASSATIONS & PRESIDENT APPOINTMENT */}
       {activeTab === 'governance' && (
         <ClubGovernanceCreationsTab
           clubs={data?.clubs || []}
           creationRequests={data?.creation_requests || []}
+          passationRequests={data?.passation_requests || []}
           onRefresh={loadOverview}
         />
       )}

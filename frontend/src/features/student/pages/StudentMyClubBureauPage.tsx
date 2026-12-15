@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  Calendar, CheckCircle2, ClipboardList, ExternalLink, FileText, Image as ImageIcon, MapPin,
+  ArrowRightLeft, Calendar, CheckCircle2, ClipboardList, ExternalLink, FileText, Image as ImageIcon, MapPin,
   MessageSquare, Package, Palette, Plus, QrCode, RefreshCw, Send, ShieldCheck, Sparkles, Stamp, Trash2,
   Trophy, Upload, UserCheck, UserPlus, Users, Wallet, X,
 } from 'lucide-react';
@@ -10,7 +10,8 @@ import { ClubActivityDetailModal } from '@features/admin/components/clubs/ClubAc
 import {
   CLUB_GENRES,
   type ClubActivity, type ClubApplication, type ClubBureauMember,
-  type ClubCreationRequest, type ClubEquipmentItem, type ClubMessageThread, type ClubStat,
+  type ClubCreationRequest, type ClubEquipmentItem, type ClubMessageThread,
+  type ClubPassationRequest, type ClubStat,
 } from '@features/admin/components/clubs/ClubTypes';
 
 interface MyClubPayload {
@@ -24,6 +25,7 @@ interface MyClubPayload {
   threads?: ClubMessageThread[];
   equipment?: ClubEquipmentItem[];
   my_creation_requests?: ClubCreationRequest[];
+  passation_requests?: ClubPassationRequest[];
 }
 
 const BUREAU_ROLES = [
@@ -46,7 +48,7 @@ const CERT_PRESETS = [
 export const StudentMyClubBureauPage: React.FC = () => {
   const [data, setData] = useState<MyClubPayload | null>(null);
   const [loading, setLoading] = useState(true);
-  const [tab, setTab] = useState<'activities' | 'messages' | 'bureau' | 'design' | 'applications'>('activities');
+  const [tab, setTab] = useState<'activities' | 'messages' | 'bureau' | 'design' | 'passation' | 'applications'>('activities');
   const [selectedActivityId, setSelectedActivityId] = useState<string | null>(null);
   const [showNewAct, setShowNewAct] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -64,6 +66,24 @@ export const StudentMyClubBureauPage: React.FC = () => {
   // Bureau Editor (for President only)
   const [bureauList, setBureauList] = useState<ClubBureauMember[]>([]);
   const [newMember, setNewMember] = useState<ClubBureauMember>({
+    role_key: BUREAU_ROLES[0].key,
+    role_label: BUREAU_ROLES[0].label,
+    name: '',
+    email: '',
+    phone: '',
+  });
+
+  // Passation de Pouvoir (Fin d'année / Diplômation du Président)
+  const [passationForm, setPassationForm] = useState({
+    new_academic_year: `${new Date().getFullYear() + 1}-${new Date().getFullYear() + 2}`,
+    reason: 'Diplômation du Président sortant (5A) / Fin de mandat',
+    new_president_name: '',
+    new_president_email: '',
+    new_president_phone: '',
+    handover_notes: '',
+  });
+  const [passationBureau, setPassationBureau] = useState<ClubBureauMember[]>([]);
+  const [newPassMember, setNewPassMember] = useState<ClubBureauMember>({
     role_key: BUREAU_ROLES[0].key,
     role_label: BUREAU_ROLES[0].label,
     name: '',
@@ -357,6 +377,7 @@ export const StudentMyClubBureauPage: React.FC = () => {
           { id: 'messages' as const, label: `Messages & Formulaires Agent (${threads.length})`, icon: MessageSquare },
           { id: 'bureau' as const, label: `Bureau Exécutif (${bureauList.length})`, icon: Users },
           { id: 'design' as const, label: 'Design Certificat & Cachet', icon: Palette },
+          { id: 'passation' as const, label: 'Passation (Fin de Mandat)', icon: ArrowRightLeft },
           { id: 'applications' as const, label: `Candidatures (${applications.length})`, icon: UserPlus },
         ].map((t) => {
           const Icon = t.icon;
@@ -812,7 +833,217 @@ export const StudentMyClubBureauPage: React.FC = () => {
         </div>
       )}
 
-      {/* TAB 5: APPLICATIONS */}
+      {/* TAB 5: PASSATION DE POUVOIR & RENOUVELLEMENT DE BUREAU */}
+      {tab === 'passation' && (
+        <div className="space-y-5">
+          {(data?.passation_requests || []).length > 0 && (
+            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-3 shadow-sm">
+              <h3 className="font-extrabold text-sm text-slate-900 dark:text-white">
+                Historique &amp; Suivi de vos Demandes de Passation
+              </h3>
+              {(data?.passation_requests || []).map((p) => (
+                <div key={p.id} className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 p-3.5 text-xs space-y-1">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-bold text-slate-900 dark:text-white">
+                      Mandat {p.new_academic_year} · {p.outgoing_president_name} ➔ {p.new_president_name}
+                    </span>
+                    <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase ${
+                      p.status === 'approved'
+                        ? 'bg-emerald-100 text-emerald-800'
+                        : p.status === 'rejected'
+                          ? 'bg-rose-100 text-rose-800'
+                          : 'bg-amber-100 text-amber-800'
+                    }`}>
+                      {p.status === 'approved' ? 'Validée & Transférée' : p.status === 'rejected' ? 'Refusée' : 'En attente Agent Communication'}
+                    </span>
+                  </div>
+                  <div className="text-slate-600 dark:text-slate-300">
+                    Motif : {p.reason} · Nouveau Bureau proposé : <strong>{p.new_bureau?.length || 0} membre(s)</strong>
+                  </div>
+                  {p.admin_note && <div className="text-slate-500 italic">Note Agent : {p.admin_note}</div>}
+                </div>
+              ))}
+            </div>
+          )}
+
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (!passationForm.new_president_name.trim() || !passationForm.new_president_email.trim()) {
+                toast.error('Veuillez renseigner le nom et l’email du nouveau Président.');
+                return;
+              }
+              setSaving(true);
+              try {
+                await api.post('/student/clubs/my-club/passation-request', {
+                  ...passationForm,
+                  new_bureau: passationBureau,
+                });
+                toast.success('Demande de passation transmise à l’Agent Communication !');
+                setPassationForm((f) => ({ ...f, new_president_name: '', new_president_email: '', new_president_phone: '', handover_notes: '' }));
+                setPassationBureau([]);
+                await loadMyClub();
+              } catch {
+                toast.error('Impossible de soumettre la demande de passation.');
+              } finally {
+                setSaving(false);
+              }
+            }}
+            className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-5 shadow-sm"
+          >
+            <div>
+              <h3 className="font-extrabold text-sm text-slate-900 dark:text-white flex items-center gap-2">
+                <ArrowRightLeft className="w-4 h-4 text-amber-500" />
+                Demande Officielle de Passation de Pouvoir &amp; Nouveau Bureau
+              </h3>
+              <p className="text-xs text-slate-500 mt-0.5">
+                En fin d’année universitaire ou lors de votre diplômation, soumettez la passation à l’Agent Communication. Une fois validée, votre mandat est archivé et les accès Président/Bureau sont transférés automatiquement à la nouvelle équipe.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Nouvelle Année Universitaire *</label>
+                <input
+                  required
+                  value={passationForm.new_academic_year}
+                  onChange={(e) => setPassationForm({ ...passationForm, new_academic_year: e.target.value })}
+                  placeholder="Ex: 2027-2028"
+                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Motif de la Passation *</label>
+                <select
+                  value={passationForm.reason}
+                  onChange={(e) => setPassationForm({ ...passationForm, reason: e.target.value })}
+                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs"
+                >
+                  <option value="Diplômation du Président sortant (5A) / Fin de mandat">Diplômation du Président sortant (5A) / Fin de mandat</option>
+                  <option value="Renouvellement annuel réglementaire du Bureau">Renouvellement annuel réglementaire du Bureau</option>
+                  <option value="Mobilité internationale / Démission volontaire">Mobilité internationale / Démission volontaire</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-amber-200 dark:border-amber-800/60 bg-amber-50/40 dark:bg-amber-950/20 p-4 space-y-3">
+              <div className="text-xs font-extrabold text-[#0c2340] dark:text-amber-300">
+                1. Nouveau Président(e) Proposé(e)
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <input
+                  required
+                  value={passationForm.new_president_name}
+                  onChange={(e) => setPassationForm({ ...passationForm, new_president_name: e.target.value })}
+                  placeholder="Nom complet du nouveau Président *"
+                  className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs"
+                />
+                <input
+                  required
+                  type="email"
+                  value={passationForm.new_president_email}
+                  onChange={(e) => setPassationForm({ ...passationForm, new_president_email: e.target.value })}
+                  placeholder="Email ERP du nouveau Président *"
+                  className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs"
+                />
+                <input
+                  value={passationForm.new_president_phone}
+                  onChange={(e) => setPassationForm({ ...passationForm, new_president_phone: e.target.value })}
+                  placeholder="Téléphone (optionnel)"
+                  className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs"
+                />
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-4 space-y-3">
+              <div className="text-xs font-extrabold text-slate-700 dark:text-slate-200">
+                2. Nouveau Bureau Exécutif Proposé ({passationBureau.length} membre(s))
+              </div>
+              {passationBureau.length > 0 && (
+                <div className="space-y-1.5">
+                  {passationBureau.map((m, idx) => (
+                    <div key={idx} className="flex items-center justify-between gap-2 rounded-lg bg-slate-50 dark:bg-slate-800/60 px-3 py-2 text-xs">
+                      <div>
+                        <span className="font-bold text-[#0c2340] dark:text-amber-300">{m.role_label}</span> :{' '}
+                        <span className="font-semibold">{m.name}</span> ({m.email})
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setPassationBureau(passationBureau.filter((_, i) => i !== idx))}
+                        className="text-rose-500 hover:bg-rose-50 p-1 rounded"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
+                <select
+                  value={newPassMember.role_key}
+                  onChange={(e) => {
+                    const found = BUREAU_ROLES.find((r) => r.key === e.target.value) || BUREAU_ROLES[0];
+                    setNewPassMember({ ...newPassMember, role_key: found.key, role_label: found.label });
+                  }}
+                  className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-2 text-xs"
+                >
+                  {BUREAU_ROLES.map((r) => <option key={r.key} value={r.key}>{r.label}</option>)}
+                </select>
+                <input
+                  value={newPassMember.name}
+                  onChange={(e) => setNewPassMember({ ...newPassMember, name: e.target.value })}
+                  placeholder="Nom complet"
+                  className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-2 text-xs"
+                />
+                <input
+                  type="email"
+                  value={newPassMember.email}
+                  onChange={(e) => setNewPassMember({ ...newPassMember, email: e.target.value })}
+                  placeholder="Email étudiant"
+                  className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-2 text-xs"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!newPassMember.name.trim() || !newPassMember.email.trim()) return;
+                    setPassationBureau([...passationBureau, newPassMember]);
+                    setNewPassMember({ role_key: BUREAU_ROLES[0].key, role_label: BUREAU_ROLES[0].label, name: '', email: '', phone: '' });
+                  }}
+                  className="inline-flex items-center justify-center gap-1 rounded-xl bg-slate-900 dark:bg-slate-700 text-white text-xs font-bold px-3 py-2"
+                >
+                  <Plus className="w-3.5 h-3.5" /> Ajouter membre
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">
+                Notes de Passation (Solde financier, Matériel remis, Accès réseaux sociaux, Dossiers sponsors...)
+              </label>
+              <textarea
+                rows={3}
+                value={passationForm.handover_notes}
+                onChange={(e) => setPassationForm({ ...passationForm, handover_notes: e.target.value })}
+                placeholder="Ex: Caisse à jour, 2 roll-ups remis au local clubs, accès Instagram & LinkedIn transmis au nouveau CM..."
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-3 text-xs"
+              />
+            </div>
+
+            <div className="flex justify-end">
+              <button
+                type="submit"
+                disabled={saving || !canManageOps}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0c2340] hover:bg-[#16365f] text-amber-300 text-xs font-extrabold shadow disabled:opacity-50"
+              >
+                <ArrowRightLeft className="w-4 h-4" />
+                {saving ? 'Transmission...' : 'Soumettre la Demande de Passation à l’Agent Communication'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* TAB 6: APPLICATIONS */}
       {tab === 'applications' && (
         <div className="space-y-2.5">
           {applications.map((app) => (

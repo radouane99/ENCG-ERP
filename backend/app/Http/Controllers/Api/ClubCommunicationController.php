@@ -44,6 +44,7 @@ class ClubCommunicationController extends Controller
             'equipment' => is_array($store['equipment'] ?? null) ? $store['equipment'] : [],
             'award_votes' => is_array($store['award_votes'] ?? null) ? $store['award_votes'] : [],
             'creation_requests' => is_array($store['creation_requests'] ?? null) ? $store['creation_requests'] : [],
+            'passation_requests' => is_array($store['passation_requests'] ?? null) ? $store['passation_requests'] : [],
         ];
     }
 
@@ -585,6 +586,8 @@ class ClubCommunicationController extends Controller
         $kpiRepliedThreads = count(array_filter($threads, fn ($t) => ($t['status'] ?? '') === 'replied'));
         $creationRequests = array_values($store['creation_requests']);
         $kpiPendingCreations = count(array_filter($creationRequests, fn ($r) => ($r['status'] ?? 'pending') === 'pending'));
+        $passationRequests = array_values($store['passation_requests']);
+        $kpiPendingPassations = count(array_filter($passationRequests, fn ($r) => ($r['status'] ?? 'pending') === 'pending'));
 
         return [
             'kpis' => [
@@ -607,6 +610,7 @@ class ClubCommunicationController extends Controller
                 'overdue_equipment_count' => $overdueEquipmentCount,
                 'total_award_votes' => count($awardVotes),
                 'pending_creation_requests_count' => $kpiPendingCreations,
+                'pending_passation_requests_count' => $kpiPendingPassations,
             ],
             'clubs' => $rankedClubs,
             'activities' => $enrichedActivities,
@@ -616,6 +620,7 @@ class ClubCommunicationController extends Controller
             'threads' => $threads,
             'equipment' => $equipment,
             'creation_requests' => $creationRequests,
+            'passation_requests' => $passationRequests,
             'selected_academic_year' => $selectedAcYear,
             'available_years' => $availableYears,
         ];
@@ -3236,7 +3241,228 @@ class ClubCommunicationController extends Controller
                 'threads' => array_values(array_filter($overview['threads'], fn ($t) => (int) ($t['club_id'] ?? 0) === $clubId)),
                 'equipment' => array_values(array_filter($overview['equipment'], fn ($e) => (int) ($e['loaned_club_id'] ?? 0) === $clubId)),
                 'my_creation_requests' => $myCreationRequests,
+                'passation_requests' => array_values(array_filter($overview['passation_requests'] ?? [], fn ($p) => (int) ($p['club_id'] ?? 0) === $clubId)),
             ],
+        ]);
+    }
+
+    public function studentMyClubSubmitPassation(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'new_academic_year' => 'required|string|max:20',
+            'reason' => 'required|string|max:120',
+            'new_president_name' => 'required|string|max:140',
+            'new_president_email' => 'required|email|max:140',
+            'new_president_phone' => 'nullable|string|max:40',
+            'new_bureau' => 'nullable|array|max:12',
+            'new_bureau.*.role_key' => 'required|string|max:60',
+            'new_bureau.*.role_label' => 'required|string|max:100',
+            'new_bureau.*.name' => 'required|string|max:140',
+            'new_bureau.*.email' => 'required|email|max:140',
+            'new_bureau.*.phone' => 'nullable|string|max:40',
+            'handover_notes' => 'nullable|string|max:2000',
+        ]);
+
+        $user = $request->user();
+        $institution = Institution::find($user->institution_id ?? 1) ?? Institution::first();
+        $access = $this->resolveClubBureauAccess($institution, $user);
+
+        if (! $access || ! in_array($access['role'], ['president', 'vice_president'], true)) {
+            return response()->json(['success' => false, 'message' => 'Accès réservé au Président ou Vice-Président sortant.'], 403);
+        }
+
+        $clubId = $access['club_id'];
+        $club = Club::findOrFail($clubId);
+        $store = $this->getStore($institution);
+        $prof = is_array($store['profiles'][(string) $clubId] ?? null) ? $store['profiles'][(string) $clubId] : [];
+
+        $cleanNewBureau = array_values(array_map(fn ($m) => [
+            'role_key' => trim((string) $m['role_key']),
+            'role_label' => trim((string) $m['role_label']),
+            'name' => trim((string) $m['name']),
+            'email' => mb_strtolower(trim((string) $m['email'])),
+            'phone' => trim((string) ($m['phone'] ?? '')),
+        ], $validated['new_bureau'] ?? []));
+
+        $passation = [
+            'id' => 'pass-'.bin2hex(random_bytes(5)),
+            'club_id' => $clubId,
+            'club_name' => $club->name,
+            'new_academic_year' => trim((string) $validated['new_academic_year']),
+            'reason' => trim((string) $validated['reason']),
+            'outgoing_president_name' => (string) ($prof['president_name'] ?? $user->name),
+            'outgoing_president_email' => mb_strtolower(trim((string) ($prof['president_email'] ?? $user->email))),
+            'new_president_name' => trim((string) $validated['new_president_name']),
+            'new_president_email' => mb_strtolower(trim((string) $validated['new_president_email'])),
+            'new_president_phone' => trim((string) ($validated['new_president_phone'] ?? '')),
+            'new_bureau' => $cleanNewBureau,
+            'handover_notes' => trim((string) ($validated['handover_notes'] ?? '')),
+            'status' => 'pending',
+            'admin_note' => '',
+            'created_at' => now()->toIso8601String(),
+        ];
+
+        $store['passation_requests'][] = $passation;
+        $this->saveStore($institution, $store);
+
+        $this->notifyCommunicationAgentsEvent(
+            $club->name,
+            'Demande de Passation de Pouvoir 🔄',
+            "{$passation['outgoing_president_name']} demande la passation de « {$club->name} » ({$passation['new_academic_year']}) vers {$passation['new_president_name']} + ".count($cleanNewBureau).' membre(s) du nouveau Bureau.',
+            'club_passation_requested'
+        );
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Votre demande de passation de pouvoir a été transmise à l’Agent Communication !',
+            'data' => $passation,
+        ], 201);
+    }
+
+    public function reviewPassationRequest(Request $request, string $passationId): JsonResponse
+    {
+        $validated = $request->validate([
+            'decision' => 'required|in:approved,rejected',
+            'admin_note' => 'nullable|string|max:1000',
+            'new_president_name' => 'nullable|string|max:140',
+            'new_president_email' => 'nullable|email|max:140',
+        ]);
+
+        $institution = Institution::find($request->user()->institution_id ?? 1) ?? Institution::first();
+        $store = $this->getStore($institution);
+        $idx = collect($store['passation_requests'])->search(fn ($p) => ($p['id'] ?? '') === $passationId);
+        if ($idx === false) {
+            return response()->json(['success' => false, 'message' => 'Demande de passation introuvable.'], 404);
+        }
+
+        $pass = $store['passation_requests'][$idx];
+        $clubId = (int) ($pass['club_id'] ?? 0);
+        $club = Club::find($clubId);
+        $clubName = $club?->name ?? ($pass['club_name'] ?? 'Club ENCG Fès');
+
+        if ($validated['decision'] === 'rejected') {
+            $pass['status'] = 'rejected';
+            $pass['admin_note'] = trim((string) ($validated['admin_note'] ?? 'Passation refusée par le Service Communication.'));
+            $pass['reviewed_by'] = $request->user()->name;
+            $pass['reviewed_at'] = now()->toIso8601String();
+            $store['passation_requests'][$idx] = $pass;
+            $this->saveStore($institution, $store);
+
+            try {
+                $outUser = User::whereRaw('LOWER(email) = ?', [mb_strtolower((string) ($pass['outgoing_president_email'] ?? ''))])->first();
+                if ($outUser) {
+                    $outUser->notify(new ClubStudentNotification(
+                        title: 'Passation refusée',
+                        message: "Votre demande de passation pour « {$clubName} » n'a pas été retenue : {$pass['admin_note']}",
+                        clubName: $clubName,
+                        actionUrl: '/student/mon-club'
+                    ));
+                }
+            } catch (\Throwable) {
+                // Non-blocking
+            }
+
+            return response()->json(['success' => true, 'message' => 'Demande de passation refusée.', 'data' => $pass]);
+        }
+
+        // APPROVED: Atomic power handover!
+        $newPresName = trim((string) ($validated['new_president_name'] ?? '')) ?: (string) $pass['new_president_name'];
+        $newPresEmail = mb_strtolower(trim((string) ($validated['new_president_email'] ?? '')) ?: (string) $pass['new_president_email']);
+        $newPresPhone = (string) ($pass['new_president_phone'] ?? '');
+        $newBureau = is_array($pass['new_bureau'] ?? null) ? $pass['new_bureau'] : [];
+        $vp = collect($newBureau)->firstWhere('role_key', 'vice_president');
+
+        $existingProfile = is_array($store['profiles'][(string) $clubId] ?? null) ? $store['profiles'][(string) $clubId] : [];
+        $mandateHistory = is_array($existingProfile['mandate_history'] ?? null) ? $existingProfile['mandate_history'] : [];
+        $mandateHistory[] = [
+            'academic_year' => $this->inferAcademicYear(now()->format('Y-m-d')),
+            'outgoing_president_name' => $pass['outgoing_president_name'] ?? ($existingProfile['president_name'] ?? ''),
+            'outgoing_president_email' => $pass['outgoing_president_email'] ?? ($existingProfile['president_email'] ?? ''),
+            'outgoing_bureau' => $existingProfile['bureau'] ?? [],
+            'handed_over_to' => $newPresName,
+            'reason' => $pass['reason'] ?? 'Fin de mandat',
+            'handed_over_at' => now()->toIso8601String(),
+        ];
+
+        $store['profiles'][(string) $clubId] = array_merge($existingProfile, [
+            'president_name' => $newPresName,
+            'president_email' => $newPresEmail,
+            'president_phone' => $newPresPhone,
+            'vice_president_name' => $vp['name'] ?? '',
+            'vice_president_email' => $vp['email'] ?? '',
+            'bureau' => $newBureau,
+            'mandate_history' => $mandateHistory,
+            'updated_at' => now()->toIso8601String(),
+        ]);
+
+        if ($club) {
+            $club->update([
+                'president_name' => $newPresName,
+                'president_email' => $newPresEmail,
+            ]);
+        }
+
+        $pass['status'] = 'approved';
+        $pass['new_president_name'] = $newPresName;
+        $pass['new_president_email'] = $newPresEmail;
+        $pass['admin_note'] = trim((string) ($validated['admin_note'] ?? 'Passation officielle validée et pouvoirs transférés.'));
+        $pass['reviewed_by'] = $request->user()->name;
+        $pass['reviewed_at'] = now()->toIso8601String();
+        $store['passation_requests'][$idx] = $pass;
+        $this->saveStore($institution, $store);
+
+        // Notify outgoing President (mandate archived, access revoked)
+        try {
+            $outUser = User::whereRaw('LOWER(email) = ?', [mb_strtolower((string) ($pass['outgoing_president_email'] ?? ''))])->first();
+            if ($outUser) {
+                $outUser->notify(new ClubStudentNotification(
+                    title: "Passation Validée — Merci ! 🎓",
+                    message: "La passation de « {$clubName} » vers {$newPresName} a été validée par l'Agent Communication. Votre mandat a été archivé avec succès.",
+                    clubName: $clubName,
+                    actionUrl: '/student/clubs'
+                ));
+            }
+        } catch (\Throwable) {
+            // Non-blocking
+        }
+
+        // Notify incoming President (power transferred!)
+        try {
+            $inUser = User::whereRaw('LOWER(email) = ?', [$newPresEmail])->first();
+            if ($inUser) {
+                $inUser->notify(new ClubStudentNotification(
+                    title: "Passation Officielle : Nouveau Président 👑",
+                    message: "Félicitations ! Suite à la passation validée par l'Agent Communication, vous êtes désormais Président(e) officiel(le) de « {$clubName} » ({$pass['new_academic_year']}).",
+                    clubName: $clubName,
+                    actionUrl: '/student/mon-club'
+                ));
+            }
+        } catch (\Throwable) {
+            // Non-blocking
+        }
+
+        // Notify every incoming Bureau member
+        foreach ($newBureau as $member) {
+            try {
+                $mEmail = mb_strtolower(trim((string) ($member['email'] ?? '')));
+                $mUser = $mEmail !== '' ? User::whereRaw('LOWER(email) = ?', [$mEmail])->first() : null;
+                if ($mUser) {
+                    $mUser->notify(new ClubStudentNotification(
+                        title: "Nouveau Bureau : {$member['role_label']}",
+                        message: "Suite à la passation de « {$clubName} » ({$pass['new_academic_year']}), vous êtes officiellement nommé(e) {$member['role_label']}.",
+                        clubName: $clubName,
+                        actionUrl: '/student/mon-club'
+                    ));
+                }
+            } catch (\Throwable) {
+                // Non-blocking
+            }
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => "Passation approuvée ! Les droits de « {$clubName} » ont été transférés à {$newPresName} et son nouveau Bureau.",
+            'data' => $pass,
         ]);
     }
 

@@ -1,14 +1,15 @@
 import React, { useState } from 'react';
 import {
-  CheckCircle2, Crown, PlusCircle, Search, ShieldCheck, UserCheck, Users, X, XCircle,
+  ArrowRightLeft, CheckCircle2, Crown, FileText, PlusCircle, Search, ShieldCheck, UserCheck, Users, X, XCircle,
 } from 'lucide-react';
 import api from '@shared/lib/api';
 import { toast } from 'sonner';
-import { ClubCreationRequest, ClubStat } from './ClubTypes';
+import { ClubCreationRequest, ClubPassationRequest, ClubStat } from './ClubTypes';
 
 interface Props {
   clubs: ClubStat[];
   creationRequests: ClubCreationRequest[];
+  passationRequests?: ClubPassationRequest[];
   onRefresh: () => Promise<void>;
 }
 
@@ -18,9 +19,10 @@ interface StudentOption {
   email: string;
 }
 
-export const ClubGovernanceCreationsTab: React.FC<Props> = ({ clubs, creationRequests, onRefresh }) => {
+export const ClubGovernanceCreationsTab: React.FC<Props> = ({ clubs, creationRequests, passationRequests = [], onRefresh }) => {
   const [approvingReq, setApprovingReq] = useState<ClubCreationRequest | null>(null);
   const [assigningClub, setAssigningClub] = useState<ClubStat | null>(null);
+  const [reviewingPassId, setReviewingPassId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   const [presidentForm, setPresidentForm] = useState({
@@ -95,9 +97,157 @@ export const ClubGovernanceCreationsTab: React.FC<Props> = ({ clubs, creationReq
 
   const pendingReqs = creationRequests.filter((r) => r.status === 'pending');
   const historyReqs = creationRequests.filter((r) => r.status !== 'pending');
+  const pendingPassations = passationRequests.filter((p) => p.status === 'pending');
+  const historyPassations = passationRequests.filter((p) => p.status !== 'pending');
+
+  const handleReviewPassation = async (pass: ClubPassationRequest, decision: 'approved' | 'rejected') => {
+    setReviewingPassId(pass.id);
+    try {
+      const res = await api.post(`/clubs/communication/passation-requests/${pass.id}/review`, {
+        decision,
+        admin_note: decision === 'approved'
+          ? `Passation officielle validée (${pass.new_academic_year}) — pouvoirs transférés à ${pass.new_president_name}.`
+          : 'Demande de passation refusée par le Service Communication.',
+      });
+      toast.success(res.data?.message || (decision === 'approved' ? 'Passation validée !' : 'Passation refusée.'));
+      await onRefresh();
+    } catch {
+      toast.error('Impossible de traiter la demande de passation.');
+    } finally {
+      setReviewingPassId(null);
+    }
+  };
+
+  const openPassationPdf = async (clubId: number) => {
+    try {
+      const res = await api.get(`/clubs/communication/clubs/${clubId}/passation-pdf`, { responseType: 'blob' });
+      const url = URL.createObjectURL(new Blob([res.data], { type: 'application/pdf' }));
+      window.open(url, '_blank', 'noopener,noreferrer');
+    } catch {
+      toast.error('Impossible de générer le PV de Passation PDF.');
+    }
+  };
 
   return (
     <div className="space-y-6">
+      {/* SECTION 0: DEMANDES DE PASSATION DE POUVOIR (FIN DE MANDAT / DIPLÔMATION) */}
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+              <ArrowRightLeft className="w-5 h-5 text-indigo-500" />
+              Demandes de Passation de Pouvoir &amp; Renouvellement de Bureau ({pendingPassations.length} en attente)
+            </h2>
+            <p className="text-xs text-slate-500">
+              Lorsqu’un Président sortant est diplômé ou termine son mandat annuel, il propose son successeur et le nouveau Bureau. Votre validation archive son mandat, révoque son accès Président et transfère immédiatement les droits à la nouvelle équipe.
+            </p>
+          </div>
+        </div>
+
+        {pendingPassations.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-slate-300 dark:border-slate-700 p-5 text-center text-xs text-slate-500">
+            Aucune demande de passation en attente pour le moment.
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {pendingPassations.map((pass) => (
+              <div
+                key={pass.id}
+                className="rounded-2xl border-2 border-indigo-300/80 dark:border-indigo-700/60 bg-indigo-50/40 dark:bg-indigo-950/20 p-4 space-y-3"
+              >
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="px-2 py-0.5 rounded-full bg-indigo-200 text-indigo-900 text-[10px] font-extrabold uppercase">
+                        Passation en attente
+                      </span>
+                      <span className="px-2 py-0.5 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[10px] font-bold">
+                        Mandat {pass.new_academic_year}
+                      </span>
+                      <span className="text-[11px] text-slate-500">{pass.reason}</span>
+                    </div>
+                    <h3 className="font-extrabold text-sm text-slate-900 dark:text-white">{pass.club_name}</h3>
+                    <div className="text-xs text-slate-700 dark:text-slate-300">
+                      Sortant : <strong>{pass.outgoing_president_name}</strong> ({pass.outgoing_president_email}) ➔{' '}
+                      Nouveau Président : <strong className="text-emerald-700 dark:text-emerald-300">{pass.new_president_name}</strong> ({pass.new_president_email})
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      disabled={reviewingPassId === pass.id}
+                      onClick={() => void handleReviewPassation(pass, 'approved')}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm transition disabled:opacity-50"
+                    >
+                      <CheckCircle2 className="w-4 h-4" />
+                      {reviewingPassId === pass.id ? 'Transfert...' : 'Approuver & Transférer le Pouvoir'}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={reviewingPassId === pass.id}
+                      onClick={() => void handleReviewPassation(pass, 'rejected')}
+                      className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-800 text-xs font-bold transition disabled:opacity-50"
+                    >
+                      <XCircle className="w-4 h-4" /> Refuser
+                    </button>
+                  </div>
+                </div>
+
+                {pass.new_bureau && pass.new_bureau.length > 0 && (
+                  <div className="rounded-xl bg-white dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 p-3">
+                    <div className="text-[11px] font-bold uppercase text-slate-500 mb-1.5">
+                      Nouveau Bureau Exécutif Proposé ({pass.new_bureau.length} membre(s))
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs">
+                      {pass.new_bureau.map((m, i) => (
+                        <div key={i} className="bg-slate-50 dark:bg-slate-800 px-2.5 py-1.5 rounded-lg">
+                          <span className="font-bold text-[#0c2340] dark:text-amber-300">{m.role_label}</span> : {m.name} ({m.email})
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {pass.handover_notes && (
+                  <div className="text-xs text-slate-600 dark:text-slate-300 bg-white/70 dark:bg-slate-900/40 rounded-lg px-3 py-2">
+                    <strong>Notes de passation :</strong> {pass.handover_notes}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+
+        {historyPassations.length > 0 && (
+          <div className="space-y-1.5 pt-2 border-t border-slate-200 dark:border-slate-800">
+            <div className="text-[11px] font-bold uppercase text-slate-500">Historique des Passations</div>
+            {historyPassations.map((p) => (
+              <div key={p.id} className="flex flex-wrap items-center justify-between gap-2 text-xs bg-slate-50 dark:bg-slate-800/40 px-3 py-2 rounded-xl">
+                <div>
+                  <strong>{p.club_name}</strong> ({p.new_academic_year}) : {p.outgoing_president_name} ➔ <strong>{p.new_president_name}</strong>
+                </div>
+                <div className="flex items-center gap-2">
+                  {p.status === 'approved' && (
+                    <button
+                      type="button"
+                      onClick={() => void openPassationPdf(p.club_id)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#0c2340] text-amber-300 text-[11px] font-bold"
+                    >
+                      <FileText className="w-3.5 h-3.5" /> PV Passation PDF
+                    </button>
+                  )}
+                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                    p.status === 'approved' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
+                  }`}>
+                    {p.status === 'approved' ? 'Validée' : 'Refusée'}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
       {/* SECTION 1: DEMANDES DE CRÉATION DE CLUBS */}
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
