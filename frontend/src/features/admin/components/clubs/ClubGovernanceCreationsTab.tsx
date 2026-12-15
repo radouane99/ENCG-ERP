@@ -5,6 +5,7 @@ import {
 import api from '@shared/lib/api';
 import { toast } from 'sonner';
 import { ClubCreationRequest, ClubPassationRequest, ClubStat } from './ClubTypes';
+import { openPdfBlobSafe } from './openPdfBlobSafe';
 
 interface Props {
   clubs: ClubStat[];
@@ -119,13 +120,7 @@ export const ClubGovernanceCreationsTab: React.FC<Props> = ({ clubs, creationReq
   };
 
   const openPassationPdf = async (clubId: number) => {
-    try {
-      const res = await api.get(`/clubs/communication/clubs/${clubId}/passation-pdf`, { responseType: 'blob' });
-      const url = URL.createObjectURL(new Blob([res.data], { type: 'application/pdf' }));
-      window.open(url, '_blank', 'noopener,noreferrer');
-    } catch {
-      toast.error('Impossible de générer le PV de Passation PDF.');
-    }
+    await openPdfBlobSafe(`/clubs/communication/clubs/${clubId}/passation-pdf`, `PV_Passation_Club_${clubId}`);
   };
 
   return (

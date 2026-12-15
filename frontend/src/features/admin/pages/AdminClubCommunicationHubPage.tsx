@@ -7,6 +7,7 @@ import {
 import api from '@shared/lib/api';
 import { toast } from 'sonner';
 import { ClubActivity, ClubStat, HubOverview } from '../components/clubs/ClubTypes';
+import { openPdfBlobSafe } from '../components/clubs/openPdfBlobSafe';
 import { ClubIdentityTab } from '../components/clubs/ClubIdentityTab';
 import { ClubCalendarTab } from '../components/clubs/ClubCalendarTab';
 import { ClubActivityDetailModal } from '../components/clubs/ClubActivityDetailModal';
@@ -168,13 +169,7 @@ export const AdminClubCommunicationHubPage: React.FC<{ initialTab?: HubTab }> = 
   };
 
   const handleDownloadPdf = async (endpoint: string, label: string) => {
-    try {
-      const res = await api.get(endpoint, { responseType: 'blob' });
-      const url = URL.createObjectURL(new Blob([res.data], { type: 'application/pdf' }));
-      window.open(url, '_blank', 'noopener,noreferrer');
-    } catch {
-      toast.error(`Erreur génération PDF (${label}).`);
-    }
+    await openPdfBlobSafe(endpoint, label);
   };
 
   const handleCreateActivity = async (e: React.FormEvent) => {

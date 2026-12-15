@@ -8,6 +8,7 @@ import {
 import api from '@shared/lib/api';
 import { toast } from 'sonner';
 import { ClubActivity, ClubLogistics, ExternalGuest } from './ClubTypes';
+import { openPdfBlobSafe } from './openPdfBlobSafe';
 
 interface Props {
   activity: ClubActivity;
@@ -63,11 +64,7 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, mode = 'age
   const openAuthPdf = async (endpoint: string, fallbackName: string, batchKey?: string) => {
     if (batchKey) setDownloadingBatch(batchKey);
     try {
-      const res = await api.get(endpoint, { responseType: 'blob' });
-      const url = URL.createObjectURL(new Blob([res.data], { type: 'application/pdf' }));
-      window.open(url, '_blank', 'noopener,noreferrer');
-    } catch {
-      toast.error(`Impossible de générer le PDF (${fallbackName}).`);
+      await openPdfBlobSafe(endpoint, fallbackName);
     } finally {
       if (batchKey) setDownloadingBatch(null);
     }

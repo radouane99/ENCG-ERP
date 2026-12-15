@@ -93,9 +93,12 @@
 @endsection
 
 @section('content')
+    @if(!empty($zelligeFriezeBase64))
+        <img src="{{ $zelligeFriezeBase64 }}" style="width: 100%; height: 12px; display: block; margin-bottom: 10px; border-radius: 3px;" alt="Zellige Fassi">
+    @endif
     <div class="doc-title-container">
-        <div class="doc-title">AUTORISATION D'OCCUPATION DES LOCAUX ET AMPHITHÉÂTRES</div>
-        <div class="doc-sub">SERVICE LOGISTIQUE & GESTION DU PATRIMOINE — N° {{ $trackingCode }}</div>
+        <div class="doc-title" style="color: #0c2340; border-bottom: 2.5px solid #c59b27;">AUTORISATION D'OCCUPATION DES LOCAUX ET AMPHITHÉÂTRES</div>
+        <div class="doc-sub" style="color: #8b6914;">SERVICE LOGISTIQUE &amp; VIE ASSOCIATIVE — N° {{ $trackingCode }}</div>
     </div>
 
     <p style="font-size: 12px; line-height: 1.5; color: #1e293b; margin-bottom: 20px;">

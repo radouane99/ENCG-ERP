@@ -35,6 +35,7 @@ use App\Services\Academic\GradeService;
 use App\Services\Document\WorkflowDocumentExportService;
 use App\Services\Documents\OfficialPdfFactory;
 use App\Services\Security\ProfessorAccessService;
+use App\Support\AdmissionAccess;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -2683,6 +2684,18 @@ class PdfExportController extends Controller
         $trackingCode = 'AUT-SALLE-'.date('Y').'-'.str_pad($id, 4, '0', STR_PAD_LEFT);
         $verifyUrl = url("/verify/document/{$trackingCode}");
 
+        $tiles = '';
+        for ($i = 0; $i < 24; $i++) {
+            $x = $i * 32;
+            $cx = $x + 16;
+            $tiles .= "<rect x='{$x}' y='0' width='32' height='18' fill='#0c2340'/>";
+            $tiles .= "<polygon points='{$cx},2 ".($cx + 6).",9 {$cx},16 ".($cx - 6).",9' fill='#c59b27'/>";
+            $tiles .= "<polygon points='{$cx},5 ".($cx + 3).",9 {$cx},13 ".($cx - 3).",9' fill='#ffffff'/>";
+            $tiles .= "<circle cx='".($x + 3)."' cy='9' r='2' fill='#047857'/>";
+            $tiles .= "<circle cx='".($x + 29)."' cy='9' r='2' fill='#b91c1c'/>";
+        }
+        $zelligeFriezeBase64 = 'data:image/svg+xml;base64,'.base64_encode("<svg xmlns='http://www.w3.org/2000/svg' width='768' height='18' viewBox='0 0 768 18'>{$tiles}</svg>");
+
         $data = [
             'title' => 'AUTORISATION D\'OCCUPATION DES LOCAUX ET AMPHITHÉÂTRES',
             'trackingCode' => $trackingCode,
@@ -2695,10 +2708,11 @@ class PdfExportController extends Controller
             'timeDisplay' => $timeDisplay,
             'capacity' => $booking?->room?->capacity ?? 250,
             'dateIssued' => now()->format('d/m/Y'),
+            'zelligeFriezeBase64' => $zelligeFriezeBase64,
         ];
 
         return $this->getPdfInstance('pdf.autorisation_salle', $data)
-            ->download(sprintf('Autorisation_Salle_%s_%s.pdf', \Illuminate\Support\Str::slug($roomName), $id));
+            ->download(sprintf('Autorisation_Salle_%s_%s.pdf', Str::slug($roomName), $id));
     }
 
     /**
@@ -2744,7 +2758,7 @@ class PdfExportController extends Controller
             return [$student, $application];
         }
         // Applicants without a student record retain access to their own dossier.
-        $application = \App\Support\AdmissionAccess::dossier($request);
+        $application = AdmissionAccess::dossier($request);
         abort_if($selected && $request->filled('student_id'), 404);
         abort_if($request->filled('cin') && (string) $application->cin !== (string) $request->input('cin'), 404);
 

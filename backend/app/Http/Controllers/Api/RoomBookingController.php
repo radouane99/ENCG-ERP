@@ -5,12 +5,14 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Mail\ScheduleChangeNotificationMail;
 use App\Models\AcademicYear;
+use App\Models\Institution;
 use App\Models\Module;
 use App\Models\Room;
 use App\Models\RoomBooking;
 use App\Models\Schedule;
 use App\Models\Student;
 use App\Models\User;
+use App\Notifications\ClubStudentNotification;
 use App\Notifications\RattrapageSessionScheduledNotification;
 use App\Services\Academic\AcademicContext;
 use App\Services\Academic\RoomAvailabilityService;
@@ -217,6 +219,75 @@ class RoomBookingController extends Controller
             'success' => true,
             'data' => $roomBooking->fresh(['booker', 'room']),
         ]);
+    }
+
+    /**
+     * Valider ou refuser une demande de salle (avec synchronisation bidirectionnelle Activité Club).
+     */
+    public function updateStatus(Request $request, int $id): JsonResponse
+    {
+        $roomBooking = RoomBooking::findOrFail($id);
+        $response = $this->update($request, $roomBooking);
+        $newStatus = (string) $request->input('status', '');
+
+        if (in_array($newStatus, ['approved', 'rejected', 'pending'], true)) {
+            $this->syncLinkedClubActivityStatus($roomBooking, $newStatus);
+        }
+
+        return $response;
+    }
+
+    private function syncLinkedClubActivityStatus(RoomBooking $booking, string $status): void
+    {
+        try {
+            $institution = Institution::find($booking->room?->institution_id ?? 1) ?? Institution::first();
+            if (! $institution) {
+                return;
+            }
+            $settings = is_array($institution->settings) ? $institution->settings : [];
+            $store = is_array($settings['clubs_communication_hub_v1'] ?? null) ? $settings['clubs_communication_hub_v1'] : null;
+            if (! $store || ! is_array($store['activities'] ?? null)) {
+                return;
+            }
+
+            $changed = false;
+            $matchedAct = null;
+            foreach ($store['activities'] as &$act) {
+                if ((int) ($act['room_booking_id'] ?? 0) === (int) $booking->id) {
+                    if (($act['status'] ?? '') !== 'completed') {
+                        $act['status'] = $status;
+                        $act['updated_at'] = now()->toIso8601String();
+                        $changed = true;
+                        $matchedAct = $act;
+                    }
+                    break;
+                }
+            }
+            unset($act);
+
+            if ($changed && $matchedAct) {
+                $settings['clubs_communication_hub_v1'] = $store;
+                $institution->settings = $settings;
+                $institution->save();
+
+                $clubId = (int) ($matchedAct['club_id'] ?? 0);
+                $prof = is_array($store['profiles'][(string) $clubId] ?? null) ? $store['profiles'][(string) $clubId] : [];
+                $presEmail = mb_strtolower(trim((string) ($prof['president_email'] ?? '')));
+                $presUser = $presEmail !== '' ? User::whereRaw('LOWER(email) = ?', [$presEmail])->first() : null;
+                if ($presUser) {
+                    $presUser->notify(new ClubStudentNotification(
+                        title: $status === 'approved' ? 'Salle & Activité Approuvées ✓' : 'Demande de Salle Refusée',
+                        message: $status === 'approved'
+                            ? "La réservation de {$booking->room_name} pour « {$matchedAct['title']} » a été approuvée par l'Agent Communication."
+                            : "La demande de salle ({$booking->room_name}) pour « {$matchedAct['title']} » n'a pas été retenue.",
+                        clubName: (string) ($matchedAct['club_name'] ?? 'Club ENCG Fès'),
+                        actionUrl: '/student/mon-club'
+                    ));
+                }
+            }
+        } catch (\Throwable) {
+            // Non-blocking sync
+        }
     }
 
     /**
