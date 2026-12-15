@@ -107,6 +107,7 @@ export const StudentMyClubBureauPage: React.FC = () => {
     start_time: '14:00',
     end_time: '18:00',
     location: 'Amphithéâtre A',
+    description: '',
     expected_participants: 100,
     estimated_budget_dh: 3000,
     sponsors: '',
@@ -1071,27 +1072,216 @@ export const StudentMyClubBureauPage: React.FC = () => {
         ) : null;
       })()}
 
-      {/* New Activity Modal */}
+      {/* New Activity Modal — Official ENCG Fès Request Form */}
       {showNewAct && (
-        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <form onSubmit={handleCreateActivity} className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 w-full max-w-md p-6 space-y-3 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-2">
-              <h3 className="font-bold text-sm">Nouvelle Demande d’Activité — {club.name}</h3>
-              <button type="button" onClick={() => setShowNewAct(false)}><X className="w-4 h-4" /></button>
+        <div className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+          <form
+            onSubmit={handleCreateActivity}
+            className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 w-full max-w-2xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden"
+          >
+            {/* Royal Header */}
+            <div className="px-5 py-4 bg-[#0c2340] text-white border-b-2 border-amber-400 flex items-center justify-between gap-3">
+              <div>
+                <div className="text-[10px] font-bold uppercase tracking-wider text-amber-300">
+                  {club.name} · Demande d’Autorisation d’Activité
+                </div>
+                <h3 className="font-extrabold text-base mt-0.5">Nouvelle Demande d’Événement</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowNewAct(false)}
+                className="p-1.5 rounded-lg hover:bg-white/15 transition"
+                aria-label="Fermer"
+              >
+                <X className="w-5 h-5" />
+              </button>
             </div>
-            <input required value={actForm.title} onChange={(e) => setActForm({ ...actForm, title: e.target.value })} placeholder="Titre de l’événement *" className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm" />
-            <div className="grid grid-cols-2 gap-2">
-              <input required type="date" value={actForm.event_date} onChange={(e) => setActForm({ ...actForm, event_date: e.target.value })} className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs" />
-              <input required value={actForm.location} onChange={(e) => setActForm({ ...actForm, location: e.target.value })} placeholder="Lieu / Amphi *" className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs" />
+
+            {/* Form Body */}
+            <div className="p-5 overflow-y-auto space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
+                    Intitulé de l’événement <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    required
+                    value={actForm.title}
+                    onChange={(e) => setActForm({ ...actForm, title: e.target.value })}
+                    placeholder="Ex: Forum Entreprises & Carrières ENCG Fès — 13e Édition"
+                    className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs focus:ring-2 focus:ring-[#0c2340] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
+                    Nature / Type <span className="text-rose-500">*</span>
+                  </label>
+                  <select
+                    value={actForm.type}
+                    onChange={(e) => setActForm({ ...actForm, type: e.target.value })}
+                    className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs"
+                  >
+                    <option>Conférence / Séminaire</option>
+                    <option>Forum / Salon</option>
+                    <option>Atelier / Formation</option>
+                    <option>Compétition / Hackathon</option>
+                    <option>Table Ronde / Débat</option>
+                    <option>Action Sociale / Caritative</option>
+                    <option>Événement Culturel / Sportif</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
+                    Date souhaitée <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    required
+                    type="date"
+                    value={actForm.event_date}
+                    onChange={(e) => setActForm({ ...actForm, event_date: e.target.value })}
+                    className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
+                    Heure début
+                  </label>
+                  <input
+                    type="time"
+                    value={actForm.start_time}
+                    onChange={(e) => setActForm({ ...actForm, start_time: e.target.value })}
+                    className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
+                    Heure fin
+                  </label>
+                  <input
+                    type="time"
+                    value={actForm.end_time}
+                    onChange={(e) => setActForm({ ...actForm, end_time: e.target.value })}
+                    className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
+                  Lieu / Salle ou Amphithéâtre demandé <span className="text-rose-500">*</span>
+                </label>
+                <input
+                  required
+                  list="encg-club-rooms"
+                  value={actForm.location}
+                  onChange={(e) => setActForm({ ...actForm, location: e.target.value })}
+                  placeholder="Ex: Amphithéâtre A, Salle de Conférences, Hall Principal..."
+                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs"
+                />
+                <datalist id="encg-club-rooms">
+                  <option value="Amphithéâtre A" />
+                  <option value="Amphithéâtre B" />
+                  <option value="Salle de Conférences ENCG Fès" />
+                  <option value="Hall Principal" />
+                  <option value="Terrain Sportif" />
+                  <option value="Hors Campus (Sortie / Visite)" />
+                </datalist>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
+                    Participants attendus (estimation)
+                  </label>
+                  <div className="relative">
+                    <input
+                      type="number"
+                      min={0}
+                      value={actForm.expected_participants}
+                      onChange={(e) => setActForm({ ...actForm, expected_participants: Number(e.target.value) })}
+                      placeholder="Ex: 150"
+                      className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 pl-3 pr-20 py-2 text-xs"
+                    />
+                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-slate-400">
+                      personnes
+                    </span>
+                  </div>
+                </div>
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="text-xs font-bold text-slate-700 dark:text-slate-200">
+                      Budget prévisionnel (DH)
+                    </label>
+                    <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-400">
+                      Reliquat : {club.remaining_budget_dh.toLocaleString('fr-FR')} DH
+                    </span>
+                  </div>
+                  <div className="relative">
+                    <input
+                      type="number"
+                      min={0}
+                      value={actForm.estimated_budget_dh}
+                      onChange={(e) => setActForm({ ...actForm, estimated_budget_dh: Number(e.target.value) })}
+                      placeholder="Ex: 3000"
+                      className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 pl-3 pr-12 py-2 text-xs"
+                    />
+                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-bold text-slate-400">
+                      DH
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
+                  Sponsors / Partenaires pressentis <span className="text-slate-400 font-normal">(optionnel)</span>
+                </label>
+                <input
+                  value={actForm.sponsors}
+                  onChange={(e) => setActForm({ ...actForm, sponsors: e.target.value })}
+                  placeholder="Ex: Attijariwafa Bank, OCP, CDG, Chambre de Commerce..."
+                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
+                  Description, programme &amp; objectifs pédagogiques
+                </label>
+                <textarea
+                  rows={3}
+                  value={actForm.description}
+                  onChange={(e) => setActForm({ ...actForm, description: e.target.value })}
+                  placeholder="Présentez brièvement le déroulement, les intervenants prévus et l’objectif de l’événement pour faciliter la validation par l’Agent Communication..."
+                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-3 text-xs"
+                />
+              </div>
             </div>
-            <div className="grid grid-cols-2 gap-2">
-              <input type="number" min={0} value={actForm.expected_participants} onChange={(e) => setActForm({ ...actForm, expected_participants: Number(e.target.value) })} placeholder="Participants attendus" className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs" />
-              <input type="number" min={0} value={actForm.estimated_budget_dh} onChange={(e) => setActForm({ ...actForm, estimated_budget_dh: Number(e.target.value) })} placeholder="Budget estimé (DH)" className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs" />
-            </div>
-            <input value={actForm.sponsors} onChange={(e) => setActForm({ ...actForm, sponsors: e.target.value })} placeholder="Sponsors (optionnel)" className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs" />
-            <div className="flex justify-end gap-2 pt-2">
-              <button type="button" onClick={() => setShowNewAct(false)} className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold">Annuler</button>
-              <button type="submit" disabled={saving} className="px-4 py-2 rounded-xl bg-[#0c2340] text-white text-xs font-bold">Soumettre à l’Agent</button>
+
+            {/* Footer */}
+            <div className="px-5 py-3.5 bg-slate-50 dark:bg-slate-950/60 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
+              <span className="text-[11px] text-slate-500">
+                L’Agent Communication recevra une notification instantanée.
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowNewAct(false)}
+                  className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold hover:bg-slate-100 dark:hover:bg-slate-800"
+                >
+                  Annuler
+                </button>
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="px-5 py-2 rounded-xl bg-[#0c2340] hover:bg-[#16365f] text-amber-300 text-xs font-extrabold shadow disabled:opacity-50"
+                >
+                  {saving ? 'Envoi...' : 'Soumettre à l’Agent Communication'}
+                </button>
+              </div>
             </div>
           </form>
         </div>
