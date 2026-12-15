@@ -7,6 +7,7 @@ use App\Mail\ClubCommunicationMail;
 use App\Models\Club;
 use App\Models\Institution;
 use App\Models\User;
+use App\Notifications\ClubStudentNotification;
 use App\Notifications\NewClubActivityAdminNotification;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
@@ -135,6 +136,28 @@ class ClubCommunicationController extends Controller
             return true;
         } catch (\Throwable) {
             return false;
+        }
+    }
+
+    private function notifyClubPresident(array $profilesMap, int $clubId, string $clubName, string $title, string $message, string $category = 'club_update', string $actionUrl = '/student/mon-club'): void
+    {
+        $email = mb_strtolower(trim((string) ($profilesMap[(string) $clubId]['president_email'] ?? '')));
+        if ($email === '') {
+            return;
+        }
+        try {
+            $presidentUser = User::whereRaw('LOWER(email) = ?', [$email])->first();
+            if ($presidentUser) {
+                $presidentUser->notify(new ClubStudentNotification(
+                    title: $title,
+                    message: $message,
+                    clubName: $clubName,
+                    category: $category,
+                    actionUrl: $actionUrl,
+                ));
+            }
+        } catch (\Throwable) {
+            // Non-blocking
         }
     }
 
@@ -799,6 +822,23 @@ class ClubCommunicationController extends Controller
 
         $this->saveStore($institution, $store);
 
+        if (isset($validated['status'])) {
+            $statusLabels = [
+                'approved' => 'Activité approuvée ✓',
+                'completed' => 'Activité clôturée (Réalisée)',
+                'rejected' => 'Demande d’activité refusée',
+                'pending' => 'Activité en attente',
+            ];
+            $this->notifyClubPresident(
+                $store['profiles'],
+                (int) ($updated['club_id'] ?? 0),
+                (string) ($updated['club_name'] ?? 'Votre Club'),
+                $statusLabels[$validated['status']] ?? 'Mise à jour activité',
+                "L'événement « {$updated['title']} » est passé au statut : ".($statusLabels[$validated['status']] ?? $validated['status']).'.',
+                'club_activity_status'
+            );
+        }
+
         return response()->json([
             'success' => true,
             'message' => 'Activité mise à jour.',
@@ -890,7 +930,17 @@ class ClubCommunicationController extends Controller
 
         $this->saveStore($institution, $store);
 
-        // Notify club president by email (Resend Mailable) when poster is reviewed
+        // Notify club president by email (Resend Mailable) + in-app bell notification
+        $this->notifyClubPresident(
+            $store['profiles'],
+            (int) ($updated['club_id'] ?? 0),
+            (string) ($updated['club_name'] ?? 'Club ENCG'),
+            $validated['poster_status'] === 'approved' ? 'Affiche Validée ✓' : 'Correction Affiche demandée',
+            $validated['poster_status'] === 'approved'
+                ? "Votre affiche pour « {$updated['title']} » est conforme à la charte ENCG Fès."
+                : "Corrections demandées sur l'affiche « {$updated['title']} » : ".($updated['poster_feedback'] ?: 'Vérifiez les logos officiels.'),
+            'club_poster_review'
+        );
         $this->sendClubEmailIfConfigured(
             $store['profiles'],
             (int) ($updated['club_id'] ?? 0),
@@ -1460,6 +1510,15 @@ class ClubCommunicationController extends Controller
         array_unshift($store['applications'], $entry);
         $this->saveStore($institution, $store);
 
+        $this->notifyClubPresident(
+            $store['profiles'],
+            $club->id,
+            $club->name,
+            'Nouvelle candidature recrutement',
+            "{$entry['full_name']} ({$entry['filiere']}) souhaite rejoindre le pôle « {$entry['pole']} » de votre club.",
+            'club_recruitment'
+        );
+
         return response()->json([
             'success' => true,
             'message' => "Candidature envoyée au club « {$club->name} » ! Le bureau vous contactera bientôt.",
@@ -1720,6 +1779,14 @@ class ClubCommunicationController extends Controller
         $frontendUrl = rtrim((string) (config('app.frontend_url') ?: config('app.url') ?: 'https://erp.irsale.fr'), '/');
         $emailedCount = 0;
         foreach ($created as $thr) {
+            $this->notifyClubPresident(
+                $store['profiles'],
+                (int) $thr['club_id'],
+                (string) $thr['club_name'],
+                $thr['kind'] === 'form' ? 'Nouveau formulaire à remplir' : 'Nouveau message Agent Communication',
+                "Objet : {$thr['subject']} — Répondez directement depuis votre Espace Mon Club.",
+                'club_message'
+            );
             $sent = $this->sendClubEmailIfConfigured(
                 $store['profiles'],
                 (int) $thr['club_id'],
@@ -1785,6 +1852,15 @@ class ClubCommunicationController extends Controller
         }
 
         $this->saveStore($institution, $store);
+
+        $this->notifyClubPresident(
+            $store['profiles'],
+            (int) ($updated['club_id'] ?? 0),
+            (string) ($updated['club_name'] ?? 'Club ENCG'),
+            'Réponse Service Communication',
+            "Nouvelle réponse sur « {$updated['subject']} » : ".Str::limit((string) $validated['body'], 100),
+            'club_message'
+        );
 
         return response()->json(['success' => true, 'data' => $updated]);
     }
