@@ -52,59 +52,59 @@ export default function MobileBottomNav({ onOpenSidebar }: MobileBottomNavProps)
 
   const navItems: NavItem[] = isStudent
     ? [
-        { label: 'Accueil', path: '/dashboard', icon: LayoutDashboard },
-        { label: 'Emploi', path: '/student/schedule', icon: Calendar },
-        { label: 'Carte QR', path: '/student/card', icon: QrCode, featured: true },
-        { label: 'Notes', path: '/student/grades', icon: BookOpen },
+        { label: t('navigation.home', { defaultValue: 'Accueil' }), path: '/dashboard', icon: LayoutDashboard },
+        { label: t('navigation.schedule', { defaultValue: 'Emploi' }), path: '/student/schedule', icon: Calendar },
+        { label: t('navigation.card_qr', { defaultValue: 'Carte QR' }), path: '/student/card', icon: QrCode, featured: true },
+        { label: t('navigation.grades', { defaultValue: 'Notes' }), path: '/student/grades', icon: BookOpen },
       ]
     : isProfessor
       ? [
-          { label: 'Accueil', path: '/dashboard', icon: LayoutDashboard },
-          { label: 'Emploi', path: '/professor/schedules', icon: Calendar },
-          { label: 'Appel QR', path: '/attendance/manage', icon: ClipboardCheck, featured: true },
-          { label: 'Notes', path: '/professor/grades', icon: BookOpen },
+          { label: t('navigation.home', { defaultValue: 'Accueil' }), path: '/dashboard', icon: LayoutDashboard },
+          { label: t('navigation.schedule', { defaultValue: 'Emploi' }), path: '/professor/schedules', icon: Calendar },
+          { label: t('navigation.attendance', { defaultValue: 'Appel QR' }), path: '/attendance/manage', icon: ClipboardCheck, featured: true },
+          { label: t('navigation.grades', { defaultValue: 'Notes' }), path: '/professor/grades', icon: BookOpen },
         ]
       : isClubComm
         ? [
-            { label: 'Hub Clubs', path: '/dashboard', icon: Award, featured: true },
-            { label: 'Salles', path: '/admin/clubs-room-requests', icon: Building2 },
-            { label: 'Budgets', path: '/admin/club-finance', icon: Wallet },
+            { label: t('navigation.hub_clubs', { defaultValue: 'Hub Clubs' }), path: '/dashboard', icon: Award, featured: true },
+            { label: t('navigation.rooms', { defaultValue: 'Salles' }), path: '/admin/clubs-room-requests', icon: Building2 },
+            { label: t('navigation.budgets', { defaultValue: 'Budgets' }), path: '/admin/club-finance', icon: Wallet },
           ]
         : isScolarite
           ? [
-              { label: 'Accueil', path: '/dashboard', icon: LayoutDashboard },
-              { label: 'Inscriptions', path: '/academic/enrollments', icon: FileSpreadsheet },
-              { label: 'Guichet', path: '/admin/guichet', icon: Stamp, featured: true },
-              { label: 'Examens', path: '/admin/exams', icon: FileCheck2 },
+              { label: t('navigation.home', { defaultValue: 'Accueil' }), path: '/dashboard', icon: LayoutDashboard },
+              { label: t('navigation.enrollments', { defaultValue: 'Inscriptions' }), path: '/academic/enrollments', icon: FileSpreadsheet },
+              { label: t('navigation.desk', { defaultValue: 'Guichet' }), path: '/admin/guichet', icon: Stamp, featured: true },
+              { label: t('navigation.exams', { defaultValue: 'Examens' }), path: '/admin/exams', icon: FileCheck2 },
             ]
           : isHr
             ? [
-                { label: 'Accueil', path: '/dashboard', icon: LayoutDashboard },
-                { label: 'Profs', path: '/professors', icon: Users },
-                { label: 'Cartes Pro', path: '/admin/staff-cards', icon: CreditCard, featured: true },
-                { label: 'Vacataires', path: '/vacataires', icon: Briefcase },
+                { label: t('navigation.home', { defaultValue: 'Accueil' }), path: '/dashboard', icon: LayoutDashboard },
+                { label: t('navigation.professors', { defaultValue: 'Profs' }), path: '/professors', icon: Users },
+                { label: t('navigation.staff_cards', { defaultValue: 'Cartes Pro' }), path: '/admin/staff-cards', icon: CreditCard, featured: true },
+                { label: t('navigation.vacataires', { defaultValue: 'Vacataires' }), path: '/vacataires', icon: Briefcase },
               ]
             : isLibrary
               ? [
-                  { label: 'Accueil', path: '/dashboard', icon: LayoutDashboard },
-                  { label: 'Catalogue', path: '/admin/library', icon: Library, featured: true },
-                  { label: 'Emprunts', path: '/admin/library', icon: BookMarked },
+                  { label: t('navigation.home', { defaultValue: 'Accueil' }), path: '/dashboard', icon: LayoutDashboard },
+                  { label: t('navigation.catalog', { defaultValue: 'Catalogue' }), path: '/admin/library', icon: Library, featured: true },
+                  { label: t('navigation.loans', { defaultValue: 'Emprunts' }), path: '/admin/library', icon: BookMarked },
                 ]
               : isDoctorant
                 ? [
-                    { label: 'Accueil', path: '/dashboard', icon: LayoutDashboard },
+                    { label: t('navigation.home', { defaultValue: 'Accueil' }), path: '/dashboard', icon: LayoutDashboard },
                     { label: 'CEDOC', path: '/cedoc/dashboard', icon: GraduationCap, featured: true },
-                    { label: 'Documents', path: '/student/documents', icon: Stamp },
+                    { label: t('navigation.documents', { defaultValue: 'Documents' }), path: '/student/documents', icon: Stamp },
                   ]
                 : isTopAdmin
                   ? [
-                      { label: 'Pilotage', path: '/dashboard', icon: LayoutDashboard },
-                      { label: 'TAFEM', path: '/admin/tafem', icon: FileSpreadsheet },
-                      { label: 'Guichet', path: '/admin/guichet', icon: Stamp, featured: true },
-                      { label: 'Clubs', path: '/admin/clubs-communication', icon: Award },
+                      { label: t('navigation.home', { defaultValue: 'Pilotage' }), path: '/dashboard', icon: LayoutDashboard },
+                      { label: t('navigation.admissions', { defaultValue: 'TAFEM' }), path: '/admin/tafem', icon: FileSpreadsheet },
+                      { label: t('navigation.desk', { defaultValue: 'Guichet' }), path: '/admin/guichet', icon: Stamp, featured: true },
+                      { label: t('navigation.clubs', { defaultValue: 'Clubs' }), path: '/admin/clubs-communication', icon: Award },
                     ]
                   : [
-                      { label: 'Accueil', path: '/dashboard', icon: LayoutDashboard },
+                      { label: t('navigation.home', { defaultValue: 'Accueil' }), path: '/dashboard', icon: LayoutDashboard },
                     ]
 
   return (
@@ -171,10 +171,10 @@ export default function MobileBottomNav({ onOpenSidebar }: MobileBottomNavProps)
           type="button"
           onClick={onOpenSidebar}
           className="flex flex-col items-center justify-center min-w-0 flex-1 py-1 px-1 sm:px-3 rounded-xl text-[10px] font-semibold text-muted-foreground hover:text-foreground dark:hover:text-slate-200 touch-target select-none min-h-11"
-          aria-label="Ouvrir le menu complet"
+          aria-label={t('navigation.open_menu', { defaultValue: 'Ouvrir le menu' })}
         >
           <Menu className="w-5 h-5 mb-0.5 text-[#0c2340] dark:text-amber-300" />
-          <span>Menu</span>
+          <span>{t('navigation.menu', { defaultValue: 'Menu' })}</span>
         </button>
       </div>
     </nav>

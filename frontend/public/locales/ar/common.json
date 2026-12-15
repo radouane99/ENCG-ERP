@@ -190,7 +190,21 @@
     "open_menu": "فتح القائمة",
     "assistant": "المساعد الذكي",
     "open_assistant": "فتح البحث العام والمساعد الذكي",
-    "account": "قائمة الحساب"
+    "account": "قائمة الحساب",
+    "menu": "القائمة",
+    "card_qr": "بطاقة QR",
+    "clubs": "الأندية",
+    "hub_clubs": "الأندية",
+    "rooms": "القاعات",
+    "budgets": "الميزانية",
+    "enrollments": "التسجيل",
+    "exams": "الامتحانات",
+    "professors": "الأساتذة",
+    "staff_cards": "البطاقات",
+    "vacataires": "الزائرون",
+    "catalog": "الفهرس",
+    "loans": "الإعارات",
+    "documents": "الوثائق"
   },
   "roles": {
     "user": "مستخدم",

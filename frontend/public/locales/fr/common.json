@@ -190,7 +190,21 @@
     "open_menu": "Ouvrir le menu",
     "assistant": "Assistant IA",
     "open_assistant": "Ouvrir la recherche globale et IA",
-    "account": "Menu du compte"
+    "account": "Menu du compte",
+    "menu": "Menu",
+    "card_qr": "Carte QR",
+    "clubs": "Clubs",
+    "hub_clubs": "Hub Clubs",
+    "rooms": "Salles",
+    "budgets": "Budgets",
+    "enrollments": "Inscriptions",
+    "exams": "Examens",
+    "professors": "Profs",
+    "staff_cards": "Cartes Pro",
+    "vacataires": "Vacataires",
+    "catalog": "Catalogue",
+    "loans": "Emprunts",
+    "documents": "Documents"
   },
   "roles": {
     "user": "Utilisateur",
