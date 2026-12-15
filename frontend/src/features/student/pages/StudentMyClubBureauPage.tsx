@@ -9,7 +9,7 @@ import { toast } from 'sonner';
 import { ClubActivityDetailModal } from '@features/admin/components/clubs/ClubActivityDetailModal';
 import {
   CLUB_GENRES,
-  type ClubActivity, type ClubApplication, type ClubBureauMember,
+  type CampusRoom, type ClubActivity, type ClubApplication, type ClubBureauMember,
   type ClubCreationRequest, type ClubEquipmentItem, type ClubMessageThread,
   type ClubPassationRequest, type ClubStat,
 } from '@features/admin/components/clubs/ClubTypes';
@@ -26,6 +26,7 @@ interface MyClubPayload {
   equipment?: ClubEquipmentItem[];
   my_creation_requests?: ClubCreationRequest[];
   passation_requests?: ClubPassationRequest[];
+  campus_rooms?: CampusRoom[];
 }
 
 const BUREAU_ROLES = [
@@ -107,6 +108,7 @@ export const StudentMyClubBureauPage: React.FC = () => {
     start_time: '14:00',
     end_time: '18:00',
     location: 'Amphithéâtre A',
+    external_location: '',
     description: '',
     expected_participants: 100,
     estimated_budget_dh: 3000,
@@ -202,12 +204,24 @@ export const StudentMyClubBureauPage: React.FC = () => {
   const handleCreateActivity = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!data?.club) return;
+    const isExternal = actForm.location === '__EXTERNAL__';
+    const resolvedLocation = isExternal
+      ? (actForm.external_location.trim() ? `Externe — ${actForm.external_location.trim()}` : '')
+      : actForm.location;
+    if (!resolvedLocation) {
+      toast.error('Veuillez préciser le lieu exact de l’événement hors campus.');
+      return;
+    }
     setSaving(true);
     try {
-      await api.post('/student/clubs/activities', { ...actForm, club_id: data.club.id });
+      await api.post('/student/clubs/activities', {
+        ...actForm,
+        location: resolvedLocation,
+        club_id: data.club.id,
+      });
       toast.success('Demande transmise à l’Agent Communication !');
       setShowNewAct(false);
-      setActForm((f) => ({ ...f, title: '', sponsors: '' }));
+      setActForm((f) => ({ ...f, title: '', description: '', sponsors: '', external_location: '' }));
       await loadMyClub();
     } catch {
       toast.error('Impossible d’envoyer la demande.');
@@ -1169,26 +1183,50 @@ export const StudentMyClubBureauPage: React.FC = () => {
                 </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
-                  Lieu / Salle ou Amphithéâtre demandé <span className="text-rose-500">*</span>
-                </label>
-                <input
-                  required
-                  list="encg-club-rooms"
-                  value={actForm.location}
-                  onChange={(e) => setActForm({ ...actForm, location: e.target.value })}
-                  placeholder="Ex: Amphithéâtre A, Salle de Conférences, Hall Principal..."
-                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs"
-                />
-                <datalist id="encg-club-rooms">
-                  <option value="Amphithéâtre A" />
-                  <option value="Amphithéâtre B" />
-                  <option value="Salle de Conférences ENCG Fès" />
-                  <option value="Hall Principal" />
-                  <option value="Terrain Sportif" />
-                  <option value="Hors Campus (Sortie / Visite)" />
-                </datalist>
+              <div className="space-y-2.5">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
+                    Lieu / Salle ou Amphithéâtre ENCG Fès <span className="text-rose-500">*</span>
+                  </label>
+                  <select
+                    required
+                    value={actForm.location}
+                    onChange={(e) => setActForm({ ...actForm, location: e.target.value })}
+                    className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs font-semibold"
+                  >
+                    <optgroup label="Locaux Officiels ENCG Fès">
+                      {(data?.campus_rooms && data.campus_rooms.length > 0
+                        ? data.campus_rooms
+                        : [
+                            { id: 1, name: 'Amphithéâtre A', type: 'amphitheater', capacity: 320 },
+                            { id: 2, name: 'Amphithéâtre B', type: 'amphitheater', capacity: 250 },
+                          ]
+                      ).map((rm) => (
+                        <option key={rm.id} value={rm.name}>
+                          {rm.name}{rm.capacity > 0 ? ` (${rm.capacity} places)` : ''}
+                        </option>
+                      ))}
+                    </optgroup>
+                    <optgroup label="Événement en dehors de l’école">
+                      <option value="__EXTERNAL__">Hors Campus / Événement Externe (Préciser le lieu exact)</option>
+                    </optgroup>
+                  </select>
+                </div>
+
+                {actForm.location === '__EXTERNAL__' && (
+                  <div className="rounded-xl border border-amber-300 dark:border-amber-700/70 bg-amber-50/60 dark:bg-amber-950/20 p-3">
+                    <label className="block text-xs font-bold text-amber-900 dark:text-amber-200 mb-1">
+                      Lieu exact &amp; Adresse hors campus <span className="text-rose-500">*</span>
+                    </label>
+                    <input
+                      required
+                      value={actForm.external_location}
+                      onChange={(e) => setActForm({ ...actForm, external_location: e.target.value })}
+                      placeholder="Ex: Hôtel Marriott Jnan Palace Fès, Chambre de Commerce de Fès, Orphelinat Al Amal..."
+                      className="w-full rounded-xl border border-amber-300 dark:border-amber-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs"
+                    />
+                  </div>
+                )}
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

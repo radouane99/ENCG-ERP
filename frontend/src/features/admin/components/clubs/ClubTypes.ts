@@ -273,6 +273,13 @@ export interface ClubEquipmentItem {
   is_overdue: boolean;
 }
 
+export interface CampusRoom {
+  id: number;
+  name: string;
+  type: string;
+  capacity: number;
+}
+
 export interface HubOverview {
   kpis: {
     active_clubs: number;
@@ -305,6 +312,7 @@ export interface HubOverview {
   equipment: ClubEquipmentItem[];
   creation_requests?: ClubCreationRequest[];
   passation_requests?: ClubPassationRequest[];
+  campus_rooms?: CampusRoom[];
   selected_academic_year?: string;
   available_years?: string[];
 }

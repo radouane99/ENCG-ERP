@@ -600,6 +600,26 @@ class ClubCommunicationController extends Controller
         $passationRequests = array_values($store['passation_requests']);
         $kpiPendingPassations = count(array_filter($passationRequests, fn ($r) => ($r['status'] ?? 'pending') === 'pending'));
 
+        $campusRooms = [];
+        try {
+            if (Schema::hasTable('rooms')) {
+                $campusRooms = DB::table('rooms')
+                    ->orderByRaw("CASE WHEN type = 'amphitheater' THEN 0 ELSE 1 END")
+                    ->orderBy('name')
+                    ->get(['id', 'name', 'type', 'capacity'])
+                    ->map(fn ($r) => [
+                        'id' => (int) $r->id,
+                        'name' => (string) $r->name,
+                        'type' => (string) ($r->type ?? 'classroom'),
+                        'capacity' => (int) ($r->capacity ?? 0),
+                    ])
+                    ->values()
+                    ->all();
+            }
+        } catch (\Throwable) {
+            $campusRooms = [];
+        }
+
         return [
             'kpis' => [
                 'active_clubs' => count(array_filter($rankedClubs, fn ($c) => $c['is_active'])),
@@ -632,6 +652,7 @@ class ClubCommunicationController extends Controller
             'equipment' => $equipment,
             'creation_requests' => $creationRequests,
             'passation_requests' => $passationRequests,
+            'campus_rooms' => $campusRooms,
             'selected_academic_year' => $selectedAcYear,
             'available_years' => $availableYears,
         ];
@@ -3475,6 +3496,7 @@ class ClubCommunicationController extends Controller
                 'equipment' => array_values(array_filter($overview['equipment'], fn ($e) => (int) ($e['loaned_club_id'] ?? 0) === $clubId)),
                 'my_creation_requests' => $myCreationRequests,
                 'passation_requests' => array_values(array_filter($overview['passation_requests'] ?? [], fn ($p) => (int) ($p['club_id'] ?? 0) === $clubId)),
+                'campus_rooms' => $overview['campus_rooms'] ?? [],
             ],
         ]);
     }

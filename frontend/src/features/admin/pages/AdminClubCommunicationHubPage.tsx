@@ -51,6 +51,7 @@ export const AdminClubCommunicationHubPage: React.FC<{ initialTab?: HubTab }> = 
     start_time: '14:00',
     end_time: '18:00',
     location: 'Amphithéâtre A',
+    external_location: '',
     description: '',
     estimated_budget_dh: 0,
     expected_participants: 100,
@@ -148,12 +149,23 @@ export const AdminClubCommunicationHubPage: React.FC<{ initialTab?: HubTab }> = 
       toast.error('Sélectionnez un club.');
       return;
     }
+    const isExternal = actForm.location === '__EXTERNAL__';
+    const resolvedLocation = isExternal
+      ? (actForm.external_location.trim() ? `Externe — ${actForm.external_location.trim()}` : '')
+      : actForm.location;
+    if (!resolvedLocation) {
+      toast.error('Veuillez préciser le lieu exact hors campus.');
+      return;
+    }
     setSaving(true);
     try {
-      await api.post('/clubs/communication/activities', actForm);
+      await api.post('/clubs/communication/activities', {
+        ...actForm,
+        location: resolvedLocation,
+      });
       toast.success('Activité enregistrée !');
       setShowCreateAct(false);
-      setActForm((f) => ({ ...f, title: '', description: '', sponsors: '' }));
+      setActForm((f) => ({ ...f, title: '', description: '', sponsors: '', external_location: '' }));
       await loadOverview();
       setActiveTab('activities');
     } catch {
@@ -712,15 +724,45 @@ export const AdminClubCommunicationHubPage: React.FC<{ initialTab?: HubTab }> = 
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold mb-1">Lieu / Amphithéâtre *</label>
-                <input
+                <label className="block text-xs font-bold mb-1">Lieu / Salle ENCG Fès *</label>
+                <select
                   required
                   value={actForm.location}
                   onChange={(e) => setActForm({ ...actForm, location: e.target.value })}
-                  placeholder="Amphithéâtre A / Hall ENCG"
                   className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm"
-                />
+                >
+                  <optgroup label="Locaux Officiels ENCG Fès">
+                    {(data?.campus_rooms && data.campus_rooms.length > 0
+                      ? data.campus_rooms
+                      : [
+                          { id: 1, name: 'Amphithéâtre A', type: 'amphitheater', capacity: 320 },
+                          { id: 2, name: 'Amphithéâtre B', type: 'amphitheater', capacity: 250 },
+                        ]
+                    ).map((rm) => (
+                      <option key={rm.id} value={rm.name}>
+                        {rm.name}{rm.capacity > 0 ? ` (${rm.capacity} places)` : ''}
+                      </option>
+                    ))}
+                  </optgroup>
+                  <optgroup label="Événement Externe">
+                    <option value="__EXTERNAL__">Hors Campus / Externe (Préciser lieu exact)</option>
+                  </optgroup>
+                </select>
               </div>
+              {actForm.location === '__EXTERNAL__' && (
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-bold text-amber-800 dark:text-amber-300 mb-1">
+                    Lieu exact &amp; Adresse hors campus *
+                  </label>
+                  <input
+                    required
+                    value={actForm.external_location}
+                    onChange={(e) => setActForm({ ...actForm, external_location: e.target.value })}
+                    placeholder="Ex: Hôtel Marriott Jnan Palace Fès, Chambre de Commerce..."
+                    className="w-full rounded-xl border border-amber-300 dark:border-amber-700 bg-amber-50/40 dark:bg-slate-800 px-3 py-2 text-sm"
+                  />
+                </div>
+              )}
               <div>
                 <label className="block text-xs font-bold mb-1">Heure début</label>
                 <input
