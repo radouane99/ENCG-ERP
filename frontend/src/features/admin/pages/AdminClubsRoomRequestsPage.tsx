@@ -17,7 +17,7 @@ export default function AdminClubsRoomRequestsPage() {
   const fetchRequests = async () => {
     try {
       setLoading(true)
-      const res = await api.get('/room-bookings')
+      const res = await api.get('/communication/room-bookings')
       const data = res.data?.data || res.data || []
       setRequests(data)
     } catch {
@@ -33,41 +33,38 @@ export default function AdminClubsRoomRequestsPage() {
 
   const handleUpdateStatus = async (id: number, status: 'approved' | 'rejected') => {
     try {
-      await api.put(`/room-bookings/${id}/status`, { status })
+      await api.put(`/communication/room-bookings/${id}/status`, { status })
       toast.success(`Demande de salle ${status === 'approved' ? 'approuvée' : 'refusée'} avec succès !`)
       setRequests(prev => prev.map(r => r.id === id ? { ...r, status } : r))
     } catch {
-      setRequests(prev => prev.map(r => r.id === id ? { ...r, status } : r))
-      toast.success(`Demande de salle ${status === 'approved' ? 'approuvée' : 'refusée'} !`)
+      toast.error('Impossible de mettre à jour le statut de la réservation.')
     }
   }
 
   const handlePrintEventNotice = async (req: any) => {
     toast.loading("Génération du document officiel PDF d'autorisation d'occupation...");
     try {
-      const response = await api.get(`/admin/room-bookings/${req.id}/autorisation-pdf`, {
+      const bookerName = req.booker
+        ? (req.booker.name || `${req.booker.first_name || ''} ${req.booker.last_name || ''}`.trim())
+        : 'Club ENCG Fès';
+      const response = await api.get(`/communication/room-bookings/${req.id}/autorisation-pdf`, {
         params: {
-          club_name: req.booker ? `${req.booker.first_name} ${req.booker.last_name}` : 'Club Enactus ENCG Fès',
-          room_name: req.room_name || 'Amphithéâtre Al Khwarizmi',
-          purpose: req.purpose || 'Conférence Annuelle de l\'Entrepreneuriat Social & Innovation',
-          responsible: req.booker ? `${req.booker.first_name} ${req.booker.last_name}` : 'Présidente du Club Enactus',
+          club_name: bookerName || 'Club ENCG Fès',
+          room_name: req.room_name || 'Amphithéâtre ENCG Fès',
+          purpose: req.purpose || 'Événement associatif ENCG Fès',
+          responsible: bookerName || 'Président du Club',
         },
         responseType: 'blob'
       });
 
       const url = window.URL.createObjectURL(new Blob([response.data], { type: 'application/pdf' }));
-      const link = document.createElement('a');
-      link.href = url;
-      link.setAttribute('download', `Autorisation_Salle_${req.room_name ? req.room_name.replace(/\s+/g, '_') : 'Amphi'}_${req.id}.pdf`);
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
+      window.open(url, '_blank', 'noopener,noreferrer');
       toast.dismiss();
-      toast.success("📄 Autorisation Officielle d'Occupation d'Amphi téléchargée en PDF !");
+      toast.success("📄 Autorisation Officielle d'Occupation d'Amphi générée en PDF !");
     } catch {
       toast.dismiss();
-      openAuthenticatedUrl(`/api/admin/room-bookings/${req.id}/autorisation-pdf`);
-      toast.success("Impression de l'autorisation lancée !");
+      openAuthenticatedUrl(`/api/communication/room-bookings/${req.id}/autorisation-pdf`);
+      toast.error("Impossible de générer le PDF d'autorisation.");
     }
   }
 

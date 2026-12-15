@@ -1394,8 +1394,9 @@ Route::middleware(['auth:sanctum', 'institution.context', 'role:communication-cl
     Route::post('clubs/communication/messages/{threadId}/reply', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'replyMessageThread']);
     Route::patch('clubs/communication/messages/{threadId}/status', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'updateMessageThreadStatus']);
     Route::get('communication/clubs/{id}/agrement-pdf', [ClubController::class, 'downloadAgrementPdf'])->whereNumber('id');
-    Route::get('communication/room-bookings', [RoomBookingController::class, 'index']);
-    Route::put('communication/room-bookings/{id}/status', [RoomBookingController::class, 'updateStatus']);
+    Route::get('communication/room-bookings', [\App\Http\Controllers\Api\RoomBookingController::class, 'index']);
+    Route::put('communication/room-bookings/{id}/status', [\App\Http\Controllers\Api\RoomBookingController::class, 'updateStatus']);
+    Route::get('communication/room-bookings/{id}/autorisation-pdf', [\App\Http\Controllers\Api\PdfExportController::class, 'exportAutorisationSallePdf']);
 });
 
 // Public QR Attendance Check-In, Feedback, Club Showcase, Recruitment, Awards Vote, TV Kiosk & Club Direct Reply (Zero Login)
