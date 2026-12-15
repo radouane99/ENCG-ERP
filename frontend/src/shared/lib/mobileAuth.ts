@@ -1,15 +1,26 @@
-import { Capacitor } from '@capacitor/core';
-
 const MOBILE_TOKEN_KEY = 'encg_mobile_auth_token_v1';
+
+interface CapacitorGlobal {
+  isNativePlatform?: () => boolean;
+}
 
 /**
  * Returns true strictly inside a native Capacitor Android/iOS APK WebView
  * (where cross-origin SameSite=Lax cookies to https://erp.irsale.fr are blocked by WebView).
+ * Uses the global window.Capacitor bridge injected natively by Capacitor (zero bundler dependency).
  * On standard web browsers, this returns false and auth remains 100% HttpOnly cookies.
  */
 export function isNativeMobileApp(): boolean {
   try {
-    return Capacitor.isNativePlatform();
+    if (typeof window === 'undefined') return false;
+    const cap = (window as unknown as { Capacitor?: CapacitorGlobal }).Capacitor;
+    if (typeof cap?.isNativePlatform === 'function') {
+      return cap.isNativePlatform();
+    }
+    if (window.location.protocol === 'capacitor:') {
+      return true;
+    }
+    return false;
   } catch {
     return false;
   }
