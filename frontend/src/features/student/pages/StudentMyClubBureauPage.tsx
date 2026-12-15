@@ -7,6 +7,7 @@ import {
 import api from '@shared/lib/api';
 import { toast } from 'sonner';
 import { ClubActivityDetailModal } from '@features/admin/components/clubs/ClubActivityDetailModal';
+import { ClubSelect } from '@features/admin/components/clubs/ClubSelect';
 import {
   CLUB_GENRES,
   type CampusRoom, type ClubActivity, type ClubApplication, type ClubBureauMember,
@@ -1130,19 +1131,19 @@ export const StudentMyClubBureauPage: React.FC = () => {
                   <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
                     Nature / Type <span className="text-rose-500">*</span>
                   </label>
-                  <select
+                  <ClubSelect
                     value={actForm.type}
-                    onChange={(e) => setActForm({ ...actForm, type: e.target.value })}
-                    className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs"
-                  >
-                    <option>Conférence / Séminaire</option>
-                    <option>Forum / Salon</option>
-                    <option>Atelier / Formation</option>
-                    <option>Compétition / Hackathon</option>
-                    <option>Table Ronde / Débat</option>
-                    <option>Action Sociale / Caritative</option>
-                    <option>Événement Culturel / Sportif</option>
-                  </select>
+                    onChange={(val) => setActForm({ ...actForm, type: val })}
+                    options={[
+                      { value: 'Conférence / Séminaire', label: 'Conférence / Séminaire' },
+                      { value: 'Forum / Salon', label: 'Forum / Salon' },
+                      { value: 'Atelier / Formation', label: 'Atelier / Formation' },
+                      { value: 'Compétition / Hackathon', label: 'Compétition / Hackathon' },
+                      { value: 'Table Ronde / Débat', label: 'Table Ronde / Débat' },
+                      { value: 'Action Sociale / Caritative', label: 'Action Sociale / Caritative' },
+                      { value: 'Événement Culturel / Sportif', label: 'Événement Culturel / Sportif' },
+                    ]}
+                  />
                 </div>
               </div>
 
@@ -1188,29 +1189,33 @@ export const StudentMyClubBureauPage: React.FC = () => {
                   <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
                     Lieu / Salle ou Amphithéâtre ENCG Fès <span className="text-rose-500">*</span>
                   </label>
-                  <select
-                    required
+                  <ClubSelect
+                    searchable
+                    icon={<MapPin className="w-3.5 h-3.5" />}
                     value={actForm.location}
-                    onChange={(e) => setActForm({ ...actForm, location: e.target.value })}
-                    className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs font-semibold"
-                  >
-                    <optgroup label="Locaux Officiels ENCG Fès">
-                      {(data?.campus_rooms && data.campus_rooms.length > 0
+                    onChange={(val) => setActForm({ ...actForm, location: val })}
+                    options={[
+                      ...(data?.campus_rooms && data.campus_rooms.length > 0
                         ? data.campus_rooms
                         : [
                             { id: 1, name: 'Amphithéâtre A', type: 'amphitheater', capacity: 320 },
                             { id: 2, name: 'Amphithéâtre B', type: 'amphitheater', capacity: 250 },
                           ]
-                      ).map((rm) => (
-                        <option key={rm.id} value={rm.name}>
-                          {rm.name}{rm.capacity > 0 ? ` (${rm.capacity} places)` : ''}
-                        </option>
-                      ))}
-                    </optgroup>
-                    <optgroup label="Événement en dehors de l’école">
-                      <option value="__EXTERNAL__">Hors Campus / Événement Externe (Préciser le lieu exact)</option>
-                    </optgroup>
-                  </select>
+                      ).map((rm) => ({
+                        value: rm.name,
+                        label: rm.name,
+                        badge: rm.capacity > 0 ? `${rm.capacity} places` : undefined,
+                        group: rm.type === 'amphitheater' ? 'Amphithéâtres ENCG Fès' : 'Salles & Laboratoires ENCG Fès',
+                      })),
+                      {
+                        value: '__EXTERNAL__',
+                        label: 'Hors Campus / Événement Externe',
+                        description: 'Préciser le lieu exact & l’adresse ci-dessous',
+                        badge: 'Externe',
+                        group: 'En dehors de l’école',
+                      },
+                    ]}
+                  />
                 </div>
 
                 {actForm.location === '__EXTERNAL__' && (

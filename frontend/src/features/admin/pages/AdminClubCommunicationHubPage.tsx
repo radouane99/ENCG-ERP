@@ -10,6 +10,7 @@ import { ClubActivity, ClubStat, HubOverview } from '../components/clubs/ClubTyp
 import { ClubIdentityTab } from '../components/clubs/ClubIdentityTab';
 import { ClubCalendarTab } from '../components/clubs/ClubCalendarTab';
 import { ClubActivityDetailModal } from '../components/clubs/ClubActivityDetailModal';
+import { ClubSelect } from '../components/clubs/ClubSelect';
 import { ClubGrowthPassationTab } from '../components/clubs/ClubGrowthPassationTab';
 import { ClubMessagingTab } from '../components/clubs/ClubMessagingTab';
 import { ClubEquipmentAndBadgesTab } from '../components/clubs/ClubEquipmentAndBadgesTab';
@@ -725,29 +726,33 @@ export const AdminClubCommunicationHubPage: React.FC<{ initialTab?: HubTab }> = 
               </div>
               <div>
                 <label className="block text-xs font-bold mb-1">Lieu / Salle ENCG Fès *</label>
-                <select
-                  required
+                <ClubSelect
+                  searchable
+                  icon={<MapPin className="w-3.5 h-3.5" />}
                   value={actForm.location}
-                  onChange={(e) => setActForm({ ...actForm, location: e.target.value })}
-                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm"
-                >
-                  <optgroup label="Locaux Officiels ENCG Fès">
-                    {(data?.campus_rooms && data.campus_rooms.length > 0
+                  onChange={(val) => setActForm({ ...actForm, location: val })}
+                  options={[
+                    ...(data?.campus_rooms && data.campus_rooms.length > 0
                       ? data.campus_rooms
                       : [
                           { id: 1, name: 'Amphithéâtre A', type: 'amphitheater', capacity: 320 },
                           { id: 2, name: 'Amphithéâtre B', type: 'amphitheater', capacity: 250 },
                         ]
-                    ).map((rm) => (
-                      <option key={rm.id} value={rm.name}>
-                        {rm.name}{rm.capacity > 0 ? ` (${rm.capacity} places)` : ''}
-                      </option>
-                    ))}
-                  </optgroup>
-                  <optgroup label="Événement Externe">
-                    <option value="__EXTERNAL__">Hors Campus / Externe (Préciser lieu exact)</option>
-                  </optgroup>
-                </select>
+                    ).map((rm) => ({
+                      value: rm.name,
+                      label: rm.name,
+                      badge: rm.capacity > 0 ? `${rm.capacity} places` : undefined,
+                      group: rm.type === 'amphitheater' ? 'Amphithéâtres ENCG Fès' : 'Salles & Laboratoires ENCG Fès',
+                    })),
+                    {
+                      value: '__EXTERNAL__',
+                      label: 'Hors Campus / Événement Externe',
+                      description: 'Préciser le lieu exact & l’adresse ci-dessous',
+                      badge: 'Externe',
+                      group: 'En dehors de l’école',
+                    },
+                  ]}
+                />
               </div>
               {actForm.location === '__EXTERNAL__' && (
                 <div className="sm:col-span-2">
