@@ -3,19 +3,24 @@ import { Toaster } from 'sonner'
 import Sidebar from './Sidebar'
 import Header from './Header'
 import { GlobalSearchModal } from './GlobalSearchModal'
-import { useEffect,useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import ChatbotWidget from '../ui/ChatbotWidget'
 import { ErrorBoundary } from '@shared/components/ui/ErrorBoundary'
 
 import MobileBottomNav from './MobileBottomNav'
 import PwaInstallBanner from './PwaInstallBanner'
 import NetworkStatusBanner from './NetworkStatusBanner'
+import PushNotificationBanner from './PushNotificationBanner'
+import PullToRefresh from './PullToRefresh'
+import MobileQrScannerModal from './MobileQrScannerModal'
 import { cn } from '@shared/lib/utils'
 import { ZelligeCornerWatermark } from './FassiZelligeMotifs'
 
 export default function AppShell() {
   const [searchOpen, setSearchOpen] = useState(false)
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [scannerOpen, setScannerOpen] = useState(false)
+  const mainScrollRef = useRef<HTMLElement | null>(null)
   const location = useLocation()
 
   const isFullWidthPage = location.pathname.startsWith('/admin/grades/pv') || location.pathname.startsWith('/exams/deliberations')
@@ -50,16 +55,22 @@ export default function AppShell() {
       <div className="flex flex-col flex-1 min-w-0 overflow-hidden">
         <Header 
           onOpenCommand={() => setSearchOpen(true)} 
-          onOpenSidebar={() => setSidebarOpen(true)} 
+          onOpenSidebar={() => setSidebarOpen(true)}
+          onOpenQrScanner={() => setScannerOpen(true)}
         />
         
         {/* Search Modal */}
         <GlobalSearchModal isOpen={searchOpen} onClose={() => setSearchOpen(false)} />
+
+        {/* 1-Click Campus QR Scanner Modal */}
+        <MobileQrScannerModal isOpen={scannerOpen} onClose={() => setScannerOpen(false)} />
         
-        <main data-design-system="encg" className="erp-workspace relative min-h-0 flex-1 overflow-y-auto p-3 sm:p-4 lg:p-6 pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-8 scroll-smooth">
+        <main ref={mainScrollRef} data-design-system="encg" className="erp-workspace relative min-h-0 flex-1 overflow-y-auto p-3 sm:p-4 lg:p-6 pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-8 scroll-smooth">
+          <PullToRefresh scrollContainerRef={mainScrollRef} />
           <ZelligeCornerWatermark side="end" />
           <div className={cn("relative z-10 mx-auto animate-fade-in", isFullWidthPage ? "max-w-none w-full px-0" : "max-w-7xl")}>
             <NetworkStatusBanner />
+            <PushNotificationBanner />
             <PwaInstallBanner />
             <ErrorBoundary>
               <Outlet />

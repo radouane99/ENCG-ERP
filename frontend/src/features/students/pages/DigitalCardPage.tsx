@@ -10,9 +10,17 @@ import {
   Maximize2,
   RotateCw,
   ShieldCheck,
+  WifiOff,
   X,
 } from 'lucide-react';
 import api from '@/shared/lib/api';
+import { useAuthStore } from '@/stores/authStore';
+import {
+  buildUserCacheKey,
+  formatOfflineSyncTime,
+  loadOfflineCache,
+  saveOfflineCache,
+} from '@shared/lib/offlineCache';
 import StudentCardCreator from '../components/StudentCardCreator';
 import {
   KhatamStar,
@@ -26,18 +34,36 @@ import {
 import { cn } from '@shared/lib/utils';
 
 export default function DigitalCardPage() {
+  const { user } = useAuthStore();
   const [flipped, setFlipped] = useState(false);
   const [secondsLeft, setSecondsLeft] = useState(30);
   const [showGateModal, setShowGateModal] = useState(false);
   const [tilt, setTilt] = useState({ rotateX: 0, rotateY: 0, glareX: 50, glareY: 50, active: false });
+  const [offlineSyncAt, setOfflineSyncAt] = useState<string | null>(null);
+
+  const cardCacheKey = buildUserCacheKey('student_card', user?.id);
 
   const { data: cardData, isLoading, refetch } = useQuery({
-    queryKey: ['student-card'],
-    queryFn: () =>
-      api
-        .get('/v1/mobile/student/card')
-        .then((res) => res.data?.data ?? null)
-        .catch(() => null),
+    queryKey: ['student-card', user?.id],
+    initialData: () => loadOfflineCache<any>(cardCacheKey)?.data ?? undefined,
+    queryFn: async () => {
+      try {
+        const res = await api.get('/v1/mobile/student/card');
+        const payload = res.data?.data ?? null;
+        if (payload) {
+          saveOfflineCache(cardCacheKey, payload);
+          setOfflineSyncAt(null);
+        }
+        return payload;
+      } catch {
+        const cached = loadOfflineCache<any>(cardCacheKey);
+        if (cached?.data) {
+          setOfflineSyncAt(cached.cachedAt);
+          return cached.data;
+        }
+        return null;
+      }
+    },
     refetchInterval: 29000,
   });
 
@@ -121,6 +147,16 @@ export default function DigitalCardPage() {
 
   return (
     <>
+      {offlineSyncAt && (
+        <div className="max-w-4xl mx-auto mb-3 px-4">
+          <div className="flex items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs font-medium text-amber-900 dark:border-amber-700/60 dark:bg-amber-950/60 dark:text-amber-200">
+            <WifiOff className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+            <span>
+              Carte affichée en mode hors-ligne (synchronisée le {formatOfflineSyncTime(offlineSyncAt)}). Votre QR permanent reste valide au contrôle campus.
+            </span>
+          </div>
+        </div>
+      )}
       <style>{`
         @media print {
           @page { size: A4 portrait; margin: 12mm; }

@@ -10,7 +10,8 @@ ListFilter,
 Download,
 Eye,
 X,
-ExternalLink
+ExternalLink,
+WifiOff
 } from 'lucide-react';
 import { cn } from '@shared/lib/utils';
 import { useQuery } from '@tanstack/react-query';
@@ -18,6 +19,12 @@ import api from '@/shared/lib/api';
 import { Spinner } from '@shared/components/ui/Spinner';
 import { toast } from 'sonner';
 import { useAuthStore } from '@/stores/authStore';
+import {
+  buildUserCacheKey,
+  formatOfflineSyncTime,
+  loadOfflineCache,
+  saveOfflineCache,
+} from '@shared/lib/offlineCache';
 
 interface ScheduleSession {
   id: number | string;
@@ -56,6 +63,10 @@ export default function StudentSchedule() {
   const { user } = useAuthStore();
   const [viewMode, setViewMode] = useState<'matrix' | 'cards'>('matrix');
   const [selectedDay, setSelectedDay] = useState<string>('all');
+  const [offlineSyncAt, setOfflineSyncAt] = useState<string | null>(null);
+
+  const scheduleCacheKey = buildUserCacheKey('student_schedule', user?.id);
+  const dashCacheKey = buildUserCacheKey('student_schedule_dash', user?.id);
 
   const currentDate = new Date().toLocaleDateString('fr-FR', {
     weekday: 'long',
@@ -64,12 +75,19 @@ export default function StudentSchedule() {
     year: 'numeric'
   }).toUpperCase();
 
-  // Fetch real student info & sub-group from backend
+  // Fetch real student info & sub-group from backend (with offline fallback)
   const { data: dashboardData } = useQuery({
-    queryKey: ['student-stats-schedule'],
+    queryKey: ['student-stats-schedule', user?.id],
+    initialData: () => loadOfflineCache<any>(dashCacheKey)?.data ?? undefined,
     queryFn: async () => {
-      const res = await api.get('/student-portal/dashboard');
-      return res.data?.data;
+      try {
+        const res = await api.get('/student-portal/dashboard');
+        const payload = res.data?.data;
+        if (payload) saveOfflineCache(dashCacheKey, payload);
+        return payload;
+      } catch {
+        return loadOfflineCache<any>(dashCacheKey)?.data ?? null;
+      }
     },
     staleTime: 60000,
   });
@@ -90,13 +108,26 @@ export default function StudentSchedule() {
   const studentFiliere = `ENCG Grande École • S${semesterNum} ${filiereRaw}`;
   const studentFiliereName = studentFiliere;
 
-  // 1. Fetch Schedule from backend API (100% Live DB Data)
+  // 1. Fetch Schedule from backend API (100% Live DB Data + Offline Cache for Amphitheaters)
   const { data: scheduleData, isLoading, refetch, isFetching } = useQuery({
-    queryKey: ['student-schedule'],
+    queryKey: ['student-schedule', user?.id],
+    initialData: () => loadOfflineCache<any[]>(scheduleCacheKey)?.data ?? undefined,
     retry: 1,
     queryFn: async () => {
-      const res = await api.get('/v1/student-portal/schedule');
-      return res.data?.data ?? [];
+      try {
+        const res = await api.get('/v1/student-portal/schedule');
+        const rows = res.data?.data ?? [];
+        saveOfflineCache(scheduleCacheKey, rows);
+        setOfflineSyncAt(null);
+        return rows;
+      } catch (err) {
+        const cached = loadOfflineCache<any[]>(scheduleCacheKey);
+        if (cached?.data) {
+          setOfflineSyncAt(cached.cachedAt);
+          return cached.data;
+        }
+        throw err;
+      }
     },
     staleTime: 60000,
   });
@@ -262,6 +293,14 @@ export default function StudentSchedule() {
 
   return (
     <div className="space-y-6 font-sans animate-in fade-in duration-500 text-foreground pb-20">
+      {offlineSyncAt && (
+        <div className="flex items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs font-medium text-amber-900 dark:border-amber-700/60 dark:bg-amber-950/60 dark:text-amber-200">
+          <WifiOff className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+          <span>
+            Emploi du temps hors-ligne (dernière synchronisation : {formatOfflineSyncTime(offlineSyncAt)}). Tirer vers le bas dès que la connexion revient pour actualiser.
+          </span>
+        </div>
+      )}
       
       {/* ── Executive Top Cockpit Header (Fully Responsive) ── */}
       <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 border-b border-slate-200/80 dark:border-border pb-5">

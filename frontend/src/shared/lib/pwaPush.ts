@@ -47,8 +47,8 @@ export async function showNativePwaNotification(
       if (registration && typeof registration.showNotification === 'function') {
         await registration.showNotification(title, {
           body,
-          icon: '/pwa-icon.svg',
-          badge: '/pwa-icon.svg',
+          icon: '/pwa-192x192.png',
+          badge: '/pwa-192x192.png',
           tag: `encg-push-${Date.now()}`,
           data: { url: actionUrl || '/notifications' },
         });
@@ -60,10 +60,16 @@ export async function showNativePwaNotification(
   }
 
   try {
-    new Notification(title, {
+    const notif = new Notification(title, {
       body,
-      icon: '/favicon.ico',
+      icon: '/pwa-192x192.png',
     });
+    if (actionUrl) {
+      notif.onclick = () => {
+        window.focus();
+        window.location.assign(actionUrl);
+      };
+    }
     return true;
   } catch {
     return false;

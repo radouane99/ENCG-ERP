@@ -65,11 +65,23 @@ export default defineConfig({
             warnings: [],
           }
         }],
-        runtimeCaching: [{
-          urlPattern: /\/assets\/.*\.js$/,
-          handler: 'CacheFirst',
-          options: { cacheName: 'encg-feature-scripts', expiration: { maxEntries: 128, maxAgeSeconds: 30 * 24 * 60 * 60 } },
-        }],
+        runtimeCaching: [
+          {
+            urlPattern: /\/assets\/.*\.js$/,
+            handler: 'CacheFirst',
+            options: { cacheName: 'encg-feature-scripts', expiration: { maxEntries: 128, maxAgeSeconds: 30 * 24 * 60 * 60 } },
+          },
+          {
+            urlPattern: /\/api\/(v1\/student-portal\/schedule|v1\/mobile\/student\/card|student-portal\/dashboard)/,
+            handler: 'NetworkFirst',
+            options: {
+              cacheName: 'encg-campus-offline-api',
+              networkTimeoutSeconds: 4,
+              expiration: { maxEntries: 32, maxAgeSeconds: 7 * 24 * 60 * 60 },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+        ],
       },
     })
   ],

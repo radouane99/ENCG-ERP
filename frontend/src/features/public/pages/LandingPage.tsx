@@ -33,6 +33,7 @@ import PublicAdmissionsInformation from '../components/PublicAdmissionsInformati
 import { usePublicPortal } from '../api/usePublicPortal';
 import AdmissionCalendarPanel from '../components/AdmissionCalendarPanel';
 import TafemAdmissibilitySection from '@features/public/components/TafemAdmissibilitySection';
+import MobileAppDownloadSection from '../components/MobileAppDownloadSection';
 import {
   KhatamStar,
   ZelligeCornerWatermark,
@@ -1169,6 +1170,9 @@ export default function LandingPage() {
             </div>
           </div>
         </section>
+
+        {/* ── Official ENCG Fès Mobile App Download & QR Code Section ── */}
+        <MobileAppDownloadSection lang={lang} isRTL={isRTL} />
       </main>
 
       {/* ── Institutional University Footer with Fassi Zellij Heritage ── */}

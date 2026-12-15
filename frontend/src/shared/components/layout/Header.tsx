@@ -4,7 +4,7 @@ import { useNavigate,useLocation } from 'react-router-dom'
 import { useAuthStore } from '@stores/authStore'
 import {
 Search,LogOut,User,Menu,ChevronDown,
-Compass,Settings,Command
+Compass,Settings,Command,ScanLine
 } from 'lucide-react'
 import { cn } from '@shared/lib/utils'
 import { ThemeToggle } from './ThemeToggle'
@@ -18,9 +18,10 @@ import { ADMIN_ROLES, userCanAccessRoles } from '@shared/lib/routeAccess'
 interface HeaderProps {
   onOpenCommand?: () => void;
   onOpenSidebar?: () => void;
+  onOpenQrScanner?: () => void;
 }
 
-export default function Header({ onOpenCommand, onOpenSidebar }: HeaderProps) {
+export default function Header({ onOpenCommand, onOpenSidebar, onOpenQrScanner }: HeaderProps) {
   const { t } = useTranslation(['common', 'pages'])
   const { user, logout } = useAuthStore()
   const navigate = useNavigate()
@@ -112,6 +113,18 @@ export default function Header({ onOpenCommand, onOpenSidebar }: HeaderProps) {
         </div>
         
         {/* Utilities */}
+        {onOpenQrScanner && (
+          <button
+            type="button"
+            onClick={onOpenQrScanner}
+            className="inline-flex items-center justify-center gap-1.5 p-2 sm:px-2.5 sm:py-1.5 rounded-xl text-[#0c2340] dark:text-amber-300 bg-[#0c2340]/5 dark:bg-amber-400/10 hover:bg-[#0c2340]/10 dark:hover:bg-amber-400/20 border border-[#0c2340]/15 dark:border-amber-400/20 transition-all active:scale-95 cursor-pointer shrink-0"
+            aria-label="Scanner QR Campus"
+            title="Scanner QR Campus (Cartes, Présence, Certificats)"
+          >
+            <ScanLine className="w-4 h-4 shrink-0" />
+            <span className="hidden xl:inline text-xs font-bold">Scan QR</span>
+          </button>
+        )}
         <RoleContextSwitcher />
         <LanguageSwitcher />
         <ThemeToggle />
