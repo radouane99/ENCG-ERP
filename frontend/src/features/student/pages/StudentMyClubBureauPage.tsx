@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   Calendar, CheckCircle2, ClipboardList, ExternalLink, FileText, Image as ImageIcon, MapPin,
-  MessageSquare, Package, Plus, QrCode, RefreshCw, Send, ShieldCheck, Sparkles, Trash2,
+  MessageSquare, Package, Palette, Plus, QrCode, RefreshCw, Send, ShieldCheck, Sparkles, Stamp, Trash2,
   Trophy, Upload, UserCheck, UserPlus, Users, Wallet, X,
 } from 'lucide-react';
 import api from '@shared/lib/api';
@@ -35,15 +35,31 @@ const BUREAU_ROLES = [
   { key: 'events_lead', label: 'Resp. Événementiel & Logistique' },
 ];
 
+const CERT_PRESETS = [
+  { id: 'royal_fassi', label: 'Royal Fassi', primary: '#0c2340', accent: '#c59b27' },
+  { id: 'emeraude', label: 'Émeraude Impériale', primary: '#064e3b', accent: '#d4a017' },
+  { id: 'bordeaux', label: 'Bordeaux Prestige', primary: '#581c2c', accent: '#d4a017' },
+  { id: 'saphir', label: 'Saphir Moderne', primary: '#1e3a8a', accent: '#0284c7' },
+  { id: 'obsidienne', label: 'Obsidienne & Or', primary: '#111827', accent: '#eab308' },
+];
+
 export const StudentMyClubBureauPage: React.FC = () => {
   const [data, setData] = useState<MyClubPayload | null>(null);
   const [loading, setLoading] = useState(true);
-  const [tab, setTab] = useState<'activities' | 'messages' | 'bureau' | 'applications'>('activities');
+  const [tab, setTab] = useState<'activities' | 'messages' | 'bureau' | 'design' | 'applications'>('activities');
   const [selectedActivityId, setSelectedActivityId] = useState<string | null>(null);
   const [showNewAct, setShowNewAct] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [uploadingStamp, setUploadingStamp] = useState(false);
   const [replyBodies, setReplyBodies] = useState<Record<string, string>>({});
   const [formAnswers, setFormAnswers] = useState<Record<string, Record<string, string>>>({});
+  const [certTheme, setCertTheme] = useState({
+    preset: 'royal_fassi',
+    primary_color: '#0c2340',
+    accent_color: '#c59b27',
+    border_style: 'zellige_royal' as 'zellige_royal' | 'zellige_classic' | 'minimal_modern',
+    custom_footer: '',
+  });
 
   // Bureau Editor (for President only)
   const [bureauList, setBureauList] = useState<ClubBureauMember[]>([]);
@@ -84,6 +100,15 @@ export const StudentMyClubBureauPage: React.FC = () => {
       if (payload?.club?.bureau) {
         setBureauList(payload.club.bureau);
       }
+      if (payload?.club?.cert_theme) {
+        setCertTheme({
+          preset: payload.club.cert_theme.preset || 'royal_fassi',
+          primary_color: payload.club.cert_theme.primary_color || '#0c2340',
+          accent_color: payload.club.cert_theme.accent_color || '#c59b27',
+          border_style: payload.club.cert_theme.border_style || 'zellige_royal',
+          custom_footer: payload.club.cert_theme.custom_footer || '',
+        });
+      }
     } catch {
       toast.error('Impossible de charger votre Espace Bureau de Club.');
     } finally {
@@ -107,6 +132,36 @@ export const StudentMyClubBureauPage: React.FC = () => {
       toast.error('Impossible d’envoyer la demande de création.');
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleSaveCertTheme = async () => {
+    setSaving(true);
+    try {
+      await api.put('/student/clubs/my-club/certificate-theme', certTheme);
+      toast.success('Design Zellige & couleurs des certificats enregistrés !');
+      await loadMyClub();
+    } catch {
+      toast.error('Impossible de sauvegarder le thème.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleUploadStamp = async (file: File) => {
+    setUploadingStamp(true);
+    try {
+      const fd = new FormData();
+      fd.append('stamp', file);
+      await api.post('/student/clubs/my-club/stamp', fd, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      toast.success('Cachet officiel du club enregistré ! Il apparaîtra sur tous vos certificats et autorisations.');
+      await loadMyClub();
+    } catch {
+      toast.error('Échec upload cachet (PNG/JPG max 3 Mo).');
+    } finally {
+      setUploadingStamp(false);
     }
   };
 
@@ -301,7 +356,8 @@ export const StudentMyClubBureauPage: React.FC = () => {
           { id: 'activities' as const, label: `Mes Activités & Affiches (${activities.length})`, icon: Calendar },
           { id: 'messages' as const, label: `Messages & Formulaires Agent (${threads.length})`, icon: MessageSquare },
           { id: 'bureau' as const, label: `Bureau Exécutif (${bureauList.length})`, icon: Users },
-          { id: 'applications' as const, label: `Candidatures Recrutement (${applications.length})`, icon: UserPlus },
+          { id: 'design' as const, label: 'Design Certificat & Cachet', icon: Palette },
+          { id: 'applications' as const, label: `Candidatures (${applications.length})`, icon: UserPlus },
         ].map((t) => {
           const Icon = t.icon;
           return (
@@ -559,7 +615,204 @@ export const StudentMyClubBureauPage: React.FC = () => {
         </div>
       )}
 
-      {/* TAB 4: APPLICATIONS */}
+      {/* TAB 4: STUDIO DESIGN CERTIFICAT & CACHET DU CLUB */}
+      {tab === 'design' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div className="lg:col-span-6 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-4 shadow-sm">
+            <div>
+              <h3 className="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-2">
+                <Palette className="w-4 h-4 text-amber-500" />
+                Studio Personnalisation Certificat &amp; Cachet Officiel
+              </h3>
+              <p className="text-xs text-slate-500">
+                Personnalisez les couleurs, la frise Zellige Fassi et le cachet officiel de votre club pour toutes vos Attestations, Certificats et Autorisations PDF.
+              </p>
+            </div>
+
+            {/* Presets */}
+            <div className="space-y-1.5">
+              <div className="text-xs font-bold text-slate-600 dark:text-slate-300">Thèmes Royaux Prédéfinis</div>
+              <div className="flex flex-wrap gap-2">
+                {CERT_PRESETS.map((pr) => (
+                  <button
+                    key={pr.id}
+                    type="button"
+                    onClick={() => setCertTheme({ ...certTheme, preset: pr.id, primary_color: pr.primary, accent_color: pr.accent })}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold transition ${
+                      certTheme.preset === pr.id
+                        ? 'border-amber-500 bg-amber-50 dark:bg-amber-950/30 text-slate-900 dark:text-white'
+                        : 'border-slate-200 dark:border-slate-700'
+                    }`}
+                  >
+                    <span className="w-3.5 h-3.5 rounded-full" style={{ backgroundColor: pr.primary }} />
+                    <span className="w-3.5 h-3.5 rounded-full" style={{ backgroundColor: pr.accent }} />
+                    {pr.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Custom Colors */}
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-bold mb-1">Couleur Principale</label>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="color"
+                    value={certTheme.primary_color}
+                    onChange={(e) => setCertTheme({ ...certTheme, preset: 'custom', primary_color: e.target.value })}
+                    className="h-9 w-12 rounded-lg border cursor-pointer"
+                  />
+                  <span className="text-xs font-mono text-slate-500">{certTheme.primary_color}</span>
+                </div>
+              </div>
+              <div>
+                <label className="block text-xs font-bold mb-1">Couleur Accent / Or</label>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="color"
+                    value={certTheme.accent_color}
+                    onChange={(e) => setCertTheme({ ...certTheme, preset: 'custom', accent_color: e.target.value })}
+                    className="h-9 w-12 rounded-lg border cursor-pointer"
+                  />
+                  <span className="text-xs font-mono text-slate-500">{certTheme.accent_color}</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Zellige Border Style */}
+            <div>
+              <label className="block text-xs font-bold mb-1">Style de Frise Zellige Fassi</label>
+              <select
+                value={certTheme.border_style}
+                onChange={(e) => setCertTheme({ ...certTheme, border_style: e.target.value as 'zellige_royal' | 'zellige_classic' | 'minimal_modern' })}
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs font-semibold"
+              >
+                <option value="zellige_royal">Zellige Royal (Frise Fassi Haut + Bas)</option>
+                <option value="zellige_classic">Zellige Classique (Frise Fassi Haut)</option>
+                <option value="minimal_modern">Cadre Moderne Épuré</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold mb-1">Mention / Slogan personnalisé (bas de certificat)</label>
+              <input
+                value={certTheme.custom_footer}
+                onChange={(e) => setCertTheme({ ...certTheme, custom_footer: e.target.value })}
+                placeholder="Ex: L'excellence associative au service du leadership"
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs"
+              />
+            </div>
+
+            {/* Stamp Upload */}
+            <div className="rounded-xl border border-dashed border-slate-300 dark:border-slate-700 p-4 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-14 h-14 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center overflow-hidden">
+                  {club.stamp_url ? (
+                    <img src={club.stamp_url} alt="Cachet Club" className="w-full h-full object-contain p-1" />
+                  ) : (
+                    <Stamp className="w-6 h-6 text-slate-400" />
+                  )}
+                </div>
+                <div>
+                  <div className="text-xs font-bold text-slate-900 dark:text-white">Cachet / Tampon Officiel du Club</div>
+                  <div className="text-[11px] text-slate-500">PNG transparent recommandé (apposé sur certificats &amp; autorisations)</div>
+                </div>
+              </div>
+              {canManageOps && (
+                <label className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-[#0c2340] text-xs font-extrabold cursor-pointer">
+                  <Upload className="w-3.5 h-3.5" /> {uploadingStamp ? 'Envoi...' : 'Importer Cachet'}
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    className="hidden"
+                    disabled={uploadingStamp}
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) void handleUploadStamp(f);
+                    }}
+                  />
+                </label>
+              )}
+            </div>
+
+            {canManageOps && (
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => void handleSaveCertTheme()}
+                  className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#0c2340] hover:bg-[#16365f] text-white text-xs font-bold disabled:opacity-50"
+                >
+                  <CheckCircle2 className="w-4 h-4" /> Enregistrer le Design
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Live Certificate Preview */}
+          <div className="lg:col-span-6 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 flex flex-col justify-center gap-3 shadow-sm">
+            <div className="text-xs font-bold uppercase text-slate-500 text-center">Aperçu en direct de votre Certificat PDF</div>
+            <div
+              className="rounded-xl p-2 bg-white shadow-lg mx-auto w-full max-w-lg"
+              style={{ border: `4px solid ${certTheme.primary_color}` }}
+            >
+              <div className="rounded-lg overflow-hidden bg-[#fffdf9]" style={{ border: `2px solid ${certTheme.accent_color}` }}>
+                {certTheme.border_style !== 'minimal_modern' && (
+                  <div
+                    className="h-3 w-full"
+                    style={{
+                      background: `repeating-linear-gradient(45deg, ${certTheme.primary_color} 0px, ${certTheme.primary_color} 8px, ${certTheme.accent_color} 8px, ${certTheme.accent_color} 12px)`,
+                    }}
+                  />
+                )}
+                <div className="p-5 text-center space-y-2.5 text-slate-900">
+                  <div className="text-[9px] font-bold uppercase tracking-wider text-slate-500">
+                    ENCG Fès — USMBA · <span style={{ color: certTheme.accent_color }}>{club.name}</span>
+                  </div>
+                  <div className="text-lg font-black uppercase tracking-widest" style={{ color: certTheme.primary_color }}>
+                    Attestation de Participation
+                  </div>
+                  <div className="w-24 h-1 mx-auto rounded" style={{ backgroundColor: certTheme.accent_color }} />
+                  <div className="text-xs text-slate-600">Décernée à :</div>
+                  <div className="text-base font-extrabold inline-block px-6 pb-1" style={{ color: certTheme.primary_color, borderBottom: `2px solid ${certTheme.accent_color}` }}>
+                    Kenza Berrada
+                  </div>
+                  <div
+                    className="text-[11px] font-bold px-3 py-1.5 rounded bg-white border border-slate-200 inline-block"
+                    style={{ borderLeft: `4px solid ${certTheme.accent_color}`, borderRight: `4px solid ${certTheme.primary_color}`, color: certTheme.primary_color }}
+                  >
+                    « Forum Entreprises &amp; Carrières ENCG Fès »
+                  </div>
+                  <div className="flex items-end justify-between pt-3 px-4 text-[9px]">
+                    <div className="text-center">
+                      {club.stamp_url && <img src={club.stamp_url} alt="Cachet" className="h-10 mx-auto mb-1 object-contain" />}
+                      <div className="w-20 border-t border-slate-400 mx-auto pt-0.5 font-bold" style={{ color: certTheme.primary_color }}>Président</div>
+                    </div>
+                    <div className="w-10 h-10 rounded border flex items-center justify-center text-[8px] font-bold" style={{ borderColor: certTheme.accent_color }}>QR</div>
+                    <div className="text-center">
+                      <div className="w-20 border-t border-slate-400 mx-auto pt-0.5 font-bold" style={{ color: certTheme.primary_color }}>Direction</div>
+                    </div>
+                  </div>
+                  {certTheme.custom_footer && (
+                    <div className="text-[8.5px] italic text-slate-500 pt-1">{certTheme.custom_footer}</div>
+                  )}
+                </div>
+                {certTheme.border_style === 'zellige_royal' && (
+                  <div
+                    className="h-3 w-full"
+                    style={{
+                      background: `repeating-linear-gradient(45deg, ${certTheme.primary_color} 0px, ${certTheme.primary_color} 8px, ${certTheme.accent_color} 8px, ${certTheme.accent_color} 12px)`,
+                    }}
+                  />
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 5: APPLICATIONS */}
       {tab === 'applications' && (
         <div className="space-y-2.5">
           {applications.map((app) => (

@@ -129,6 +129,8 @@ $studentPortalRoutes = function () {
         Route::get('/students-search', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'searchStudents']);
         Route::get('/my-club', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'studentMyClub']);
         Route::put('/my-club/bureau', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'studentUpdateBureau']);
+        Route::post('/my-club/stamp', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'studentMyClubUploadStamp'])->middleware('throttle:uploads');
+        Route::put('/my-club/certificate-theme', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'studentMyClubUpdateCertTheme']);
         Route::patch('/my-club/activities/{activityId}', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'studentMyClubUpdateActivity']);
         Route::post('/my-club/activities/{activityId}/poster', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'studentMyClubUploadPoster'])->middleware('throttle:uploads');
         Route::post('/my-club/activities/{activityId}/expenses', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'studentMyClubAddExpense']);

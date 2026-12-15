@@ -29,6 +29,14 @@ export interface ClubStat {
   slogan: string;
   description: string;
   logo_url: string | null;
+  stamp_url?: string | null;
+  cert_theme?: {
+    preset?: string;
+    primary_color: string;
+    accent_color: string;
+    border_style: 'zellige_royal' | 'zellige_classic' | 'minimal_modern';
+    custom_footer?: string;
+  };
   accent_color: string;
   founded_year: string;
   president_name: string;

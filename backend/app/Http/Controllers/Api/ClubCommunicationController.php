@@ -106,6 +106,25 @@ class ClubCommunicationController extends Controller
         return null;
     }
 
+    private function makeZelligeFriezeDataUri(string $primary = '#0c2340', string $accent = '#c59b27'): string
+    {
+        $p = preg_match('/^#[0-9a-fA-F]{6}$/', $primary) ? $primary : '#0c2340';
+        $a = preg_match('/^#[0-9a-fA-F]{6}$/', $accent) ? $accent : '#c59b27';
+        $tiles = '';
+        for ($i = 0; $i < 24; $i++) {
+            $x = $i * 32;
+            $cx = $x + 16;
+            $tiles .= "<rect x='{$x}' y='0' width='32' height='18' fill='{$p}'/>";
+            $tiles .= "<polygon points='{$cx},2 ".($cx + 6).",9 {$cx},16 ".($cx - 6).",9' fill='{$a}'/>";
+            $tiles .= "<polygon points='{$cx},5 ".($cx + 3).",9 {$cx},13 ".($cx - 3).",9' fill='#ffffff'/>";
+            $tiles .= "<circle cx='".($x + 3)."' cy='9' r='2' fill='#047857'/>";
+            $tiles .= "<circle cx='".($x + 29)."' cy='9' r='2' fill='#b91c1c'/>";
+        }
+        $svg = "<svg xmlns='http://www.w3.org/2000/svg' width='768' height='18' viewBox='0 0 768 18'>{$tiles}</svg>";
+
+        return 'data:image/svg+xml;base64,'.base64_encode($svg);
+    }
+
     private function localAssetToBase64(string $relativePath): ?string
     {
         $full = public_path(ltrim($relativePath, '/'));
@@ -444,6 +463,14 @@ class ClubCommunicationController extends Controller
                 'slogan' => $p['slogan'] ?? '',
                 'description' => $p['description'] ?? ($club->description ?? ''),
                 'logo_url' => $p['logo_url'] ?? ($club->logo_url ?? null),
+                'stamp_url' => $p['stamp_url'] ?? null,
+                'cert_theme' => array_merge([
+                    'preset' => 'royal_fassi',
+                    'primary_color' => '#0c2340',
+                    'accent_color' => '#c59b27',
+                    'border_style' => 'zellige_royal',
+                    'custom_footer' => '',
+                ], is_array($p['cert_theme'] ?? null) ? $p['cert_theme'] : []),
                 'accent_color' => $p['accent_color'] ?? '#0c2340',
                 'founded_year' => $p['founded_year'] ?? '',
                 'president_name' => $p['president_name'] ?? ($club->president_name ?? 'Bureau Exécutif'),
@@ -1336,6 +1363,7 @@ class ClubCommunicationController extends Controller
         $club = collect($overview['clubs'])->firstWhere('id', (int) ($activity['club_id'] ?? 0));
         $ref = 'AUTH-CLUB-'.date('Y').'-'.strtoupper(substr(md5($activityId), 0, 6));
         $verifyUrl = $activity['checkin_url'] ?: (config('app.frontend_url') ?: 'https://erp.irsale.fr');
+        $theme = is_array($club['cert_theme'] ?? null) ? $club['cert_theme'] : ['primary_color' => '#0c2340', 'accent_color' => '#c59b27'];
 
         $pdf = Pdf::loadView('pdf.club_event_authorization', [
             'activity' => $activity,
@@ -1344,6 +1372,9 @@ class ClubCommunicationController extends Controller
             'dateIssued' => now()->format('d/m/Y'),
             'qrBase64' => $this->makeQrDataUri($verifyUrl, 110),
             'clubLogoBase64' => $this->publicImageToBase64($club['logo_url'] ?? null),
+            'clubStampBase64' => $this->publicImageToBase64($club['stamp_url'] ?? null),
+            'zelligeFriezeBase64' => $this->makeZelligeFriezeDataUri((string) ($theme['primary_color'] ?? '#0c2340'), (string) ($theme['accent_color'] ?? '#c59b27')),
+            'certTheme' => $theme,
             'encgLogoBase64' => $this->localAssetToBase64('images/encg-fes-logo.png'),
             'ministryLogoBase64' => $this->localAssetToBase64('images/royaume-maroc-mesrsi.png'),
         ])->setPaper('a4', 'portrait')->setOptions(['isRemoteEnabled' => true]);
@@ -1386,6 +1417,8 @@ class ClubCommunicationController extends Controller
             'name' => $clubModel?->name ?? ($act['club_name'] ?? 'Club ENCG Fès'),
             'slogan' => $prof['slogan'] ?? '',
             'logo_url' => $prof['logo_url'] ?? ($clubModel?->logo_url ?? null),
+            'stamp_url' => $prof['stamp_url'] ?? null,
+            'cert_theme' => is_array($prof['cert_theme'] ?? null) ? $prof['cert_theme'] : [],
             'president_name' => $prof['president_name'] ?? ($clubModel?->president_name ?? 'Président du Club'),
         ];
 
@@ -1411,6 +1444,13 @@ class ClubCommunicationController extends Controller
     ) {
         $frontendUrl = rtrim((string) (config('app.frontend_url') ?: 'https://erp.irsale.fr'), '/');
         $verifyUrl = $frontendUrl.'/evenement/presence/'.($activity['checkin_token'] ?? '');
+        $theme = array_merge([
+            'preset' => 'royal_fassi',
+            'primary_color' => '#0c2340',
+            'accent_color' => '#c59b27',
+            'border_style' => 'zellige_royal',
+            'custom_footer' => '',
+        ], is_array($club['cert_theme'] ?? null) ? $club['cert_theme'] : []);
 
         $pdf = Pdf::loadView('pdf.club_event_certificate', [
             'activity' => $activity,
@@ -1423,6 +1463,9 @@ class ClubCommunicationController extends Controller
             'dateIssued' => now()->format('d/m/Y'),
             'qrBase64' => $this->makeQrDataUri($verifyUrl, 96),
             'clubLogoBase64' => $this->publicImageToBase64($club['logo_url'] ?? null),
+            'clubStampBase64' => $this->publicImageToBase64($club['stamp_url'] ?? null),
+            'zelligeFriezeBase64' => $this->makeZelligeFriezeDataUri((string) $theme['primary_color'], (string) $theme['accent_color']),
+            'certTheme' => $theme,
             'encgLogoBase64' => $this->localAssetToBase64('images/encg-fes-logo.png'),
         ])->setPaper('a4', 'landscape')->setOptions(['isRemoteEnabled' => true]);
 
@@ -2900,6 +2943,93 @@ class ClubCommunicationController extends Controller
         }
 
         return $this->uploadPoster($request, $activityId);
+    }
+
+    public function uploadClubStamp(Request $request, int $clubId): JsonResponse
+    {
+        $request->validate([
+            'stamp' => 'required|image|mimes:png,jpeg,jpg,webp|max:3072',
+        ]);
+
+        Club::findOrFail($clubId);
+        $institution = Institution::find($request->user()->institution_id ?? 1) ?? Institution::first();
+        $store = $this->getStore($institution);
+
+        $file = $request->file('stamp');
+        $ext = strtolower($file->getClientOriginalExtension() ?: 'png');
+        $path = "clubs/stamps/{$clubId}/".Str::uuid().'.'.$ext;
+        Storage::disk('public')->put($path, file_get_contents($file->getRealPath()));
+        $url = '/storage/'.$path;
+
+        $existing = is_array($store['profiles'][(string) $clubId] ?? null) ? $store['profiles'][(string) $clubId] : [];
+        if (! empty($existing['stamp_path'])) {
+            Storage::disk('public')->delete($existing['stamp_path']);
+        }
+        $store['profiles'][(string) $clubId] = array_merge($existing, [
+            'stamp_path' => $path,
+            'stamp_url' => $url,
+            'updated_at' => now()->toIso8601String(),
+        ]);
+        $this->saveStore($institution, $store);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Cachet officiel du club enregistré.',
+            'data' => ['stamp_url' => $url],
+        ], 201);
+    }
+
+    public function studentMyClubUploadStamp(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $institution = Institution::find($user->institution_id ?? 1) ?? Institution::first();
+        $access = $this->resolveClubBureauAccess($institution, $user);
+
+        if (! $access || ! in_array($access['role'], ['president', 'vice_president'], true)) {
+            return response()->json(['success' => false, 'message' => 'Accès réservé au Président ou Vice-Président du club.'], 403);
+        }
+
+        return $this->uploadClubStamp($request, $access['club_id']);
+    }
+
+    public function studentMyClubUpdateCertTheme(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'preset' => 'nullable|string|max:40',
+            'primary_color' => ['required', 'regex:/^#[0-9a-fA-F]{6}$/'],
+            'accent_color' => ['required', 'regex:/^#[0-9a-fA-F]{6}$/'],
+            'border_style' => 'required|in:zellige_royal,zellige_classic,minimal_modern',
+            'custom_footer' => 'nullable|string|max:160',
+        ]);
+
+        $user = $request->user();
+        $institution = Institution::find($user->institution_id ?? 1) ?? Institution::first();
+        $access = $this->resolveClubBureauAccess($institution, $user);
+
+        if (! $access || ! in_array($access['role'], ['president', 'vice_president'], true)) {
+            return response()->json(['success' => false, 'message' => 'Accès réservé au Président ou Vice-Président du club.'], 403);
+        }
+
+        $clubId = $access['club_id'];
+        $store = $this->getStore($institution);
+        $existing = is_array($store['profiles'][(string) $clubId] ?? null) ? $store['profiles'][(string) $clubId] : [];
+        $store['profiles'][(string) $clubId] = array_merge($existing, [
+            'cert_theme' => [
+                'preset' => trim((string) ($validated['preset'] ?? 'custom')),
+                'primary_color' => $validated['primary_color'],
+                'accent_color' => $validated['accent_color'],
+                'border_style' => $validated['border_style'],
+                'custom_footer' => trim((string) ($validated['custom_footer'] ?? '')),
+            ],
+            'updated_at' => now()->toIso8601String(),
+        ]);
+        $this->saveStore($institution, $store);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Thème des certificats et autorisations mis à jour !',
+            'data' => $store['profiles'][(string) $clubId]['cert_theme'],
+        ]);
     }
 
     public function studentMyClubReplyThread(Request $request, string $threadId): JsonResponse

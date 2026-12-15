@@ -1356,6 +1356,7 @@ Route::middleware(['auth:sanctum', 'institution.context', 'role:communication-cl
     Route::patch('clubs/communication/clubs/{clubId}/president', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'assignClubPresident'])->whereNumber('clubId');
     Route::patch('clubs/communication/clubs/{clubId}/profile', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'updateClubProfile'])->whereNumber('clubId');
     Route::post('clubs/communication/clubs/{clubId}/logo', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'uploadClubLogo'])->whereNumber('clubId')->middleware('throttle:uploads');
+    Route::post('clubs/communication/clubs/{clubId}/stamp', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'uploadClubStamp'])->whereNumber('clubId')->middleware('throttle:uploads');
     Route::patch('clubs/communication/clubs/{clubId}/budget', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'updateClubBudget'])->whereNumber('clubId');
     Route::post('clubs/communication/activities', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'storeActivity']);
     Route::patch('clubs/communication/activities/{activityId}', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'updateActivity']);

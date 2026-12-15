@@ -2,73 +2,76 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<title>Autorisation d'Organisation & Fiche Logistique — {{ $activity['title'] ?? 'Événement Club' }}</title>
+@php
+  $primary = $certTheme['primary_color'] ?? '#0c2340';
+  $accent = $certTheme['accent_color'] ?? '#c59b27';
+@endphp
+<title>Autorisation Officielle — {{ $activity['title'] ?? 'Événement Club' }}</title>
 <style>
-  @page { margin: 14mm 14mm 14mm 14mm; size: A4 portrait; }
-  body { font-family: DejaVu Sans, sans-serif; color: #0f172a; font-size: 10.5px; line-height: 1.4; margin: 0; }
-  .zellige-bar { height: 6px; background: #0c2340; border-bottom: 2.5px solid #c59b27; margin-bottom: 10px; }
-  .header-table { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
-  .header-table td { vertical-align: middle; }
-  .title-banner { background: #0c2340; color: #ffffff; padding: 10px 14px; border-radius: 6px; margin-bottom: 12px; }
-  .title-banner h1 { margin: 0; font-size: 14px; letter-spacing: 0.5px; text-transform: uppercase; }
-  .title-banner .sub { font-size: 9.5px; color: #e2c265; margin-top: 3px; }
-  .meta-grid { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
+  @page { margin: 12mm 13mm 12mm 13mm; size: A4 portrait; }
+  body { font-family: DejaVu Sans, sans-serif; color: #0f172a; font-size: 10px; line-height: 1.4; margin: 0; }
+  .zellige-frieze { width: 100%; height: 11px; display: block; margin-bottom: 8px; border-radius: 3px; }
+  .zellige-frieze-bottom { width: 100%; height: 9px; display: block; margin-top: 8px; border-radius: 3px; }
+  .title-banner {
+    background: {{ $primary }};
+    color: #ffffff;
+    padding: 11px 14px;
+    border-radius: 7px;
+    border-bottom: 3px solid {{ $accent }};
+    margin-bottom: 11px;
+  }
+  .title-banner h1 { margin: 0; font-size: 13.5px; letter-spacing: 0.6px; text-transform: uppercase; }
+  .title-banner .sub { font-size: 9px; color: #fde68a; margin-top: 3px; }
+  .meta-grid { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
   .meta-grid td { border: 1px solid #cbd5e1; padding: 6px 8px; vertical-align: top; }
-  .meta-label { font-size: 8.5px; text-transform: uppercase; color: #475569; font-weight: bold; display: block; margin-bottom: 2px; }
-  .meta-val { font-size: 10.5px; font-weight: bold; color: #0c2340; }
-  .section-title { background: #f1f5f9; border-left: 4px solid #0c2340; padding: 5px 9px; font-size: 11px; font-weight: bold; color: #0c2340; margin: 12px 0 6px 0; text-transform: uppercase; }
-  .checklist-table { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
-  .checklist-table td { border: 1px solid #e2e8f0; padding: 5px 8px; width: 25%; font-size: 9.8px; }
+  .meta-label { font-size: 8px; text-transform: uppercase; color: #475569; font-weight: bold; display: block; margin-bottom: 2px; }
+  .meta-val { font-size: 10px; font-weight: bold; color: {{ $primary }}; }
+  .section-title {
+    background: #f8fafc;
+    border-left: 4px solid {{ $accent }};
+    border-bottom: 1px solid #e2e8f0;
+    padding: 5px 9px;
+    font-size: 10px;
+    font-weight: bold;
+    color: {{ $primary }};
+    margin: 10px 0 6px 0;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+  .checklist-table { width: 100%; border-collapse: collapse; margin-bottom: 8px; }
+  .checklist-table td { border: 1px solid #e2e8f0; padding: 5px 8px; width: 25%; font-size: 9.2px; }
   .chk-yes { color: #047857; font-weight: bold; }
   .chk-no { color: #94a3b8; }
-  .data-table { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
-  .data-table th { background: #0c2340; color: #ffffff; font-size: 9px; text-transform: uppercase; padding: 6px 7px; text-align: left; }
-  .data-table td { border: 1px solid #cbd5e1; padding: 5px 7px; font-size: 9.5px; }
-  .badge-ok { display: inline-block; padding: 2px 7px; border-radius: 10px; background: #dcfce7; color: #166534; font-weight: bold; font-size: 9px; }
-  .badge-warn { display: inline-block; padding: 2px 7px; border-radius: 10px; background: #fef3c7; color: #92400e; font-weight: bold; font-size: 9px; }
-  .footer-sign { width: 100%; border-collapse: collapse; margin-top: 16px; }
-  .footer-sign td { width: 33.3%; vertical-align: top; text-align: center; padding: 6px; }
-  .sign-box { border: 1px dashed #94a3b8; border-radius: 6px; height: 64px; margin-top: 5px; }
-  .small-note { font-size: 8.5px; color: #64748b; margin-top: 10px; border-top: 1px solid #e2e8f0; padding-top: 5px; text-align: center; }
+  .data-table { width: 100%; border-collapse: collapse; margin-bottom: 8px; }
+  .data-table th { background: {{ $primary }}; color: #ffffff; font-size: 8.5px; text-transform: uppercase; padding: 6px 7px; text-align: left; }
+  .data-table td { border: 1px solid #cbd5e1; padding: 5px 7px; font-size: 9.2px; }
+  .data-table tr:nth-child(even) td { background: #f8fafc; }
+  .badge-ok { display: inline-block; padding: 2px 7px; border-radius: 10px; background: #dcfce7; color: #166534; font-weight: bold; font-size: 8.5px; }
+  .badge-warn { display: inline-block; padding: 2px 7px; border-radius: 10px; background: #fef3c7; color: #92400e; font-weight: bold; font-size: 8.5px; }
+  .footer-sign { width: 100%; border-collapse: collapse; margin-top: 12px; }
+  .footer-sign td { width: 33.3%; vertical-align: top; text-align: center; padding: 5px; }
+  .sign-box { border: 1px dashed #94a3b8; border-radius: 6px; height: 64px; margin-top: 4px; text-align: center; padding-top: 4px; }
+  .small-note { font-size: 8px; color: #64748b; margin-top: 8px; text-align: center; }
 </style>
 </head>
 <body>
-  <div class="zellige-bar"></div>
-
-  <table class="header-table">
-    <tr>
-      <td style="width: 24%;">
-        @if(!empty($ministryLogoBase64))
-          <img src="{{ $ministryLogoBase64 }}" style="height: 44px;" alt="MESRSI">
-        @else
-          <div style="font-size: 9px; font-weight: bold; color: #0c2340;">ROYAUME DU MAROC<br>MESRSI</div>
-        @endif
-      </td>
-      <td style="width: 52%; text-align: center;">
-        <div style="font-size: 9px; color: #475569; font-weight: bold;">UNIVERSITÉ SIDI MOHAMED BEN ABDELLAH — FÈS</div>
-        <div style="font-size: 12px; color: #0c2340; font-weight: bold; margin-top: 2px;">ÉCOLE NATIONALE DE COMMERCE ET DE GESTION — FÈS</div>
-        <div style="font-size: 9px; color: #b48a1e; font-weight: bold; margin-top: 2px;">SERVICE COMMUNICATION &amp; VIE ASSOCIATIVE</div>
-      </td>
-      <td style="width: 24%; text-align: right;">
-        @if(!empty($encgLogoBase64))
-          <img src="{{ $encgLogoBase64 }}" style="height: 44px;" alt="ENCG Fès">
-        @elseif(!empty($clubLogoBase64))
-          <img src="{{ $clubLogoBase64 }}" style="height: 44px;" alt="Club">
-        @endif
-      </td>
-    </tr>
-  </table>
+  @if(!empty($zelligeFriezeBase64))
+    <img src="{{ $zelligeFriezeBase64 }}" class="zellige-frieze" alt="Zellige Fassi">
+  @endif
 
   <div class="title-banner">
     <table style="width: 100%; border-collapse: collapse;">
       <tr>
         <td>
+          <div style="font-size: 8px; text-transform: uppercase; letter-spacing: 1px; color: #fde68a; font-weight: bold;">
+            ENCG Fès (USMBA) · Service Communication &amp; Vie Associative
+          </div>
           <h1>Autorisation Officielle d'Organisation &amp; Fiche Logistique</h1>
           <div class="sub">Réf. {{ $ref }} &nbsp;|&nbsp; Émise le {{ $dateIssued }} &nbsp;|&nbsp; À présenter au Service Logistique &amp; Sécurité Portail</div>
         </td>
         <td style="width: 56px; text-align: right;">
           @if(!empty($clubLogoBase64))
-            <img src="{{ $clubLogoBase64 }}" style="height: 42px; width: 42px; object-fit: contain; background: #fff; border-radius: 6px; padding: 2px;" alt="Club">
+            <img src="{{ $clubLogoBase64 }}" style="height: 44px; width: 44px; object-fit: contain; background: #fff; border-radius: 7px; padding: 2px;" alt="Club">
           @endif
         </td>
       </tr>
@@ -85,7 +88,7 @@
         <span class="meta-label">Club Organisateur</span>
         <span class="meta-val">{{ $club['name'] ?? $activity['club_name'] }}</span>
         @if(!empty($club['slogan']))
-          <div style="font-size: 8.5px; color: #64748b; font-style: italic;">« {{ $club['slogan'] }} »</div>
+          <div style="font-size: 8px; color: #64748b; font-style: italic;">« {{ $club['slogan'] }} »</div>
         @endif
       </td>
     </tr>
@@ -105,7 +108,7 @@
         <span class="badge-ok">{{ strtoupper($activity['status'] ?? 'APPROUVÉ') }}</span>
         &nbsp;
         <span class="{{ ($activity['poster_status'] ?? '') === 'approved' ? 'badge-ok' : 'badge-warn' }}">
-          Affiche : {{ ($activity['poster_status'] ?? '') === 'approved' ? 'VALIDÉE CHARTE ENCG' : 'EN ATTENTE / NON SOUMISE' }}
+          Affiche : {{ ($activity['poster_status'] ?? '') === 'approved' ? 'VALIDÉE CHARTE ENCG' : 'EN ATTENTE' }}
         </span>
       </td>
       <td>
@@ -132,7 +135,7 @@
     </tr>
   </table>
   @if(!empty($log['notes']))
-    <div style="font-size: 9.5px; background: #f8fafc; border: 1px solid #e2e8f0; padding: 6px 8px; border-radius: 4px; margin-bottom: 8px;">
+    <div style="font-size: 9px; background: #f8fafc; border: 1px solid #e2e8f0; border-left: 3px solid {{ $primary }}; padding: 5px 8px; border-radius: 4px; margin-bottom: 8px;">
       <strong>Consignes logistiques :</strong> {{ $log['notes'] }}
     </div>
   @endif
@@ -141,67 +144,92 @@
   @php
     $guests = is_array($activity['external_guests'] ?? null) ? $activity['external_guests'] : [];
     $speakers = is_array($activity['speakers'] ?? null) ? $activity['speakers'] : [];
+    $seenNames = [];
+    $securityRows = [];
+    foreach ($guests as $g) {
+      $key = mb_strtolower(trim((string) ($g['full_name'] ?? '')));
+      if ($key !== '') {
+        $seenNames[$key] = true;
+        $securityRows[] = [
+          'name' => $g['full_name'] ?? '',
+          'cin' => $g['cin'] ?: 'Invité externe',
+          'org' => $g['organization'] ?: '—',
+          'plate' => $g['vehicle_plate'] ?: 'Piéton',
+        ];
+      }
+    }
+    foreach ($speakers as $sp) {
+      $key = mb_strtolower(trim((string) ($sp['name'] ?? '')));
+      if ($key !== '' && !isset($seenNames[$key])) {
+        $seenNames[$key] = true;
+        $securityRows[] = [
+          'name' => $sp['name'] ?? '',
+          'cin' => 'Intervenant ('.($sp['role'] ?: 'Conférencier').')',
+          'org' => $sp['organization'] ?: '—',
+          'plate' => 'Accès VIP Portail',
+        ];
+      }
+    }
   @endphp
   <table class="data-table">
     <thead>
       <tr>
         <th style="width: 30%;">Nom &amp; Prénom</th>
-        <th style="width: 18%;">C.I.N / Qualité</th>
-        <th style="width: 32%;">Organisme / Entreprise</th>
+        <th style="width: 22%;">C.I.N / Qualité</th>
+        <th style="width: 28%;">Organisme / Entreprise</th>
         <th style="width: 20%;">Matricule Véhicule</th>
       </tr>
     </thead>
     <tbody>
-      @foreach($guests as $g)
+      @forelse($securityRows as $row)
         <tr>
-          <td><strong>{{ $g['full_name'] ?? '' }}</strong></td>
-          <td>{{ $g['cin'] ?: 'Invité externe' }}</td>
-          <td>{{ $g['organization'] ?: '—' }}</td>
-          <td>{{ $g['vehicle_plate'] ?: 'Piéton' }}</td>
+          <td><strong>{{ $row['name'] }}</strong></td>
+          <td>{{ $row['cin'] }}</td>
+          <td>{{ $row['org'] }}</td>
+          <td>{{ $row['plate'] }}</td>
         </tr>
-      @endforeach
-      @foreach($speakers as $sp)
-        <tr>
-          <td><strong>{{ $sp['name'] ?? '' }}</strong></td>
-          <td>Intervenant ({{ $sp['role'] ?: 'Conférencier' }})</td>
-          <td>{{ $sp['organization'] ?: '—' }}</td>
-          <td>Accès VIP Portail</td>
-        </tr>
-      @endforeach
-      @if(count($guests) === 0 && count($speakers) === 0)
+      @empty
         <tr>
           <td colspan="4" style="text-align: center; color: #64748b; font-style: italic;">Aucun invité externe déclaré — Événement strictement interne aux étudiants ENCG Fès.</td>
         </tr>
-      @endif
+      @endforelse
     </tbody>
   </table>
 
   <table class="footer-sign">
     <tr>
       <td>
-        <div style="font-weight: bold; color: #0c2340; font-size: 9.5px;">Le Président du Club</div>
-        <div style="font-size: 8.5px; color: #64748b;">{{ $club['president_name'] ?? 'Bureau Exécutif' }}</div>
-        <div class="sign-box"></div>
+        <div style="font-weight: bold; color: {{ $primary }}; font-size: 9.2px;">Le Président du Club</div>
+        <div style="font-size: 8px; color: #64748b;">{{ $club['president_name'] ?? 'Bureau Exécutif' }}</div>
+        <div class="sign-box">
+          @if(!empty($clubStampBase64))
+            <img src="{{ $clubStampBase64 }}" style="height: 54px; max-width: 110px; object-fit: contain;" alt="Cachet Club">
+          @endif
+        </div>
       </td>
       <td>
-        <div style="font-weight: bold; color: #0c2340; font-size: 9.5px;">Agent Communication &amp; Clubs</div>
-        <div style="font-size: 8.5px; color: #64748b;">Visa Conformité &amp; Logistique</div>
-        <div class="sign-box" style="padding-top: 4px;">
+        <div style="font-weight: bold; color: {{ $primary }}; font-size: 9.2px;">Agent Communication &amp; Clubs</div>
+        <div style="font-size: 8px; color: #64748b;">Visa Conformité &amp; Logistique</div>
+        <div class="sign-box">
           @if(!empty($qrBase64))
             <img src="{{ $qrBase64 }}" style="height: 54px;" alt="QR">
           @endif
         </div>
       </td>
       <td>
-        <div style="font-weight: bold; color: #0c2340; font-size: 9.5px;">La Direction — ENCG Fès</div>
-        <div style="font-size: 8.5px; color: #64748b;">Cachet &amp; Accord Définitif</div>
+        <div style="font-weight: bold; color: {{ $primary }}; font-size: 9.2px;">La Direction — ENCG Fès</div>
+        <div style="font-size: 8px; color: #64748b;">Cachet &amp; Accord Définitif</div>
         <div class="sign-box"></div>
       </td>
     </tr>
   </table>
 
+  @if(!empty($zelligeFriezeBase64))
+    <img src="{{ $zelligeFriezeBase64 }}" class="zellige-frieze-bottom" alt="Zellige Fassi">
+  @endif
+
   <div class="small-note">
-    ENCG Fès — Université Sidi Mohamed Ben Abdellah (USMBA) · Route d'Immouzer, B.P. A81, Fès · Document officiel généré par ENCG ERP ({{ $ref }}).
+    ENCG Fès — Université Sidi Mohamed Ben Abdellah (USMBA) · Route d'Immouzer, B.P. A81, Fès · Réf. {{ $ref }}
   </div>
 </body>
 </html>
