@@ -15,6 +15,7 @@ import PullToRefresh from './PullToRefresh'
 import MobileQrScannerModal from './MobileQrScannerModal'
 import MobilePinLock from './MobilePinLock'
 import { clearUserPin, hasUserPin } from '@shared/lib/mobilePin'
+import { useAndroidBackButton } from '@shared/hooks/useAndroidBackButton'
 import { useAuthStore } from '@stores/authStore'
 import { toast } from 'sonner'
 import { cn } from '@shared/lib/utils'
@@ -37,6 +38,7 @@ export default function AppShell() {
   })
   const mainScrollRef = useRef<HTMLElement | null>(null)
   const location = useLocation()
+  useAndroidBackButton()
 
   useEffect(() => {
     setPinEnabled(hasUserPin(user?.id))

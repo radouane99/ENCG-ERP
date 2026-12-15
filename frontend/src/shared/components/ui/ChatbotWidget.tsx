@@ -142,7 +142,7 @@ export default function ChatbotWidget() {
         type="button"
         onClick={() => setIsOpen(!isOpen)}
         className={cn(
-          'fixed bottom-[calc(4.25rem+env(safe-area-inset-bottom))] end-4 lg:bottom-6 lg:end-6 z-50 h-12 w-12 rounded-xl shadow-md flex items-center justify-center transition-colors cursor-pointer border',
+          'fixed bottom-[calc(5.15rem+env(safe-area-inset-bottom))] end-3 lg:bottom-6 lg:end-6 z-40 h-11 w-11 lg:h-12 lg:w-12 rounded-2xl shadow-lg flex items-center justify-center transition-all cursor-pointer border',
           isOpen
             ? 'bg-card text-foreground border-border hover:bg-muted'
             : 'bg-[#0B1F3F] hover:bg-[#133A72] text-white border-[#DFA642]/45'
@@ -159,7 +159,7 @@ export default function ChatbotWidget() {
 
       {/* Institutional Assistance Panel */}
       {isOpen && (
-        <div className="fixed bottom-[calc(8rem+env(safe-area-inset-bottom))] end-4 lg:bottom-20 lg:end-6 z-50 h-[560px] max-h-[calc(100dvh-9rem-env(safe-area-inset-bottom))] lg:max-h-[calc(100dvh-7rem)] w-96 max-w-[calc(100vw-2rem)] bg-card rounded-xl shadow-lg border border-border flex flex-col overflow-hidden animate-in slide-in-from-bottom-4 duration-200">
+        <div className="fixed bottom-[calc(8.75rem+env(safe-area-inset-bottom))] end-3 lg:bottom-20 lg:end-6 z-50 h-[560px] max-h-[calc(100dvh-10rem-env(safe-area-inset-bottom))] lg:max-h-[calc(100dvh-7rem)] w-96 max-w-[calc(100vw-1.5rem)] bg-card rounded-xl shadow-lg border border-border flex flex-col overflow-hidden animate-in slide-in-from-bottom-4 duration-200">
           <ZelligeFrieze height={5} />
 
           {/* Header Banner */}
