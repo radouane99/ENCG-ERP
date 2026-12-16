@@ -61,27 +61,42 @@ jobs:
         working-directory: ./frontend
         run: npx cap sync android
 
-      - name: 🤖 Compile Android APK (Debug)
+      - name: 🤖 Compile Android APK (Signed Release if Keystore set, else Debug)
         working-directory: ./frontend/android
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           if [ -n "$ANDROID_HOME" ] && [ -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]; then
             yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
           fi
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon || (sleep 10 && ./gradlew assembleDebug --no-daemon)
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$ANDROID_KEYSTORE_PASSWORD" ] && [ -n "$ANDROID_KEY_ALIAS" ]; then
+            echo "🔐 Building Signed Release APK (R8 obfuscated, debuggable=false)..."
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > app/release.keystore
+            export ANDROID_KEYSTORE_PATH="$(pwd)/app/release.keystore"
+            ./gradlew assembleRelease --no-daemon || (sleep 10 && ./gradlew assembleRelease --no-daemon)
+            cp app/build/outputs/apk/release/app-release.apk app/build/outputs/apk/ENCG-Fes-ERP.apk
+          else
+            echo "🧪 No release keystore secret found — building Debug APK..."
+            ./gradlew assembleDebug --no-daemon || (sleep 10 && ./gradlew assembleDebug --no-daemon)
+            cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/ENCG-Fes-ERP.apk
+          fi
 
       - name: 📤 Upload ENCG-Fes-ERP.apk Artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: ENCG-Fes-ERP-Android-APK
-          path: frontend/android/app/build/outputs/apk/debug/app-debug.apk
+          path: frontend/android/app/build/outputs/apk/ENCG-Fes-ERP.apk
           retention-days: 30
 
       - name: 🚀 Publish Direct 1-Click APK Download (GitHub Release mobile-latest)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          cp frontend/android/app/build/outputs/apk/debug/app-debug.apk ENCG-Fes-ERP.apk
+          cp frontend/android/app/build/outputs/apk/ENCG-Fes-ERP.apk ENCG-Fes-ERP.apk
           if gh release view mobile-latest >/dev/null 2>&1; then
             gh release upload mobile-latest ENCG-Fes-ERP.apk --clobber
           else

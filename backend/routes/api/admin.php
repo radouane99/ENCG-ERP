@@ -1408,6 +1408,11 @@ Route::prefix('admin/global-control')
     ->middleware(['auth:sanctum', 'institution.context', 'role:admin|super-admin|super_admin|institution-admin|institution_admin|director'])
     ->group(function () {
         Route::get('overview', [AdminGlobalControlController::class, 'overview']);
+        Route::get('system-health', [AdminGlobalControlController::class, 'systemHealth']);
+        Route::post('backup-now', [AdminGlobalControlController::class, 'triggerBackup']);
+        Route::get('backups/{filename}/download', [AdminGlobalControlController::class, 'downloadBackup']);
+        Route::post('enforce-admin-2fa', [AdminGlobalControlController::class, 'enforceAdmin2fa']);
+        Route::get('cndp-audit-pdf', [AdminGlobalControlController::class, 'exportCndpAuditPdf']);
         Route::get('export-csv', [AdminGlobalControlController::class, 'exportSessionsCsv']);
         Route::post('maintenance', [AdminGlobalControlController::class, 'updateMaintenance']);
         Route::post('broadcast', [AdminGlobalControlController::class, 'updateBroadcast']);

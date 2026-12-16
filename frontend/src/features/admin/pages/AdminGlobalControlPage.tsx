@@ -39,6 +39,7 @@ import { toast } from 'sonner';
 import api from '@shared/lib/api';
 import { cn } from '@shared/lib/utils';
 import { KhatamStar, ZelligeFrieze } from '@shared/components/layout/FassiZelligeMotifs';
+import GlobalSystemSecurityPanel from '../components/GlobalSystemSecurityPanel';
 
 interface SessionUser {
   id: number;
@@ -1350,6 +1351,9 @@ export default function AdminGlobalControlPage() {
           </div>
         </div>
       )}
+
+      {/* Live Infrastructure Health, DB Backups, Admin 2FA Policy & CNDP 09-08 PDF Report */}
+      <GlobalSystemSecurityPanel />
 
       {/* Suspend User Confirmation Modal */}
       {suspendTarget && (

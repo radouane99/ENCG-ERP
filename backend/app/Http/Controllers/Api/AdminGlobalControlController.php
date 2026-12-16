@@ -10,12 +10,16 @@ use App\Models\FailedLoginAttempt;
 use App\Models\SiteVisitSession;
 use App\Models\User;
 use App\Services\Security\GeoIpResolver;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AdminGlobalControlController extends Controller
@@ -652,5 +656,288 @@ class AdminGlobalControlController extends Controller
         }, $filename, [
             'Content-Type' => 'text/csv; charset=UTF-8',
         ]);
+    }
+
+    /**
+     * Live Infrastructure Health, 2FA Administration Compliance & Backup Inventory.
+     */
+    public function systemHealth(): JsonResponse
+    {
+        // 1. Database ping + size
+        $dbStart = microtime(true);
+        $dbStatus = 'ok';
+        $dbSizeMb = null;
+        try {
+            DB::select('SELECT 1');
+            if (DB::getDriverName() === 'pgsql') {
+                $row = DB::selectOne('SELECT pg_database_size(current_database()) AS size_bytes');
+                if ($row && isset($row->size_bytes)) {
+                    $dbSizeMb = round(((int) $row->size_bytes) / (1024 * 1024), 2);
+                }
+            }
+        } catch (\Throwable) {
+            $dbStatus = 'error';
+        }
+        $dbLatencyMs = round((microtime(true) - $dbStart) * 1000, 1);
+
+        // 2. Cache / Redis ping
+        $cacheStart = microtime(true);
+        $cacheStatus = 'ok';
+        try {
+            $probeKey = 'encg_health_probe_'.Str::random(8);
+            Cache::put($probeKey, 'ok', 10);
+            $cacheStatus = Cache::get($probeKey) === 'ok' ? 'ok' : 'degraded';
+            Cache::forget($probeKey);
+        } catch (\Throwable) {
+            $cacheStatus = 'error';
+        }
+        $cacheLatencyMs = round((microtime(true) - $cacheStart) * 1000, 1);
+
+        // 3. Disk space
+        $storagePath = storage_path();
+        $diskFree = @disk_free_space($storagePath) ?: 0;
+        $diskTotal = @disk_total_space($storagePath) ?: 1;
+        $diskUsedPct = round((($diskTotal - $diskFree) / max(1, $diskTotal)) * 100, 1);
+
+        // 4. Admin 2FA compliance
+        $adminRoles = ['admin', 'super-admin', 'super_admin', 'institution-admin', 'institution_admin', 'director', 'scolarite'];
+        $adminUsersQuery = User::query()
+            ->where('is_active', true)
+            ->whereHas('roles', fn ($q) => $q->whereIn('name', $adminRoles));
+        $adminTotal = (clone $adminUsersQuery)->count();
+        $admin2faEnabled = (clone $adminUsersQuery)->where('two_factor_enabled', true)->count();
+        $admin2faRequired = (clone $adminUsersQuery)->where('two_factor_required', true)->count();
+
+        // 5. Backups inventory
+        $backups = $this->listBackups();
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'database' => [
+                    'status' => $dbStatus,
+                    'driver' => DB::getDriverName(),
+                    'latency_ms' => $dbLatencyMs,
+                    'size_mb' => $dbSizeMb,
+                ],
+                'cache' => [
+                    'status' => $cacheStatus,
+                    'driver' => config('cache.default'),
+                    'latency_ms' => $cacheLatencyMs,
+                ],
+                'disk' => [
+                    'free_gb' => round($diskFree / (1024 ** 3), 2),
+                    'total_gb' => round($diskTotal / (1024 ** 3), 2),
+                    'used_pct' => $diskUsedPct,
+                ],
+                'security' => [
+                    'app_debug' => (bool) config('app.debug'),
+                    'app_env' => (string) config('app.env'),
+                    'sanctum_expiration_minutes' => (int) config('sanctum.expiration', 480),
+                    'admin_total' => $adminTotal,
+                    'admin_2fa_enabled' => $admin2faEnabled,
+                    'admin_2fa_required' => $admin2faRequired,
+                    'all_admins_enforced' => $adminTotal > 0 && $admin2faRequired >= $adminTotal,
+                ],
+                'backups' => $backups,
+            ],
+        ]);
+    }
+
+    /**
+     * Create an on-demand compressed database backup in storage/app/backups (with 14-file rotation).
+     */
+    public function triggerBackup(Request $request): JsonResponse
+    {
+        $dir = storage_path('app/backups');
+        File::ensureDirectoryExists($dir);
+
+        $timestamp = now()->format('Y-m-d_His');
+        $filename = "encg_backup_{$timestamp}.json.gz";
+        $fullPath = $dir.DIRECTORY_SEPARATOR.$filename;
+
+        $criticalTables = [
+            'users',
+            'students',
+            'professors',
+            'filieres',
+            'modules',
+            'groups',
+            'schedules',
+            'grades',
+            'document_requests',
+            'blocked_ips',
+        ];
+
+        $snapshot = [
+            'generated_at' => now()->toIso8601String(),
+            'generated_by' => $request->user()?->email ?? 'system',
+            'driver' => DB::getDriverName(),
+            'tables' => [],
+        ];
+
+        foreach ($criticalTables as $table) {
+            try {
+                if (DB::getSchemaBuilder()->hasTable($table)) {
+                    $snapshot['tables'][$table] = DB::table($table)->limit(10000)->get()->map(fn ($r) => (array) $r)->all();
+                }
+            } catch (\Throwable) {
+                // Skip unavailable table
+            }
+        }
+
+        $encoded = json_encode($snapshot, JSON_UNESCAPED_UNICODE);
+        $compressed = gzencode($encoded !== false ? $encoded : '{}', 6);
+        File::put($fullPath, $compressed !== false ? $compressed : '');
+
+        // Retention: keep only latest 14 backups
+        $allFiles = collect(File::files($dir))
+            ->sortByDesc(fn ($f) => $f->getMTime())
+            ->values();
+
+        foreach ($allFiles->slice(14) as $oldFile) {
+            File::delete($oldFile->getPathname());
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => "Sauvegarde compressée créée avec succès ({$filename}).",
+            'data' => [
+                'filename' => $filename,
+                'size_kb' => round((@filesize($fullPath) ?: 0) / 1024, 1),
+                'backups' => $this->listBackups(),
+            ],
+        ]);
+    }
+
+    /**
+     * Download a stored backup archive safely (strict filename allowlist, zero path traversal).
+     */
+    public function downloadBackup(string $filename): BinaryFileResponse
+    {
+        abort_unless(preg_match('/^[a-zA-Z0-9._-]+\.(sql\.gz|json\.gz|zip)$/', $filename) === 1, 404);
+
+        $fullPath = storage_path('app/backups'.DIRECTORY_SEPARATOR.$filename);
+        abort_unless(File::exists($fullPath), 404);
+
+        return response()->download($fullPath, $filename);
+    }
+
+    /**
+     * Enforce or relax mandatory 2FA (TOTP) across all Administration & Scolarité accounts.
+     */
+    public function enforceAdmin2fa(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'required' => 'required|boolean',
+        ]);
+
+        $required = (bool) $validated['required'];
+        $adminRoles = ['admin', 'super-admin', 'super_admin', 'institution-admin', 'institution_admin', 'director', 'scolarite'];
+
+        $updated = User::query()
+            ->where('is_active', true)
+            ->whereHas('roles', fn ($q) => $q->whereIn('name', $adminRoles))
+            ->update(['two_factor_required' => $required]);
+
+        return response()->json([
+            'success' => true,
+            'message' => $required
+                ? "Politique 2FA obligatoire activée pour {$updated} compte(s) d'administration."
+                : "Politique 2FA obligatoire relâchée pour {$updated} compte(s).",
+            'data' => [
+                'required' => $required,
+                'affected_users' => $updated,
+            ],
+        ]);
+    }
+
+    /**
+     * Generate official Monthly CNDP 09-08 Security & Compliance Audit Report PDF.
+     */
+    public function exportCndpAuditPdf(Request $request): Response
+    {
+        $since = now()->subDays(30);
+        $adminRoles = ['admin', 'super-admin', 'super_admin', 'institution-admin', 'institution_admin', 'director', 'scolarite'];
+        $adminQuery = User::query()
+            ->where('is_active', true)
+            ->whereHas('roles', fn ($q) => $q->whereIn('name', $adminRoles));
+
+        $stats = [
+            'visits_30d' => SiteVisitSession::query()->where('started_at', '>=', $since)->count(),
+            'unique_ips_30d' => SiteVisitSession::query()->where('started_at', '>=', $since)->distinct('ip_address')->count('ip_address'),
+            'failed_logins_30d' => FailedLoginAttempt::query()->where('created_at', '>=', $since)->count(),
+            'blocked_ips' => BlockedIp::query()->where(fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', now()))->count(),
+            'suspended_users' => User::query()->where('is_active', false)->count(),
+            'admin_total' => (clone $adminQuery)->count(),
+            'admin_2fa_enabled' => (clone $adminQuery)->where('two_factor_enabled', true)->count(),
+            'admin_2fa_required' => (clone $adminQuery)->where('two_factor_required', true)->count(),
+            'backups_count' => count($this->listBackups()),
+        ];
+
+        $blockedIps = BlockedIp::query()
+            ->with('blocker:id,name')
+            ->where(fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', now()))
+            ->orderByDesc('created_at')
+            ->limit(15)
+            ->get()
+            ->map(fn ($b) => [
+                'ip_address' => $b->ip_address,
+                'reason' => $b->reason ?: 'Activité suspecte',
+                'blocked_by' => $b->blocker?->name ?? 'Système',
+                'created_at' => $b->created_at?->format('d/m/Y H:i') ?? '—',
+            ])->all();
+
+        $recentFailed = FailedLoginAttempt::query()
+            ->where('created_at', '>=', $since)
+            ->orderByDesc('created_at')
+            ->limit(10)
+            ->get()
+            ->map(fn ($f) => [
+                'identifier' => $f->identifier,
+                'ip_address' => $f->ip_address,
+                'country_city' => $f->country_city ?: 'Inconnu',
+                'created_at' => $f->created_at?->format('d/m/Y H:i') ?? '—',
+            ])->all();
+
+        $generatedAt = now()->format('d/m/Y à H:i');
+        $generatedBy = $request->user()?->name ?? 'Administration ENCG Fès';
+        $integrityHash = hash('sha256', json_encode([$generatedAt, $generatedBy, $stats]));
+
+        $pdf = Pdf::loadView('pdf.cndp-security-audit', [
+            'generated_at' => $generatedAt,
+            'generated_by' => $generatedBy,
+            'stats' => $stats,
+            'blocked_ips' => $blockedIps,
+            'recent_failed' => $recentFailed,
+            'integrity_hash' => $integrityHash,
+        ])->setPaper('a4', 'portrait');
+
+        $filename = 'ENCG_Fes_Rapport_Securite_CNDP_'.now()->format('Y-m-d').'.pdf';
+
+        return $pdf->download($filename);
+    }
+
+    /**
+     * @return list<array{filename: string, size_kb: float, created_at: string}>
+     */
+    private function listBackups(): array
+    {
+        $dir = storage_path('app/backups');
+        if (! File::isDirectory($dir)) {
+            return [];
+        }
+
+        return collect(File::files($dir))
+            ->filter(fn ($f) => preg_match('/\.(sql\.gz|json\.gz|zip)$/', $f->getFilename()) === 1)
+            ->sortByDesc(fn ($f) => $f->getMTime())
+            ->take(14)
+            ->values()
+            ->map(fn ($f) => [
+                'filename' => $f->getFilename(),
+                'size_kb' => round($f->getSize() / 1024, 1),
+                'created_at' => date('d/m/Y H:i', $f->getMTime()),
+            ])
+            ->all();
     }
 }
