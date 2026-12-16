@@ -55,10 +55,10 @@ class TwoFactorAuthService
         $valid = $this->verifyTotp($user, $code);
 
         if ($valid) {
-            $user->update([
+            $user->forceFill([
                 'two_factor_enabled' => true,
                 'two_factor_confirmed_at' => now(),
-            ]);
+            ])->save();
         }
 
         Log::info('2FA Confirmation', [
