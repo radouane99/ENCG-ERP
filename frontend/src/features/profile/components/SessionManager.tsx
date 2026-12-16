@@ -221,7 +221,8 @@ export function SessionManager() {
         </div>
       </section>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className={`grid grid-cols-1 ${passkeys.length > 0 ? 'lg:grid-cols-2' : ''} gap-6`}>
+        {passkeys.length > 0 && (
         <section className="rounded-2xl border border-border bg-card p-6 space-y-4">
           <div className="flex items-start justify-between gap-3">
             <div>
@@ -238,38 +239,31 @@ export function SessionManager() {
             </span>
           </div>
 
-
-
-          {passkeys.length === 0 ? (
-            <p className="text-xs text-muted-foreground py-2">
-              Aucune Passkey biométrique enregistrée sur ce compte.
-            </p>
-          ) : (
-            <div className="space-y-2">
-              {passkeys.map((pk) => (
-                <div
-                  key={pk.credential_id}
-                  className="flex items-center justify-between gap-2 p-3 rounded-xl border border-border bg-muted/30 text-xs"
-                >
-                  <div>
-                    <p className="font-bold text-foreground">{pk.device_name}</p>
-                    <p className="text-[11px] text-muted-foreground">
-                      Ajoutée le {date(pk.created_at)}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => handleRevokePasskey(pk.credential_id)}
-                    className="text-rose-600 hover:text-rose-700 font-bold text-xs px-2.5 py-1 rounded border border-rose-200 bg-rose-50 cursor-pointer"
-                  >
-                    Révoquer
-                  </button>
+          <div className="space-y-2">
+            {passkeys.map((pk) => (
+              <div
+                key={pk.credential_id}
+                className="flex items-center justify-between gap-2 p-3 rounded-xl border border-border bg-muted/30 text-xs"
+              >
+                <div>
+                  <p className="font-bold text-foreground">{pk.device_name}</p>
+                  <p className="text-[11px] text-muted-foreground">
+                    Ajoutée le {date(pk.created_at)}
+                  </p>
                 </div>
-              ))}
-            </div>
-          )}
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => handleRevokePasskey(pk.credential_id)}
+                  className="text-rose-600 hover:text-rose-700 font-bold text-xs px-2.5 py-1 rounded border border-rose-200 bg-rose-50 cursor-pointer"
+                >
+                  Révoquer
+                </button>
+              </div>
+            ))}
+          </div>
         </section>
+        )}
 
         <section className="rounded-2xl border border-border bg-card p-6 space-y-4">
           <div className="flex items-center justify-between gap-2">
