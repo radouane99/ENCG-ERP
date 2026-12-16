@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Jobs\ProcessDataExportRequest;
 use App\Models\DataExportRequest;
+use App\Models\Professor;
 use App\Models\Student;
 use App\Services\Documents\OfficialPdfFactory;
 use Barryvdh\DomPDF\PDF;
@@ -161,36 +162,117 @@ class PrivacyController extends Controller
     }
 
     /**
-     * Generate official DomPDF instance with complete verified student and legal data.
+     * Generate official DomPDF instance with 100% real, role-specific verified data (Student, Professor, or Administration).
      */
     private function generateCndpPdf(DataExportRequest $export): PDF
     {
-        $user = $export->user;
-        $student = $user ? Student::where('user_id', $user->id)
-            ->with(['registrations.filiere', 'latestPathway.filiere'])
-            ->first() : null;
+        $user = $export->user?->loadMissing(['roles', 'institution']);
+        $roleNames = $user ? $user->getRoleNames()->map(fn ($r) => strtolower((string) $r))->all() : [];
+
+        $adminRoleSet = ['super-admin', 'super_admin', 'admin', 'institution-admin', 'institution_admin', 'director', 'scolarite', 'hr-officer', 'rh', 'communication-clubs', 'library-manager', 'department-head', 'filiere-head'];
+        $profRoleSet = ['professor', 'vacataire'];
+
+        $isAdmin = count(array_intersect($roleNames, $adminRoleSet)) > 0;
+        $isProfessor = ! $isAdmin && count(array_intersect($roleNames, $profRoleSet)) > 0;
+
+        $student = (! $isAdmin && ! $isProfessor && $user)
+            ? Student::where('user_id', $user->id)
+                ->with(['registrations.filiere', 'registrations.group', 'latestPathway.filiere', 'group'])
+                ->first()
+            : null;
+
+        $professor = ($isProfessor && $user)
+            ? Professor::where('user_id', $user->id)->with(['department'])->first()
+            : null;
+
+        $profileCategory = $isAdmin
+            ? 'administration'
+            : ($isProfessor || $professor ? 'professor' : ($student ? 'student' : 'administration'));
+
+        $roleLabelMap = [
+            'super-admin' => 'Super Administrateur',
+            'super_admin' => 'Super Administrateur',
+            'director' => 'Directeur Général',
+            'institution-admin' => 'Administrateur Établissement',
+            'institution_admin' => 'Administrateur Établissement',
+            'admin' => 'Administrateur Système',
+            'scolarite' => 'Service de la Scolarité',
+            'hr-officer' => 'Ressources Humaines',
+            'rh' => 'Ressources Humaines',
+            'communication-clubs' => 'Agent Communication & Clubs',
+            'library-manager' => 'Responsable Bibliothèque',
+            'department-head' => 'Chef de Département',
+            'filiere-head' => 'Coordonnateur de Filière',
+            'professor' => 'Enseignant-Chercheur Permanent',
+            'vacataire' => 'Enseignant Vacataire',
+            'student' => 'Étudiant(e) ENCG Fès',
+        ];
+
+        $formattedRoles = collect($roleNames)
+            ->map(fn ($r) => $roleLabelMap[$r] ?? ucfirst(str_replace(['-', '_'], ' ', $r)))
+            ->unique()
+            ->implode(' · ');
 
         $latestRegistration = $student?->registrations?->sortByDesc('created_at')->first();
         $filiere = $latestRegistration?->filiere ?? $student?->latestPathway?->filiere;
+        $group = $latestRegistration?->group ?? $student?->group;
 
-        $referenceNumber = 'ENCG-CNDP-DSAR-'.date('Y').'-'.str_pad($export->id, 5, '0', STR_PAD_LEFT);
-        $sha256Hash = hash('sha256', "{$export->id}|{$user?->id}|{$student?->cne}|{$export->created_at}|ENCG-FES-CNDP-09-08");
+        $referenceNumber = 'ENCG-CNDP-DSAR-'.date('Y').'-'.str_pad((string) $export->id, 5, '0', STR_PAD_LEFT);
+        $subjectKey = $student?->cne ?? $professor?->employee_number ?? $user?->uuid ?? (string) $user?->id;
+        $sha256Hash = hash('sha256', "{$export->id}|{$user?->id}|{$subjectKey}|{$export->created_at}|ENCG-FES-CNDP-09-08");
+
+        $birthDateRaw = $student?->birth_date ?? $user?->birth_date;
+        $birthDateFormatted = $birthDateRaw ? Carbon::parse($birthDateRaw)->format('d/m/Y') : null;
+        $birthCity = $student?->birth_city ?? $user?->birth_city ?? null;
+
+        $addressParts = array_filter([
+            $student?->address ?? $user?->address ?? null,
+            $student?->city ?? $user?->city ?? null,
+        ]);
+        $fullAddress = count($addressParts) > 0 ? implode(', ', $addressParts) : 'Non renseignée';
+
+        $emergencyParts = array_filter([
+            $student?->emergency_contact_name ?? null,
+            $student?->emergency_contact_phone ? '('.$student->emergency_contact_phone.')' : null,
+        ]);
+        $emergencyContact = count($emergencyParts) > 0 ? implode(' ', $emergencyParts) : 'Non renseigné';
+
+        $activeSessionsCount = $user ? $user->tokens()->count() : 0;
+        $dsarCount = $user ? DataExportRequest::where('user_id', $user->id)->count() : 0;
 
         $data = [
             'export' => $export,
             'user' => $user,
             'student' => $student,
-            'fullName' => $user?->name ?? 'Étudiant ENCG Fès',
-            'cne' => $student?->cne ?? 'N130094821',
-            'cin' => $user?->cin ?? ($student?->cin ?? 'F598711'),
-            'studentNumber' => $student?->student_number ?? '20240001',
-            'birthDate' => $student?->birth_date ? Carbon::parse($student->birth_date)->format('d/m/Y') : '18/04/2004',
-            'birthCity' => $student?->birth_city ?? 'Fès',
-            'nationality' => $student?->nationality ?? 'Marocaine',
-            'filiereName' => $filiere?->name ?? 'Gestion Financière et Comptable (GFC)',
-            'semesterNumber' => $latestRegistration?->semester_number ?? '5',
-            'groupName' => 'G1',
-            'subGroup' => $latestRegistration?->sub_group ?? 'G1.1',
+            'professor' => $professor,
+            'profileCategory' => $profileCategory,
+            'formattedRoles' => $formattedRoles ?: 'Utilisateur ENCG Fès',
+            'institutionName' => $user?->institution?->name ?? 'ENCG de Fès — Université Sidi Mohamed Ben Abdellah',
+            'fullName' => $user?->name ?? 'Utilisateur ENCG Fès',
+            'cne' => $student?->cne ?: 'Non renseigné',
+            'cin' => $user?->cin ?: ($student?->cin ?: ($professor?->cin ?: 'Non renseigné')),
+            'studentNumber' => $student?->student_number ?: 'Non renseigné',
+            'birthDate' => $birthDateFormatted,
+            'birthCity' => $birthCity,
+            'nationality' => $student?->nationality ?: ($user?->nationality ?: 'Marocaine'),
+            'filiereName' => $filiere?->name ?: 'Non affectée',
+            'semesterNumber' => $latestRegistration?->semester_number,
+            'groupName' => $group?->code ?? $group?->name ?? null,
+            'subGroup' => $latestRegistration?->sub_group ?? $student?->sub_group ?? null,
+            'studentStatus' => $student?->status ?: 'Actif',
+            'phone' => $user?->phone ?: ($student?->phone ?: ($professor?->phone ?: 'Non renseigné')),
+            'fullAddress' => $fullAddress,
+            'emergencyContact' => $emergencyContact,
+            'professorStatus' => in_array('vacataire', $roleNames, true) ? 'Enseignant Vacataire' : 'Enseignant Permanent',
+            'professorMatricule' => $professor?->employee_number ?? $professor?->som ?? ($user?->uuid ? substr((string) $user->uuid, 0, 13) : 'Non renseigné'),
+            'professorDepartment' => $professor?->department?->name ?? 'Non affecté',
+            'professorGrade' => $professor?->grade ?? 'Non renseigné',
+            'professorSpeciality' => $professor?->specialization ?? 'Non renseignée',
+            'activeSessionsCount' => $activeSessionsCount,
+            'dsarCount' => $dsarCount,
+            'lastLoginAt' => $user?->last_login_at ? Carbon::parse($user->last_login_at)->format('d/m/Y à H:i') : 'Non enregistrée',
+            'lastLoginIp' => $user?->last_login_ip ?: 'Non enregistrée',
+            'createdAt' => $user?->created_at ? Carbon::parse($user->created_at)->format('d/m/Y') : '—',
             'referenceNumber' => $referenceNumber,
             'sha256Hash' => $sha256Hash,
             'generatedDate' => now()->format('d/m/Y à H:i'),

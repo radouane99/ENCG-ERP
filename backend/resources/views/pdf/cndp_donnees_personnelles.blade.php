@@ -200,10 +200,11 @@
     En application de l'<strong>Article 7 de la Loi n° 09-08</strong> (Dahir n° 1-09-15) relative à la protection des personnes physiques à l'égard du traitement des données à caractère personnel, l'<strong>ENCG de Fès (Université Sidi Mohamed Ben Abdellah)</strong> certifie par le présent bordereau l'état exhaustif et transparent des données enregistrées dans le système d'information de l'établissement :
 </div>
 
-{{-- ── UNIFIED COMPACT 4-COLUMN DATA MATRIX (100% SINGLE PAGE FIT) ── --}}
+{{-- ── UNIFIED COMPACT 4-COLUMN DATA MATRIX (100% REAL DB DATA · ROLE-SPECIFIC) ── --}}
+@if(($profileCategory ?? 'administration') === 'student')
 <table class="cndp-table" cellpadding="0" cellspacing="0">
     <tr class="cndp-table-header">
-        <td colspan="4">1. IDENTITÉ CIVILE, ÉTAT CIVIL & IDENTIFIANTS ACADÉMIQUES</td>
+        <td colspan="4">1. IDENTITÉ CIVILE, ÉTAT CIVIL &amp; IDENTIFIANTS ACADÉMIQUES (ÉTUDIANT)</td>
     </tr>
     <tr>
         <td class="label">Nom et Prénom :</td>
@@ -216,59 +217,51 @@
             @endif
         </td>
         <td class="label">Code Massar / CNE :</td>
-        <td class="val val-accent">
-            {{ $cne ?? ($student ?? 'N/A') }}
-        </td>
+        <td class="val val-accent">{{ $cne }}</td>
     </tr>
     <tr>
         <td class="label">Carte Nationale (CIN) :</td>
-        <td class="val val-mono">
-            {{ $cin ?? ($user->cin ?? ($student ?? 'Non renseigné')) }}
-        </td>
+        <td class="val val-mono">{{ $cin }}</td>
         <td class="label">N° Étudiant (Apogée) :</td>
-        <td class="val val-mono">
-            {{ $studentNumber ?? ($student ?? '20240001') }}
-        </td>
+        <td class="val val-mono">{{ $studentNumber }}</td>
     </tr>
     <tr>
-        <td class="label">Date & Lieu Naissance :</td>
+        <td class="label">Date &amp; Lieu Naissance :</td>
         <td class="val">
-            {{ $birthDate ?? '18/04/2004' }} à {{ strtoupper($birthCity ?? ($student ?? 'FÈS')) }}
+            @if($birthDate)
+                {{ $birthDate }}@if($birthCity) à {{ strtoupper($birthCity) }}@endif
+            @else
+                Non renseignée
+            @endif
         </td>
         <td class="label">Nationalité :</td>
-        <td class="val" style="font-weight: bold;">
-            {{ $nationality ?? ($student ?? 'Marocaine') }}
-        </td>
+        <td class="val" style="font-weight: bold;">{{ $nationality }}</td>
     </tr>
 
     <tr class="cndp-table-header">
-        <td colspan="4">2. CURSUS UNIVERSITAIRE, FILIÈRE & SITUATION PÉDAGOGIQUE</td>
+        <td colspan="4">2. CURSUS UNIVERSITAIRE, FILIÈRE &amp; SITUATION PÉDAGOGIQUE</td>
     </tr>
     <tr>
-        <td class="label">Diplôme Préparé :</td>
+        <td class="label">Établissement :</td>
         <td class="val" colspan="3" style="color: #1a3673; font-weight: 900;">
-            Diplôme des Écoles Nationales de Commerce et de Gestion (Bac+5 — Grade Master d'État)
+            {{ $institutionName }}
         </td>
     </tr>
     <tr>
         <td class="label">Filière / Spécialité :</td>
-        <td class="val" style="color: #1a3673; font-weight: 900;">
-            {{ $filiereName ?? 'Gestion Financière et Comptable (GFC)' }}
-        </td>
-        <td class="label">Niveau & Sous-Groupe :</td>
+        <td class="val" style="color: #1a3673; font-weight: 900;">{{ $filiereName }}</td>
+        <td class="label">Niveau &amp; Affectation :</td>
         <td class="val">
-            Semestre {{ $semesterNumber ?? '5' }} — Section {{ $groupName ?? 'G1' }} (<strong>{{ $subGroup ?? 'G1.1' }}</strong>)
+            @if($semesterNumber) Semestre {{ $semesterNumber }} @else Semestre non affecté @endif
+            @if($groupName) — {{ $groupName }} @endif
+            @if($subGroup) (<strong>TD {{ $subGroup }}</strong>) @endif
         </td>
     </tr>
     <tr>
         <td class="label">Statut Administratif :</td>
-        <td class="val" style="color: #059669; font-weight: 900;">
-            Inscrit(e) & Régulier(ère) (Validé)
-        </td>
-        <td class="label">Régime des Études :</td>
-        <td class="val">
-            Formation Initiale (Temps Plein)
-        </td>
+        <td class="val" style="color: #059669; font-weight: 900;">{{ ucfirst($studentStatus) }}</td>
+        <td class="label">Compte Créé le :</td>
+        <td class="val">{{ $createdAt }}</td>
     </tr>
 
     <tr class="cndp-table-header">
@@ -276,25 +269,143 @@
     </tr>
     <tr>
         <td class="label">Email Académique :</td>
-        <td class="val" style="color: #1a3673; font-weight: bold;">
-            {{ $user->email ?? 'student@encg-fes.ma' }}
-        </td>
+        <td class="val" style="color: #1a3673; font-weight: bold;">{{ $user->email ?? 'Non renseigné' }}</td>
         <td class="label">Téléphone Contact :</td>
-        <td class="val">
-            {{ $user->phone ?? ($student ?? '+212 661 123456') }}
-        </td>
+        <td class="val">{{ $phone }}</td>
     </tr>
     <tr>
         <td class="label">Adresse de Résidence :</td>
-        <td class="val">
-            {{ $student ?? 'Route d Imouzzer, Résidence Atlas' }}, {{ $student ?? 'Fès' }}
-        </td>
-        <td class="label">Contact Tuteur / Urgence :</td>
-        <td class="val">
-            {{ $student ?? 'Hassan El Mansouri' }} ({{ $student ?? '+212 661 123456' }})
-        </td>
+        <td class="val">{{ $fullAddress }}</td>
+        <td class="label">Contact Urgence :</td>
+        <td class="val">{{ $emergencyContact }}</td>
     </tr>
 </table>
+@elseif(($profileCategory ?? 'administration') === 'professor')
+<table class="cndp-table" cellpadding="0" cellspacing="0">
+    <tr class="cndp-table-header">
+        <td colspan="4">1. IDENTITÉ CIVILE &amp; STATUT DU CORPS ENSEIGNANT</td>
+    </tr>
+    <tr>
+        <td class="label">Nom et Prénom :</td>
+        <td class="val val-name">{{ strtoupper($fullName ?? ($user->name ?? '')) }}</td>
+        <td class="label">Matricule / Réf. SI :</td>
+        <td class="val val-accent">{{ $professorMatricule }}</td>
+    </tr>
+    <tr>
+        <td class="label">Carte Nationale (CIN) :</td>
+        <td class="val val-mono">{{ $cin }}</td>
+        <td class="label">Statut Contractuel :</td>
+        <td class="val" style="color: #1a3673; font-weight: 900;">{{ $professorStatus }}</td>
+    </tr>
+    <tr>
+        <td class="label">Nationalité :</td>
+        <td class="val" style="font-weight: bold;">{{ $nationality }}</td>
+        <td class="label">Compte Créé le :</td>
+        <td class="val">{{ $createdAt }}</td>
+    </tr>
+
+    <tr class="cndp-table-header">
+        <td colspan="4">2. AFFECTATION ACADÉMIQUE &amp; RÔLES ACCRÉDITÉS</td>
+    </tr>
+    <tr>
+        <td class="label">Établissement :</td>
+        <td class="val" colspan="3" style="color: #1a3673; font-weight: 900;">{{ $institutionName }}</td>
+    </tr>
+    <tr>
+        <td class="label">Département :</td>
+        <td class="val" style="font-weight: bold;">{{ $professorDepartment }}</td>
+        <td class="label">Grade / Spécialité :</td>
+        <td class="val">{{ $professorGrade }} · {{ $professorSpeciality }}</td>
+    </tr>
+    <tr>
+        <td class="label">Habilitations SI :</td>
+        <td class="val">{{ $formattedRoles }}</td>
+        <td class="label">Protection 2FA :</td>
+        <td class="val" style="color: {{ $user?->two_factor_enabled ? '#059669' : '#b45309' }}; font-weight: 900;">
+            {{ $user?->two_factor_enabled ? 'Activée (TOTP)' : 'Non activée' }}
+        </td>
+    </tr>
+
+    <tr class="cndp-table-header">
+        <td colspan="4">3. COORDONNÉES PROFESSIONNELLES &amp; TRAÇABILITÉ DU COMPTE</td>
+    </tr>
+    <tr>
+        <td class="label">Email Institutionnel :</td>
+        <td class="val" style="color: #1a3673; font-weight: bold;">{{ $user->email ?? 'Non renseigné' }}</td>
+        <td class="label">Téléphone Contact :</td>
+        <td class="val">{{ $phone }}</td>
+    </tr>
+    <tr>
+        <td class="label">Dernière Connexion :</td>
+        <td class="val">{{ $lastLoginAt }}</td>
+        <td class="label">Sessions Actives :</td>
+        <td class="val">{{ $activeSessionsCount }} session(s) · {{ $dsarCount }} demande(s) CNDP</td>
+    </tr>
+</table>
+@else
+<table class="cndp-table" cellpadding="0" cellspacing="0">
+    <tr class="cndp-table-header">
+        <td colspan="4">1. IDENTITÉ &amp; ACCRÉDITATION ADMINISTRATIVE (DIRECTION / PERSONNEL)</td>
+    </tr>
+    <tr>
+        <td class="label">Nom et Prénom :</td>
+        <td class="val val-name">{{ strtoupper($fullName ?? ($user->name ?? '')) }}</td>
+        <td class="label">Identifiant SI (UUID) :</td>
+        <td class="val val-mono">{{ $user?->uuid ? substr((string) $user->uuid, 0, 18) : ('USR-'.($user?->id ?? '0')) }}</td>
+    </tr>
+    <tr>
+        <td class="label">Carte Nationale (CIN) :</td>
+        <td class="val val-mono">{{ $cin }}</td>
+        <td class="label">Statut du Compte :</td>
+        <td class="val" style="color: {{ ($user?->is_active ?? true) ? '#059669' : '#dc2626' }}; font-weight: 900;">
+            {{ ($user?->is_active ?? true) ? 'Actif & Habilitant' : 'Suspendu' }}
+        </td>
+    </tr>
+    <tr>
+        <td class="label">Fonctions / Rôles SI :</td>
+        <td class="val" colspan="3" style="color: #1a3673; font-weight: 900;">{{ $formattedRoles }}</td>
+    </tr>
+
+    <tr class="cndp-table-header">
+        <td colspan="4">2. GOUVERNANCE INSTITUTIONNELLE &amp; SÉCURITÉ DU COMPTE</td>
+    </tr>
+    <tr>
+        <td class="label">Établissement :</td>
+        <td class="val" colspan="3" style="color: #1a3673; font-weight: 900;">{{ $institutionName }}</td>
+    </tr>
+    <tr>
+        <td class="label">Double Auth. (2FA) :</td>
+        <td class="val" style="color: {{ $user?->two_factor_enabled ? '#059669' : '#b45309' }}; font-weight: 900;">
+            {{ $user?->two_factor_enabled ? 'Activée (TOTP)' : 'Non activée' }}
+            @if($user?->two_factor_required) · Obligatoire @endif
+        </td>
+        <td class="label">Compte Créé le :</td>
+        <td class="val">{{ $createdAt }}</td>
+    </tr>
+    <tr>
+        <td class="label">Dernière Connexion :</td>
+        <td class="val">{{ $lastLoginAt }}</td>
+        <td class="label">Dernière Adresse IP :</td>
+        <td class="val val-mono">{{ $lastLoginIp }}</td>
+    </tr>
+
+    <tr class="cndp-table-header">
+        <td colspan="4">3. COORDONNÉES PROFESSIONNELLES &amp; TRAÇABILITÉ CNDP</td>
+    </tr>
+    <tr>
+        <td class="label">Email Officiel :</td>
+        <td class="val" style="color: #1a3673; font-weight: bold;">{{ $user->email ?? 'Non renseigné' }}</td>
+        <td class="label">Téléphone Contact :</td>
+        <td class="val">{{ $phone }}</td>
+    </tr>
+    <tr>
+        <td class="label">Sessions API Actives :</td>
+        <td class="val">{{ $activeSessionsCount }} appareil(s) connecté(s)</td>
+        <td class="label">Historique CNDP :</td>
+        <td class="val">{{ $dsarCount }} demande(s) enregistrée(s)</td>
+    </tr>
+</table>
+@endif
 
 {{-- ── CADRE LÉGAL CNDP CONDENSÉ ── --}}
 <div class="cndp-box">
