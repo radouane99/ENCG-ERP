@@ -171,6 +171,7 @@ const AdminDossierWithdrawalsPage = lazy(() => import('@features/admin/pages/Adm
 const AdminActivityLogsPage = lazy(() => import('@features/admin/pages/AdminActivityLogsPage'))
 const AdminGlobalControlPage = lazy(() => import('@features/admin/pages/AdminGlobalControlPage'))
 const AdminCampusTvManagerPage = lazy(() => import('@features/admin/pages/AdminCampusTvManagerPage'))
+const AdminQuickDeskPage = lazy(() => import('@features/admin/pages/AdminQuickDeskPage'))
 const AdminEvaluationsPage = lazy(() => import('@features/admin/pages/AdminEvaluationsPage'))
 const AdminSettingsPage = lazy(() => import('@features/admin/pages/AdminSettingsPage'))
 const AdminClubsRoomRequestsPage = lazy(() => import('@features/admin/pages/AdminClubsRoomRequestsPage'))
@@ -544,6 +545,7 @@ export default function RootRouter() {
 
           {/* Scolarité & Opérations Quotidiennes */}
           <Route element={<ProtectedRoute roles={SCOLARITE_ROLES} />}>
+            <Route path="/admin/today" element={<AdminQuickDeskPage />} />
             <Route path="/admin/guichet" element={<AdminGuichetPage />} />
             <Route path="/admin/requests" element={<AdminGuichetPage />} />
             <Route path="/admin/students" element={<AdminStudentsPage />} />

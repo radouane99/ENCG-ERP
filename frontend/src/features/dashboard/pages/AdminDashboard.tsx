@@ -315,8 +315,15 @@ export default function AdminDashboard() {
               </div>
 
               {/* Right: Controls */}
-              <div className="flex flex-col gap-2.5 items-end shrink-0">
-                <div className="flex flex-wrap items-center justify-end gap-2">
+              <div className="flex flex-col gap-2.5 items-start lg:items-end shrink-0">
+                <div className="flex flex-wrap items-center justify-start lg:justify-end gap-2">
+                  <Link
+                    to="/admin/today"
+                    className="flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-bold text-[#0B1F3F] bg-[#DFA642] hover:bg-[#e5b359] transition-colors shadow-sm"
+                  >
+                    <Activity className="w-3.5 h-3.5" />
+                    <span>Bureau Rapide</span>
+                  </Link>
                   <AdmissionsPortalVisibilityToggle variant="banner" />
                   <button
                     onClick={() => void handleForceRefresh(false)}

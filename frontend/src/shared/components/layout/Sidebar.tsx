@@ -36,6 +36,7 @@ const navigation: (NavItem | NavGroup)[] = [
     groupTitle: 'PILOTAGE & STRATÉGIE',
     groupTitleAr: 'القيادة والاستراتيجية',
     items: [
+      { label: 'Bureau du Jour (Mode Rapide)', labelAr: 'مكتب اليوم السريع', href: '/admin/today', icon: Clock, badge: 'SIMPLE', roles: ['super-admin', 'institution-admin', 'director', 'scolarite'] },
       { label: 'Pilotage Académique', labelAr: 'القيادة الأكاديمية', href: '/admin/pilotage', icon: Target, roles: ['super-admin', 'institution-admin', 'director'] },
       { label: 'Tableau des Alertes', labelAr: 'مركز التنبيهات المركزي', href: '/admin/alerts', icon: BellRing, roles: ['super-admin', 'institution-admin', 'director'] },
       { label: 'Rapport Ministère MESRSFC', labelAr: 'تقرير الوزارة الرسمي', href: '/admin/ministry-report', icon: Landmark, roles: ['super-admin', 'institution-admin', 'director'] },
