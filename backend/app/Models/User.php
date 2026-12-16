@@ -36,10 +36,15 @@ class User extends Authenticatable implements HasMedia
         'id',
         'two_factor_secret',
         'two_factor_recovery_codes',
+        'two_factor_enabled',
+        'two_factor_confirmed_at',
         'is_active',
         'must_change_password',
         'two_factor_required',
         'email_verified_at',
+        'sso_provider',
+        'sso_subject',
+        'sso_linked_at',
     ];
 
     protected $hidden = [
