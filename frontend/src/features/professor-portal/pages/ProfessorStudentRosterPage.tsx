@@ -2151,11 +2151,11 @@ const [showRattrapageModal, setShowRattrapageModal] = useState(false);
             <div className="flex items-center justify-between gap-4 flex-wrap">
               <div className="flex items-center gap-2 flex-wrap">
                 {/* Quick Attendance Filter Buttons */}
-                <div className="flex rounded-xl overflow-hidden border border-border bg-muted dark:bg-card p-0.5 text-xs shadow-2xs">
+                <div className="flex rounded-xl overflow-x-auto no-scrollbar max-w-full border border-border bg-muted dark:bg-card p-0.5 text-xs shadow-2xs">
                   <button
                     onClick={() => setAttendanceFilter('all')}
                     className={cn(
-                      'px-3 py-1.5 font-bold rounded-lg transition-all flex items-center gap-1.5 cursor-pointer',
+                      'px-3 py-1.5 font-bold rounded-lg transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0',
                       attendanceFilter === 'all'
                         ? "bg-card dark:bg-slate-700 text-foreground dark:text-white shadow-2xs"
                         : "text-muted-foreground hover:text-foreground dark:hover:text-white"
@@ -2167,7 +2167,7 @@ const [showRattrapageModal, setShowRattrapageModal] = useState(false);
                   <button
                     onClick={() => setAttendanceFilter('present')}
                     className={cn(
-                      'px-3 py-1.5 font-bold rounded-lg transition-all flex items-center gap-1.5 cursor-pointer',
+                      'px-3 py-1.5 font-bold rounded-lg transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0',
                       attendanceFilter === 'present'
                         ? 'bg-emerald-600 text-white shadow-2xs'
                         : "text-muted-foreground hover:text-emerald-600 dark:hover:text-emerald-300"
@@ -2179,7 +2179,7 @@ const [showRattrapageModal, setShowRattrapageModal] = useState(false);
                   <button
                     onClick={() => setAttendanceFilter('absent')}
                     className={cn(
-                      'px-3 py-1.5 font-bold rounded-lg transition-all flex items-center gap-1.5 cursor-pointer',
+                      'px-3 py-1.5 font-bold rounded-lg transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0',
                       attendanceFilter === 'absent'
                         ? 'bg-rose-600 text-white shadow-2xs'
                         : "text-muted-foreground hover:text-rose-600 dark:hover:text-rose-300"
@@ -2191,7 +2191,7 @@ const [showRattrapageModal, setShowRattrapageModal] = useState(false);
                   <button
                     onClick={() => setAttendanceFilter('annotated')}
                     className={cn(
-                      'px-3 py-1.5 font-bold rounded-lg transition-all flex items-center gap-1.5 cursor-pointer',
+                      'px-3 py-1.5 font-bold rounded-lg transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0',
                       attendanceFilter === 'annotated'
                         ? 'bg-amber-600 text-white shadow-2xs'
                         : "text-muted-foreground hover:text-amber-600 dark:hover:text-amber-300"
@@ -2704,8 +2704,74 @@ const [showRattrapageModal, setShowRattrapageModal] = useState(false);
                   })}
                 </div>
               ) : (
-                /* ─── Official Table View ─────────────────────────────── */
-                <div className="overflow-x-auto">
+                /* ─── Official Table View (Responsive Mobile Cards < md + Full Table >= md) ─── */
+                <>
+                  {/* Mobile 1-Tap Attendance Card List (Zero Horizontal Scroll on Smartphones) */}
+                  <div className="md:hidden divide-y divide-border">
+                    {filteredStudents.map((s, idx) => {
+                      const isAbsent = absentIds.has(s.id);
+                      const unexcused = studentAbsenceCounts[s.id] || 0;
+                      return (
+                        <div
+                          key={s.id}
+                          className={cn(
+                            'p-3.5 flex items-center justify-between gap-3 transition-colors',
+                            isAbsent ? 'bg-rose-50/70 dark:bg-rose-950/25' : 'bg-card'
+                          )}
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <div
+                              className={cn(
+                                'w-9 h-9 rounded-xl flex items-center justify-center shrink-0 text-xs font-extrabold text-white shadow-xs',
+                                isAbsent ? 'bg-rose-600' : 'bg-gradient-to-br from-emerald-600 to-teal-600'
+                              )}
+                            >
+                              {(s.last_name?.[0] || '?').toUpperCase()}
+                            </div>
+                            <div className="min-w-0">
+                              <p
+                                className={cn(
+                                  'text-xs font-extrabold truncate',
+                                  isAbsent ? 'text-rose-700 dark:text-rose-300 line-through' : 'text-foreground'
+                                )}
+                              >
+                                {idx + 1}. {(s.last_name || '').toUpperCase()} {s.first_name}
+                              </p>
+                              <div className="flex items-center gap-1.5 text-[10px] font-mono text-muted-foreground mt-0.5 flex-wrap">
+                                <span>{s.matricule || '—'}</span>
+                                <span>·</span>
+                                <span>{s.cne || '—'}</span>
+                                {unexcused >= 3 && (
+                                  <span className="rounded bg-rose-600 px-1 py-0.2 text-[9px] font-bold text-white">
+                                    Art.14 ({unexcused})
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => !isLocked && !activeExamPeriodForSeance && toggleAbsent(s.id)}
+                            disabled={isLocked || Boolean(activeExamPeriodForSeance)}
+                            className={cn(
+                              'shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-extrabold border transition-all active:scale-95 cursor-pointer disabled:opacity-50',
+                              activeExamPeriodForSeance
+                                ? 'bg-amber-50 dark:bg-amber-950/30 border-amber-300 text-amber-700 dark:text-amber-300'
+                                : isAbsent
+                                  ? 'bg-rose-600 border-rose-600 text-white shadow-xs'
+                                  : 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-700 text-emerald-700 dark:text-emerald-300'
+                            )}
+                          >
+                            <span>{activeExamPeriodForSeance ? 'Neutralisé' : isAbsent ? 'Absent' : 'Présent'}</span>
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Desktop Full Official Table */}
+                  <div className="hidden md:block overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead>
                       <tr className="border-b border-border bg-muted/50 dark:bg-slate-800/80">
@@ -2899,6 +2965,7 @@ const [showRattrapageModal, setShowRattrapageModal] = useState(false);
                     </div>
                   </div>
                 </div>
+                </>
               )}
             </div>
           </>

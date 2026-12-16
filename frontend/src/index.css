@@ -528,7 +528,24 @@
   }
 }
 
-/* ── Native Mobile APK / PWA Touch & Scroll Ergonomics ── */
+/* ── Native Mobile APK / PWA Touch, Scroll & Global Responsive Guardrails ── */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.overflow-x-auto {
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+}
+
+main[data-design-system="encg"] {
+  overflow-x: clip;
+}
+
 @media (max-width: 1023px) {
   html, body {
     overscroll-behavior-y: contain;
@@ -538,6 +555,12 @@
   button, a, [role="button"] {
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
+  }
+
+  .erp-page-title {
+    font-size: clamp(1.125rem, 4.5vw, 1.5rem) !important;
+    line-height: 1.25 !important;
+    word-break: break-word;
   }
 }
 
