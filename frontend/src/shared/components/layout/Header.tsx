@@ -48,9 +48,9 @@ export default function Header({
   const pageTitle = t(`pages:routes.${location.pathname.replace(/\/+$/, '') || '/'}`, { defaultValue: '' })
 
   return (
-    <header className="border-b border-border bg-card/90 backdrop-blur-md flex flex-col shrink-0 sticky top-0 z-40 pt-[env(safe-area-inset-top)] transition-colors duration-300 shadow-xs">
+    <header className="border-b border-border bg-card/95 backdrop-blur-md flex flex-col shrink-0 sticky top-0 z-40 pt-[env(safe-area-inset-top)] transition-colors duration-300 shadow-xs">
       <ZelligeFrieze height={3} />
-      <div className="h-[61px] flex items-center px-3 sm:px-4 md:px-6 justify-between gap-2 md:gap-4 w-full">
+      <div className="h-14 sm:h-[61px] flex items-center px-2.5 sm:px-4 md:px-6 justify-between gap-1.5 md:gap-4 w-full">
       
       {/* Left side: Hamburger + Breadcrumb/Page Title + Search */}
       <div className="flex items-center gap-2 sm:gap-3 md:gap-4 flex-1 min-w-0">

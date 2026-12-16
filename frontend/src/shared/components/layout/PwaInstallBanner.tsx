@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { Download, Share, Smartphone, X } from 'lucide-react'
+import { isNativeMobileApp } from '@shared/lib/mobileAuth'
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>
@@ -17,6 +18,9 @@ export const PwaInstallBanner: React.FC = () => {
 
   useEffect(() => {
     if (typeof window === 'undefined') return
+
+    // Never show install prompt inside the already-installed native Android/iOS APK
+    if (isNativeMobileApp()) return
 
     // Never show if already running as installed standalone PWA
     const isStandalone =
