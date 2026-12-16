@@ -95,19 +95,23 @@ export default function StudentSchedule() {
   });
 
   const userAny = user as any;
-  const studentSection = dashboardData?.section || userAny?.section || 'Section 1';
-  const studentSubGroup = dashboardData?.sub_group || userAny?.sub_group || 'G1.1';
-  const studentGroupName = dashboardData?.group_name || userAny?.group_name || 'GFC-S5-G1';
+  const studentSection = dashboardData?.section || userAny?.section || '—';
+  const studentSubGroup = dashboardData?.sub_group || userAny?.sub_group || '—';
+  const studentGroupName = dashboardData?.group_name || userAny?.group_name || '—';
 
-  // Extract clean semester dynamically (e.g. from GFC-S5-G1 -> 5 or backend data)
+  // Extract clean semester dynamically from real backend assignment
   const groupSemesterMatch = String(studentGroupName).match(/S(\d+)/i);
   const semesterNum = groupSemesterMatch
     ? Number(groupSemesterMatch[1])
-    : Number(dashboardData?.semester || userAny?.semester || 5);
-  const isTroncCommun = semesterNum <= 4;
-  const semesterLabel = `Semestre ${semesterNum} · ${isTroncCommun ? 'Tronc Commun' : 'Spécialité'}`;
-  const filiereRaw = dashboardData?.filiere_name || userAny?.filiere?.name || 'Gestion Financière et Comptable';
-  const studentFiliere = `ENCG Grande École • S${semesterNum} ${filiereRaw}`;
+    : Number(dashboardData?.semester || userAny?.semester || 0);
+  const isTroncCommun = semesterNum > 0 && semesterNum <= 4;
+  const semesterLabel = semesterNum > 0
+    ? `Semestre ${semesterNum} · ${isTroncCommun ? 'Tronc Commun' : 'Spécialité'}`
+    : 'Semestre non affecté';
+  const filiereRaw = dashboardData?.filiere_name || userAny?.filiere?.name || 'Filière non affectée';
+  const studentFiliere = semesterNum > 0
+    ? `ENCG Grande École • S${semesterNum} ${filiereRaw}`
+    : `ENCG Grande École • ${filiereRaw}`;
   const studentFiliereName = studentFiliere;
 
   // 1. Fetch Schedule from backend API (100% Live DB Data + Offline Cache for Amphitheaters)

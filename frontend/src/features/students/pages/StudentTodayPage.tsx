@@ -199,8 +199,8 @@ export default function StudentTodayPage() {
   const nowMinutes = new Date().getHours() * 60 + new Date().getMinutes();
   const userAny = user as any;
   const academicInfo = dashData?.academic_info || userAny?.academic_info;
-  const studentSection = dashData?.section || academicInfo?.section_label || userAny?.section || 'Section 1';
-  const studentSubGroup = dashData?.sub_group || academicInfo?.sub_group || userAny?.sub_group || 'G1.1';
+  const studentSection = dashData?.section || academicInfo?.section_label || userAny?.section || '—';
+  const studentSubGroup = dashData?.sub_group || academicInfo?.sub_group || userAny?.sub_group || '—';
   const gpa = dashData?.gpa !== undefined && dashData?.gpa !== null ? Number(dashData.gpa) : null;
   const unjustifiedAbsences = Number(dashData?.absences?.unjustified ?? 0);
   const firstName = (user?.name || 'Étudiant').split(' ')[0];
