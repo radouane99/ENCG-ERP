@@ -2,7 +2,7 @@ import i18n from '@app/i18n'
 import axios from 'axios'
 import { toast } from 'sonner'
 import { useAuthStore } from '@stores/authStore'
-import { getMobileAuthToken, isNativeMobileApp } from '@shared/lib/mobileAuth'
+import { getMobileAuthToken, isNativeMobileApp, rewriteNativeStorageUrls } from '@shared/lib/mobileAuth'
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || '/api',
@@ -35,7 +35,12 @@ api.interceptors.request.use((config) => {
 
 // ── Response Interceptor ───────────────────────────────────────
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    if (isNativeMobileApp() && response.data && !(response.data instanceof Blob)) {
+      response.data = rewriteNativeStorageUrls(response.data)
+    }
+    return response
+  },
   (error) => {
     const status = error.response?.status
     const message = error.response?.data?.message

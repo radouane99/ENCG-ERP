@@ -135,3 +135,40 @@ export function installNativeApkBlobDownloadInterceptor(): void {
     return originalWindowOpen(url, target, features);
   };
 }
+
+/**
+ * Inside the Android APK (origin https://localhost), relative /storage/... URLs returned by
+ * the backend would 404 on localhost. This rewrites them to https://erp.irsale.fr/storage/...
+ * strictly inside the native APK so student photos, club logos, posters & invoices always load.
+ */
+export function rewriteNativeStorageUrls<T>(payload: T): T {
+  if (!isNativeMobileApp() || payload == null) return payload;
+  const apiUrl = String(import.meta.env.VITE_API_URL || '');
+  if (!/^https?:\/\//i.test(apiUrl)) return payload;
+  const origin = apiUrl.replace(/\/api\/?$/i, '');
+
+  const walk = (val: unknown): unknown => {
+    if (typeof val === 'string') {
+      return val.startsWith('/storage/') ? `${origin}${val}` : val;
+    }
+    if (Array.isArray(val)) {
+      return val.map(walk);
+    }
+    if (
+      val &&
+      typeof val === 'object' &&
+      !(val instanceof Blob) &&
+      !(val instanceof ArrayBuffer) &&
+      !(val instanceof Date)
+    ) {
+      const out: Record<string, unknown> = {};
+      for (const [k, v] of Object.entries(val as Record<string, unknown>)) {
+        out[k] = walk(v);
+      }
+      return out;
+    }
+    return val;
+  };
+
+  return walk(payload) as T;
+}
