@@ -15,6 +15,7 @@ import PushNotificationBanner from './PushNotificationBanner'
 import PullToRefresh from './PullToRefresh'
 import MobileQrScannerModal from './MobileQrScannerModal'
 import MobilePinLock from './MobilePinLock'
+import IdleSessionGuard from './IdleSessionGuard'
 import { clearUserPin, hasUserPin } from '@shared/lib/mobilePin'
 import { useAndroidBackButton } from '@shared/hooks/useAndroidBackButton'
 import { useAuthStore } from '@stores/authStore'
@@ -154,6 +155,9 @@ export default function AppShell() {
       
       {/* Global AI Assistant Floating Widget — Gemini-powered with real DB context */}
       <ChatbotWidget />
+
+      {/* Automatic Idle Session Timeout Guard (30 min web / 60 min mobile, 60s warning) */}
+      <IdleSessionGuard />
     </div>
   )
 }
