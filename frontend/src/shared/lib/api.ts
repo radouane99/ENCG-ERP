@@ -49,6 +49,17 @@ api.interceptors.response.use(
     }
 
     if (status === 403) {
+      if (error.response?.data?.suspended || error.response?.data?.blocked) {
+        toast.error(
+          message ||
+            "Votre accès a été restreint par l'administration. Veuillez contacter l'administration de l'ENCG Fès.",
+          { id: 'access-suspended-toast', duration: 10000 }
+        )
+        if (error.response?.data?.suspended) {
+          useAuthStore.getState().clearSession()
+        }
+        return Promise.reject(error)
+      }
       if (error.response?.data?.requires_2fa_setup) {
         toast.error(i18n.t('shared_errors.two_factor', { defaultValue: "La double authentification (2FA) est obligatoire pour les administrateurs. Veuillez la configurer." }))
         // Redirect to profile or 2FA setup page

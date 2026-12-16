@@ -33,6 +33,7 @@ use App\Http\Controllers\Api\AdminAiController;
 use App\Http\Controllers\Api\AdminAnalyticsController;
 use App\Http\Controllers\Api\AdminDashboardController;
 use App\Http\Controllers\Api\AdminExamController;
+use App\Http\Controllers\Api\AdminGlobalControlController;
 use App\Http\Controllers\Api\AdminPredictiveAnalyticsController;
 use App\Http\Controllers\Api\AdminRolePermissionController;
 use App\Http\Controllers\Api\AdminSmartCampusController;
@@ -45,6 +46,7 @@ use App\Http\Controllers\Api\AnalyticsController;
 use App\Http\Controllers\Api\ApogeeEngineController;
 use App\Http\Controllers\Api\AssessmentController;
 use App\Http\Controllers\Api\AttendanceController;
+use App\Http\Controllers\Api\ClubCommunicationController;
 use App\Http\Controllers\Api\ClubController;
 use App\Http\Controllers\Api\ComplaintController;
 use App\Http\Controllers\Api\ContactController;
@@ -58,7 +60,6 @@ use App\Http\Controllers\Api\ExamLockingController;
 use App\Http\Controllers\Api\ExamPdfController;
 use App\Http\Controllers\Api\ExamPlanningController;
 use App\Http\Controllers\Api\ExamSessionController;
-use App\Http\Controllers\Api\StaffCardController;
 use App\Http\Controllers\Api\ExcelController;
 use App\Http\Controllers\Api\FiliereController;
 use App\Http\Controllers\Api\FinalProjectController;
@@ -83,9 +84,11 @@ use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\RecommendationLetterController;
 use App\Http\Controllers\Api\ReservisteController;
 use App\Http\Controllers\Api\RetakeController;
+use App\Http\Controllers\Api\RoomBookingController;
 use App\Http\Controllers\Api\RoomController;
 use App\Http\Controllers\Api\ScheduleChangeRequestController;
 use App\Http\Controllers\Api\ScheduleController;
+use App\Http\Controllers\Api\StaffCardController;
 use App\Http\Controllers\Api\Student\StudentAiController;
 use App\Http\Controllers\Api\Student\StudentMobilityController;
 use App\Http\Controllers\Api\StudentCardController;
@@ -1349,69 +1352,93 @@ Route::middleware(['auth:sanctum', 'institution.context', $staffRoles])->group(f
 // Agent Communication & Vie Associative (Accès strictement isolé aux Clubs)
 // ──────────────────────────────────────────────────────────────────────────────
 Route::middleware(['auth:sanctum', 'institution.context', 'role:communication-clubs|admin|super-admin|super_admin|institution-admin|institution_admin|director'])->group(function () {
-    Route::get('clubs/communication/overview', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'overview']);
-    Route::post('clubs/communication/clubs', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'storeClub']);
-    Route::get('clubs/communication/students-search', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'searchStudents']);
-    Route::post('clubs/communication/creation-requests/{reqId}/review', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'reviewClubCreationRequest']);
-    Route::post('clubs/communication/passation-requests/{passationId}/review', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'reviewPassationRequest']);
-    Route::patch('clubs/communication/clubs/{clubId}/president', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'assignClubPresident'])->whereNumber('clubId');
-    Route::patch('clubs/communication/clubs/{clubId}/profile', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'updateClubProfile'])->whereNumber('clubId');
-    Route::post('clubs/communication/clubs/{clubId}/logo', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'uploadClubLogo'])->whereNumber('clubId')->middleware('throttle:uploads');
-    Route::post('clubs/communication/clubs/{clubId}/stamp', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'uploadClubStamp'])->whereNumber('clubId')->middleware('throttle:uploads');
-    Route::patch('clubs/communication/clubs/{clubId}/budget', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'updateClubBudget'])->whereNumber('clubId');
-    Route::post('clubs/communication/activities', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'storeActivity']);
-    Route::patch('clubs/communication/activities/{activityId}', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'updateActivity']);
-    Route::post('clubs/communication/activities/{activityId}/poster', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'uploadPoster'])->middleware('throttle:uploads');
-    Route::patch('clubs/communication/activities/{activityId}/poster-review', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'reviewPoster']);
-    Route::post('clubs/communication/activities/{activityId}/expenses', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'addExpense']);
-    Route::patch('clubs/communication/activities/{activityId}/expenses/{expenseId}/receipt-review', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'reviewExpenseReceipt']);
-    Route::delete('clubs/communication/activities/{activityId}/expenses/{expenseId}', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'deleteExpense']);
-    Route::get('clubs/communication/receipts-zip', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'exportReceiptsZip']);
-    Route::post('clubs/communication/activities/{activityId}/photos', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'uploadPhoto'])->middleware('throttle:uploads');
-    Route::delete('clubs/communication/activities/{activityId}/photos/{photoId}', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'deletePhoto']);
-    Route::get('clubs/communication/activities/{activityId}/authorization-pdf', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'downloadAuthorizationPdf']);
-    Route::get('clubs/communication/activities/{activityId}/certificate-pdf', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'downloadCertificatePdf']);
-    Route::get('clubs/communication/activities/{activityId}/certificates-batch-pdf', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'downloadCertificatesBatchPdf']);
-    Route::post('clubs/communication/activities/{activityId}/attendees', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'addManualAttendee']);
-    Route::post('clubs/communication/activities/{activityId}/attendees/import-csv', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'importAttendeesCsv'])->middleware('throttle:uploads');
-    Route::post('clubs/communication/activities/{activityId}/send-certificates-email', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'sendCertificatesEmail']);
-    Route::get('clubs/communication/activities/{activityId}/attendance-pdf', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'downloadAttendanceListPdf']);
-    Route::get('clubs/communication/activities/{activityId}/attendance-csv', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'exportAttendanceCsv']);
-    Route::get('clubs/communication/annual-report-pdf', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'downloadAnnualReportPdf']);
-    Route::patch('clubs/communication/applications/{appId}', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'reviewApplication']);
-    Route::post('clubs/communication/clubs/{clubId}/sponsors', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'addSponsor'])->whereNumber('clubId');
-    Route::delete('clubs/communication/clubs/{clubId}/sponsors/{sponsorId}', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'deleteSponsor'])->whereNumber('clubId');
-    Route::get('clubs/communication/clubs/{clubId}/sponsoring-dossier-pdf', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'downloadSponsoringDossierPdf'])->whereNumber('clubId');
-    Route::get('clubs/communication/clubs/{clubId}/passation-pdf', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'downloadPassationPdf'])->whereNumber('clubId');
-    Route::get('clubs/communication/clubs/{clubId}/member-badge-pdf', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'downloadMemberBadgePdf'])->whereNumber('clubId');
-    Route::get('clubs/communication/budgets-excel', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'exportBudgetsExcel']);
-    Route::post('clubs/communication/equipment', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'storeEquipment']);
-    Route::post('clubs/communication/equipment/{equipmentId}/loan', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'loanEquipment']);
-    Route::post('clubs/communication/equipment/{equipmentId}/return', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'returnEquipment']);
-    Route::get('clubs/communication/equipment/{equipmentId}/discharge-pdf', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'downloadEquipmentDischargePdf']);
-    Route::delete('clubs/communication/equipment/{equipmentId}', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'deleteEquipment']);
-    Route::post('clubs/communication/messages', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'storeMessageThread']);
-    Route::post('clubs/communication/messages/{threadId}/reply', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'replyMessageThread']);
-    Route::patch('clubs/communication/messages/{threadId}/status', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'updateMessageThreadStatus']);
+    Route::get('clubs/communication/overview', [ClubCommunicationController::class, 'overview']);
+    Route::post('clubs/communication/clubs', [ClubCommunicationController::class, 'storeClub']);
+    Route::get('clubs/communication/students-search', [ClubCommunicationController::class, 'searchStudents']);
+    Route::post('clubs/communication/creation-requests/{reqId}/review', [ClubCommunicationController::class, 'reviewClubCreationRequest']);
+    Route::post('clubs/communication/passation-requests/{passationId}/review', [ClubCommunicationController::class, 'reviewPassationRequest']);
+    Route::patch('clubs/communication/clubs/{clubId}/president', [ClubCommunicationController::class, 'assignClubPresident'])->whereNumber('clubId');
+    Route::patch('clubs/communication/clubs/{clubId}/profile', [ClubCommunicationController::class, 'updateClubProfile'])->whereNumber('clubId');
+    Route::post('clubs/communication/clubs/{clubId}/logo', [ClubCommunicationController::class, 'uploadClubLogo'])->whereNumber('clubId')->middleware('throttle:uploads');
+    Route::post('clubs/communication/clubs/{clubId}/stamp', [ClubCommunicationController::class, 'uploadClubStamp'])->whereNumber('clubId')->middleware('throttle:uploads');
+    Route::patch('clubs/communication/clubs/{clubId}/budget', [ClubCommunicationController::class, 'updateClubBudget'])->whereNumber('clubId');
+    Route::post('clubs/communication/activities', [ClubCommunicationController::class, 'storeActivity']);
+    Route::patch('clubs/communication/activities/{activityId}', [ClubCommunicationController::class, 'updateActivity']);
+    Route::post('clubs/communication/activities/{activityId}/poster', [ClubCommunicationController::class, 'uploadPoster'])->middleware('throttle:uploads');
+    Route::patch('clubs/communication/activities/{activityId}/poster-review', [ClubCommunicationController::class, 'reviewPoster']);
+    Route::post('clubs/communication/activities/{activityId}/expenses', [ClubCommunicationController::class, 'addExpense']);
+    Route::patch('clubs/communication/activities/{activityId}/expenses/{expenseId}/receipt-review', [ClubCommunicationController::class, 'reviewExpenseReceipt']);
+    Route::delete('clubs/communication/activities/{activityId}/expenses/{expenseId}', [ClubCommunicationController::class, 'deleteExpense']);
+    Route::get('clubs/communication/receipts-zip', [ClubCommunicationController::class, 'exportReceiptsZip']);
+    Route::post('clubs/communication/activities/{activityId}/photos', [ClubCommunicationController::class, 'uploadPhoto'])->middleware('throttle:uploads');
+    Route::delete('clubs/communication/activities/{activityId}/photos/{photoId}', [ClubCommunicationController::class, 'deletePhoto']);
+    Route::get('clubs/communication/activities/{activityId}/authorization-pdf', [ClubCommunicationController::class, 'downloadAuthorizationPdf']);
+    Route::get('clubs/communication/activities/{activityId}/certificate-pdf', [ClubCommunicationController::class, 'downloadCertificatePdf']);
+    Route::get('clubs/communication/activities/{activityId}/certificates-batch-pdf', [ClubCommunicationController::class, 'downloadCertificatesBatchPdf']);
+    Route::post('clubs/communication/activities/{activityId}/attendees', [ClubCommunicationController::class, 'addManualAttendee']);
+    Route::post('clubs/communication/activities/{activityId}/attendees/import-csv', [ClubCommunicationController::class, 'importAttendeesCsv'])->middleware('throttle:uploads');
+    Route::post('clubs/communication/activities/{activityId}/send-certificates-email', [ClubCommunicationController::class, 'sendCertificatesEmail']);
+    Route::get('clubs/communication/activities/{activityId}/attendance-pdf', [ClubCommunicationController::class, 'downloadAttendanceListPdf']);
+    Route::get('clubs/communication/activities/{activityId}/attendance-csv', [ClubCommunicationController::class, 'exportAttendanceCsv']);
+    Route::get('clubs/communication/annual-report-pdf', [ClubCommunicationController::class, 'downloadAnnualReportPdf']);
+    Route::patch('clubs/communication/applications/{appId}', [ClubCommunicationController::class, 'reviewApplication']);
+    Route::post('clubs/communication/clubs/{clubId}/sponsors', [ClubCommunicationController::class, 'addSponsor'])->whereNumber('clubId');
+    Route::delete('clubs/communication/clubs/{clubId}/sponsors/{sponsorId}', [ClubCommunicationController::class, 'deleteSponsor'])->whereNumber('clubId');
+    Route::get('clubs/communication/clubs/{clubId}/sponsoring-dossier-pdf', [ClubCommunicationController::class, 'downloadSponsoringDossierPdf'])->whereNumber('clubId');
+    Route::get('clubs/communication/clubs/{clubId}/passation-pdf', [ClubCommunicationController::class, 'downloadPassationPdf'])->whereNumber('clubId');
+    Route::get('clubs/communication/clubs/{clubId}/member-badge-pdf', [ClubCommunicationController::class, 'downloadMemberBadgePdf'])->whereNumber('clubId');
+    Route::get('clubs/communication/budgets-excel', [ClubCommunicationController::class, 'exportBudgetsExcel']);
+    Route::post('clubs/communication/equipment', [ClubCommunicationController::class, 'storeEquipment']);
+    Route::post('clubs/communication/equipment/{equipmentId}/loan', [ClubCommunicationController::class, 'loanEquipment']);
+    Route::post('clubs/communication/equipment/{equipmentId}/return', [ClubCommunicationController::class, 'returnEquipment']);
+    Route::get('clubs/communication/equipment/{equipmentId}/discharge-pdf', [ClubCommunicationController::class, 'downloadEquipmentDischargePdf']);
+    Route::delete('clubs/communication/equipment/{equipmentId}', [ClubCommunicationController::class, 'deleteEquipment']);
+    Route::post('clubs/communication/messages', [ClubCommunicationController::class, 'storeMessageThread']);
+    Route::post('clubs/communication/messages/{threadId}/reply', [ClubCommunicationController::class, 'replyMessageThread']);
+    Route::patch('clubs/communication/messages/{threadId}/status', [ClubCommunicationController::class, 'updateMessageThreadStatus']);
     Route::get('communication/clubs/{id}/agrement-pdf', [ClubController::class, 'downloadAgrementPdf'])->whereNumber('id');
-    Route::get('communication/room-bookings', [\App\Http\Controllers\Api\RoomBookingController::class, 'index']);
-    Route::put('communication/room-bookings/{id}/status', [\App\Http\Controllers\Api\RoomBookingController::class, 'updateStatus']);
-    Route::get('communication/room-bookings/{id}/autorisation-pdf', [\App\Http\Controllers\Api\PdfExportController::class, 'exportAutorisationSallePdf']);
+    Route::get('communication/room-bookings', [RoomBookingController::class, 'index']);
+    Route::put('communication/room-bookings/{id}/status', [RoomBookingController::class, 'updateStatus']);
+    Route::get('communication/room-bookings/{id}/autorisation-pdf', [PdfExportController::class, 'exportAutorisationSallePdf']);
 });
 
 // Public QR Attendance Check-In, Feedback, Club Showcase, Recruitment, Awards Vote, TV Kiosk & Club Direct Reply (Zero Login)
+Route::prefix('admin/global-control')
+    ->middleware(['auth:sanctum', 'institution.context', 'role:admin|super-admin|super_admin|institution-admin|institution_admin|director'])
+    ->group(function () {
+        Route::get('overview', [AdminGlobalControlController::class, 'overview']);
+        Route::post('users/{userId}/suspend', [AdminGlobalControlController::class, 'suspendUser'])->whereNumber('userId');
+        Route::post('users/{userId}/reactivate', [AdminGlobalControlController::class, 'reactivateUser'])->whereNumber('userId');
+        Route::post('users/{userId}/force-logout', [AdminGlobalControlController::class, 'forceLogoutUser'])->whereNumber('userId');
+        Route::post('ips/block', [AdminGlobalControlController::class, 'blockIp']);
+        Route::delete('ips/{id}', [AdminGlobalControlController::class, 'unblockIp'])->whereNumber('id');
+    });
+
+// Public QR Attendance Check-In, Feedback, Club Showcase, Recruitment, Awards Vote, TV Kiosk & Club Direct Reply (Zero Login)
+Route::prefix('admin/global-control')
+    ->middleware(['auth:sanctum', 'institution.context', 'role:admin|super-admin|super_admin|institution-admin|institution_admin|director'])
+    ->group(function () {
+        Route::get('overview', [\App\Http\Controllers\Api\AdminGlobalControlController::class, 'overview']);
+        Route::post('users/{userId}/suspend', [\App\Http\Controllers\Api\AdminGlobalControlController::class, 'suspendUser'])->whereNumber('userId');
+        Route::post('users/{userId}/reactivate', [\App\Http\Controllers\Api\AdminGlobalControlController::class, 'reactivateUser'])->whereNumber('userId');
+        Route::post('users/{userId}/force-logout', [\App\Http\Controllers\Api\AdminGlobalControlController::class, 'forceLogoutUser'])->whereNumber('userId');
+        Route::post('ips/block', [\App\Http\Controllers\Api\AdminGlobalControlController::class, 'blockIp']);
+        Route::delete('ips/{id}', [\App\Http\Controllers\Api\AdminGlobalControlController::class, 'unblockIp'])->whereNumber('id');
+    });
+
+// Public QR Attendance Check-In, Feedback, Club Showcase, Recruitment, Awards Vote, TV Kiosk & Club Direct Reply (Zero Login)
 Route::middleware('throttle:30,1')->group(function () {
-    Route::get('public/clubs', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'publicClubsShowcase']);
-    Route::post('public/clubs/{clubId}/apply', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'publicApplyClub'])->whereNumber('clubId');
-    Route::post('public/clubs/awards/vote', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'publicVoteAward']);
-    Route::get('public/campus-tv', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'publicTvDisplay']);
-    Route::get('public/club-messages/{token}', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'publicThreadInfo']);
-    Route::post('public/club-messages/{token}/reply', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'publicThreadReply']);
-    Route::get('public/club-events/{token}', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'publicEventInfo']);
-    Route::post('public/club-events/{token}/checkin', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'publicEventCheckin']);
-    Route::post('public/club-events/{token}/feedback', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'publicEventFeedback']);
-    Route::get('public/club-events/{token}/certificate-pdf', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'publicCertificatePdf']);
-    Route::get('public/club-certificates/{ref}', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'publicVerifyCertificate']);
+    Route::get('public/clubs', [ClubCommunicationController::class, 'publicClubsShowcase']);
+    Route::post('public/clubs/{clubId}/apply', [ClubCommunicationController::class, 'publicApplyClub'])->whereNumber('clubId');
+    Route::post('public/clubs/awards/vote', [ClubCommunicationController::class, 'publicVoteAward']);
+    Route::get('public/campus-tv', [ClubCommunicationController::class, 'publicTvDisplay']);
+    Route::get('public/club-messages/{token}', [ClubCommunicationController::class, 'publicThreadInfo']);
+    Route::post('public/club-messages/{token}/reply', [ClubCommunicationController::class, 'publicThreadReply']);
+    Route::get('public/club-events/{token}', [ClubCommunicationController::class, 'publicEventInfo']);
+    Route::post('public/club-events/{token}/checkin', [ClubCommunicationController::class, 'publicEventCheckin']);
+    Route::post('public/club-events/{token}/feedback', [ClubCommunicationController::class, 'publicEventFeedback']);
+    Route::get('public/club-events/{token}/certificate-pdf', [ClubCommunicationController::class, 'publicCertificatePdf']);
+    Route::get('public/club-certificates/{ref}', [ClubCommunicationController::class, 'publicVerifyCertificate']);
 });
 
 // ──────────────────────────────────────────────────────────────────────────────

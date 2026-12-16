@@ -56,7 +56,12 @@ class AuthController extends Controller
         }
 
         if (! $user->is_active) {
-            return response()->json(['message' => 'Votre compte a été désactivé.'], 403);
+            $reason = trim((string) ($user->suspension_reason ?? ''));
+            $msg = $reason !== ''
+                ? "{$reason} Veuillez contacter l’administration de l’ENCG Fès."
+                : 'Votre compte a été désactivé ou suspendu. Veuillez contacter l’administration de l’ENCG Fès.';
+
+            return response()->json(['message' => $msg, 'suspended' => true], 403);
         }
 
         $remember = $request->boolean('remember');

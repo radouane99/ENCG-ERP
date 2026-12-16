@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\Admin\PublicPortalController;
+use App\Http\Controllers\Api\AdminGlobalControlController;
 use App\Http\Controllers\Api\AdmissionAppointmentController;
 use App\Http\Controllers\Api\AdmissionDeskController;
 use App\Http\Controllers\Api\AdmissionEnrollmentController;
@@ -12,11 +13,14 @@ use App\Http\Controllers\Api\Auth\PasswordResetController;
 use App\Http\Controllers\Api\Auth\SessionController;
 use App\Http\Controllers\Api\Auth\SsoController;
 use App\Http\Controllers\Api\ContactController;
+use App\Http\Controllers\Api\StaffCardController;
 use App\Presentation\Api\Controllers\Auth\AuthController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/contact', [ContactController::class, 'send'])->middleware('throttle:6,1');
+Route::post('/v1/telemetry/heartbeat', [AdminGlobalControlController::class, 'heartbeat'])->middleware('throttle:120,1');
+Route::post('/v1/telemetry/heartbeat', [\App\Http\Controllers\Api\AdminGlobalControlController::class, 'heartbeat'])->middleware('throttle:120,1');
 
 Route::get('/login', fn () => response()->json(['message' => 'Non authentifié. Veuillez vous connecter.'], 401))->name('login');
 
@@ -32,9 +36,9 @@ Route::prefix('public/admissions')->middleware('throttle:10,1')->group(function 
 Route::get('public/admissions/documents/{document}', [AdmissionWorkflowController::class, 'download'])->name('admissions.document');
 Route::get('v1/public/verify-document/{code}', [SessionController::class, 'verifyPublicOfficialDocument'])->middleware('throttle:30,1');
 Route::post('v1/public/verify-campus-pass', [SessionController::class, 'verifyDynamicCampusPass'])->middleware('throttle:30,1');
-Route::get('v1/public/staff-card-form/{token}', [\App\Http\Controllers\Api\StaffCardController::class, 'publicFormMeta'])->middleware('throttle:30,1');
-Route::post('v1/public/staff-card-form/{token}/check-duplicate', [\App\Http\Controllers\Api\StaffCardController::class, 'checkPublicDuplicate'])->middleware('throttle:40,1');
-Route::post('v1/public/staff-card-form/{token}', [\App\Http\Controllers\Api\StaffCardController::class, 'submitPublicForm'])->middleware('throttle:20,1');
+Route::get('v1/public/staff-card-form/{token}', [StaffCardController::class, 'publicFormMeta'])->middleware('throttle:30,1');
+Route::post('v1/public/staff-card-form/{token}/check-duplicate', [StaffCardController::class, 'checkPublicDuplicate'])->middleware('throttle:40,1');
+Route::post('v1/public/staff-card-form/{token}', [StaffCardController::class, 'submitPublicForm'])->middleware('throttle:20,1');
 
 Route::prefix('admissions/workflow')->middleware(['auth:sanctum', 'institution.context'])->group(function () {
     $workflow = AdmissionWorkflowController::class;

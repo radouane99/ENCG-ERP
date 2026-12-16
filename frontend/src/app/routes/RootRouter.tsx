@@ -169,6 +169,7 @@ const AdminConvocationsUIPage = lazy(() => import('@features/exams/ui/pages/Admi
 const AdminMessagesPage = lazy(() => import('@features/admin/pages/AdminMessagesPage'))
 const AdminDossierWithdrawalsPage = lazy(() => import('@features/admin/pages/AdminDossierWithdrawalsPage'))
 const AdminActivityLogsPage = lazy(() => import('@features/admin/pages/AdminActivityLogsPage'))
+const AdminGlobalControlPage = lazy(() => import('@features/admin/pages/AdminGlobalControlPage'))
 const AdminEvaluationsPage = lazy(() => import('@features/admin/pages/AdminEvaluationsPage'))
 const AdminSettingsPage = lazy(() => import('@features/admin/pages/AdminSettingsPage'))
 const AdminClubsRoomRequestsPage = lazy(() => import('@features/admin/pages/AdminClubsRoomRequestsPage'))
@@ -271,8 +272,11 @@ function ProtectedRoute({ roles, children }: { roles: string[]; children?: React
   return children ? <>{children}</> : <Outlet />
 }
 
+import { useVisitTracker } from '@shared/hooks/useVisitTracker'
+
 // ── App Component ──────────────────────────────────────────────
 export default function RootRouter() {
+  useVisitTracker()
   return (
     <Suspense fallback={<LoadingScreen />}>
       <Routes>
@@ -590,6 +594,7 @@ export default function RootRouter() {
             <Route path="/admin/schedules/create" element={<CreateSchedulePage />} />
             <Route path="/admin/messages" element={<AdminMessagesPage />} />
             <Route path="/admin/activity-logs" element={<AdminActivityLogsPage />} />
+            <Route path="/admin/global-control" element={<AdminGlobalControlPage />} />
             <Route path="/admin/alerts" element={<AdminAlertsPage />} />
             <Route path="/admin/ministry-report" element={<AdminMinistryReportPage />} />
             <Route path="/admin/pfe-workflow" element={<AdminPFEWorkflowPage />} />
