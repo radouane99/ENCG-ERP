@@ -63,7 +63,7 @@ class SsoAuthenticationService
         return $out;
     }
 
-    public function redirect(string $provider, bool $remember = false): RedirectResponse
+    public function redirect(string $provider, bool $remember = false, bool $mobile = false): RedirectResponse
     {
         $this->assertKnownProvider($provider);
         $request = $this->oidcClient->authorizationRequest($provider);
@@ -73,6 +73,7 @@ class SsoAuthenticationService
             'nonce' => $request['nonce'],
             'verifier' => $request['verifier'],
             'remember' => $remember,
+            'mobile' => $mobile,
         ], now()->addMinutes(10));
 
         return redirect()->away($request['url'])->withCookie(cookie('encg_sso_state', $request['state'], 10, '/', null, parse_url(config('app.url'), PHP_URL_SCHEME) === 'https' || app()->environment('production'), true, false, 'lax'));
@@ -81,6 +82,7 @@ class SsoAuthenticationService
     public function callback(string $provider, Request $request): RedirectResponse
     {
         $frontend = $this->frontendUrl();
+        $isMobile = false;
 
         try {
             $this->assertKnownProvider($provider);
@@ -95,6 +97,8 @@ class SsoAuthenticationService
                 throw new SsoAuthenticationException('sso', 'État OIDC invalide ou expiré.');
             }
 
+            $isMobile = (bool) ($session['mobile'] ?? false);
+
             $identity = $this->oidcClient->redeem(
                 $provider,
                 $code,
@@ -107,12 +111,28 @@ class SsoAuthenticationService
 
             $exchange = Str::random(64);
             $remember = (bool) ($session['remember'] ?? false);
-            Cache::put('oauth_exchange_'.$exchange, ['user_id' => $user->id, 'stamp' => LoginChallengeService::stamp($user), 'browser_state' => $state, 'remember' => $remember], now()->addMinutes(2));
+            Cache::put('oauth_exchange_'.$exchange, [
+                'user_id' => $user->id,
+                'stamp' => LoginChallengeService::stamp($user),
+                'browser_state' => $state,
+                'remember' => $remember,
+                'mobile' => $isMobile,
+            ], now()->addMinutes(2));
 
-            return redirect()->to($frontend.'/auth/callback?code='.$exchange.($remember ? '&remember=1' : ''));
+            $targetBase = $isMobile ? 'encgfes://auth/callback' : $frontend.'/auth/callback';
+
+            return redirect()->away($targetBase.'?code='.$exchange.($remember ? '&remember=1' : ''));
         } catch (SsoAuthenticationException $e) {
+            if ($isMobile) {
+                return redirect()->away('encgfes://auth/callback?error='.urlencode($e->errorCode));
+            }
+
             return redirect()->to($frontend.'/login?error='.urlencode($e->errorCode));
         } catch (\Throwable) {
+            if ($isMobile) {
+                return redirect()->away('encgfes://auth/callback?error=sso');
+            }
+
             return redirect()->to($frontend.'/login?error=sso');
         }
     }
@@ -120,7 +140,8 @@ class SsoAuthenticationService
     public function exchange(string $code, Request $request): User
     {
         $data = Cache::get('oauth_exchange_'.$code);
-        if (! is_array($data) || ! hash_equals((string) $data['browser_state'], (string) $request->cookie('encg_sso_state', ''))) {
+        $isMobile = is_array($data) && ! empty($data['mobile']);
+        if (! is_array($data) || (! $isMobile && ! hash_equals((string) $data['browser_state'], (string) $request->cookie('encg_sso_state', '')))) {
             throw new SsoAuthenticationException('sso', 'Code d’échange invalide ou expiré.');
         }
 

@@ -70,10 +70,23 @@ export async function fetchSsoProviders(): Promise<SsoProvider[]> {
   }
 }
 
-export function buildSsoRedirectUrl(redirectPath: string, remember?: boolean): string {
-  if (!remember) {
-    return redirectPath
+export function buildSsoRedirectUrl(
+  redirectPath: string,
+  remember?: boolean,
+  mobile?: boolean
+): string {
+  let fullUrl = redirectPath
+  if (redirectPath.startsWith('/')) {
+    const apiBase = String(import.meta.env.VITE_API_URL || '')
+    if (/^https?:\/\//i.test(apiBase)) {
+      const origin = apiBase.replace(/\/api\/?$/i, '')
+      fullUrl = `${origin}${redirectPath}`
+    }
   }
-  const separator = redirectPath.includes('?') ? '&' : '?'
-  return `${redirectPath}${separator}remember=1`
+  const params: string[] = []
+  if (remember) params.push('remember=1')
+  if (mobile) params.push('mobile=1')
+  if (params.length === 0) return fullUrl
+  const separator = fullUrl.includes('?') ? '&' : '?'
+  return `${fullUrl}${separator}${params.join('&')}`
 }

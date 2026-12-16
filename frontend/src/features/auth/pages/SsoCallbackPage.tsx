@@ -1,6 +1,7 @@
 import { useEffect,useState } from 'react'
 import { useNavigate,useSearchParams } from 'react-router-dom'
 import api from '@shared/lib/api'
+import { setMobileAuthToken } from '@shared/lib/mobileAuth'
 import { useAuthStore } from '@stores/authStore'
 import LoadingScreen from '@shared/components/ui/LoadingScreen'
 
@@ -13,6 +14,11 @@ export default function SsoCallbackPage() {
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
+    const callbackError = searchParams.get('error')
+    if (callbackError) {
+      navigate(`/login?error=${encodeURIComponent(callbackError)}`, { replace: true })
+      return
+    }
     const code = searchParams.get('code')
     const remember = searchParams.get('remember') === '1'
     if (!code) {
@@ -29,6 +35,9 @@ export default function SsoCallbackPage() {
         if (response.data?.data?.requires_two_factor) {
           useAuthStore.getState().beginTwoFactor(response.data.data.two_factor_challenge_token)
           navigate('/two-factor', { replace: true }); return
+        }
+        if (response.data?.data?.token) {
+          setMobileAuthToken(response.data.data.token)
         }
         await completeSession()
         if (!cancelled) {

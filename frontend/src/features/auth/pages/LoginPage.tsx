@@ -24,6 +24,7 @@ import {
   loadRememberedLogin,
   saveRememberedLogin,
 } from '../model/rememberMeStorage'
+import { isNativeMobileApp } from '@shared/lib/mobileAuth'
 
 const loginSchema = z.object({
   email: z
@@ -142,7 +143,20 @@ export default function LoginPage() {
       )
       return
     }
-    window.location.href = buildSsoRedirectUrl(provider.redirect, rememberChecked)
+    const isNative = isNativeMobileApp()
+    const redirectUrl = buildSsoRedirectUrl(provider.redirect, rememberChecked, isNative)
+    if (isNative) {
+      const nativeBridge = (
+        window as unknown as { EncgNative?: { openExternalUrl?: (u: string) => void } }
+      ).EncgNative
+      if (typeof nativeBridge?.openExternalUrl === 'function') {
+        nativeBridge.openExternalUrl(redirectUrl)
+      } else {
+        window.open(redirectUrl, '_blank', 'noopener')
+      }
+      return
+    }
+    window.location.href = redirectUrl
   }
 
   const handleRequestOtp = async () => {

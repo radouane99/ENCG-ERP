@@ -33,7 +33,7 @@ class SsoController extends Controller
     public function redirect(string $provider, Request $request): RedirectResponse|JsonResponse
     {
         try {
-            return $this->sso->redirect($provider, $request->boolean('remember'));
+            return $this->sso->redirect($provider, $request->boolean('remember'), $request->boolean('mobile'));
         } catch (SsoAuthenticationException $e) {
             return response()->json(['message' => $e->getMessage()], 404);
         }
@@ -66,11 +66,16 @@ class SsoController extends Controller
         SessionController::recordLoginEvent($user, $request, 'sso_'.($user->sso_provider ?: 'oauth'), $remember);
         event(new Login('sanctum', $user, $remember));
 
+        $payload = [
+            'authenticated' => true,
+            'remember' => $remember,
+        ];
+        if (strtolower((string) $request->header('X-Client')) === 'mobile') {
+            $payload['token'] = $token;
+        }
+
         return AuthCookie::attach(response()->json([
-            'data' => [
-                'authenticated' => true,
-                'remember' => $remember,
-            ],
+            'data' => $payload,
         ]), $token, $remember);
     }
 }
