@@ -76,7 +76,8 @@ jobs:
           if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$ANDROID_KEYSTORE_PASSWORD" ] && [ -n "$ANDROID_KEY_ALIAS" ]; then
             echo "🔐 Building Signed Release APK (R8 obfuscated, debuggable=false)..."
             echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > app/release.keystore
-            export ANDROID_KEYSTORE_PATH="$(pwd)/app/release.keystore"
+            ANDROID_KEYSTORE_PATH="$(pwd)/app/release.keystore"
+            export ANDROID_KEYSTORE_PATH
             ./gradlew assembleRelease --no-daemon || (sleep 10 && ./gradlew assembleRelease --no-daemon)
             cp app/build/outputs/apk/release/app-release.apk app/build/outputs/apk/ENCG-Fes-ERP.apk
           else
