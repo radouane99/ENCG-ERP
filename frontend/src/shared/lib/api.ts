@@ -66,11 +66,16 @@ api.interceptors.response.use(
         return Promise.reject(error)
       }
       if (error.response?.data?.requires_2fa_setup) {
-        toast.error(i18n.t('shared_errors.two_factor', { defaultValue: "La double authentification (2FA) est obligatoire pour les administrateurs. Veuillez la configurer." }))
-        // Redirect to profile or 2FA setup page
-        setTimeout(() => {
-          window.location.href = '/profile'
-        }, 2000)
+        toast.error(
+          i18n.t('shared_errors.two_factor', {
+            defaultValue: "La double authentification (2FA) est obligatoire pour les administrateurs. Veuillez la configurer.",
+          }),
+          { id: 'requires-2fa-setup-toast' }
+        )
+        // Only redirect if the user is NOT already on /profile (prevents infinite 2s reload loop while typing!)
+        if (typeof window !== 'undefined' && window.location.pathname !== '/profile') {
+          window.location.assign('/profile?setup-2fa=1')
+        }
         return Promise.reject(error)
       }
       if (!(error.config as any)?.suppressToast) {
