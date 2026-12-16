@@ -79,15 +79,13 @@ function getNativeBridge(): EncgNativeBridge | undefined {
   return (window as unknown as { EncgNative?: EncgNativeBridge }).EncgNative;
 }
 
-export async function downloadBlobUrlInNativeApk(blobUrl: string, filename?: string): Promise<boolean> {
+export async function saveAndOpenBlobInNativeApk(blob: Blob, filename?: string): Promise<boolean> {
   const bridge = getNativeBridge();
   if (!bridge || typeof bridge.saveAndOpenBase64File !== 'function') {
     return false;
   }
 
   try {
-    const response = await fetch(blobUrl);
-    const blob = await response.blob();
     const mime = blob.type || 'application/pdf';
     const base64 = await new Promise<string>((resolve, reject) => {
       const reader = new FileReader();
@@ -98,6 +96,16 @@ export async function downloadBlobUrlInNativeApk(blobUrl: string, filename?: str
     if (!base64) return false;
     bridge.saveAndOpenBase64File(base64, filename || `ENCG_Document_${Date.now()}.pdf`, mime);
     return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function downloadBlobUrlInNativeApk(blobUrl: string, filename?: string): Promise<boolean> {
+  try {
+    const response = await fetch(blobUrl);
+    const blob = await response.blob();
+    return await saveAndOpenBlobInNativeApk(blob, filename);
   } catch {
     return false;
   }
@@ -130,6 +138,32 @@ export function installNativeApkBlobDownloadInterceptor(): void {
     const urlStr = typeof url === 'string' ? url : url instanceof URL ? url.toString() : '';
     if (urlStr.startsWith('blob:') && typeof getNativeBridge()?.saveAndOpenBase64File === 'function') {
       void downloadBlobUrlInNativeApk(urlStr, `ENCG_Document_${Date.now()}.pdf`);
+      return null;
+    }
+    if (
+      (urlStr.startsWith('/api/') || /\/api\/.*(pdf|export|download|print|certificate|attestation)/i.test(urlStr)) &&
+      typeof getNativeBridge()?.saveAndOpenBase64File === 'function'
+    ) {
+      const apiBase = String(import.meta.env.VITE_API_URL || '').replace(/\/api\/?$/i, '');
+      const fullUrl = urlStr.startsWith('http') ? urlStr : `${apiBase}${urlStr}`;
+      const token = getMobileAuthToken();
+      void fetch(fullUrl, {
+        headers: {
+          Accept: 'application/pdf, application/octet-stream, */*',
+          'X-Client': 'mobile',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+      })
+        .then(async (res) => {
+          if (!res.ok) return;
+          const blob = await res.blob();
+          const slug = urlStr.split('?')[0].split('/').filter(Boolean).slice(-2).join('_') || 'Document_ENCG';
+          const filename = slug.endsWith('.pdf') ? slug : `${slug}.pdf`;
+          await saveAndOpenBlobInNativeApk(blob, filename);
+        })
+        .catch(() => {
+          // Ignore network errors on fallback interceptor
+        });
       return null;
     }
     return originalWindowOpen(url, target, features);

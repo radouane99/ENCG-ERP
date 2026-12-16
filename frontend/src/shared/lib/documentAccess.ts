@@ -1,4 +1,6 @@
+import { toast } from 'sonner'
 import api from './api'
+import { isNativeMobileApp, saveAndOpenBlobInNativeApk } from './mobileAuth'
 
 export type AttestationPdfType = 'scolarite' | 'inscription' | 'recepisse'
 
@@ -46,6 +48,7 @@ export function openMyOrdreDeServicePdf(): void {
 
 /** Helper to create an instant tab with an institutional loader, bypassing popup blockers */
 function createPendingPdfWindow(): Window | null {
+  if (isNativeMobileApp()) return null
   try {
     const win = window.open('about:blank', '_blank')
     if (win) {
@@ -107,7 +110,11 @@ function createPendingPdfWindow(): Window | null {
 
 /** Safely present or download a generated PDF blob */
 function presentPdfBlob(blobData: any, targetWindow: Window | null, fallbackFilename = 'document_officiel_encg.pdf'): void {
-  const blob = new Blob([blobData], { type: 'application/pdf' })
+  const blob = blobData instanceof Blob ? blobData : new Blob([blobData], { type: 'application/pdf' })
+  if (isNativeMobileApp()) {
+    void saveAndOpenBlobInNativeApk(blob, fallbackFilename)
+    return
+  }
   const objectUrl = URL.createObjectURL(blob)
 
   if (targetWindow && !targetWindow.closed) {
@@ -167,7 +174,54 @@ export function protectedDocumentUrl(url: string | undefined | null): string {
   return url || ''
 }
 
+function extractFilenameFromHeaders(headers: any, fallbackUrl: string): string {
+  const disposition = String(headers?.['content-disposition'] || headers?.['Content-Disposition'] || '')
+  const utf8Match = /filename\*=UTF-8''([^;\n]+)/i.exec(disposition)
+  if (utf8Match?.[1]) {
+    try {
+      return decodeURIComponent(utf8Match[1].trim())
+    } catch {
+      return utf8Match[1].trim()
+    }
+  }
+  const plainMatch = /filename="?([^";\n]+)"?/i.exec(disposition)
+  if (plainMatch?.[1]) return plainMatch[1].trim()
+
+  const cleanPath = fallbackUrl.split('?')[0].split('/').filter(Boolean)
+  const slug = cleanPath.slice(-2).join('_').replace(/[^a-zA-Z0-9._-]/g, '_') || 'Document_ENCG'
+  return slug.endsWith('.pdf') ? slug : `${slug}.pdf`
+}
+
 export function openAuthenticatedUrl(url: string): void {
+  if (isNativeMobileApp() && url) {
+    const toastId = toast.loading('Téléchargement du document PDF...')
+    const normalizedPath = url.startsWith('/api/')
+      ? url.slice(4)
+      : url.startsWith('/api')
+        ? url.slice(4)
+        : url
+
+    void api
+      .get(normalizedPath, {
+        responseType: 'blob',
+        headers: { Accept: 'application/pdf, application/octet-stream, */*' },
+      })
+      .then(async (response) => {
+        const mime = String(response.headers?.['content-type'] || response.data?.type || 'application/pdf')
+        const blob = response.data instanceof Blob ? response.data : new Blob([response.data], { type: mime })
+        const filename = extractFilenameFromHeaders(response.headers, url)
+        const ok = await saveAndOpenBlobInNativeApk(blob, filename)
+        toast.dismiss(toastId)
+        if (!ok) {
+          toast.error('Impossible d’enregistrer le document sur l’appareil.')
+        }
+      })
+      .catch(() => {
+        toast.dismiss(toastId)
+        toast.error('Impossible de télécharger le PDF. Vérifiez votre connexion.')
+      })
+    return
+  }
   window.open(url, '_blank', 'noopener,noreferrer')
 }
 
