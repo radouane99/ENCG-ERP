@@ -2,6 +2,7 @@ import { Routes, Route } from 'react-router-dom'
 import { lazy } from 'react'
 
 const StudentDashboard = lazy(() => import('@features/dashboard/pages/StudentDashboard'))
+const StudentTodayPage = lazy(() => import('@features/students/pages/StudentTodayPage'))
 const StudentGrades = lazy(() => import('@features/students/pages/StudentGrades'))
 const StudentExams = lazy(() => import('@features/students/pages/StudentExams'))
 const StudentConvocations = lazy(() => import('@features/exams/ui/pages/StudentConvocationsPage'))
@@ -32,6 +33,7 @@ export default function StudentRouter() {
   return (
     <Routes>
       <Route path="dashboard" element={<StudentDashboard />} />
+      <Route path="today" element={<StudentTodayPage />} />
       <Route path="card" element={<DigitalCardPage />} />
       <Route path="grades" element={<StudentGrades />} />
       <Route path="lmd-simulator" element={<StudentLmdSimulatorPage />} />

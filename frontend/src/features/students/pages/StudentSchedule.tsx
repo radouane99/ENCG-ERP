@@ -61,7 +61,9 @@ const TIME_SLOTS = [
 
 export default function StudentSchedule() {
   const { user } = useAuthStore();
-  const [viewMode, setViewMode] = useState<'matrix' | 'cards'>('matrix');
+  const [viewMode, setViewMode] = useState<'matrix' | 'cards'>(() =>
+    typeof window !== 'undefined' && window.innerWidth < 768 ? 'cards' : 'matrix'
+  );
   const [selectedDay, setSelectedDay] = useState<string>('all');
   const [offlineSyncAt, setOfflineSyncAt] = useState<string | null>(null);
 

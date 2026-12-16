@@ -286,7 +286,14 @@ export default function StudentDashboard() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            to="/student/today"
+            className="flex items-center gap-2 px-3.5 py-2 rounded-lg bg-[#0B1F3F] hover:bg-[#133463] text-[#DFA642] border border-[#DFA642]/40 text-xs font-bold transition-colors shadow-sm"
+          >
+            <Clock className="w-3.5 h-3.5" /> Ma Journée (Simple)
+          </Link>
+
           <button
             onClick={() => refetch()}
             disabled={isFetching}

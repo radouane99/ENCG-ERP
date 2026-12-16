@@ -143,6 +143,7 @@ const navigation: (NavItem | NavGroup)[] = [
     groupTitle: 'ESPACE ÉTUDIANT',
     groupTitleAr: 'فضاء الطالب',
     items: [
+      { label: 'Ma Journée (Vue Rapide)', labelAr: 'يومي الدراسي السريع', href: '/student/today', icon: Clock, badge: 'SIMPLE', roles: ['student'] },
       { label: 'Mon dossier d’admission', labelAr: 'ملف التسجيل', href: '/admissions/mon-dossier', icon: ClipboardList, roles: ['student'] },
       { label: 'Réinscription Annuelle', labelAr: 'إعادة التسجيل السنوي', href: '/student/reinscription', icon: RefreshCw, badge: '2A-5A', roles: ['student'] },
       { label: 'Mon Emploi du Temps', labelAr: 'جداول أوقاتي', href: '/student/schedule', icon: CalendarDays, roles: ['student'] },
