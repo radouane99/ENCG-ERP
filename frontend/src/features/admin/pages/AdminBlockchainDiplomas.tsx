@@ -370,7 +370,7 @@ const { data, isLoading, refetch } = useQuery({
 
                       <div>
                         <span className="text-[10px] font-bold uppercase text-slate-400 block">Code Massar / CNE</span>
-                        <span className="font-bold font-mono text-emerald-700">{verificationResult.data.cne || 'N130094821'}</span>
+                        <span className="font-bold font-mono text-emerald-700">{verificationResult.data.cne || '—'}</span>
                       </div>
 
                       <div>
@@ -511,7 +511,7 @@ const { data, isLoading, refetch } = useQuery({
                         <div>
                           <p className="font-bold text-xs text-foreground dark:text-white">{cert.student_name}</p>
                           <span className="font-mono text-[10px] text-emerald-600 dark:text-emerald-400 font-bold block">
-                            CNE : {cert.cne || 'N130094821'}
+                            CNE : {cert.cne || '—'}
                           </span>
                         </div>
                       </div>

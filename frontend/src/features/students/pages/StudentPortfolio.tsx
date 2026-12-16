@@ -38,15 +38,15 @@ export default function StudentPortfolio() {
     staleTime: 60000,
   });
 
-  const fullName = portfolioData?.full_name || user?.name || 'Yassine Bennani';
-  const filiereName = portfolioData?.filiere_name || 'Gestion Financière et Comptable';
-  const groupName = portfolioData?.group_name || 'GFC-S5-G1';
-  const semester = portfolioData?.semester || 5;
-  const academicYear = portfolioData?.academic_year || '2026-2027';
-  const cne = portfolioData?.cne || 'N130094821';
-  const cin = portfolioData?.cin || 'F598711';
-  const email = portfolioData?.email || user?.email || 'student@encg-fes.ma';
-  const overallAverage = portfolioData?.overall_average || 13.93;
+  const fullName = portfolioData?.full_name || user?.name || 'Étudiant ENCG Fès';
+  const filiereName = portfolioData?.filiere_name || 'Non affectée';
+  const groupName = portfolioData?.group_name || '—';
+  const semester = portfolioData?.semester ?? '—';
+  const academicYear = portfolioData?.academic_year || '—';
+  const cne = portfolioData?.cne || '—';
+  const cin = portfolioData?.cin || 'Non renseigné';
+  const email = portfolioData?.email || user?.email || '—';
+  const overallAverage = portfolioData?.overall_average ?? 0;
 
   const internships = portfolioData?.internships || [];
   const clubs = portfolioData?.clubs || [];

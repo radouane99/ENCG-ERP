@@ -247,15 +247,15 @@ const { data: studentDossier } = useQuery({
     setTimeout(() => setCopiedKey(false), 2000)
   }
 
-  // Academic metadata extraction for students
-  const cne = studentDossier?.cne || (user as any)?.cne || 'N130094821'
-  const cin = studentDossier?.cin || (user as any)?.cin || 'F598711'
-  const apogee = studentDossier?.student_number || '20240001'
-  const filiereName = studentDossier?.latest_pathway?.filiere?.name || 
-    studentDossier?.registrations?.[0]?.filiere?.name || 
-    'Gestion Financière et Comptable'
-  const semester = studentDossier?.registrations?.[0]?.semester_number ? `S${studentDossier.registrations[0].semester_number}` : 'S5'
-  const subGroup = studentDossier?.registrations?.[0]?.sub_group || 'G1.1'
+  // Academic metadata extraction for students (100% real DB values, zero mock fallbacks)
+  const cne = studentDossier?.cne || (user as any)?.cne || '—'
+  const cin = studentDossier?.cin || (user as any)?.cin || 'Non renseigné'
+  const apogee = studentDossier?.student_number || '—'
+  const filiereName = studentDossier?.latest_pathway?.filiere?.name ||
+    studentDossier?.registrations?.[0]?.filiere?.name ||
+    'Non affectée'
+  const semester = studentDossier?.registrations?.[0]?.semester_number ? `S${studentDossier.registrations[0].semester_number}` : '—'
+  const subGroup = studentDossier?.registrations?.[0]?.sub_group || '—'
 
   return (
     <div className="max-w-6xl mx-auto space-y-8 animate-in fade-in duration-300">

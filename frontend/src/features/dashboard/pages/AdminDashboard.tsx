@@ -220,23 +220,23 @@ export default function AdminDashboard() {
     void handleForceRefresh(false);
   };
 
-  const studentsCount = statsData?.activeStudentsCount ?? statsData?.studentsCount ?? 72;
-  const pendingStudentsCount = statsData?.pendingStudentsCount ?? 2;
+  const studentsCount = statsData?.activeStudentsCount ?? statsData?.studentsCount ?? 0;
+  const pendingStudentsCount = statsData?.pendingStudentsCount ?? 0;
   const professorsCount = statsData?.professorsCount ?? 0;
   const permanentsCount = statsData?.permanentsCount ?? 0;
   const vacatairesCount = statsData?.vacatairesCount ?? 0;
-  const attendanceRate = statsData?.attendanceRate ?? 88;
+  const attendanceRate = statsData?.attendanceRate ?? 0;
   const atRiskCount = statsData?.atRiskCount ?? 0;
   const alertsCount = statsData?.alertsCount ?? 0;
   const filiereDist = statsData?.filiereDistribution ?? [];
   const enrollmentData = statsData?.enrollmentData ?? [];
   const attendanceByWeek = statsData?.attendanceByWeek ?? [];
   const pendingRequests = statsData?.pendingRequests ?? [];
-  const examStats = statsData?.examStats ?? { upcomingCount: 4, sessionTitle: 'Session Ordinaire S2 / S4 / S6', countdown: 'Dans 4 jours', totalRooms: 12, validRooms: 12, supervisorCoverage: 96 };
+  const examStats = statsData?.examStats ?? { upcomingCount: 0, sessionTitle: 'Aucune session programmée', countdown: '—', totalRooms: 0, validRooms: 0, supervisorCoverage: 0 };
   const recentActivities = statsData?.recentActivities ?? [];
-  const avgGrade = statsData?.avgGrade ?? 13.5;
-  const totalSignedDocs = statsData?.totalSignedDocs ?? 12;
-  const activeModulesCount = statsData?.activeModulesCount ?? 24;
+  const avgGrade = statsData?.avgGrade ?? 0;
+  const totalSignedDocs = statsData?.totalSignedDocs ?? 0;
+  const activeModulesCount = statsData?.activeModulesCount ?? 0;
   const userName = user?.name || 'Admin ENCG Fès';
 
   return (

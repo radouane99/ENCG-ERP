@@ -180,8 +180,8 @@ export default function StudentClubsHub() {
   };
 
   const handlePrintMemberCard = (club: any) => {
-    const studentName = escapeHtml(user?.name || 'Yassine Bennani');
-    const studentCne = escapeHtml(user?.cne || 'N130094821');
+    const studentName = escapeHtml(user?.name || 'Étudiant ENCG Fès');
+    const studentCne = escapeHtml(user?.cne || '—');
     const role = escapeHtml(club.my_role ? club.my_role.toUpperCase() : 'MEMBRE ACTIF');
     const safeClubName = escapeHtml(club.name);
 

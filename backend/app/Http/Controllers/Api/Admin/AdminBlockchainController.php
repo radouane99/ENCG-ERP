@@ -51,8 +51,8 @@ class AdminBlockchainController extends Controller
                 return [
                     'id' => $cert->id,
                     'student_name' => trim($studentName) ?: 'Lauréat ENCG Fès',
-                    'cne' => $student?->cne ?? 'N130094821',
-                    'cin' => $student?->cin ?? 'F598711',
+                    'cne' => $student?->cne ?? '—',
+                    'cin' => $student?->cin ?? 'Non renseigné',
                     'degree' => $cert->diploma_name ?: ($filiereName ? "Diplôme ENCG — {$filiereName}" : 'Diplôme des Écoles Nationales de Commerce et de Gestion'),
                     'filiere' => $filiereName ?: 'Management & Commerce',
                     'date' => $cert->certified_at ? $cert->certified_at->format('d/m/Y') : now()->format('d/m/Y'),
