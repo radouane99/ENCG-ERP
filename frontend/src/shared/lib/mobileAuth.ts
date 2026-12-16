@@ -68,3 +68,70 @@ export function clearMobileAuthToken(): void {
     // ignore storage errors
   }
 }
+
+interface EncgNativeBridge {
+  openExternalUrl?: (url: string) => void;
+  saveAndOpenBase64File?: (base64Data: string, filename: string, mimeType: string) => void;
+}
+
+function getNativeBridge(): EncgNativeBridge | undefined {
+  if (typeof window === 'undefined') return undefined;
+  return (window as unknown as { EncgNative?: EncgNativeBridge }).EncgNative;
+}
+
+export async function downloadBlobUrlInNativeApk(blobUrl: string, filename?: string): Promise<boolean> {
+  const bridge = getNativeBridge();
+  if (!bridge || typeof bridge.saveAndOpenBase64File !== 'function') {
+    return false;
+  }
+
+  try {
+    const response = await fetch(blobUrl);
+    const blob = await response.blob();
+    const mime = blob.type || 'application/pdf';
+    const base64 = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onloadend = () => resolve(typeof reader.result === 'string' ? reader.result : '');
+      reader.onerror = () => reject(new Error('FileReader failed'));
+      reader.readAsDataURL(blob);
+    });
+    if (!base64) return false;
+    bridge.saveAndOpenBase64File(base64, filename || `ENCG_Document_${Date.now()}.pdf`, mime);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+let interceptorInstalled = false;
+
+/**
+ * Inside the Android APK WebView, <a download href="blob:..."> and window.open("blob:...")
+ * cannot be handled natively by Android WebView. This interceptor transparently routes ALL
+ * blob downloads across the entire ERP (PDF, CSV, ZIP, ICS) to our native FileProvider bridge.
+ */
+export function installNativeApkBlobDownloadInterceptor(): void {
+  if (interceptorInstalled || !isNativeMobileApp() || typeof window === 'undefined') return;
+  interceptorInstalled = true;
+
+  const originalAnchorClick = HTMLAnchorElement.prototype.click;
+  HTMLAnchorElement.prototype.click = function patchedClick(this: HTMLAnchorElement) {
+    const href = this.getAttribute('href') || this.href || '';
+    if (href.startsWith('blob:') && typeof getNativeBridge()?.saveAndOpenBase64File === 'function') {
+      const filename = this.getAttribute('download') || `ENCG_Document_${Date.now()}.pdf`;
+      void downloadBlobUrlInNativeApk(href, filename);
+      return;
+    }
+    return originalAnchorClick.call(this);
+  };
+
+  const originalWindowOpen = window.open.bind(window);
+  window.open = function patchedOpen(url?: string | URL, target?: string, features?: string) {
+    const urlStr = typeof url === 'string' ? url : url instanceof URL ? url.toString() : '';
+    if (urlStr.startsWith('blob:') && typeof getNativeBridge()?.saveAndOpenBase64File === 'function') {
+      void downloadBlobUrlInNativeApk(urlStr, `ENCG_Document_${Date.now()}.pdf`);
+      return null;
+    }
+    return originalWindowOpen(url, target, features);
+  };
+}
