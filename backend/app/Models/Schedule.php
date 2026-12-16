@@ -16,6 +16,10 @@ class Schedule extends Model
 
     protected $guarded = ['id'];
 
+    protected $casts = [
+        'is_active' => 'boolean',
+    ];
+
     public function group(): BelongsTo
     {
         return $this->belongsTo(Group::class);
