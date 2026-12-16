@@ -23,6 +23,7 @@ import {
 import { cn } from '@shared/lib/utils'
 import { useAuthStore } from '@stores/authStore'
 import { ZelligeFrieze } from './FassiZelligeMotifs'
+import { useMobileKeyboardOpen } from '@shared/hooks/useMobileKeyboardOpen'
 
 interface MobileBottomNavProps {
   onOpenSearch?: () => void
@@ -40,6 +41,9 @@ export default function MobileBottomNav({ onOpenSidebar }: MobileBottomNavProps)
   const { t } = useTranslation('common')
   const location = useLocation()
   const hasAnyRole = useAuthStore((s) => s.hasAnyRole)
+  const keyboardOpen = useMobileKeyboardOpen()
+
+  if (keyboardOpen) return null
 
   const isTopAdmin = hasAnyRole(['admin', 'super-admin', 'super_admin', 'institution-admin', 'institution_admin', 'director'])
   const isScolarite = hasAnyRole(['scolarite', 'scolarité']) && !isTopAdmin

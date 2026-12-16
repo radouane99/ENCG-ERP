@@ -541,5 +541,19 @@
   }
 }
 
+/* ── Dark Mode Recharts Tooltip legibility across all analytics charts ── */
+.dark .recharts-default-tooltip {
+  background-color: #0b1f3f !important;
+  border-color: rgba(223, 166, 66, 0.35) !important;
+  border-radius: 12px !important;
+  color: #f8fafc !important;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45) !important;
+}
+
+.dark .recharts-tooltip-label,
+.dark .recharts-tooltip-item {
+  color: #f8fafc !important;
+}
+
 
 

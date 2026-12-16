@@ -3565,9 +3565,9 @@ const { data: aiAuditData } = useQuery({
         </div>
 
         {/* Bottom Row: Export & Utilities Toolbar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-0.5">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-between gap-2.5 pt-1">
           {/* Left Actions: Official Downloads and Transmissions */}
-          <div className="flex items-center gap-2 flex-wrap">
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
             <Button
               onClick={handleDownloadPdf}
               disabled={isExportingPdf}
@@ -4052,40 +4052,40 @@ const { data: aiAuditData } = useQuery({
         }
       `}</style>
 
-      {/* PV Printable Document Container */}
-      <div className="bg-card rounded-2xl border border-border p-8 shadow-sm print:border-none print:shadow-none print:p-0 pv-print-card">
+      {/* PV Printable Document Container (Always crisp official white paper sheet for 100% legibility) */}
+      <div className="bg-white text-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 p-4 sm:p-8 shadow-md print:border-none print:shadow-none print:p-0 pv-print-card">
 
         {/* Official Institution Header (Visible on Web & Print) */}
         <div className="border-b-2 border-[#0f2863] pb-4 mb-6 official-header">
-          <div className="flex justify-between items-center gap-4">
+          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
             {/* Left: Official Logo + Kingdom Header */}
-            <div className="flex items-center gap-4">
-              <img src="/logo-encg.png" alt="Logo ENCG Fès" className="h-16 w-auto object-contain shrink-0" />
-              <div className="text-left leading-tight">
-                <p className="font-bold text-[10px] uppercase text-muted-foreground tracking-wider">Royaume du Maroc</p>
-                <p className="font-bold text-xs uppercase text-[#0f2863]">Université Sidi Mohamed Ben Abdellah de Fès</p>
-                <p className="font-bold text-xs uppercase text-foreground">École Nationale de Commerce et de Gestion de Fès</p>
-                <p className="text-[9px] text-slate-400 font-medium italic mt-0.5">ENCG-Fès — Portail ERP Académique</p>
+            <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+              <img src="/logo-encg.png" alt="Logo ENCG Fès" className="h-12 sm:h-16 w-auto object-contain shrink-0" />
+              <div className="text-left leading-tight min-w-0">
+                <p className="font-bold text-[10px] uppercase text-slate-500 tracking-wider">Royaume du Maroc</p>
+                <p className="font-bold text-[11px] sm:text-xs uppercase text-[#0f2863]">Université Sidi Mohamed Ben Abdellah de Fès</p>
+                <p className="font-bold text-[11px] sm:text-xs uppercase text-slate-900">École Nationale de Commerce et de Gestion de Fès</p>
+                <p className="text-[9px] text-slate-500 font-medium italic mt-0.5">ENCG-Fès — Portail ERP Académique</p>
               </div>
             </div>
 
             {/* Center: Official Status Badge */}
-            <div className="text-center hidden sm:block">
+            <div className="text-center hidden lg:block">
               <span className="px-3 py-1 bg-[#0f2863] text-white text-[10px] font-bold rounded-md uppercase tracking-wider print:border print:border-[#0f2863] print:text-[#0f2863] print:bg-transparent">
                 Document Officiel
               </span>
-              <p className="text-[10px] text-muted-foreground font-semibold mt-1">
+              <p className="text-[10px] text-slate-600 font-semibold mt-1">
                 Session : {session === 'normale' ? 'Ordinaire (Normale)' : 'de Rattrapage'}
               </p>
             </div>
 
             {/* Right: Academic Info & Security QR */}
-            <div className="flex items-center gap-4 text-right">
-              <div className="text-xs font-semibold text-slate-700 leading-tight">
+            <div className="flex items-center justify-between md:justify-end gap-4 w-full md:w-auto border-t md:border-t-0 border-slate-200 pt-3 md:pt-0 text-left md:text-right">
+              <div className="text-xs font-semibold text-slate-700 leading-tight space-y-0.5">
                 <p><span className="font-bold text-[#0f2863]">Année Univ :</span> 2026/2027</p>
                 <p><span className="font-bold text-[#0f2863]">Semestre :</span> S{searchParams.get('semester') || pvData?.module?.semester_number || 1}</p>
                 <p><span className="font-bold text-[#0f2863]">Périmètre :</span> {viewAllGroups ? 'Module Complet' : (groupId ? `Groupe ${groupId}` : 'Tous les Groupes')}</p>
-                <p className="text-[9px] text-slate-400 font-mono mt-1">
+                <p className="text-[9px] text-slate-500 font-mono mt-1">
                   {new Date().toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' })}
                 </p>
               </div>
@@ -4094,24 +4094,24 @@ const { data: aiAuditData } = useQuery({
               <div className="flex flex-col items-center shrink-0">
                 <QRCodeSVG
                   value={`${window.location.origin}/verify/pv/${moduleId}/${groupId || 'all'}`}
-                  size={58}
+                  size={56}
                   level="H"
-                  className="border border-border p-1 bg-card rounded-md shadow-sm"
+                  className="border border-slate-200 p-1 bg-white rounded-md shadow-xs"
                 />
-                <span className="text-[7px] text-slate-400 font-mono tracking-widest uppercase mt-0.5">VERIFICATION</span>
+                <span className="text-[7px] text-slate-500 font-mono tracking-widest uppercase mt-0.5">VERIFICATION</span>
               </div>
             </div>
           </div>
 
           {/* Banner Title */}
-          <div className="mt-4 pt-3 border-t border-border text-center">
-            <h2 className="text-xl font-bold uppercase tracking-wider text-[#0f2863]">
+          <div className="mt-4 pt-3 border-t border-slate-200 text-center">
+            <h2 className="text-base sm:text-xl font-bold uppercase tracking-wider text-[#0f2863]">
               PROCES-VERBAL DE DELIBERATION -{' '}
               {session === 'normale' && 'SESSION ORDINAIRE (NORMALE)'}
               {session === 'rattrapage' && 'SESSION DE RATTRAPAGE'}
               {session === 'totale' && 'VUE TOTALE — SESSION ORDINAIRE & RATTRAPAGE'}
             </h2>
-            <p className="text-xs font-bold text-muted-foreground mt-1 uppercase tracking-wide">
+            <p className="text-xs font-bold text-slate-600 mt-1 uppercase tracking-wide">
               MODULE : {pvData.module.code} - {pvData.module.name}
             </p>
           </div>
@@ -4119,9 +4119,9 @@ const { data: aiAuditData } = useQuery({
 
         {/* PV Student Grades Table */}
         <form onSubmit={handleSave}>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse border border-slate-300 text-xs">
-              <thead className="bg-muted/50 text-slate-700 uppercase font-bold text-center">
+          <div className="overflow-x-auto -mx-2 px-2 sm:mx-0 sm:px-0">
+            <table className="w-full min-w-[640px] text-left border-collapse border border-slate-300 text-xs text-slate-900">
+              <thead className="bg-slate-100 text-slate-800 uppercase font-bold text-center">
                 <tr>
                   <th className="border border-slate-300 p-3 text-left">Code Apogée</th>
                   <th className="border border-slate-300 p-3 text-left">Nom & Prénom</th>
@@ -4366,40 +4366,40 @@ const { data: aiAuditData } = useQuery({
         </form>
 
         {/* Official Signatures section */}
-        <div className="mt-12 pt-6 border-t border-border grid grid-cols-2 text-center text-xs font-bold text-foreground gap-8">
-          <div className="flex flex-col items-center justify-between p-4 bg-slate-50/50 rounded-2xl border border-border print:bg-transparent print:border-slate-400 min-h-[140px]">
+        <div className="mt-10 pt-6 border-t border-slate-200 grid grid-cols-1 sm:grid-cols-2 text-center text-xs font-bold text-slate-900 gap-4 sm:gap-8">
+          <div className="flex flex-col items-center justify-between p-4 bg-slate-50 rounded-2xl border border-slate-200 print:bg-transparent print:border-slate-400 min-h-[140px]">
             <div>
               <p className="uppercase text-[11px] text-[#0f2863]">Signature de l'Enseignant Responsable du Module</p>
-              <p className="text-[9px] text-muted-foreground font-semibold tracking-wider uppercase mt-0.5">
+              <p className="text-[9px] text-slate-500 font-semibold tracking-wider uppercase mt-0.5">
                 ({session === 'normale' ? 'Session Ordinaire' : session === 'rattrapage' ? 'Session de Rattrapage' : 'Bilan Complet (Vue Totale)'})
               </p>
             </div>
             {pvData?.signature?.signature_data ? (
               <div className="flex flex-col items-center my-2">
-                <img src={pvData.signature.signature_data} alt="Signature" className="h-16 object-contain border border-border rounded-lg p-1 bg-card" />
-                <p className="text-[9px] text-muted-foreground font-bold uppercase tracking-wider mt-1">{pvData.signature.signed_by || 'Enseignant Responsable'}</p>
+                <img src={pvData.signature.signature_data} alt="Signature" className="h-16 object-contain border border-slate-200 rounded-lg p-1 bg-white" />
+                <p className="text-[9px] text-slate-600 font-bold uppercase tracking-wider mt-1">{pvData.signature.signed_by || 'Enseignant Responsable'}</p>
                 <p className="text-[8px] text-emerald-700 font-mono font-bold mt-0.5">
                   ✓ Signé le {new Date(pvData.signature.signed_at).toLocaleDateString('fr-FR')} à {new Date(pvData.signature.signed_at).toLocaleTimeString('fr-FR')}
                 </p>
-                <p className="text-[7px] text-slate-400 font-mono">
+                <p className="text-[7px] text-slate-500 font-mono">
                   IP: {pvData.signature.ip_address}
                 </p>
               </div>
             ) : (
-              <div className="my-6 text-slate-400 font-normal italic text-[10px] border-b border-dashed border-slate-400 w-64 py-4">
+              <div className="my-5 text-slate-500 font-normal italic text-[10px] border-b border-dashed border-slate-400 w-full max-w-[16rem] px-2 py-3 break-words">
                 (Signature non encore apposée pour la {session === 'normale' ? 'Session Ordinaire' : session === 'rattrapage' ? 'Session de Rattrapage' : 'Vue Totale'})
               </div>
             )}
           </div>
 
-          <div className="flex flex-col items-center justify-between p-4 bg-slate-50/50 rounded-2xl border border-border print:bg-transparent print:border-slate-400 min-h-[140px]">
+          <div className="flex flex-col items-center justify-between p-4 bg-slate-50 rounded-2xl border border-slate-200 print:bg-transparent print:border-slate-400 min-h-[140px]">
             <div>
               <p className="uppercase text-[11px] text-[#0f2863]">Signature du Président du Jury & Cachet de l'Établissement</p>
-              <p className="text-[9px] text-muted-foreground font-semibold tracking-wider uppercase mt-0.5">
+              <p className="text-[9px] text-slate-500 font-semibold tracking-wider uppercase mt-0.5">
                 (École Nationale de Commerce et de Gestion de Fès)
               </p>
             </div>
-            <div className="my-6 text-slate-400 font-normal italic text-[10px] border-b border-dashed border-slate-400 w-56 py-4">
+            <div className="my-5 text-slate-500 font-normal italic text-[10px] border-b border-dashed border-slate-400 w-full max-w-[14rem] px-2 py-3 break-words">
               (Cachet Officiel ENCG Fès)
             </div>
           </div>

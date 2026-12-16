@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react'
 import { X, Send, MessageSquare, User, Loader2, Mic, MicOff, Copy, Check } from 'lucide-react'
 import { toast } from 'sonner'
 import { cn } from '@shared/lib/utils'
+import { useMobileKeyboardOpen } from '@shared/hooks/useMobileKeyboardOpen'
 import api from '@shared/lib/api'
 import { formatSafeRichText } from '@shared/lib/htmlSafe'
 import { useAuthStore } from '@stores/authStore'
@@ -24,6 +25,7 @@ const QUICK_QUESTIONS = [
 export default function ChatbotWidget() {
   const { user, activeRole } = useAuthStore()
   const [isOpen, setIsOpen] = useState(false)
+  const keyboardOpen = useMobileKeyboardOpen()
   const [messages, setMessages] = useState<Message[]>([
     {
       id: 0,
@@ -134,6 +136,8 @@ export default function ChatbotWidget() {
   }
 
   const renderContent = (content: string) => formatSafeRichText(content)
+
+  if (!isOpen && keyboardOpen) return null
 
   return (
     <>

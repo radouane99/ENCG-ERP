@@ -44,17 +44,15 @@ public class MainActivity extends BridgeActivity {
         WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView())
             .setAppearanceLightNavigationBars(false);
 
-        // Apply exact system bar + keyboard (IME) insets so status bar (clock/battery)
-        // NEVER overlaps the app header on Android 10–16
+        // Apply exact system bar insets so status bar (clock/battery) and gesture nav bar
+        // NEVER overlap the app header/footer on Android 10–16, while adjustResize handles keyboard cleanly
         View contentView = findViewById(android.R.id.content);
         if (contentView != null) {
             contentView.setBackgroundColor(encgNavy);
             ViewCompat.setOnApplyWindowInsetsListener(contentView, (view, windowInsets) -> {
-                Insets bars = windowInsets.getInsets(
-                    WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.ime()
-                );
+                Insets bars = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars());
                 view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
-                return WindowInsetsCompat.CONSUMED;
+                return windowInsets;
             });
             ViewCompat.requestApplyInsets(contentView);
         }
