@@ -20,5 +20,6 @@
         ".gitignore": ".gitattributes, .dockerignore",
         "package.json": "package-lock.json, tsconfig*.json, vite.config.*, vitest.config.*, playwright.config.*, .oxlintrc.json",
         "composer.json": "composer.lock, phpunit*.xml, phpstan.neon, pint.json, .editorconfig, .npmrc"
-    }
+    },
+    "java.configuration.updateBuildConfiguration": "interactive"
 }
