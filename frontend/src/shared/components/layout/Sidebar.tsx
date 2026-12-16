@@ -174,6 +174,7 @@ const navigation: (NavItem | NavGroup)[] = [
     groupTitle: 'ESPACE ENSEIGNANT',
     groupTitleAr: 'فضاء الأستاذ',
     items: [
+      { label: 'Appel du Jour (Émargement)', labelAr: 'تسجيل حضور اليوم السريع', href: '/professor/quick-attendance', icon: ClipboardList, badge: '2 CLICS', roles: ['professor', 'vacataire'] },
       { label: 'Mon Emploi du Temps', labelAr: 'جدول أوقاتي', href: '/professor/schedules', icon: CalendarDays, roles: ['professor', 'vacataire'] },
       { label: 'Mes Disponibilités EDT', labelAr: 'أوقات توفري الأسبوعية', href: '/professor/availability', icon: Clock3, roles: ['professor', 'vacataire'] },
       { label: 'Classes Virtuelles & LMS', labelAr: 'الفصول الافتراضية والدروس', href: '/classroom', icon: GraduationCap, badge: 'LMS', roles: ['professor', 'vacataire'] },

@@ -65,7 +65,7 @@ export default function MobileBottomNav({ onOpenSidebar }: MobileBottomNavProps)
       ? [
           { label: t('navigation.home', { defaultValue: 'Accueil' }), path: '/dashboard', icon: LayoutDashboard },
           { label: t('navigation.schedule', { defaultValue: 'Emploi' }), path: '/professor/schedules', icon: Calendar },
-          { label: t('navigation.attendance', { defaultValue: 'Appel QR' }), path: '/attendance/manage', icon: ClipboardCheck, featured: true },
+          { label: t('navigation.attendance', { defaultValue: 'Appel QR' }), path: '/professor/quick-attendance', icon: ClipboardCheck, featured: true },
           { label: t('navigation.grades', { defaultValue: 'Notes' }), path: '/professor/grades', icon: BookOpen },
         ]
       : isClubComm

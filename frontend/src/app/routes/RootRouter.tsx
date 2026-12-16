@@ -208,6 +208,7 @@ const PilotagePage = lazy(() => import('@features/admin/pages/PilotagePage'))
 const DocumentPreviewPage = lazy(() => import('@features/documents/pages/DocumentPreviewPage'))
 const AdminAiTimetableSchedulerPage = lazy(() => import('@features/admin/pages/AdminTimetableEnginePage'))
 const ProfessorSchedulePage = lazy(() => import('@features/professor-portal/pages/ProfessorSchedulePage'))
+const ProfessorQuickAttendancePage = lazy(() => import('@features/professor-portal/pages/ProfessorQuickAttendancePage'))
 const AdminAnalyticsDashboard = lazy(() => import('@features/analytics/ui/AdminAnalyticsDashboard'))
 const AdminGuichetPage = lazy(() => import('@features/admin/pages/AdminGuichetPage'))
 const DepartmentSubstitutionsPage = lazy(() => import('@features/admin/pages/DepartmentSubstitutionsPage'))
@@ -435,6 +436,7 @@ export default function RootRouter() {
             <Route path="/timetable" element={<TimetablePage />} />
             <Route path="/academic/timetable" element={<TimetableAdminView />} />
             <Route path="/professor/schedules" element={<ProfessorSchedulePage />} />
+            <Route path="/professor/quick-attendance" element={<ProfessorQuickAttendancePage />} />
             <Route path="/academic/exam-planning/:examId/live" element={<ExamLivePresence />} />
             <Route path="/academic/exam-planning/:examId/affichage" element={<ExamDisplayList />} />
             <Route path="/academic/exam-planning/:examId/emargement" element={<ExamAttendanceSheet />} />
