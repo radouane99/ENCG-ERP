@@ -160,6 +160,7 @@ class SsoAuthenticationService
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta http-equiv="refresh" content="0;url={$safeScheme}" />
   <title>{$title}</title>
   <style>
     body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0c2340;color:#fff;font-family:system-ui,-apple-system,sans-serif;padding:24px;text-align:center}
@@ -191,7 +192,10 @@ class SsoAuthenticationService
 </html>
 HTML;
 
-        return response($html, 200)->header('Content-Type', 'text/html; charset=UTF-8');
+        return response($html, 200)
+            ->header('Content-Type', 'text/html; charset=UTF-8')
+            ->header('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; frame-ancestors 'none'")
+            ->header('Cache-Control', 'no-store, private');
     }
 
     public function exchange(string $code, Request $request): User

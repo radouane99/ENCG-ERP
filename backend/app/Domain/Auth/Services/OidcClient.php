@@ -10,6 +10,7 @@ use Firebase\JWT\JWK;
 use Firebase\JWT\JWT;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 class OidcClient
@@ -121,9 +122,28 @@ class OidcClient
                 throw new \RuntimeException('JWKS HTTPS requis.');
             }
             $key = 'oidc_jwks_'.hash('sha256', $uri);
-            $keys = Cache::remember($key, 300, fn () => Http::acceptJson()->timeout(15)->get($uri)->throw()->json());
-            $claims = (array) JWT::decode($idToken, JWK::parseKeySet($keys, 'RS256'));
-        } catch (\Throwable) {
+            $previousLeeway = JWT::$leeway;
+            JWT::$leeway = max($previousLeeway, 120);
+            try {
+                $keys = Cache::remember($key, 300, fn () => Http::acceptJson()->timeout(15)->get($uri)->throw()->json());
+                try {
+                    $claims = (array) JWT::decode($idToken, JWK::parseKeySet($keys, 'RS256'));
+                } catch (\Throwable $firstError) {
+                    // Retry once with fresh JWKS in case Google/IdP rotated signing keys while cached
+                    Cache::forget($key);
+                    $freshKeys = Http::acceptJson()->timeout(15)->get($uri)->throw()->json();
+                    Cache::put($key, $freshKeys, 300);
+                    $claims = (array) JWT::decode($idToken, JWK::parseKeySet($freshKeys, 'RS256'));
+                }
+            } finally {
+                JWT::$leeway = $previousLeeway;
+            }
+        } catch (\Throwable $e) {
+            Log::warning('OIDC JWT decode failed', [
+                'provider' => $provider,
+                'error' => $e->getMessage(),
+                'exception' => get_class($e),
+            ]);
             throw new SsoAuthenticationException('sso', 'Signature OIDC invalide.');
         }
         $issuer = $ep['issuer'];
