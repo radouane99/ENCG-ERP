@@ -119,6 +119,7 @@ const PublicClubCertificateVerifyPage = lazy(() => import('@features/public/page
 const PublicClubsShowcasePage = lazy(() => import('@features/public/pages/PublicClubsShowcasePage'))
 const PublicClubMessageReplyPage = lazy(() => import('@features/public/pages/PublicClubMessageReplyPage'))
 const PublicCampusTvDisplayPage = lazy(() => import('@features/public/pages/PublicCampusTvDisplayPage'))
+const PublicAppDownloadPage = lazy(() => import('@features/public/pages/PublicAppDownloadPage'))
 const StudentMyClubBureauPage = lazy(() => import('@features/student/pages/StudentMyClubBureauPage'))
 const AdmissionCampaignManager = lazy(() => import('@features/admissions/pages/AdmissionCampaignManager'))
 const AlumniDashboard = lazy(() => import('@features/alumni/pages/AlumniDashboard'))
@@ -292,6 +293,9 @@ export default function RootRouter() {
         <Route path="/clubs-encg/message/:token" element={<PublicClubMessageReplyPage />} />
         <Route path="/affichage-campus" element={<PublicCampusTvDisplayPage />} />
         <Route path="/campus-tv" element={<PublicCampusTvDisplayPage />} />
+        <Route path="/app" element={<PublicAppDownloadPage />} />
+        <Route path="/mobile-app" element={<PublicAppDownloadPage />} />
+        <Route path="/telecharger" element={<PublicAppDownloadPage />} />
 
         {/* Public Verification Routes */}
         <Route path="/verify" element={<PublicQrVerifyPage />} />
