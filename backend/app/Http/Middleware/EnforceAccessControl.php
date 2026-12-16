@@ -13,10 +13,14 @@ class EnforceAccessControl
 {
     public const BLOCKED_IPS_CACHE_KEY = 'encg_security_blocked_ips_map_v1';
 
+    public const MAINTENANCE_CACHE_KEY = 'encg_system_maintenance_v1';
+
+    public const BROADCAST_CACHE_KEY = 'encg_system_broadcast_v1';
+
     public function handle(Request $request, Closure $next): Response
     {
-        // Never block health checks or admin global-control unblock endpoints
-        if ($request->is('up', 'api/health/*', 'api/internal/*')) {
+        // Never block health checks or system-status endpoint
+        if ($request->is('up', 'api/health/*', 'api/internal/*', 'api/v1/public/system-status')) {
             return $next($request);
         }
 

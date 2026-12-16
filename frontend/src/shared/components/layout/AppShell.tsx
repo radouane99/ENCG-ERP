@@ -10,6 +10,7 @@ import { ErrorBoundary } from '@shared/components/ui/ErrorBoundary'
 import MobileBottomNav from './MobileBottomNav'
 import PwaInstallBanner from './PwaInstallBanner'
 import NetworkStatusBanner from './NetworkStatusBanner'
+import SystemBroadcastBanner from './SystemBroadcastBanner'
 import PushNotificationBanner from './PushNotificationBanner'
 import PullToRefresh from './PullToRefresh'
 import MobileQrScannerModal from './MobileQrScannerModal'
@@ -123,6 +124,7 @@ export default function AppShell() {
           <PullToRefresh scrollContainerRef={mainScrollRef} />
           <ZelligeCornerWatermark side="end" />
           <div className={cn("relative z-10 mx-auto animate-fade-in", isFullWidthPage ? "max-w-none w-full px-0" : "max-w-7xl")}>
+            <SystemBroadcastBanner />
             <NetworkStatusBanner />
             <PushNotificationBanner />
             <PwaInstallBanner />

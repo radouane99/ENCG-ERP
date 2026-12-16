@@ -6,14 +6,17 @@ use App\Http\Controllers\Api\Auth\SessionController;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\EnforceAccessControl;
 use App\Models\BlockedIp;
+use App\Models\FailedLoginAttempt;
 use App\Models\SiteVisitSession;
 use App\Models\User;
+use App\Services\Security\GeoIpResolver;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AdminGlobalControlController extends Controller
 {
@@ -58,6 +61,7 @@ class AdminGlobalControlController extends Controller
                 'session_key' => $validated['session_key'],
                 'user_id' => $user?->id,
                 'ip_address' => $ip,
+                'country_city' => GeoIpResolver::resolve($ip),
                 'user_agent' => $ua,
                 'browser_os' => $browserOs,
                 'device_type' => $deviceType,
@@ -75,6 +79,7 @@ class AdminGlobalControlController extends Controller
             $session->forceFill([
                 'user_id' => $user?->id ?? $session->user_id,
                 'ip_address' => $ip,
+                'country_city' => $session->country_city ?: GeoIpResolver::resolve($ip),
                 'user_agent' => $ua ?: $session->user_agent,
                 'browser_os' => $browserOs,
                 'device_type' => $deviceType,
@@ -246,6 +251,7 @@ class AdminGlobalControlController extends Controller
                     'roles' => $u->roles->pluck('name')->values()->all(),
                 ] : null,
                 'ip_address' => $s->ip_address,
+                'country_city' => $s->country_city ?: GeoIpResolver::resolve($s->ip_address),
                 'is_ip_blocked' => isset($blockedSet[$s->ip_address]),
                 'browser_os' => $s->browser_os ?: 'Navigateur',
                 'device_type' => $s->device_type ?: 'desktop',
@@ -285,6 +291,62 @@ class AdminGlobalControlController extends Controller
             'created_at' => $b->created_at?->toIso8601String(),
         ])->values()->all();
 
+        // Failed login attempts & brute-force alerts (5+ attempts from same IP in last 15 min)
+        $failedLogins = [];
+        $bruteForceAlerts = [];
+        try {
+            $failedRows = FailedLoginAttempt::query()
+                ->orderByDesc('created_at')
+                ->limit(80)
+                ->get();
+
+            $failedLogins = $failedRows->map(fn (FailedLoginAttempt $f) => [
+                'id' => $f->id,
+                'identifier' => $f->identifier,
+                'ip_address' => $f->ip_address,
+                'country_city' => $f->country_city ?: GeoIpResolver::resolve($f->ip_address),
+                'is_ip_blocked' => isset($blockedSet[$f->ip_address]),
+                'browser_os' => SessionController::parseBrowserAndOs((string) ($f->user_agent ?? '')),
+                'created_at' => $f->created_at?->toIso8601String(),
+            ])->values()->all();
+
+            $bruteForceAlerts = FailedLoginAttempt::query()
+                ->where('created_at', '>=', $now->copy()->subMinutes(15))
+                ->select('ip_address', DB::raw('COUNT(*) as attempts'), DB::raw('MAX(created_at) as last_attempt'))
+                ->groupBy('ip_address')
+                ->havingRaw('COUNT(*) >= 5')
+                ->orderByDesc('attempts')
+                ->get()
+                ->map(fn ($row) => [
+                    'ip_address' => (string) $row->ip_address,
+                    'attempts' => (int) $row->attempts,
+                    'country_city' => GeoIpResolver::resolve((string) $row->ip_address),
+                    'is_ip_blocked' => isset($blockedSet[(string) $row->ip_address]),
+                    'last_attempt' => (string) $row->last_attempt,
+                ])
+                ->values()
+                ->all();
+        } catch (\Throwable) {
+            $failedLogins = [];
+            $bruteForceAlerts = [];
+        }
+
+        $maintenance = Cache::get(EnforceAccessControl::MAINTENANCE_CACHE_KEY, [
+            'active' => false,
+            'message' => 'Maintenance technique en cours. La plateforme ENCG Fès revient dans quelques minutes.',
+            'eta' => '',
+            'updated_by' => null,
+            'updated_at' => null,
+        ]);
+
+        $broadcast = Cache::get(EnforceAccessControl::BROADCAST_CACHE_KEY, [
+            'active' => false,
+            'level' => 'info',
+            'message' => '',
+            'updated_by' => null,
+            'updated_at' => null,
+        ]);
+
         return response()->json([
             'success' => true,
             'data' => [
@@ -296,6 +358,7 @@ class AdminGlobalControlController extends Controller
                     'avg_duration_seconds' => $avgDurationSec,
                     'suspended_users' => $suspendedUsersCount,
                     'blocked_ips' => $blockedIpsCount,
+                    'failed_logins_24h' => count($failedLogins),
                 ],
                 'hourly_traffic' => $hourlyTraffic,
                 'devices' => [
@@ -308,6 +371,10 @@ class AdminGlobalControlController extends Controller
                 'sessions' => $sessions,
                 'suspended_users' => $suspendedUsers,
                 'blocked_ips' => $blockedIps,
+                'failed_logins' => $failedLogins,
+                'brute_force_alerts' => $bruteForceAlerts,
+                'maintenance' => $maintenance,
+                'broadcast' => $broadcast,
                 'admin_current_ip' => (string) ($request->ip() ?? ''),
             ],
         ]);
@@ -440,6 +507,150 @@ class AdminGlobalControlController extends Controller
         return response()->json([
             'success' => true,
             'message' => "Adresse IP {$ip} débloquée.",
+        ]);
+    }
+
+    /**
+     * Public system status endpoint polled by Web, Mobile APK & Campus TV for Maintenance & Live Broadcast Banner.
+     */
+    public function systemStatus(): JsonResponse
+    {
+        $maintenance = Cache::get(EnforceAccessControl::MAINTENANCE_CACHE_KEY, [
+            'active' => false,
+            'message' => 'Maintenance technique en cours. La plateforme ENCG Fès revient dans quelques minutes.',
+            'eta' => '',
+        ]);
+
+        $broadcast = Cache::get(EnforceAccessControl::BROADCAST_CACHE_KEY, [
+            'active' => false,
+            'level' => 'info',
+            'message' => '',
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'maintenance' => $maintenance,
+                'broadcast' => $broadcast,
+            ],
+        ]);
+    }
+
+    /**
+     * Toggle ENCG Maintenance Mode (Admins stay connected, other users see Zellige maintenance screen).
+     */
+    public function updateMaintenance(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'active' => 'required|boolean',
+            'message' => 'nullable|string|max:400',
+            'eta' => 'nullable|string|max:100',
+        ]);
+
+        $payload = [
+            'active' => (bool) $validated['active'],
+            'message' => trim((string) ($validated['message'] ?? '')) ?: 'Maintenance technique en cours. La plateforme ENCG Fès revient dans quelques minutes.',
+            'eta' => trim((string) ($validated['eta'] ?? '')),
+            'updated_by' => $request->user()?->name ?? 'Administration',
+            'updated_at' => now()->toIso8601String(),
+        ];
+
+        Cache::put(EnforceAccessControl::MAINTENANCE_CACHE_KEY, $payload, now()->addDays(30));
+
+        return response()->json([
+            'success' => true,
+            'message' => $payload['active']
+                ? 'Mode Maintenance ENCG Fès ACTIVÉ.'
+                : 'Mode Maintenance désactivé — accès rétabli pour tous.',
+            'data' => $payload,
+        ]);
+    }
+
+    /**
+     * Publish or clear a real-time Campus Broadcast Banner across Web, Android APK & /campus-tv.
+     */
+    public function updateBroadcast(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'active' => 'required|boolean',
+            'level' => 'nullable|string|in:info,warning,urgent',
+            'message' => 'nullable|string|max:320',
+        ]);
+
+        $payload = [
+            'active' => (bool) $validated['active'] && trim((string) ($validated['message'] ?? '')) !== '',
+            'level' => $validated['level'] ?? 'info',
+            'message' => trim((string) ($validated['message'] ?? '')),
+            'updated_by' => $request->user()?->name ?? 'Administration',
+            'updated_at' => now()->toIso8601String(),
+        ];
+
+        Cache::put(EnforceAccessControl::BROADCAST_CACHE_KEY, $payload, now()->addDays(14));
+
+        return response()->json([
+            'success' => true,
+            'message' => $payload['active']
+                ? 'Bannière d’annonce diffusée en direct sur Web, APK et Campus TV.'
+                : 'Bannière d’annonce désactivée.',
+            'data' => $payload,
+        ]);
+    }
+
+    /**
+     * Export visit sessions audit trail as UTF-8 BOM CSV (Excel-ready).
+     */
+    public function exportSessionsCsv(): StreamedResponse
+    {
+        $filename = 'ENCG_Fes_Audit_Trafic_'.now()->format('Y-m-d_His').'.csv';
+
+        return response()->streamDownload(function () {
+            $out = fopen('php://output', 'w');
+            if ($out === false) {
+                return;
+            }
+            // UTF-8 BOM for clean French/Arabic characters in Excel
+            fwrite($out, "\xEF\xBB\xBF");
+            fputcsv($out, [
+                'ID',
+                'Utilisateur',
+                'Email',
+                'Adresse IP',
+                'Localisation (Ville/Pays)',
+                'Appareil',
+                'Navigateur/OS',
+                'Page actuelle',
+                'Pages vues',
+                'Durée (sec)',
+                'Entrée',
+                'Dernière activité',
+            ], ';');
+
+            SiteVisitSession::query()
+                ->with('user:id,name,email')
+                ->orderByDesc('last_seen_at')
+                ->limit(2000)
+                ->chunk(200, function ($rows) use ($out) {
+                    foreach ($rows as $s) {
+                        fputcsv($out, [
+                            $s->id,
+                            $s->user?->name ?? 'Visiteur Public',
+                            $s->user?->email ?? '',
+                            $s->ip_address,
+                            $s->country_city ?? '',
+                            $s->device_type,
+                            $s->browser_os ?? '',
+                            $s->current_path,
+                            $s->page_views,
+                            $s->duration_seconds,
+                            $s->started_at?->format('Y-m-d H:i:s') ?? '',
+                            $s->last_seen_at?->format('Y-m-d H:i:s') ?? '',
+                        ], ';');
+                    }
+                });
+
+            fclose($out);
+        }, $filename, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
         ]);
     }
 }

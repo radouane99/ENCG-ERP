@@ -10,9 +10,11 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\UserResource;
 use App\Mail\PasswordlessOtpMail;
 use App\Models\Application;
+use App\Models\FailedLoginAttempt;
 use App\Models\Student;
 use App\Models\User;
 use App\Services\LoginChallengeService;
+use App\Services\Security\GeoIpResolver;
 use App\Services\TwoFactorAuthService;
 use App\Support\AuthCookie;
 use Illuminate\Auth\Events\Login;
@@ -21,6 +23,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 use Laravel\Sanctum\PersonalAccessToken;
@@ -50,6 +53,18 @@ class AuthController extends Controller
         $user = $this->resolveUserByIdentifier($rawIdentifier);
 
         if (! $user || ! Hash::check($request->password, $user->password)) {
+            try {
+                FailedLoginAttempt::query()->create([
+                    'identifier' => Str::limit($rawIdentifier, 250, ''),
+                    'ip_address' => (string) ($request->ip() ?? '127.0.0.1'),
+                    'country_city' => GeoIpResolver::resolve($request->ip()),
+                    'user_agent' => Str::limit((string) ($request->userAgent() ?? ''), 500, ''),
+                    'created_at' => now(),
+                ]);
+            } catch (\Throwable) {
+                // Never break login response if logging fails
+            }
+
             throw ValidationException::withMessages([
                 'email' => ['Ces identifiants ne correspondent à aucun compte.'],
             ]);

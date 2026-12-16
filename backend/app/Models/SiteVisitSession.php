@@ -11,6 +11,7 @@ class SiteVisitSession extends Model
         'session_key',
         'user_id',
         'ip_address',
+        'country_city',
         'user_agent',
         'browser_os',
         'device_type',

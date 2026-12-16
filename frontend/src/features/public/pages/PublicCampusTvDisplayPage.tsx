@@ -26,6 +26,7 @@ import {
   ZelligeCornerWatermark,
   ZelligeFrieze,
 } from '@shared/components/layout/FassiZelligeMotifs';
+import SystemBroadcastBanner from '@shared/components/layout/SystemBroadcastBanner';
 
 interface TvEvent {
   id: string;
@@ -335,6 +336,11 @@ export const PublicCampusTvDisplayPage: React.FC = () => {
           className="h-full bg-gradient-to-r from-[#DFA642] via-amber-300 to-emerald-400 transition-all duration-1000 ease-linear"
           style={{ width: `${progressPct}%` }}
         />
+      </div>
+
+      {/* Live Urgent Campus Broadcast Banner (when activated by Admin) */}
+      <div className="relative z-20">
+        <SystemBroadcastBanner tvMode />
       </div>
 
       {/* Main 16:9 Executive Broadcast Grid */}

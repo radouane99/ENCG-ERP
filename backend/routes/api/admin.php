@@ -1407,6 +1407,9 @@ Route::prefix('admin/global-control')
     ->middleware(['auth:sanctum', 'institution.context', 'role:admin|super-admin|super_admin|institution-admin|institution_admin|director'])
     ->group(function () {
         Route::get('overview', [AdminGlobalControlController::class, 'overview']);
+        Route::get('export-csv', [AdminGlobalControlController::class, 'exportSessionsCsv']);
+        Route::post('maintenance', [AdminGlobalControlController::class, 'updateMaintenance']);
+        Route::post('broadcast', [AdminGlobalControlController::class, 'updateBroadcast']);
         Route::post('users/{userId}/suspend', [AdminGlobalControlController::class, 'suspendUser'])->whereNumber('userId');
         Route::post('users/{userId}/reactivate', [AdminGlobalControlController::class, 'reactivateUser'])->whereNumber('userId');
         Route::post('users/{userId}/force-logout', [AdminGlobalControlController::class, 'forceLogoutUser'])->whereNumber('userId');
@@ -1418,12 +1421,12 @@ Route::prefix('admin/global-control')
 Route::prefix('admin/global-control')
     ->middleware(['auth:sanctum', 'institution.context', 'role:admin|super-admin|super_admin|institution-admin|institution_admin|director'])
     ->group(function () {
-        Route::get('overview', [\App\Http\Controllers\Api\AdminGlobalControlController::class, 'overview']);
-        Route::post('users/{userId}/suspend', [\App\Http\Controllers\Api\AdminGlobalControlController::class, 'suspendUser'])->whereNumber('userId');
-        Route::post('users/{userId}/reactivate', [\App\Http\Controllers\Api\AdminGlobalControlController::class, 'reactivateUser'])->whereNumber('userId');
-        Route::post('users/{userId}/force-logout', [\App\Http\Controllers\Api\AdminGlobalControlController::class, 'forceLogoutUser'])->whereNumber('userId');
-        Route::post('ips/block', [\App\Http\Controllers\Api\AdminGlobalControlController::class, 'blockIp']);
-        Route::delete('ips/{id}', [\App\Http\Controllers\Api\AdminGlobalControlController::class, 'unblockIp'])->whereNumber('id');
+        Route::get('overview', [AdminGlobalControlController::class, 'overview']);
+        Route::post('users/{userId}/suspend', [AdminGlobalControlController::class, 'suspendUser'])->whereNumber('userId');
+        Route::post('users/{userId}/reactivate', [AdminGlobalControlController::class, 'reactivateUser'])->whereNumber('userId');
+        Route::post('users/{userId}/force-logout', [AdminGlobalControlController::class, 'forceLogoutUser'])->whereNumber('userId');
+        Route::post('ips/block', [AdminGlobalControlController::class, 'blockIp']);
+        Route::delete('ips/{id}', [AdminGlobalControlController::class, 'unblockIp'])->whereNumber('id');
     });
 
 // Public QR Attendance Check-In, Feedback, Club Showcase, Recruitment, Awards Vote, TV Kiosk & Club Direct Reply (Zero Login)
