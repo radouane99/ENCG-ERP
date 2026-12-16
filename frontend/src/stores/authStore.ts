@@ -69,8 +69,11 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
   activeRole: typeof sessionStorage !== 'undefined' ? sessionStorage.getItem('encg_active_role') : null,
 
   completeSession: async (user) => {
+    // Invalidate any stale unauthenticated boot fetchUser() so its 401 can never wipe our new mobile token
+    sessionGeneration++
+    sessionInFlight = null
     if (user) {
-      set({ user, isAuthenticated: true, isLoading: false })
+      set({ user, isAuthenticated: true, isLoading: false, sessionError: null })
       return
     }
     await get().fetchUser()
@@ -88,6 +91,8 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
     }
 
     if (!user || !Array.isArray(user.roles) || !Array.isArray(user.permissions)) throw new Error('Réponse de connexion invalide.')
+    sessionGeneration++
+    sessionInFlight = null
     setMobileAuthToken(token)
     get().setActiveRole(null)
     set({ user, isAuthenticated: true, requiresTwoFactor: false, twoFactorChallengeToken: null, isLoading: false })
@@ -112,6 +117,8 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
     }
 
     if (!user || !Array.isArray(user.roles) || !Array.isArray(user.permissions)) throw new Error('Réponse de connexion invalide.')
+    sessionGeneration++
+    sessionInFlight = null
     setMobileAuthToken(token)
     get().setActiveRole(null)
     set({ user, isAuthenticated: true, requiresTwoFactor: false, twoFactorChallengeToken: null, isLoading: false })

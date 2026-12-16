@@ -1,7 +1,7 @@
 import { useEffect,useState } from 'react'
 import { useNavigate,useSearchParams } from 'react-router-dom'
 import api from '@shared/lib/api'
-import { setMobileAuthToken } from '@shared/lib/mobileAuth'
+import { isNativeMobileApp, setMobileAuthToken } from '@shared/lib/mobileAuth'
 import { useAuthStore } from '@stores/authStore'
 import LoadingScreen from '@shared/components/ui/LoadingScreen'
 
@@ -29,7 +29,15 @@ export default function SsoCallbackPage() {
     let cancelled = false
     ;(async () => {
       try {
-        if (!exchanges.has(code)) exchanges.set(code, api.post('/v1/auth/sso/exchange', { code, remember }).finally(() => setTimeout(() => exchanges.delete(code), 0)))
+        const headers = isNativeMobileApp() ? { 'X-Client': 'mobile' } : undefined
+        if (!exchanges.has(code)) {
+          exchanges.set(
+            code,
+            api
+              .post('/v1/auth/sso/exchange', { code, remember }, { headers })
+              .finally(() => setTimeout(() => exchanges.delete(code), 0))
+          )
+        }
         const response = await exchanges.get(code)!
         if (cancelled) return
         if (response.data?.data?.requires_two_factor) {

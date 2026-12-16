@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\LoginChallengeService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
@@ -79,7 +80,7 @@ class SsoAuthenticationService
         return redirect()->away($request['url'])->withCookie(cookie('encg_sso_state', $request['state'], 10, '/', null, parse_url(config('app.url'), PHP_URL_SCHEME) === 'https' || app()->environment('production'), true, false, 'lax'));
     }
 
-    public function callback(string $provider, Request $request): RedirectResponse
+    public function callback(string $provider, Request $request): RedirectResponse|Response
     {
         $frontend = $this->frontendUrl();
         $isMobile = false;
@@ -119,22 +120,78 @@ class SsoAuthenticationService
                 'mobile' => $isMobile,
             ], now()->addMinutes(2));
 
-            $targetBase = $isMobile ? 'encgfes://auth/callback' : $frontend.'/auth/callback';
+            $query = 'code='.urlencode($exchange).($remember ? '&remember=1' : '');
+            if ($isMobile) {
+                return $this->mobileDeepLinkResponse($query, null);
+            }
 
-            return redirect()->away($targetBase.'?code='.$exchange.($remember ? '&remember=1' : ''));
+            return redirect()->away($frontend.'/auth/callback?'.$query);
         } catch (SsoAuthenticationException $e) {
             if ($isMobile) {
-                return redirect()->away('encgfes://auth/callback?error='.urlencode($e->errorCode));
+                return $this->mobileDeepLinkResponse('error='.urlencode($e->errorCode), $e->getMessage());
             }
 
             return redirect()->to($frontend.'/login?error='.urlencode($e->errorCode));
         } catch (\Throwable) {
             if ($isMobile) {
-                return redirect()->away('encgfes://auth/callback?error=sso');
+                return $this->mobileDeepLinkResponse('error=sso', 'Connexion SSO interrompue.');
             }
 
             return redirect()->to($frontend.'/login?error=sso');
         }
+    }
+
+    private function mobileDeepLinkResponse(string $query, ?string $errorMessage): Response
+    {
+        $schemeUrl = 'encgfes://auth/callback?'.$query;
+        $intentUrl = 'intent://auth/callback?'.$query.'#Intent;scheme=encgfes;package=ma.usmba.encgfes.erp;end';
+        $safeScheme = htmlspecialchars($schemeUrl, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $safeIntent = htmlspecialchars($intentUrl, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $jsScheme = json_encode($schemeUrl, JSON_UNESCAPED_SLASHES);
+        $jsIntent = json_encode($intentUrl, JSON_UNESCAPED_SLASHES);
+        $title = $errorMessage ? 'Retour vers ENCG Fès ERP' : 'Connexion Google réussie !';
+        $subtitle = $errorMessage
+            ? htmlspecialchars($errorMessage, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
+            : "Redirection automatique vers l'application mobile ENCG Fès ERP…";
+
+        $html = <<<HTML
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>{$title}</title>
+  <style>
+    body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0c2340;color:#fff;font-family:system-ui,-apple-system,sans-serif;padding:24px;text-align:center}
+    .card{max-width:380px;width:100%;background:rgba(255,255,255,.07);border:1px solid rgba(223,166,66,.35);border-radius:20px;padding:28px 22px}
+    .badge{display:inline-block;background:rgba(223,166,66,.18);color:#DFA642;font-weight:800;font-size:11px;letter-spacing:.08em;text-transform:uppercase;padding:5px 12px;border-radius:999px;margin-bottom:14px}
+    h1{margin:0 0 10px;font-size:20px;font-weight:900}
+    p{margin:0 0 22px;font-size:13px;color:#cbd5e1;line-height:1.5}
+    .btn{display:block;width:100%;box-sizing:border-box;background:#DFA642;color:#0c2340;text-decoration:none;font-weight:900;font-size:14px;padding:14px 18px;border-radius:14px}
+    .sub{display:block;margin-top:12px;color:#94a3b8;font-size:12px;text-decoration:underline}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="badge">ENCG Fès · USMBA</div>
+    <h1>{$title}</h1>
+    <p>{$subtitle}</p>
+    <a class="btn" href="{$safeIntent}">Ouvrir l'application ENCG Fès</a>
+    <a class="sub" href="{$safeScheme}">Lien direct (encgfes://)</a>
+  </div>
+  <script>
+    (function () {
+      var intentUrl = {$jsIntent};
+      var schemeUrl = {$jsScheme};
+      window.location.replace(intentUrl);
+      setTimeout(function () { window.location.href = schemeUrl; }, 600);
+    })();
+  </script>
+</body>
+</html>
+HTML;
+
+        return response($html, 200)->header('Content-Type', 'text/html; charset=UTF-8');
     }
 
     public function exchange(string $code, Request $request): User

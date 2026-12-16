@@ -167,7 +167,7 @@ public class MainActivity extends BridgeActivity {
             }
         });
 
-        handleDeepLinkIntent(getIntent());
+        handleDeepLinkIntent(getIntent(), true);
     }
 
     private String sanitizeFilename(String name, String mime) {
@@ -188,21 +188,24 @@ public class MainActivity extends BridgeActivity {
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
-        handleDeepLinkIntent(intent);
+        handleDeepLinkIntent(intent, false);
     }
 
-    private void handleDeepLinkIntent(Intent intent) {
+    private void handleDeepLinkIntent(Intent intent, boolean isColdStart) {
         if (intent == null) return;
         Uri data = intent.getData();
         if (data == null || !"encgfes".equalsIgnoreCase(data.getScheme())) return;
 
-        String path = data.getPath() != null ? data.getPath() : "/callback";
+        String path = data.getPath() != null && !data.getPath().isEmpty() ? data.getPath() : "/callback";
         String query = data.getEncodedQuery();
         String target = "https://localhost/auth" + path + (query != null && !query.isEmpty() ? "?" + query : "");
 
+        // Consume deep link data so config changes / rotations never replay a one-time OAuth code
+        intent.setData(null);
+
         WebView webView = getBridge() != null ? getBridge().getWebView() : null;
         if (webView != null) {
-            webView.post(() -> webView.loadUrl(target));
+            webView.postDelayed(() -> webView.loadUrl(target), isColdStart ? 450L : 50L);
         }
     }
 }

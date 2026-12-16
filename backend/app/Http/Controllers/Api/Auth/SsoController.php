@@ -13,6 +13,7 @@ use Illuminate\Auth\Events\Login;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 
 class SsoController extends Controller
 {
@@ -39,7 +40,7 @@ class SsoController extends Controller
         }
     }
 
-    public function callback(string $provider, Request $request): RedirectResponse
+    public function callback(string $provider, Request $request): RedirectResponse|Response
     {
         return $this->sso->callback($provider, $request);
     }
