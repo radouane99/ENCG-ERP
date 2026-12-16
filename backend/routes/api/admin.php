@@ -31,6 +31,7 @@ use App\Http\Controllers\Api\Admin\StudentChatbotController;
 use App\Http\Controllers\Api\Admin\TuitionFinanceController;
 use App\Http\Controllers\Api\AdminAiController;
 use App\Http\Controllers\Api\AdminAnalyticsController;
+use App\Http\Controllers\Api\AdminCampusTvController;
 use App\Http\Controllers\Api\AdminDashboardController;
 use App\Http\Controllers\Api\AdminExamController;
 use App\Http\Controllers\Api\AdminGlobalControlController;
@@ -1417,16 +1418,15 @@ Route::prefix('admin/global-control')
         Route::delete('ips/{id}', [AdminGlobalControlController::class, 'unblockIp'])->whereNumber('id');
     });
 
-// Public QR Attendance Check-In, Feedback, Club Showcase, Recruitment, Awards Vote, TV Kiosk & Club Direct Reply (Zero Login)
-Route::prefix('admin/global-control')
-    ->middleware(['auth:sanctum', 'institution.context', 'role:admin|super-admin|super_admin|institution-admin|institution_admin|director'])
+Route::prefix('admin/campus-tv')
+    ->middleware(['auth:sanctum', 'institution.context', 'role:admin|super-admin|super_admin|institution-admin|institution_admin|director|communication-clubs'])
     ->group(function () {
-        Route::get('overview', [AdminGlobalControlController::class, 'overview']);
-        Route::post('users/{userId}/suspend', [AdminGlobalControlController::class, 'suspendUser'])->whereNumber('userId');
-        Route::post('users/{userId}/reactivate', [AdminGlobalControlController::class, 'reactivateUser'])->whereNumber('userId');
-        Route::post('users/{userId}/force-logout', [AdminGlobalControlController::class, 'forceLogoutUser'])->whereNumber('userId');
-        Route::post('ips/block', [AdminGlobalControlController::class, 'blockIp']);
-        Route::delete('ips/{id}', [AdminGlobalControlController::class, 'unblockIp'])->whereNumber('id');
+        Route::get('config', [AdminCampusTvController::class, 'getConfig']);
+        Route::put('config', [AdminCampusTvController::class, 'updateConfig']);
+        Route::post('slides', [AdminCampusTvController::class, 'storeSlide']);
+        Route::patch('slides/{slideId}', [AdminCampusTvController::class, 'updateSlide']);
+        Route::post('slides/reorder', [AdminCampusTvController::class, 'reorderSlides']);
+        Route::delete('slides/{slideId}', [AdminCampusTvController::class, 'deleteSlide']);
     });
 
 // Public QR Attendance Check-In, Feedback, Club Showcase, Recruitment, Awards Vote, TV Kiosk & Club Direct Reply (Zero Login)

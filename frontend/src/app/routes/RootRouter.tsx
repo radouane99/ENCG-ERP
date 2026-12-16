@@ -170,6 +170,7 @@ const AdminMessagesPage = lazy(() => import('@features/admin/pages/AdminMessages
 const AdminDossierWithdrawalsPage = lazy(() => import('@features/admin/pages/AdminDossierWithdrawalsPage'))
 const AdminActivityLogsPage = lazy(() => import('@features/admin/pages/AdminActivityLogsPage'))
 const AdminGlobalControlPage = lazy(() => import('@features/admin/pages/AdminGlobalControlPage'))
+const AdminCampusTvManagerPage = lazy(() => import('@features/admin/pages/AdminCampusTvManagerPage'))
 const AdminEvaluationsPage = lazy(() => import('@features/admin/pages/AdminEvaluationsPage'))
 const AdminSettingsPage = lazy(() => import('@features/admin/pages/AdminSettingsPage'))
 const AdminClubsRoomRequestsPage = lazy(() => import('@features/admin/pages/AdminClubsRoomRequestsPage'))
@@ -567,11 +568,12 @@ export default function RootRouter() {
             <Route path="/admin/convocations/print-professors" element={<AdminPrintProfessorsConvocationPage />} />
           </Route>
 
-          {/* Agent Communication & Vie Associative (Accès isolé aux Clubs) */}
+          {/* Agent Communication & Vie Associative (Accès isolé aux Clubs + Gestion Campus TV) */}
           <Route element={<ProtectedRoute roles={CLUB_COMMUNICATION_ROLES} />}>
             <Route path="/admin/clubs-communication" element={<AdminClubCommunicationHubPage />} />
             <Route path="/admin/club-finance" element={<AdminClubFinancePage />} />
             <Route path="/admin/clubs-room-requests" element={<AdminClubsRoomRequestsPage />} />
+            <Route path="/admin/campus-tv" element={<AdminCampusTvManagerPage />} />
           </Route>
 
           {/* Administration */}

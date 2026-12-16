@@ -68,6 +68,39 @@ interface TvRoomUpdate {
   slot: string;
 }
 
+interface TvCustomSlide {
+  id: string;
+  title: string;
+  badge: string;
+  subtitle: string;
+  body: string;
+  theme: 'navy' | 'gold' | 'emerald' | 'crimson';
+  qr_url: string;
+  qr_label: string;
+  image_url: string | null;
+  is_active: boolean;
+}
+
+interface TvTickerMessage {
+  id: string;
+  text: string;
+  is_active: boolean;
+}
+
+interface TvConfig {
+  tv_title: string;
+  rotation_seconds: number;
+  show_club_events: boolean;
+  show_admin_notices: boolean;
+  show_mobile_app_slide: boolean;
+  show_top_clubs_sidebar: boolean;
+  show_app_qr_sidebar: boolean;
+  show_ticker: boolean;
+  pinned_slide_key: string | null;
+  custom_slides: TvCustomSlide[];
+  custom_ticker_messages: TvTickerMessage[];
+}
+
 interface TvData {
   events: TvEvent[];
   top_clubs: TvClub[];
@@ -75,9 +108,11 @@ interface TvData {
   total_votes: number;
   announcements?: TvAnnouncement[];
   room_updates?: TvRoomUpdate[];
+  tv_config?: TvConfig;
 }
 
 type TvSlide =
+  | { kind: 'custom'; key: string; slide: TvCustomSlide }
   | { kind: 'event'; key: string; event: TvEvent }
   | { kind: 'admin_notices'; key: string }
   | { kind: 'mobile_app'; key: string };
@@ -118,18 +153,39 @@ export const PublicCampusTvDisplayPage: React.FC = () => {
     };
   }, []);
 
-  const slides: TvSlide[] = useMemo(() => {
-    const list: TvSlide[] = [];
-    for (const ev of data?.events || []) {
-      list.push({ kind: 'event', key: `ev-${ev.id}`, event: ev });
-    }
-    list.push({ kind: 'admin_notices', key: 'admin-notices' });
-    list.push({ kind: 'mobile_app', key: 'mobile-app' });
-    return list;
-  }, [data?.events]);
+  const tvConfig = data?.tv_config;
+  const rotationSec = Math.max(5, Math.min(60, Number(tvConfig?.rotation_seconds ?? SLIDE_DURATION_SEC)));
+  const pinnedKey = tvConfig?.pinned_slide_key || null;
 
-  const safeSlideIdx = slides.length > 0 ? slideIdx % slides.length : 0;
+  const slides: TvSlide[] = useMemo(() => {
+    const cfg = data?.tv_config;
+    const list: TvSlide[] = [];
+    for (const cs of cfg?.custom_slides || []) {
+      if (cs.is_active) {
+        list.push({ kind: 'custom', key: `custom-${cs.id}`, slide: cs });
+      }
+    }
+    if (cfg?.show_club_events !== false) {
+      for (const ev of data?.events || []) {
+        list.push({ kind: 'event', key: `ev-${ev.id}`, event: ev });
+      }
+    }
+    if (cfg?.show_admin_notices !== false) {
+      list.push({ kind: 'admin_notices', key: 'admin-notices' });
+    }
+    if (cfg?.show_mobile_app_slide !== false) {
+      list.push({ kind: 'mobile_app', key: 'mobile-app' });
+    }
+    if (list.length === 0) {
+      list.push({ kind: 'mobile_app', key: 'mobile-app' });
+    }
+    return list;
+  }, [data?.events, data?.tv_config]);
+
+  const pinnedIndex = pinnedKey ? slides.findIndex((s) => s.key === pinnedKey) : -1;
+  const safeSlideIdx = pinnedIndex >= 0 ? pinnedIndex : slides.length > 0 ? slideIdx % slides.length : 0;
   const activeSlide = slides[safeSlideIdx];
+  const isPinnedMode = pinnedIndex >= 0;
 
   const goNext = useCallback(() => {
     setSlideIdx((i) => (slides.length > 0 ? (i + 1) % slides.length : 0));
@@ -142,10 +198,10 @@ export const PublicCampusTvDisplayPage: React.FC = () => {
   }, [slides.length]);
 
   useEffect(() => {
-    if (paused || slides.length <= 1) return;
+    if (paused || isPinnedMode || slides.length <= 1) return;
     const tickId = window.setInterval(() => {
       setSecondsElapsed((prev) => {
-        if (prev + 1 >= SLIDE_DURATION_SEC) {
+        if (prev + 1 >= rotationSec) {
           setSlideIdx((i) => (i + 1) % slides.length);
           return 0;
         }
@@ -153,7 +209,7 @@ export const PublicCampusTvDisplayPage: React.FC = () => {
       });
     }, 1000);
     return () => window.clearInterval(tickId);
-  }, [paused, slides.length]);
+  }, [paused, isPinnedMode, slides.length, rotationSec]);
 
   const toggleFullscreen = useCallback(async () => {
     try {
@@ -200,6 +256,11 @@ export const PublicCampusTvDisplayPage: React.FC = () => {
 
   const tickerItems = useMemo(() => {
     const items: string[] = [];
+    for (const tm of data?.tv_config?.custom_ticker_messages || []) {
+      if (tm.is_active && tm.text.trim()) {
+        items.push(tm.text.trim());
+      }
+    }
     for (const ann of data?.announcements || []) {
       items.push(`AVIS OFFICIEL : ${ann.title}`);
     }
@@ -219,9 +280,10 @@ export const PublicCampusTvDisplayPage: React.FC = () => {
       );
     }
     return items;
-  }, [data?.announcements, data?.room_updates, data?.events]);
+  }, [data?.tv_config?.custom_ticker_messages, data?.announcements, data?.room_updates, data?.events]);
 
-  const progressPct = Math.min(100, Math.round((secondsElapsed / SLIDE_DURATION_SEC) * 100));
+  const progressPct = isPinnedMode ? 100 : Math.min(100, Math.round((secondsElapsed / rotationSec) * 100));
+  const showSidebar = tvConfig?.show_top_clubs_sidebar !== false || tvConfig?.show_app_qr_sidebar !== false;
 
   return (
     <div
@@ -267,7 +329,7 @@ export const PublicCampusTvDisplayPage: React.FC = () => {
               </span>
             </div>
             <h1 className="text-lg sm:text-xl font-black tracking-tight mt-0.5 text-white">
-              Portail d’Affichage Officiel — Hall &amp; Amphithéâtres ENCG Fès
+              {tvConfig?.tv_title || 'Portail d’Affichage Officiel — Hall & Amphithéâtres ENCG Fès'}
             </h1>
           </div>
         </div>
@@ -345,12 +407,19 @@ export const PublicCampusTvDisplayPage: React.FC = () => {
 
       {/* Main 16:9 Executive Broadcast Grid */}
       <main className="relative z-10 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-5 p-5 lg:p-6 min-h-0">
-        {/* Left 8 cols: Framed Zellige Main Stage */}
-        <section className="relative lg:col-span-8 bg-gradient-to-br from-[#0F2952]/95 via-[#0B1F3F]/95 to-[#081730]/95 backdrop-blur-md rounded-3xl border border-[#DFA642]/30 p-6 lg:p-8 flex flex-col justify-between shadow-2xl overflow-hidden">
+        {/* Left 8 cols (or 12 cols when sidebar hidden): Framed Zellige Main Stage */}
+        <section
+          className={`relative ${showSidebar ? 'lg:col-span-8' : 'lg:col-span-12'} bg-gradient-to-br from-[#0F2952]/95 via-[#0B1F3F]/95 to-[#081730]/95 backdrop-blur-md rounded-3xl border border-[#DFA642]/30 p-6 lg:p-8 flex flex-col justify-between shadow-2xl overflow-hidden`}
+        >
           <ZelligeCornerWatermark side="end" inverted />
 
           {/* Slide Category Badge & Pagination Dots */}
           <div className="relative z-10 flex items-center justify-between gap-3 pb-4 border-b border-white/10">
+            {activeSlide?.kind === 'custom' && (
+              <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#DFA642]/20 border border-[#DFA642]/45 text-[#DFA642] text-xs font-extrabold uppercase tracking-wider">
+                <KhatamStar className="w-3.5 h-3.5" /> {activeSlide.slide.badge || 'ANNONCE ENCG FÈS'}
+              </span>
+            )}
             {activeSlide?.kind === 'event' && (
               <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 text-xs font-extrabold uppercase tracking-wider">
                 <Sparkles className="w-3.5 h-3.5" /> Événement Officiel &amp; Affiche Validée
@@ -384,6 +453,55 @@ export const PublicCampusTvDisplayPage: React.FC = () => {
               ))}
             </div>
           </div>
+
+          {/* SLIDE 0: Custom Admin / Communication Slide */}
+          {activeSlide?.kind === 'custom' && (
+            <div className="relative z-10 grid grid-cols-1 md:grid-cols-12 gap-6 items-center my-5 flex-1">
+              <div className={activeSlide.slide.image_url || activeSlide.slide.qr_url ? 'md:col-span-7 space-y-4' : 'md:col-span-12 space-y-4'}>
+                {activeSlide.slide.subtitle && (
+                  <div className="text-xs font-black uppercase tracking-wider text-[#DFA642]">
+                    {activeSlide.slide.subtitle}
+                  </div>
+                )}
+                <h2 className="text-3xl sm:text-4xl font-black leading-tight text-white">
+                  {activeSlide.slide.title}
+                </h2>
+                {activeSlide.slide.body && (
+                  <p className="text-base sm:text-lg text-slate-200 leading-relaxed whitespace-pre-line">
+                    {activeSlide.slide.body}
+                  </p>
+                )}
+              </div>
+
+              {(activeSlide.slide.image_url || activeSlide.slide.qr_url) && (
+                <div className="md:col-span-5 flex flex-col items-center justify-center gap-3">
+                  {activeSlide.slide.image_url ? (
+                    <div className="relative">
+                      <img
+                        src={activeSlide.slide.image_url}
+                        alt={activeSlide.slide.title}
+                        className="max-h-80 rounded-2xl shadow-2xl border-2 border-[#DFA642]/50 object-contain bg-black/25"
+                      />
+                      {activeSlide.slide.qr_url && (
+                        <div className="absolute -bottom-3 -end-3 bg-white p-2 rounded-xl shadow-xl border-2 border-[#DFA642]">
+                          <QRCodeSVG value={activeSlide.slide.qr_url} size={74} level="M" fgColor="#0B1F3F" />
+                        </div>
+                      )}
+                    </div>
+                  ) : activeSlide.slide.qr_url ? (
+                    <div className="bg-white p-4 rounded-2xl shadow-2xl border-4 border-[#DFA642]/60">
+                      <QRCodeSVG value={activeSlide.slide.qr_url} size={196} level="M" fgColor="#0B1F3F" />
+                    </div>
+                  ) : null}
+                  {activeSlide.slide.qr_url && (
+                    <div className="text-xs font-bold text-[#DFA642] text-center mt-2">
+                      {activeSlide.slide.qr_label || 'Scannez pour en savoir plus'}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
 
           {/* SLIDE A: Validated Club Event & Poster */}
           {activeSlide?.kind === 'event' && (
@@ -604,103 +722,117 @@ export const PublicCampusTvDisplayPage: React.FC = () => {
               ENCG Fès · Service Communication, Scolarité &amp; Vie Associative
             </span>
             <span className="font-mono text-[11px] text-[#DFA642]">
-              {paused ? '⏸ PAUSE' : `AUTO · ${SLIDE_DURATION_SEC - secondsElapsed}s`} ·{' '}
-              {safeSlideIdx + 1}/{slides.length}
+              {isPinnedMode
+                ? '📌 ÉCRAN FIXE'
+                : paused
+                  ? '⏸ PAUSE'
+                  : `AUTO · ${Math.max(0, rotationSec - secondsElapsed)}s`}{' '}
+              · {safeSlideIdx + 1}/{slides.length}
             </span>
           </div>
         </section>
 
         {/* Right 4 cols: Top 3 Clubs + Persistent Royal Gold App QR */}
-        <aside className="lg:col-span-4 flex flex-col gap-5">
-          {/* Podium Top 3 Clubs */}
-          <div className="bg-[#0B1F3F]/95 backdrop-blur-md rounded-3xl border border-[#DFA642]/25 p-5 space-y-3.5 flex-1 shadow-xl">
-            <div className="flex items-center justify-between pb-2.5 border-b border-white/10">
-              <h3 className="text-xs font-black uppercase tracking-wider text-[#DFA642] flex items-center gap-2">
-                <Trophy className="w-4 h-4" /> Classement Clubs Actifs
-              </h3>
-              <span className="text-[11px] font-bold text-emerald-300 bg-emerald-500/15 px-2.5 py-0.5 rounded-full">
-                {data?.total_votes ?? 0} votes
-              </span>
-            </div>
-            <div className="space-y-2.5">
-              {(data?.top_clubs || []).map((c, idx) => (
-                <div
-                  key={c.id}
-                  className="flex items-center justify-between bg-white/[0.06] rounded-2xl px-4 py-3 border border-white/10"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <span
-                      className={`w-8 h-8 rounded-xl flex items-center justify-center font-black text-xs shrink-0 shadow ${
-                        idx === 0
-                          ? 'bg-[#DFA642] text-[#0B1F3F]'
-                          : idx === 1
-                            ? 'bg-slate-200 text-slate-900'
-                            : 'bg-amber-800 text-white'
-                      }`}
+        {showSidebar && (
+          <aside className="lg:col-span-4 flex flex-col gap-5">
+            {tvConfig?.show_top_clubs_sidebar !== false && (
+              <div className="bg-[#0B1F3F]/95 backdrop-blur-md rounded-3xl border border-[#DFA642]/25 p-5 space-y-3.5 flex-1 shadow-xl">
+                <div className="flex items-center justify-between pb-2.5 border-b border-white/10">
+                  <h3 className="text-xs font-black uppercase tracking-wider text-[#DFA642] flex items-center gap-2">
+                    <Trophy className="w-4 h-4" /> Classement Clubs Actifs
+                  </h3>
+                  <span className="text-[11px] font-bold text-emerald-300 bg-emerald-500/15 px-2.5 py-0.5 rounded-full">
+                    {data?.total_votes ?? 0} votes
+                  </span>
+                </div>
+                <div className="space-y-2.5">
+                  {(data?.top_clubs || []).map((c, idx) => (
+                    <div
+                      key={c.id}
+                      className="flex items-center justify-between bg-white/[0.06] rounded-2xl px-4 py-3 border border-white/10"
                     >
-                      #{idx + 1}
-                    </span>
-                    <div className="min-w-0">
-                      <div className="font-bold text-sm truncate text-white">{c.name}</div>
-                      <div className="text-[11px] text-slate-400 truncate">{c.category}</div>
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span
+                          className={`w-8 h-8 rounded-xl flex items-center justify-center font-black text-xs shrink-0 shadow ${
+                            idx === 0
+                              ? 'bg-[#DFA642] text-[#0B1F3F]'
+                              : idx === 1
+                                ? 'bg-slate-200 text-slate-900'
+                                : 'bg-amber-800 text-white'
+                          }`}
+                        >
+                          #{idx + 1}
+                        </span>
+                        <div className="min-w-0">
+                          <div className="font-bold text-sm truncate text-white">{c.name}</div>
+                          <div className="text-[11px] text-slate-400 truncate">{c.category}</div>
+                        </div>
+                      </div>
+                      <div className="text-right shrink-0">
+                        <div className="font-extrabold text-[#DFA642] text-sm">
+                          {c.activity_score} pts
+                        </div>
+                        <div className="text-[10px] text-emerald-300">{c.award_votes || 0} votes</div>
+                      </div>
                     </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {tvConfig?.show_app_qr_sidebar !== false && (
+              <div className="relative overflow-hidden bg-gradient-to-br from-[#DFA642] via-amber-400 to-[#C88A1B] text-[#0B1F3F] rounded-3xl p-5 flex items-center gap-4 shadow-2xl border border-amber-200/50">
+                <div className="bg-white p-2.5 rounded-2xl shrink-0 shadow-lg">
+                  <QRCodeSVG
+                    value={portalMobileUrl}
+                    size={104}
+                    level="M"
+                    fgColor="#0B1F3F"
+                    bgColor="#FFFFFF"
+                  />
+                </div>
+                <div className="min-w-0">
+                  <div className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider bg-[#0B1F3F]/15 px-2.5 py-0.5 rounded-full">
+                    <Smartphone className="w-3 h-3" /> Android &amp; iPhone
                   </div>
-                  <div className="text-right shrink-0">
-                    <div className="font-extrabold text-[#DFA642] text-sm">
-                      {c.activity_score} pts
-                    </div>
-                    <div className="text-[10px] text-emerald-300">{c.award_votes || 0} votes</div>
+                  <div className="text-base font-black leading-tight mt-1.5">
+                    Télécharger l’App ENCG Fès
+                  </div>
+                  <div className="text-xs font-bold opacity-85 mt-1 leading-snug">
+                    Emploi du temps, Carte QR, Notes &amp; Clubs dans votre poche
                   </div>
                 </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Always-Visible Royal Gold App Download Card */}
-          <div className="relative overflow-hidden bg-gradient-to-br from-[#DFA642] via-amber-400 to-[#C88A1B] text-[#0B1F3F] rounded-3xl p-5 flex items-center gap-4 shadow-2xl border border-amber-200/50">
-            <div className="bg-white p-2.5 rounded-2xl shrink-0 shadow-lg">
-              <QRCodeSVG
-                value={portalMobileUrl}
-                size={104}
-                level="M"
-                fgColor="#0B1F3F"
-                bgColor="#FFFFFF"
-              />
-            </div>
-            <div className="min-w-0">
-              <div className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider bg-[#0B1F3F]/15 px-2.5 py-0.5 rounded-full">
-                <Smartphone className="w-3 h-3" /> Android &amp; iPhone
               </div>
-              <div className="text-base font-black leading-tight mt-1.5">
-                Télécharger l’App ENCG Fès
-              </div>
-              <div className="text-xs font-bold opacity-85 mt-1 leading-snug">
-                Emploi du temps, Carte QR, Notes &amp; Clubs dans votre poche
-              </div>
-            </div>
-          </div>
-        </aside>
+            )}
+          </aside>
+        )}
       </main>
 
       {/* Bottom Live News Ticker + Zellige Crown */}
-      <footer className="relative z-20 bg-[#0B1F3F]/95 border-t border-[#DFA642]/30">
-        <div className="py-2.5 px-4 flex items-center gap-4 overflow-hidden">
-          <span className="shrink-0 inline-flex items-center gap-1.5 rounded-lg bg-[#DFA642] px-3 py-1 text-[11px] font-black uppercase tracking-wider text-[#0B1F3F] shadow">
-            <KhatamStar className="w-3 h-3" /> FLASH ENCG
-          </span>
-          <div className="flex-1 overflow-hidden whitespace-nowrap">
-            <div className="inline-flex items-center gap-12 animate-[marquee_38s_linear_infinite] text-sm font-semibold text-slate-100">
-              {[...tickerItems, ...tickerItems].map((item, idx) => (
-                <span key={idx} className="inline-flex items-center gap-3">
-                  <span>{item}</span>
-                  <span className="text-[#DFA642]">✦</span>
-                </span>
-              ))}
+      {tvConfig?.show_ticker !== false ? (
+        <footer className="relative z-20 bg-[#0B1F3F]/95 border-t border-[#DFA642]/30">
+          <div className="py-2.5 px-4 flex items-center gap-4 overflow-hidden">
+            <span className="shrink-0 inline-flex items-center gap-1.5 rounded-lg bg-[#DFA642] px-3 py-1 text-[11px] font-black uppercase tracking-wider text-[#0B1F3F] shadow">
+              <KhatamStar className="w-3 h-3" /> FLASH ENCG
+            </span>
+            <div className="flex-1 overflow-hidden whitespace-nowrap">
+              <div className="inline-flex items-center gap-12 animate-[marquee_38s_linear_infinite] text-sm font-semibold text-slate-100">
+                {[...tickerItems, ...tickerItems].map((item, idx) => (
+                  <span key={idx} className="inline-flex items-center gap-3">
+                    <span>{item}</span>
+                    <span className="text-[#DFA642]">✦</span>
+                  </span>
+                ))}
+              </div>
             </div>
           </div>
+          <ZelligeFrieze height={5} />
+        </footer>
+      ) : (
+        <div className="relative z-20">
+          <ZelligeFrieze height={5} />
         </div>
-        <ZelligeFrieze height={5} />
-      </footer>
+      )}
 
       <style>{`
         @keyframes marquee {

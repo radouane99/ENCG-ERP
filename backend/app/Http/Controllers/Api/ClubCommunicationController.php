@@ -3251,6 +3251,7 @@ class ClubCommunicationController extends Controller
                 'total_votes' => $overview['kpis']['total_award_votes'] ?? 0,
                 'announcements' => $announcements,
                 'room_updates' => $roomUpdates,
+                'tv_config' => AdminCampusTvController::loadConfig($institution),
             ],
         ]);
     }

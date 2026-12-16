@@ -130,6 +130,7 @@ const navigation: (NavItem | NavGroup)[] = [
       { label: 'Droits & Privilèges (RBAC)', labelAr: 'مصفوفة الأدوار والصلاحيات', href: '/admin/roles-permissions', icon: Key, badge: 'RBAC', roles: ['super-admin', 'institution-admin'] },
       { label: 'Diplômes Blockchain', labelAr: 'شهادات البلوكشين المؤمنة', href: '/admin/blockchain-diplomas', icon: ShieldCheck, badge: 'BC', roles: ['super-admin', 'institution-admin'] },
       { label: 'Contrôle Global & Trafic', labelAr: 'المراقبة الشاملة وحركة الزوار', href: '/admin/global-control', icon: Activity, badge: 'LIVE', roles: ['admin', 'super-admin', 'institution-admin', 'director'] },
+      { label: 'Gestion Campus TV', labelAr: 'إدارة شاشات الحرم الجامعي', href: '/admin/campus-tv', icon: Globe, badge: 'TV', roles: ['admin', 'super-admin', 'institution-admin', 'director', 'communication-clubs'] },
       { label: 'Journal d\'Audit (Logs)', labelAr: 'سجل العمليات والمراجعة', href: '/admin/activity-logs', icon: Activity, roles: ['super-admin', 'institution-admin'] },
       { label: 'Archivage & Bascule d\'Année', labelAr: 'الأرشفة وترحيل السنة', href: '/admin/archiving', icon: Archive, badge: 'LMD', roles: ['super-admin', 'institution-admin'] },
       { label: 'Notifications PWA Push', labelAr: 'بث الإشعارات الفورية', href: '/admin/pwa-notifications', icon: BellRing, badge: 'PWA', roles: ['super-admin', 'institution-admin'] },
