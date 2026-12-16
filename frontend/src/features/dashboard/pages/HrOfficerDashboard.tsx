@@ -40,6 +40,7 @@ export default function HrOfficerDashboard() {
 
   const { data, isFetching, refetch } = useQuery({
     queryKey: ['hr-officer-dashboard'],
+    staleTime: 60_000,
     queryFn: async () => {
       const [dashRes, parapheurRes, vacRes, payrollRes] = await Promise.allSettled([
         api.get('/dashboard/stats'),
@@ -266,6 +267,60 @@ export default function HrOfficerDashboard() {
           </button>
         </div>
 
+        {/* Mobile Cards View (< 768px) */}
+        <div className="md:hidden divide-y divide-border">
+          {rows.length === 0 ? (
+            <div className="p-6 text-center text-xs text-muted-foreground">
+              Aucun état de vacation enregistré pour la période en cours.
+            </div>
+          ) : (
+            rows.slice(0, 15).map((r) => {
+              const prog = getDossierProgress(r)
+              return (
+                <div key={r.id} className="p-4 space-y-2.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="text-sm font-bold text-foreground truncate">{r.name}</div>
+                      <div className="text-[11px] font-mono text-muted-foreground">
+                        {r.cin || 'CIN non renseignée'} · {r.hours ?? 0}h
+                      </div>
+                    </div>
+                    <span
+                      className={`shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold border ${
+                        prog.complete
+                          ? 'bg-[#2A7B76]/10 text-[#1F615D] border-[#2A7B76]/25 dark:text-[#66C7C1]'
+                          : 'bg-[#C88A1B]/12 text-[#9A670E] border-[#C88A1B]/25 dark:text-[#DFA642]'
+                      }`}
+                    >
+                      {prog.complete ? <CheckCircle2 className="w-3 h-3" /> : <AlertTriangle className="w-3 h-3" />}
+                      {prog.done}/4
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-3 gap-2 rounded-xl bg-muted/50 p-2.5 text-[11px] tabular-nums">
+                    <div>
+                      <span className="text-muted-foreground block">Brut</span>
+                      <span className="font-semibold">{(r.gross ?? 0).toLocaleString('fr-MA')}</span>
+                    </div>
+                    <div>
+                      <span className="text-muted-foreground block">IGR 17%</span>
+                      <span className="font-semibold text-[#A31F24] dark:text-[#E57376]">
+                        {(r.igr ?? 0).toLocaleString('fr-MA')}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-muted-foreground block">Net MAD</span>
+                      <span className="font-bold text-[#1F615D] dark:text-[#66C7C1]">
+                        {(r.net ?? 0).toLocaleString('fr-MA')}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              )
+            })
+          )}
+        </div>
+
+        <div className="hidden md:block">
         <Table>
           <TableHeader>
             <TableRow>
@@ -315,6 +370,7 @@ export default function HrOfficerDashboard() {
             )}
           </TableBody>
         </Table>
+        </div>
       </div>
     </div>
   )

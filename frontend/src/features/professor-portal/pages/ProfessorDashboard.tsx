@@ -315,7 +315,15 @@ export default function ProfessorDashboard() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5 shrink-0">
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <Link
+            to="/professor/quick-attendance"
+            className="flex items-center gap-2 px-3.5 py-2 rounded-lg bg-[#0B1F3F] hover:bg-[#133463] text-[#DFA642] border border-[#DFA642]/40 text-xs font-bold transition-colors shadow-sm"
+          >
+            <CheckCircle2 className="w-3.5 h-3.5" />
+            <span>Appel du Jour (2 Clics)</span>
+          </Link>
+
           <button
             onClick={() => void handleForceRefresh()}
             disabled={isFetching || isForceRefreshing}

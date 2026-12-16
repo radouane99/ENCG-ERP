@@ -3,12 +3,18 @@ import { useNavigate } from 'react-router-dom';
 import {
 Search,Users,BookOpen,MapPin,ChevronRight,X,User,
 Zap,FileSpreadsheet,Calendar,Scale,Landmark,ShieldCheck,
-Layers,ArrowRight
+Layers,ArrowRight,ClipboardCheck,CreditCard,Clock,Activity,Globe,Award,Stamp
 } from 'lucide-react';
 import api from '@/shared/lib/api';
 import { cn } from '@/shared/lib/utils';
 import { useAuthStore } from '@/stores/authStore';
-import { ADMIN_ROLES, userCanAccessRoles } from '@/shared/lib/routeAccess';
+import {
+  ADMIN_ROLES,
+  SCOLARITE_ROLES,
+  HR_ROLES,
+  CLUB_COMMUNICATION_ROLES,
+  userCanAccessRoles,
+} from '@/shared/lib/routeAccess';
 import { ZelligeFrieze } from './FassiZelligeMotifs';
 
 interface GlobalSearchModalProps {
@@ -25,9 +31,41 @@ interface QuickAction {
   iconColor: string;
   path: string;
   shortcut?: string;
+  roles: string[];
 }
 
 const QUICK_ACTIONS: QuickAction[] = [
+  // ── Administration & Scolarité ──
+  {
+    id: 'act-admin-today',
+    title: 'Bureau du Jour · Mode Rapide (Validations 1-Clic)',
+    category: 'Actions Rapides',
+    description: 'KPIs essentiels, approbation express du guichet et accès direct quotidien',
+    icon: Clock,
+    iconColor: 'text-amber-500 bg-amber-500/10',
+    path: '/admin/today',
+    roles: SCOLARITE_ROLES,
+  },
+  {
+    id: 'act-global-control',
+    title: 'Contrôle Global, Trafic Live & Audit CNDP PDF',
+    category: 'Actions Rapides',
+    description: 'Visiteurs en direct, pare-feu IP, santé DB/Redis, sauvegardes & rapport CNDP',
+    icon: Activity,
+    iconColor: 'text-rose-500 bg-rose-500/10',
+    path: '/admin/global-control',
+    roles: ADMIN_ROLES,
+  },
+  {
+    id: 'act-campus-tv',
+    title: 'Gestion Campus TV (Écrans Hall & Flash ENCG)',
+    category: 'Actions Rapides',
+    description: 'Piloter les affiches clubs, annonces urgentes et slides plein écran',
+    icon: Globe,
+    iconColor: 'text-purple-500 bg-purple-500/10',
+    path: '/admin/campus-tv',
+    roles: [...ADMIN_ROLES, ...CLUB_COMMUNICATION_ROLES],
+  },
   {
     id: 'act-apogee',
     title: 'Exporter Fichier APOGEE (MESRSFC)',
@@ -37,6 +75,7 @@ const QUICK_ACTIONS: QuickAction[] = [
     iconColor: 'text-emerald-500 bg-emerald-500/10',
     path: '/admin/exams/pv-archive',
     shortcut: 'Alt + A',
+    roles: SCOLARITE_ROLES,
   },
   {
     id: 'act-csp-schedules',
@@ -47,6 +86,7 @@ const QUICK_ACTIONS: QuickAction[] = [
     iconColor: 'text-indigo-500 bg-indigo-500/10',
     path: '/admin/schedules/engine',
     shortcut: 'Alt + T',
+    roles: SCOLARITE_ROLES,
   },
   {
     id: 'act-audit-cndp',
@@ -57,16 +97,18 @@ const QUICK_ACTIONS: QuickAction[] = [
     iconColor: 'text-amber-500 bg-amber-500/10',
     path: '/admin/activity-logs',
     shortcut: 'Alt + L',
+    roles: ADMIN_ROLES,
   },
   {
     id: 'act-finance-regie',
-    title: 'Régie & Formations Continues (Masters/MBA)',
+    title: 'Indicateurs Financiers & Formations Continues',
     category: 'Actions Rapides',
-    description: 'Suivi des frais de scolarité, tranches et reçus de paiement A4',
+    description: 'Suivi budgétaire, tranches et tableaux financiers institutionnels',
     icon: Landmark,
     iconColor: 'text-blue-500 bg-blue-500/10',
-    path: '/admin/finance',
+    path: '/admin/finance-dashboard',
     shortcut: 'Alt + F',
+    roles: [...ADMIN_ROLES, 'finance-officer'],
   },
   {
     id: 'act-guichet-express',
@@ -75,18 +117,128 @@ const QUICK_ACTIONS: QuickAction[] = [
     description: 'Validation 1-clic, signature SG et expédition email Resend',
     icon: ShieldCheck,
     iconColor: 'text-purple-500 bg-purple-500/10',
-    path: '/admin/requests',
+    path: '/admin/guichet',
     shortcut: 'Alt + G',
+    roles: SCOLARITE_ROLES,
   },
   {
     id: 'act-archiving-rollover',
     title: 'Bascule d\'Année & Promotion des Étudiants',
     category: 'Actions Rapides',
-    description: 'Archivage exercice, rollover 2025/2026 et promotion S1->S3',
+    description: 'Archivage exercice, rollover annuel et promotion LMD',
     icon: Layers,
     iconColor: 'text-rose-500 bg-rose-500/10',
     path: '/admin/archiving',
     shortcut: 'Alt + R',
+    roles: ADMIN_ROLES,
+  },
+
+  // ── Ressources Humaines ──
+  {
+    id: 'act-hr-parapheur',
+    title: 'Parapheur Électronique RH & Ordres de Mission',
+    category: 'Actions Rapides',
+    description: 'Circuit de signature 3 niveaux et attestations du personnel',
+    icon: Stamp,
+    iconColor: 'text-amber-500 bg-amber-500/10',
+    path: '/admin/parapheur',
+    roles: HR_ROLES,
+  },
+
+  // ── Communication & Clubs ──
+  {
+    id: 'act-clubs-hub',
+    title: 'Pilotage Communication & Vie Associative',
+    category: 'Actions Rapides',
+    description: 'Validation des clubs, salles, budgets, factures et événements',
+    icon: Award,
+    iconColor: 'text-amber-500 bg-amber-500/10',
+    path: '/admin/clubs-communication',
+    roles: CLUB_COMMUNICATION_ROLES,
+  },
+
+  // ── Corps Enseignant (Permanents & Vacataires) ──
+  {
+    id: 'act-prof-quick-att',
+    title: 'Appel du Jour · Émargement en 2 Clics',
+    category: 'Actions Rapides',
+    description: 'Pointer les présences ou flasher le QR de votre séance en cours',
+    icon: ClipboardCheck,
+    iconColor: 'text-emerald-500 bg-emerald-500/10',
+    path: '/professor/quick-attendance',
+    roles: ['professor', 'vacataire'],
+  },
+  {
+    id: 'act-prof-schedule',
+    title: 'Mon Emploi du Temps & Export PDF',
+    category: 'Navigation',
+    description: 'Planning hebdomadaire officiel, salles et export PDF / ICS',
+    icon: Calendar,
+    iconColor: 'text-indigo-500 bg-indigo-500/10',
+    path: '/professor/schedules',
+    roles: ['professor', 'vacataire'],
+  },
+  {
+    id: 'act-prof-grades',
+    title: 'Saisie des Notes & Délibérations Apogée',
+    category: 'Actions Rapides',
+    description: 'Notes session ordinaire, rattrapages et recours 48h',
+    icon: BookOpen,
+    iconColor: 'text-amber-500 bg-amber-500/10',
+    path: '/professor/grades',
+    roles: ['professor', 'vacataire'],
+  },
+  {
+    id: 'act-prof-docs',
+    title: 'Guichet RH & Documents Enseignant',
+    category: 'Navigation',
+    description: 'Ordres de mission, attestations ou bordereaux de vacation IGR 17%',
+    icon: Stamp,
+    iconColor: 'text-blue-500 bg-blue-500/10',
+    path: '/professor/documents',
+    roles: ['professor', 'vacataire'],
+  },
+
+  // ── Étudiants ──
+  {
+    id: 'act-student-today',
+    title: 'Ma Journée · Vue Rapide (Cours, Section & TD)',
+    category: 'Actions Rapides',
+    description: 'Cours du jour, Section/Sous-groupe TD, scanner présence et prochain examen',
+    icon: Clock,
+    iconColor: 'text-amber-500 bg-amber-500/10',
+    path: '/student/today',
+    roles: ['student'],
+  },
+  {
+    id: 'act-student-card',
+    title: 'Ma Carte Étudiant QR (Mode Hors-Ligne)',
+    category: 'Actions Rapides',
+    description: 'Pass officiel CR80 accessible 24/7 même sans connexion en amphi',
+    icon: CreditCard,
+    iconColor: 'text-indigo-500 bg-indigo-500/10',
+    path: '/student/card',
+    roles: ['student'],
+  },
+  {
+    id: 'act-student-grades',
+    title: 'Mes Notes, Résultats LMD & Recours',
+    category: 'Navigation',
+    description: 'Moyennes, crédits validés et simulateur de compensation LMD',
+    icon: BookOpen,
+    iconColor: 'text-emerald-500 bg-emerald-500/10',
+    path: '/student/grades',
+    roles: ['student'],
+  },
+  {
+    id: 'act-student-docs',
+    title: 'Guichet Numérique (Attestations & Relevés PDF)',
+    category: 'Actions Rapides',
+    description: 'Demander une attestation de scolarité ou un relevé en 1 clic',
+    icon: Stamp,
+    iconColor: 'text-purple-500 bg-purple-500/10',
+    path: '/student/documents',
+    roles: ['student'],
   },
 ];
 
@@ -129,9 +281,9 @@ export function GlobalSearchModal({ isOpen, onClose }: GlobalSearchModalProps) {
     return () => clearTimeout(debounce);
   }, [query]);
 
-  // Filter Quick Actions
+  // Filter Quick Actions per active role
   const filteredQuickActions = QUICK_ACTIONS.filter(act =>
-    userCanAccessRoles(activeRole ? [activeRole] : userRoles, act.id === 'act-finance-regie' ? [...ADMIN_ROLES, 'finance-officer'] : ADMIN_ROLES)
+    userCanAccessRoles(activeRole ? [activeRole] : userRoles, act.roles)
     && (query.trim() === '' || act.title.toLowerCase().includes(query.toLowerCase()) || act.description.toLowerCase().includes(query.toLowerCase()))
   );
 

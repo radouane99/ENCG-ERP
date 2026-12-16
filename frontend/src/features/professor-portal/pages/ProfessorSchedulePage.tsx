@@ -41,8 +41,13 @@ export default function ProfessorSchedulePage() {
   const { t, i18n } = useTranslation('timetable', { keyPrefix: 'professor_schedule' });
   const { user } = useAuthStore();
   const [activeSession, setActiveSession] = useState<any | null>(null);
-  const [viewMode, setViewMode] = useState<'matrix' | 'list' | 'official'>('matrix');
-  const [selectedDay, setSelectedDay] = useState<number>(1);
+  const [viewMode, setViewMode] = useState<'matrix' | 'list' | 'official'>(() =>
+    typeof window !== 'undefined' && window.innerWidth < 768 ? 'list' : 'matrix'
+  );
+  const [selectedDay, setSelectedDay] = useState<number>(() => {
+    const d = new Date().getDay();
+    return d >= 1 && d <= 6 ? d : 1;
+  });
 
   const profFullName = user?.name || t('teacher');
   const { data: scheduleData, refetch: refetchSchedule, isError: scheduleError } = useQuery({

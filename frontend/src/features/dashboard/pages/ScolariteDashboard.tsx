@@ -70,6 +70,13 @@ export default function ScolariteDashboard() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
+            <Link
+              to="/admin/today"
+              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-[#DFA642] hover:bg-[#e8b454] text-[#0B1F3F] text-xs font-extrabold transition-colors shadow-sm"
+            >
+              <Stamp className="w-3.5 h-3.5" />
+              Bureau Rapide (1-Clic)
+            </Link>
             <button
               type="button"
               onClick={() => void refetch()}
@@ -82,9 +89,9 @@ export default function ScolariteDashboard() {
             <button
               type="button"
               onClick={() => openAuthenticatedUrl('/api/students/bulk-export-zip')}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#DFA642] hover:bg-[#e8b454] text-[#0B1F3F] text-xs font-semibold transition-colors cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-white/12 hover:bg-white/20 text-white border border-white/20 text-xs font-semibold transition-colors cursor-pointer"
             >
-              <Download className="w-3.5 h-3.5" />
+              <Download className="w-3.5 h-3.5 text-[#DFA642]" />
               Export Lots Dossiers (ZIP)
             </button>
           </div>
