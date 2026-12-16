@@ -58,11 +58,12 @@ public class MainActivity extends BridgeActivity {
         }
 
         // Expose native bridge for Chrome OAuth + native PDF/CSV/ZIP downloads from WebView blobs
+        WebView.setWebContentsDebuggingEnabled(false);
         if (getBridge() != null && getBridge().getWebView() != null) {
             getBridge().getWebView().addJavascriptInterface(new Object() {
                 @JavascriptInterface
                 public void openExternalUrl(String url) {
-                    if (url == null || (!url.startsWith("https://") && !url.startsWith("http://"))) {
+                    if (url == null || !url.startsWith("https://")) {
                         return;
                     }
                     runOnUiThread(() -> {
