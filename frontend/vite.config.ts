@@ -94,6 +94,9 @@ export default defineConfig({
       '@app': path.resolve(import.meta.dirname, './src/app'),
     },
   },
+  optimizeDeps: {
+    include: ['framer-motion', 'class-variance-authority'],
+  },
   server: {
     host: '0.0.0.0',
     port: 5173,
