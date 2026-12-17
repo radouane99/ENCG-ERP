@@ -917,29 +917,29 @@ export default function StudentGrades() {
       )}
 
       {/* ── Main Grades Content Container ── */}
-      <div className="bg-card rounded-2xl p-6 sm:p-8 shadow-xs border border-slate-200/80 dark:border-border space-y-6">
+      <div className="bg-card rounded-2xl p-4 sm:p-8 shadow-xs border border-slate-200/80 dark:border-border space-y-4 sm:space-y-6">
         {/* Controls: Title + Search & Filter */}
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-border">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-4 pb-4 sm:pb-5 border-b border-border">
           <div>
-            <h2 className="text-lg font-bold text-[#1a3673] dark:text-white flex items-center gap-2.5">
-              <BookOpen className="w-5 h-5 text-primary" /> Détail des Modules & Éléments Pédagogiques
+            <h2 className="text-base sm:text-lg font-bold text-[#1a3673] dark:text-white flex items-center gap-2">
+              <BookOpen className="w-5 h-5 text-primary shrink-0" /> Détail des Modules & Éléments Pédagogiques
             </h2>
             <p className="text-xs text-slate-400 mt-0.5">
-              Notes de contrôle continu, examen terminal et session de rattrapage — Guichet Réclamations ouvert sous 48h
+              Notes de contrôle continu, examen terminal et rattrapage — Recours sous 48h
             </p>
           </div>
 
           {/* Search + Status Filter */}
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
             {/* Search Input */}
-            <div className="relative min-w-[220px]">
+            <div className="relative flex-1 sm:min-w-[220px]">
               <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 placeholder="Rechercher un module..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-9 pr-3 py-2 text-xs font-bold border border-border bg-muted/50 dark:bg-card text-foreground focus:outline-hidden focus:ring-2 focus:ring-[#1a3673] rounded-[var(--control-radius)]"
+                className="w-full pl-9 pr-8 py-2 text-xs font-bold border border-border bg-muted/50 dark:bg-card text-foreground focus:outline-hidden focus:ring-2 focus:ring-[#1a3673] rounded-[var(--control-radius)]"
               />
               {searchQuery && (
                 <button onClick={() => setSearchQuery('')} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-muted-foreground">
@@ -963,18 +963,18 @@ export default function StudentGrades() {
         </div>
 
         {/* Semester Filter Pills */}
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-bold text-slate-400 uppercase tracking-wider mr-1">Semestres :</span>
+        <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar pb-1 sm:pb-0 sm:flex-wrap">
+          <span className="hidden sm:inline text-xs font-bold text-slate-400 uppercase tracking-wider mr-1">Semestres :</span>
           <button
             onClick={() => setSelectedSemester('all')}
             className={cn(
-              "px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer",
+              "shrink-0 whitespace-nowrap px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer",
               selectedSemester === 'all'
                 ? "bg-[#1a3673] text-white shadow-sm"
                 : "bg-muted dark:bg-card text-muted-foreground dark:text-foreground hover:bg-slate-200 dark:hover:bg-slate-700"
             )}
           >
-            Tous les semestres ({grades.length})
+            Tous ({grades.length})
           </button>
           {availableSemesters.map((sem) => {
             const semCode = `S${sem}`;
@@ -986,7 +986,7 @@ export default function StudentGrades() {
                 key={sem}
                 onClick={() => setSelectedSemester(semCode)}
                 className={cn(
-                  "px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2",
+                  "shrink-0 whitespace-nowrap px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2",
                   selectedSemester.toUpperCase() === semCode
                     ? "bg-[#1a3673] text-white shadow-sm"
                     : "bg-muted dark:bg-card text-muted-foreground dark:text-foreground hover:bg-slate-200 dark:hover:bg-slate-700"
@@ -1069,8 +1069,131 @@ export default function StudentGrades() {
           </div>
         )}
 
-        {/* ── Table Container ── */}
-        <div className="overflow-x-auto rounded-2xl border border-slate-200/80 dark:border-border">
+        {/* ── Mobile Grade Cards (< lg) ── */}
+        <div className="lg:hidden space-y-3">
+          {(!filteredGrades || filteredGrades.length === 0) ? (
+            <EmptyState
+              icon={AlertCircle}
+              title="Aucun module ne correspond à vos critères"
+              description="Modifiez votre recherche ou réinitialisez les filtres."
+              actionLabel="Réinitialiser"
+              onAction={() => {
+                setSelectedSemester('all');
+                setSearchQuery('');
+                setStatusFilter('all');
+              }}
+            />
+          ) : (
+            filteredGrades.map((grade: any, idx: number) => {
+              const total = grade.moyenne_finale !== null && grade.moyenne_finale !== undefined
+                ? Number(grade.moyenne_finale)
+                : (grade.moyenne_normale !== null && grade.moyenne_normale !== undefined ? Number(grade.moyenne_normale) : null);
+              const rawDecision = grade.decision_finale || grade.decision_normale;
+              const decision = rawDecision ? normalizeDecision(rawDecision, total || 0) : null;
+              const code = decision ? decisionLabel(String(decision)) : null;
+              const isPassing = total !== null && total >= 10;
+              const isEliminated = total !== null && total < 6;
+              const isRetake = total !== null && total >= 6 && total < 10;
+              const cc1 = grade.cc1_note ?? grade.cc_note;
+              const cc2 = grade.cc2_note ?? grade.cc_note;
+
+              return (
+                <div key={idx} className="rounded-2xl border border-border bg-muted/20 p-3.5 space-y-3">
+                  <div className="flex items-start justify-between gap-2.5">
+                    <div className="min-w-0">
+                      <h3 className="font-bold text-sm text-foreground leading-snug">
+                        {cleanMojibake(grade.module_name || grade.module?.name) || `Module ${idx + 1}`}
+                      </h3>
+                      <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                        <span className="text-[10px] font-mono font-bold text-muted-foreground bg-muted px-2 py-0.5 rounded-md">
+                          {grade.module_code || grade.module?.code || `M-${idx + 101}`}
+                        </span>
+                        <span className="text-[10px] font-bold text-muted-foreground bg-muted px-2 py-0.5 rounded-md">
+                          {grade.semester_number || grade.semester || 'S5'}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="text-right shrink-0">
+                      <div className={cn(
+                        "font-mono font-bold text-xl leading-none",
+                        isPassing && "text-emerald-600 dark:text-emerald-400",
+                        isRetake && "text-amber-600 dark:text-amber-400",
+                        isEliminated && "text-rose-600 dark:text-rose-400",
+                        total === null && "text-muted-foreground"
+                      )}>
+                        {isRevealed ? (total !== null ? Number(total).toFixed(2) : '—') : '••••'}
+                      </div>
+                      <div className="mt-1 flex justify-end">
+                        {isRevealed ? (
+                          total !== null && code ? (
+                            <LmdBadge decision={code} score={total} />
+                          ) : (
+                            <span className="text-[10px] font-bold text-slate-400 bg-muted px-2 py-0.5 rounded-full">En attente</span>
+                          )
+                        ) : (
+                          <span className="text-[10px] font-bold text-slate-400 bg-muted px-2 py-0.5 rounded-full">Masqué</span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* 4-column compact grade breakdown */}
+                  <div className="grid grid-cols-4 gap-1.5 bg-card/80 p-2 rounded-xl border border-border/60 text-center">
+                    <div>
+                      <div className="text-[9px] font-bold uppercase text-muted-foreground">CC 1</div>
+                      <div className="font-mono font-bold text-xs text-foreground mt-0.5">
+                        {isRevealed ? (cc1 != null ? Number(cc1).toFixed(2) : '—') : '••'}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-[9px] font-bold uppercase text-muted-foreground">CC 2</div>
+                      <div className="font-mono font-bold text-xs text-foreground mt-0.5">
+                        {isRevealed ? (cc2 != null ? Number(cc2).toFixed(2) : '—') : '••'}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-[9px] font-bold uppercase text-muted-foreground">Exam</div>
+                      <div className="font-mono font-bold text-xs text-foreground mt-0.5">
+                        {isRevealed ? (grade.exam_note != null ? Number(grade.exam_note).toFixed(2) : '—') : '••'}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-[9px] font-bold uppercase text-muted-foreground">Rattr.</div>
+                      <div className="font-mono font-bold text-xs text-amber-600 dark:text-amber-400 mt-0.5">
+                        {isRevealed ? (grade.rattrapage_note != null ? Number(grade.rattrapage_note).toFixed(2) : '—') : '••'}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Appeal action row */}
+                  <div className="flex justify-end">
+                    {grade.is_archived ? (
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-muted text-muted-foreground border border-border text-[11px] font-bold">
+                        <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" /> PV Clôturé
+                      </span>
+                    ) : (
+                      <button
+                        onClick={() => {
+                          setSelectedAssessmentId('');
+                          setSelectedModuleForAppeal(grade);
+                          setAppealModalOpen(true);
+                        }}
+                        className="w-full py-2 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/30 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-40"
+                        disabled={!appealTargets.some((target: any) => String(target.module_id) === String(grade.module_id || grade.id))}
+                      >
+                        <Scale className="w-3.5 h-3.5" /> Déposer un recours (48h)
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        {/* ── Desktop Table Container (lg+) ── */}
+        <div className="hidden lg:block overflow-x-auto rounded-2xl border border-slate-200/80 dark:border-border">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
               <tr className="bg-slate-50/80 dark:bg-slate-800/60 text-[10px] font-bold text-muted-foreground uppercase tracking-wider border-b border-border">

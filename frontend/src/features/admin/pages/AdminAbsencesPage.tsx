@@ -390,10 +390,103 @@ const [selectedAbsence, setSelectedAbsence] = useState<AbsenceItem | null>(null)
       </div>
 
       {/* ══════════════════════════════════════════════════════════════
-          4. MAIN DATA TABLE (REFINED & ELEVATED)
+          4. MAIN DATA TABLE (MOBILE CARDS + DESKTOP TABLE)
       ══════════════════════════════════════════════════════════════ */}
       <div className="bg-card border border-slate-200/80 dark:border-border rounded-2xl shadow-xs overflow-hidden">
-        <div className="overflow-x-auto">
+        {/* Mobile Absence Cards (< lg) */}
+        <div className="lg:hidden p-3.5 space-y-3">
+          {loading ? (
+            <div className="text-center py-12">
+              <Loader2 className="w-8 h-8 animate-spin mx-auto text-primary mb-2" />
+              <p className="text-xs font-bold text-slate-400">Chargement des dossiers d'absences...</p>
+            </div>
+          ) : absences.length === 0 ? (
+            <div className="text-center py-12 text-slate-400">
+              <UserX className="w-10 h-10 mx-auto text-slate-300 dark:text-slate-700 mb-2" />
+              <p className="font-bold text-slate-700 dark:text-foreground text-sm">Aucun justificatif trouvé.</p>
+            </div>
+          ) : absences.map((item) => {
+            const badge = getStatusBadge(item.status)
+            const studentName = item.student?.name || `${item.student?.first_name || ''} ${item.student?.last_name || ''}`.trim() || 'Étudiant ENCG'
+            const initials = getInitials(studentName)
+            const isWithin48 = item.is_within_48h !== false
+
+            return (
+              <div
+                key={item.id}
+                onClick={() => setSelectedAbsence(item)}
+                className="rounded-2xl border border-border bg-muted/20 p-3.5 space-y-3 cursor-pointer active:scale-[0.99] transition-all"
+              >
+                <div className="flex items-start justify-between gap-2.5">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-700 text-white font-bold text-xs flex items-center justify-center shrink-0">
+                      {initials}
+                    </div>
+                    <div className="min-w-0">
+                      <p className="font-bold text-sm text-foreground truncate">{studentName}</p>
+                      <p className="text-[11px] font-mono text-muted-foreground truncate">
+                        CNE: {item.student?.cne || 'N/A'} • CIN: {item.student?.cin || 'N/A'}
+                      </p>
+                    </div>
+                  </div>
+                  <span className={cn("shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold uppercase border", badge.cls)}>
+                    <span className={cn('w-1.5 h-1.5 rounded-full', badge.dotCls)} />
+                    <span>{item.status === 'approved' ? 'Validé' : item.status === 'rejected' ? 'Rejeté' : 'Attente'}</span>
+                  </span>
+                </div>
+
+                <div className="bg-card/80 rounded-xl p-2.5 border border-border/60 space-y-1.5 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-bold text-foreground truncate">{item.attendance?.module_name || 'Module'}</span>
+                    <span className="shrink-0 px-1.5 py-0.5 rounded bg-primary/10 text-primary text-[10px] font-bold">
+                      {item.attendance?.session_type || 'CM'} • {item.attendance?.group_name || 'G1'}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-1.5 text-[11px] text-muted-foreground">
+                    <span className="inline-flex items-center gap-1">
+                      <Calendar className="w-3 h-3 text-primary" />
+                      {item.attendance?.date || item.absence_date || item.created_at}
+                    </span>
+                    {isWithin48 ? (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold">
+                        <Check className="w-3 h-3" /> &le; 48h
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-rose-500/10 text-rose-700 dark:text-rose-300 text-[10px] font-bold">
+                        <AlertTriangle className="w-3 h-3" /> Hors délai
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2" onClick={e => e.stopPropagation()}>
+                  <button
+                    onClick={() => setSelectedAbsence(item)}
+                    className={cn(
+                      "flex-1 py-2 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer",
+                      item.status === 'pending'
+                        ? "bg-gradient-to-r from-indigo-600 to-blue-600 text-white shadow-xs"
+                        : "bg-muted text-foreground"
+                    )}
+                  >
+                    <Eye className="w-3.5 h-3.5" />
+                    <span>{item.status === 'pending' ? 'Arbitrer' : 'Voir dossier'}</span>
+                  </button>
+                  <button
+                    onClick={() => handleDelete(item.id)}
+                    className="p-2 rounded-xl bg-rose-500/10 text-rose-600 border border-rose-500/20 cursor-pointer"
+                    title="Supprimer"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            )
+          })}
+        </div>
+
+        {/* Desktop Table (lg+) */}
+        <div className="hidden lg:block overflow-x-auto">
           <table className="w-full text-xs text-start border-collapse">
             <thead>
               <tr className="bg-slate-50/90 dark:bg-slate-800/80 border-b border-slate-200/70 dark:border-border text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
@@ -579,22 +672,22 @@ const [selectedAbsence, setSelectedAbsence] = useState<AbsenceItem | null>(null)
         </div>
 
         {/* Pagination Footer */}
-        <div className="px-5 py-3.5 border-t border-border flex items-center justify-between gap-4">
-          <span className="text-xs font-bold text-muted-foreground">
-            Page {page} sur {totalPages} • Total de {stats.total || absences.length} dossiers
+        <div className="px-4 sm:px-5 py-3.5 border-t border-border flex flex-col sm:flex-row items-center justify-between gap-3">
+          <span className="text-xs font-bold text-muted-foreground text-center sm:text-left">
+            Page {page} / {totalPages} • {stats.total || absences.length} dossiers
           </span>
-          <div className="flex gap-2">
+          <div className="flex items-center justify-between sm:justify-end w-full sm:w-auto gap-2">
             <button
               disabled={page === 1}
               onClick={() => setPage(p => p - 1)}
-              className="px-3.5 py-1.5 border border-border rounded-xl text-slate-700 dark:text-foreground font-bold hover:bg-muted/50 dark:hover:bg-slate-800 text-xs disabled:opacity-40 transition-all cursor-pointer"
+              className="px-3.5 py-2 border border-border rounded-xl text-slate-700 dark:text-foreground font-bold hover:bg-muted/50 dark:hover:bg-slate-800 text-xs disabled:opacity-40 transition-all cursor-pointer"
             >
               Précédent
             </button>
             <button
               disabled={page === totalPages}
               onClick={() => setPage(p => p + 1)}
-              className="px-3.5 py-1.5 border border-border rounded-xl text-slate-700 dark:text-foreground font-bold hover:bg-muted/50 dark:hover:bg-slate-800 text-xs disabled:opacity-40 transition-all cursor-pointer"
+              className="px-3.5 py-2 border border-border rounded-xl text-slate-700 dark:text-foreground font-bold hover:bg-muted/50 dark:hover:bg-slate-800 text-xs disabled:opacity-40 transition-all cursor-pointer"
             >
               Suivant
             </button>

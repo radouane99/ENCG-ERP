@@ -26,6 +26,7 @@
   .erp-workspace {
     background-image: var(--zellige-strapwork-light);
     background-size: 120px 120px;
+    overflow-x: clip;
   }
   .dark .erp-workspace {
     background-image: var(--zellige-strapwork-dark);
@@ -161,8 +162,38 @@
   .erp-workspace .animate-bounce {
     animation: none;
   }
+  /* Hide scrollbars cleanly on mobile horizontal tab/filter strips */
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 @media (max-width: 767px) {
-  .erp-workspace :where(input:not([type=checkbox], [type=radio], [type=range], [type=color], [type=hidden]), textarea, select) { font-size: 1rem; }
+  .erp-workspace :where(input:not([type=checkbox], [type=radio], [type=range], [type=color], [type=hidden]), textarea, select) {
+    font-size: 1rem;
+  }
+  .erp-workspace .erp-page-title {
+    font-size: clamp(1.2rem, 1.05rem + 0.65vw, 1.45rem);
+  }
+  .erp-workspace .erp-page-header {
+    gap: 0.75rem;
+    margin-block-end: 1rem;
+  }
+  /* Smooth touch scrolling and tighter cell padding on data tables across all pages */
+  .erp-workspace .overflow-x-auto {
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+    max-width: 100%;
+  }
+  .erp-workspace :where(th, td) {
+    padding-inline: 0.75rem;
+    padding-block: 0.65rem;
+  }
+  .erp-workspace :where(h1, h2, h3, p) {
+    overflow-wrap: break-word;
+  }
 }

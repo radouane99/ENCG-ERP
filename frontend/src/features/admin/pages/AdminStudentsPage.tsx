@@ -138,38 +138,40 @@ const [editingStudent, setEditingStudent] = useState<Student | null>(null);
   return (
     <div className="space-y-8 animate-in max-w-[1400px] mx-auto font-sans pb-24">
       {/* Hero Header */}
-      <div className="relative p-8 md:p-10 text-white border border-blue-800/40 erp-page-banner">
+      <div className="relative p-4 sm:p-8 md:p-10 text-white border border-blue-800/40 erp-page-banner">
 
-        <div className="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-          <div className="flex items-center gap-6">
-            <div className="w-20 h-20 rounded-2xl bg-white/10 backdrop-blur-xl border border-white/20 flex items-center justify-center text-amber-300 shadow-sm shrink-0">
-              <Users className="w-10 h-10 text-amber-400" />
+        <div className="relative z-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 sm:gap-6">
+          <div className="flex items-start sm:items-center gap-3.5 sm:gap-6">
+            <div className="w-12 h-12 sm:w-20 sm:h-20 rounded-xl sm:rounded-2xl bg-white/10 backdrop-blur-xl border border-white/20 flex items-center justify-center text-amber-300 shadow-sm shrink-0">
+              <Users className="w-6 h-6 sm:w-10 sm:h-10 text-amber-400" />
             </div>
-            <div>
-              <div className="inline-flex items-center gap-2 bg-blue-400/20 text-blue-200 px-4 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest mb-2 border border-blue-400/30">
-                <Sparkles className="w-4 h-4 text-amber-400" /> Scolarité Grande École ENCG Fès
+            <div className="min-w-0">
+              <div className="inline-flex items-center gap-1.5 sm:gap-2 bg-blue-400/20 text-blue-200 px-3 sm:px-4 py-0.5 sm:py-1 rounded-full text-[9px] sm:text-[10px] font-bold uppercase tracking-wider sm:tracking-widest mb-1.5 sm:mb-2 border border-blue-400/30">
+                <Sparkles className="w-3.5 h-3.5 text-amber-400 shrink-0" /> Scolarité Grande École ENCG Fès
               </div>
               <h1 className="text-white erp-page-title">
                 Registre Général des Étudiants
               </h1>
-              <p className="text-blue-100/90 text-sm max-w-2xl font-medium mt-1">
+              <p className="hidden sm:block text-blue-100/90 text-sm max-w-2xl font-medium mt-1">
                 Gestion des dossiers d'étudiants, matricules Apogée, CNE/Massar, réaffectations et impression des Relevés & Attestations A4 certifiés.
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-3 flex-wrap shrink-0 z-50">
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 sm:gap-3 w-full lg:w-auto shrink-0 z-30">
             {/* Dropdown Exportation Groupée ZIP */}
             <div className="relative">
               <button 
                 onClick={() => setShowZipMenu(!showZipMenu)}
-                className="flex items-center gap-2 px-5 py-3 bg-emerald-500 hover:bg-emerald-600 text-white rounded-2xl font-bold transition-all text-xs uppercase tracking-wider cursor-pointer shadow-sm hover:scale-102"
+                className="w-full sm:w-auto flex items-center justify-center gap-1.5 sm:gap-2 px-3 py-2.5 sm:px-5 sm:py-3 bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl sm:rounded-2xl font-bold transition-all text-[11px] sm:text-xs uppercase tracking-wider cursor-pointer shadow-sm"
               >
-                <Printer className="w-4 h-4 text-amber-300" /> Imprimer Tous (ZIP Filière)
+                <Printer className="w-4 h-4 text-amber-300 shrink-0" />
+                <span className="sm:hidden">Export ZIP</span>
+                <span className="hidden sm:inline">Imprimer Tous (ZIP Filière)</span>
               </button>
 
               {showZipMenu && (
-                <div className="absolute right-0 mt-3 w-80 bg-slate-900/95 backdrop-blur-2xl border border-slate-700/80 rounded-2xl shadow-[0_25px_50px_-12px_rgba(0,0,0,0.8)] z-[100] p-2 text-xs font-semibold animate-in fade-in-50 zoom-in-95">
+                <div className="absolute left-0 sm:left-auto sm:right-0 mt-2 sm:mt-3 w-[min(20rem,calc(100vw-2rem))] bg-slate-900/95 backdrop-blur-2xl border border-slate-700/80 rounded-2xl shadow-[0_25px_50px_-12px_rgba(0,0,0,0.8)] z-[100] p-2 text-xs font-semibold animate-in fade-in-50 zoom-in-95">
                   <div className="px-3 py-2 text-[10px] font-bold text-emerald-400 uppercase tracking-wider border-b border-slate-800/80 flex items-center justify-between">
                     <span>Exportation ZIP (Filière)</span>
                     <span className="bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full text-[9px]">ZIP</span>
@@ -214,58 +216,60 @@ const [editingStudent, setEditingStudent] = useState<Student | null>(null);
               )}
             </div>
 
-            <button className="flex items-center gap-2 px-5 py-3 bg-white/10 hover:bg-white/20 text-white rounded-2xl font-bold border border-white/20 transition-all text-xs uppercase tracking-wider cursor-pointer">
-              <Upload className="w-4 h-4 text-amber-300" /> Importer CSV/Excel
+            <button className="flex items-center justify-center gap-1.5 sm:gap-2 px-3 py-2.5 sm:px-5 sm:py-3 bg-white/10 hover:bg-white/20 text-white rounded-xl sm:rounded-2xl font-bold border border-white/20 transition-all text-[11px] sm:text-xs uppercase tracking-wider cursor-pointer">
+              <Upload className="w-4 h-4 text-amber-300 shrink-0" />
+              <span className="sm:hidden">CSV/Excel</span>
+              <span className="hidden sm:inline">Importer CSV/Excel</span>
             </button>
             <button 
               onClick={() => setShowAddModal(true)}
-              className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-500 hover:to-amber-600 text-slate-950 font-bold rounded-2xl transition-all text-xs uppercase tracking-wider shadow-lg hover:scale-102 cursor-pointer"
+              className="col-span-2 sm:col-span-1 flex items-center justify-center gap-2 px-4 py-2.5 sm:px-6 sm:py-3 bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-500 hover:to-amber-600 text-slate-950 font-bold rounded-xl sm:rounded-2xl transition-all text-xs uppercase tracking-wider shadow-lg cursor-pointer"
             >
-              <Plus className="w-4 h-4" /> Nouveau Profil Étudiant
+              <Plus className="w-4 h-4 shrink-0" /> Nouveau Profil Étudiant
             </button>
           </div>
         </div>
       </div>
 
-      {/* KPI Section */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-card border border-slate-200/80 dark:border-border p-5 rounded-2xl shadow-sm flex items-center gap-4">
-          <div className="w-12 h-12 rounded-2xl bg-primary/5 dark:bg-blue-950/60 text-[#1a3673] dark:text-blue-300 flex items-center justify-center font-bold text-lg">
-            <Users className="w-6 h-6" />
+      {/* KPI Section (2x2 on mobile, 4 cols on desktop) */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+        <div className="bg-card border border-slate-200/80 dark:border-border p-3.5 sm:p-5 rounded-xl sm:rounded-2xl shadow-sm flex items-center gap-3 sm:gap-4">
+          <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-primary/5 dark:bg-blue-950/60 text-[#1a3673] dark:text-blue-300 flex items-center justify-center font-bold shrink-0">
+            <Users className="w-5 h-5 sm:w-6 sm:h-6" />
           </div>
-          <div>
-            <div className="text-2xl font-bold text-foreground dark:text-white">{total || 72}</div>
-            <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Total Étudiants Inscrits</div>
-          </div>
-        </div>
-
-        <div className="bg-card border border-slate-200/80 dark:border-border p-5 rounded-2xl shadow-sm flex items-center gap-4">
-          <div className="w-12 h-12 rounded-2xl bg-primary/5 dark:bg-indigo-950/60 text-primary dark:text-indigo-400 flex items-center justify-center font-bold text-lg">
-            <UserCheck className="w-6 h-6" />
-          </div>
-          <div>
-            <div className="text-2xl font-bold text-primary dark:text-indigo-400">S1 - S4</div>
-            <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Tronc Commun Commerce</div>
+          <div className="min-w-0">
+            <div className="text-xl sm:text-2xl font-bold text-foreground dark:text-white">{total || 72}</div>
+            <div className="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-slate-400 truncate">Étudiants Inscrits</div>
           </div>
         </div>
 
-        <div className="bg-card border border-slate-200/80 dark:border-border p-5 rounded-2xl shadow-sm flex items-center gap-4">
-          <div className="w-12 h-12 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-bold text-lg">
-            <Award className="w-6 h-6" />
+        <div className="bg-card border border-slate-200/80 dark:border-border p-3.5 sm:p-5 rounded-xl sm:rounded-2xl shadow-sm flex items-center gap-3 sm:gap-4">
+          <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-primary/5 dark:bg-indigo-950/60 text-primary dark:text-indigo-400 flex items-center justify-center font-bold shrink-0">
+            <UserCheck className="w-5 h-5 sm:w-6 sm:h-6" />
           </div>
-          <div>
-            <div className="text-2xl font-bold text-emerald-600 dark:text-emerald-400">S5 - S10</div>
-            <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Master & Spécialités (GFC, MCM...)</div>
+          <div className="min-w-0">
+            <div className="text-xl sm:text-2xl font-bold text-primary dark:text-indigo-400">S1 - S4</div>
+            <div className="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-slate-400 truncate">Tronc Commun</div>
           </div>
         </div>
 
-        <div className="bg-card border border-slate-200/80 dark:border-border p-5 rounded-2xl shadow-sm flex items-center gap-4">
-          <div className="w-12 h-12 rounded-2xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center font-bold text-lg">
-            <Printer className="w-6 h-6" />
+        <div className="bg-card border border-slate-200/80 dark:border-border p-3.5 sm:p-5 rounded-xl sm:rounded-2xl shadow-sm flex items-center gap-3 sm:gap-4">
+          <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-bold shrink-0">
+            <Award className="w-5 h-5 sm:w-6 sm:h-6" />
           </div>
-          <div>
-            <div className="text-2xl font-bold text-amber-600 dark:text-amber-400">100% A4</div>
-            <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Exports Relevés & Attestations</div>
+          <div className="min-w-0">
+            <div className="text-xl sm:text-2xl font-bold text-emerald-600 dark:text-emerald-400">S5 - S10</div>
+            <div className="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-slate-400 truncate">Master & Spécialités</div>
+          </div>
+        </div>
+
+        <div className="bg-card border border-slate-200/80 dark:border-border p-3.5 sm:p-5 rounded-xl sm:rounded-2xl shadow-sm flex items-center gap-3 sm:gap-4">
+          <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center font-bold shrink-0">
+            <Printer className="w-5 h-5 sm:w-6 sm:h-6" />
+          </div>
+          <div className="min-w-0">
+            <div className="text-xl sm:text-2xl font-bold text-amber-600 dark:text-amber-400">100% A4</div>
+            <div className="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-slate-400 truncate">Exports PDF</div>
           </div>
         </div>
       </div>
@@ -432,9 +436,93 @@ const [editingStudent, setEditingStudent] = useState<Student | null>(null);
         )}
       </div>
 
-      {/* Table List */}
+      {/* Table List (Mobile Card View + Desktop Table) */}
       <div className="bg-card border border-slate-200/80 dark:border-border rounded-2xl shadow-sm overflow-hidden flex flex-col">
-        <div className="overflow-x-auto">
+        {/* Mobile Student Cards (< lg) */}
+        <div className="lg:hidden p-3.5 space-y-3">
+          {loading ? (
+            <div className="text-center py-12 text-slate-400">
+              <Loader2 className="w-8 h-8 animate-spin mx-auto text-[#1a3673] mb-3" />
+              <p className="text-xs font-medium">Chargement du registre général...</p>
+            </div>
+          ) : students.length === 0 ? (
+            <div className="text-center py-12 text-slate-400 font-bold text-sm">
+              Aucun étudiant ne correspond à vos critères.
+            </div>
+          ) : students.map(s => (
+            <div key={s.id} className="rounded-2xl border border-border bg-muted/20 p-3.5 space-y-3">
+              <div className="flex items-start justify-between gap-2.5">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-10 h-10 rounded-xl bg-primary/10 dark:bg-blue-950 text-[#1a3673] dark:text-blue-300 flex items-center justify-center font-bold text-xs shrink-0 border border-primary/20">
+                    {getInitials(s.first_name, s.last_name)}
+                  </div>
+                  <div className="min-w-0">
+                    <div className="font-bold text-foreground dark:text-white text-sm truncate">{s.first_name} {s.last_name}</div>
+                    <div className="text-[11px] text-muted-foreground font-mono truncate">{s.email}</div>
+                  </div>
+                </div>
+                <div className="flex items-center gap-1 shrink-0">
+                  <button onClick={() => setSelectedStudentForModal(s)} className="p-2 text-muted-foreground hover:text-foreground bg-card border border-border rounded-lg cursor-pointer" title="Fiche">
+                    <Eye className="w-3.5 h-3.5" />
+                  </button>
+                  <button onClick={() => setEditingStudent(s)} className="p-2 text-amber-500 bg-card border border-border rounded-lg cursor-pointer" title="Modifier">
+                    <Edit className="w-3.5 h-3.5" />
+                  </button>
+                  <button onClick={() => handleDelete(s.id)} className="p-2 text-rose-500 bg-card border border-border rounded-lg cursor-pointer" title="Supprimer">
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+
+              <div className="bg-card/80 rounded-xl p-2.5 border border-border/60 space-y-2">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-mono">
+                  <span className="font-bold text-foreground">CIN: {s.cin || s.user?.cin || '—'}</span>
+                  <span className="text-muted-foreground">CNE: {s.cne || s.massar_code || '—'}</span>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {s.current_filiere ? (
+                    <>
+                      <span className="font-bold text-foreground text-xs">{s.current_filiere}</span>
+                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-primary/10 text-primary border border-primary/20">
+                        S{s.current_semester || 1}
+                      </span>
+                    </>
+                  ) : (
+                    <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                      Non affecté
+                    </span>
+                  )}
+                  {s.current_group && (
+                    <span className="text-[11px] text-muted-foreground font-bold">{s.current_group.split(' - ')[0]}</span>
+                  )}
+                  {(s.sub_group || s.latest_pathway?.sub_group) && (
+                    <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25">
+                      TD {s.sub_group || s.latest_pathway?.sub_group}
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  onClick={() => handleExportAttestationPdf(s)}
+                  className="py-2 px-3 bg-primary/10 text-primary dark:text-blue-300 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 border border-primary/20 cursor-pointer active:scale-95"
+                >
+                  <FileText className="w-3.5 h-3.5" /> Attestation
+                </button>
+                <button
+                  onClick={() => handleExportTranscriptPdf(s)}
+                  className="py-2 px-3 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 border border-emerald-500/25 cursor-pointer active:scale-95"
+                >
+                  <Printer className="w-3.5 h-3.5" /> Relevé PDF
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Desktop Full Table (lg+) */}
+        <div className="hidden lg:block overflow-x-auto">
           <table className="w-full text-sm text-left">
             <thead className="text-[10px] font-bold text-slate-400 uppercase tracking-wider border-b border-border bg-slate-50/50 dark:bg-slate-800/50">
               <tr>
@@ -583,25 +671,25 @@ const [editingStudent, setEditingStudent] = useState<Student | null>(null);
         </div>
 
         {/* Pagination */}
-        <div className="p-6 border-t border-border flex items-center justify-between">
-          <p className="text-xs font-bold text-slate-400">
-            Page {page} sur {totalPages} ({total} étudiants enregistrés)
+        <div className="p-4 sm:p-6 border-t border-border flex flex-col sm:flex-row items-center justify-between gap-3">
+          <p className="text-xs font-bold text-slate-400 text-center sm:text-left">
+            Page {page} sur {totalPages} ({total} étudiants)
           </p>
-          <div className="flex items-center gap-1">
+          <div className="flex items-center justify-between sm:justify-end w-full sm:w-auto gap-2">
             <button 
               disabled={page === 1} 
               onClick={() => setPage(p => p - 1)} 
-              className="px-3 py-1.5 border border-border rounded-xl text-muted-foreground dark:text-foreground hover:bg-muted/50 text-xs font-bold disabled:opacity-50 cursor-pointer"
+              className="px-3.5 py-2 border border-border rounded-xl text-muted-foreground dark:text-foreground hover:bg-muted/50 text-xs font-bold disabled:opacity-50 cursor-pointer"
             >
               Précédent
             </button>
-            <button className="px-4 py-1.5 bg-[#1a3673] text-white rounded-xl shadow-md text-xs font-bold">
-              {page}
-            </button>
+            <span className="px-3.5 py-2 bg-[#1a3673] text-white rounded-xl shadow-sm text-xs font-bold tabular-nums">
+              {page} / {totalPages || 1}
+            </span>
             <button 
               disabled={page === totalPages || totalPages === 0} 
               onClick={() => setPage(p => p + 1)} 
-              className="px-3 py-1.5 border border-border rounded-xl text-muted-foreground dark:text-foreground hover:bg-muted/50 text-xs font-bold disabled:opacity-50 cursor-pointer"
+              className="px-3.5 py-2 border border-border rounded-xl text-muted-foreground dark:text-foreground hover:bg-muted/50 text-xs font-bold disabled:opacity-50 cursor-pointer"
             >
               Suivant
             </button>
