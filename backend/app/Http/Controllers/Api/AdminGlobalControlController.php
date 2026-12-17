@@ -10,6 +10,7 @@ use App\Models\FailedLoginAttempt;
 use App\Models\SiteVisitSession;
 use App\Models\User;
 use App\Services\Security\GeoIpResolver;
+use App\Services\System\DatabaseSnapshotBackupService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -536,6 +537,12 @@ class AdminGlobalControlController extends Controller
             'data' => [
                 'maintenance' => $maintenance,
                 'broadcast' => $broadcast,
+                'mobile_app' => [
+                    'latest_version' => (string) env('MOBILE_APP_LATEST_VERSION', '1.2.0'),
+                    'min_version' => (string) env('MOBILE_APP_MIN_VERSION', '1.0.0'),
+                    'download_url' => (string) env('MOBILE_APP_DOWNLOAD_URL', 'https://erp.irsale.fr/app'),
+                    'release_notes' => (string) env('MOBILE_APP_RELEASE_NOTES', 'Améliorations de stabilité, téléchargement PDF natif et vues rapides.'),
+                ],
             ],
         ]);
     }
@@ -747,66 +754,14 @@ class AdminGlobalControlController extends Controller
     /**
      * Create an on-demand compressed database backup in storage/app/backups (with 14-file rotation).
      */
-    public function triggerBackup(Request $request): JsonResponse
+    public function triggerBackup(Request $request, DatabaseSnapshotBackupService $backupService): JsonResponse
     {
-        $dir = storage_path('app/backups');
-        File::ensureDirectoryExists($dir);
-
-        $timestamp = now()->format('Y-m-d_His');
-        $filename = "encg_backup_{$timestamp}.json.gz";
-        $fullPath = $dir.DIRECTORY_SEPARATOR.$filename;
-
-        $criticalTables = [
-            'users',
-            'students',
-            'professors',
-            'filieres',
-            'modules',
-            'groups',
-            'schedules',
-            'grades',
-            'document_requests',
-            'blocked_ips',
-        ];
-
-        $snapshot = [
-            'generated_at' => now()->toIso8601String(),
-            'generated_by' => $request->user()?->email ?? 'system',
-            'driver' => DB::getDriverName(),
-            'tables' => [],
-        ];
-
-        foreach ($criticalTables as $table) {
-            try {
-                if (DB::getSchemaBuilder()->hasTable($table)) {
-                    $snapshot['tables'][$table] = DB::table($table)->limit(10000)->get()->map(fn ($r) => (array) $r)->all();
-                }
-            } catch (\Throwable) {
-                // Skip unavailable table
-            }
-        }
-
-        $encoded = json_encode($snapshot, JSON_UNESCAPED_UNICODE);
-        $compressed = gzencode($encoded !== false ? $encoded : '{}', 6);
-        File::put($fullPath, $compressed !== false ? $compressed : '');
-
-        // Retention: keep only latest 14 backups
-        $allFiles = collect(File::files($dir))
-            ->sortByDesc(fn ($f) => $f->getMTime())
-            ->values();
-
-        foreach ($allFiles->slice(14) as $oldFile) {
-            File::delete($oldFile->getPathname());
-        }
+        $result = $backupService->createSnapshot($request->user()?->email ?? 'system');
 
         return response()->json([
             'success' => true,
-            'message' => "Sauvegarde compressée créée avec succès ({$filename}).",
-            'data' => [
-                'filename' => $filename,
-                'size_kb' => round((@filesize($fullPath) ?: 0) / 1024, 1),
-                'backups' => $this->listBackups(),
-            ],
+            'message' => "Sauvegarde compressée créée avec succès ({$result['filename']}).",
+            'data' => $result,
         ]);
     }
 

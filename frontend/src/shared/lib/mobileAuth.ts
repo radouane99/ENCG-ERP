@@ -1,4 +1,19 @@
 const MOBILE_TOKEN_KEY = 'encg_mobile_auth_token_v1';
+export const MOBILE_APP_VERSION = '1.2.0';
+
+export function isNewerSemver(latest?: string | null, current: string = MOBILE_APP_VERSION): boolean {
+  if (!latest) return false;
+  const parse = (v: string) =>
+    v
+      .replace(/^v/i, '')
+      .split('.')
+      .map((part) => Number.parseInt(part, 10) || 0);
+  const [lMaj = 0, lMin = 0, lPat = 0] = parse(latest);
+  const [cMaj = 0, cMin = 0, cPat = 0] = parse(current);
+  if (lMaj !== cMaj) return lMaj > cMaj;
+  if (lMin !== cMin) return lMin > cMin;
+  return lPat > cPat;
+}
 
 interface CapacitorGlobal {
   isNativePlatform?: () => boolean;

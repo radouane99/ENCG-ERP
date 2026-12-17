@@ -16,6 +16,8 @@ import PullToRefresh from './PullToRefresh'
 import MobileQrScannerModal from './MobileQrScannerModal'
 import MobilePinLock from './MobilePinLock'
 import IdleSessionGuard from './IdleSessionGuard'
+import RoleQuickHelpModal from './RoleQuickHelpModal'
+import MobileUpdateBanner from './MobileUpdateBanner'
 import { clearUserPin, hasUserPin } from '@shared/lib/mobilePin'
 import { useAndroidBackButton } from '@shared/hooks/useAndroidBackButton'
 import { useAuthStore } from '@stores/authStore'
@@ -28,6 +30,7 @@ export default function AppShell() {
   const [searchOpen, setSearchOpen] = useState(false)
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [scannerOpen, setScannerOpen] = useState(false)
+  const [helpOpen, setHelpOpen] = useState(false)
   const [pinSetupOpen, setPinSetupOpen] = useState(false)
   const [pinEnabled, setPinEnabled] = useState(() => hasUserPin(user?.id))
   const [pinLocked, setPinLocked] = useState(() => {
@@ -100,6 +103,7 @@ export default function AppShell() {
           onOpenCommand={() => setSearchOpen(true)} 
           onOpenSidebar={() => setSidebarOpen(true)}
           onOpenQrScanner={() => setScannerOpen(true)}
+          onOpenHelp={() => setHelpOpen(true)}
           pinEnabled={pinEnabled}
           onSetupPin={() => setPinSetupOpen(true)}
           onLockNow={handleLockNow}
@@ -111,6 +115,9 @@ export default function AppShell() {
 
         {/* 1-Click Campus QR Scanner Modal */}
         <MobileQrScannerModal isOpen={scannerOpen} onClose={() => setScannerOpen(false)} />
+
+        {/* Role-Aware Quick Help Guide Modal */}
+        <RoleQuickHelpModal isOpen={helpOpen} onClose={() => setHelpOpen(false)} />
 
         {/* 4-Digit Mobile PIN Quick Lock */}
         <MobilePinLock
@@ -126,6 +133,7 @@ export default function AppShell() {
           <ZelligeCornerWatermark side="end" />
           <div className={cn("relative z-10 mx-auto animate-fade-in", isFullWidthPage ? "max-w-none w-full px-0" : "max-w-7xl")}>
             <SystemBroadcastBanner />
+            <MobileUpdateBanner />
             <NetworkStatusBanner />
             <PushNotificationBanner />
             <PwaInstallBanner />

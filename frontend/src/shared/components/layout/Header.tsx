@@ -4,7 +4,7 @@ import { useNavigate,useLocation } from 'react-router-dom'
 import { useAuthStore } from '@stores/authStore'
 import {
 Search,LogOut,User,Menu,ChevronDown,
-Compass,Settings,Command,ScanLine,Lock,Unlock
+Compass,Settings,Command,ScanLine,Lock,Unlock,HelpCircle
 } from 'lucide-react'
 import { cn } from '@shared/lib/utils'
 import { ThemeToggle } from './ThemeToggle'
@@ -19,6 +19,7 @@ interface HeaderProps {
   onOpenCommand?: () => void;
   onOpenSidebar?: () => void;
   onOpenQrScanner?: () => void;
+  onOpenHelp?: () => void;
   pinEnabled?: boolean;
   onSetupPin?: () => void;
   onLockNow?: () => void;
@@ -29,6 +30,7 @@ export default function Header({
   onOpenCommand,
   onOpenSidebar,
   onOpenQrScanner,
+  onOpenHelp,
   pinEnabled = false,
   onSetupPin,
   onLockNow,
@@ -135,6 +137,17 @@ export default function Header({
           >
             <ScanLine className="w-4 h-4 shrink-0" />
             <span className="hidden xl:inline text-xs font-bold">Scan QR</span>
+          </button>
+        )}
+        {onOpenHelp && (
+          <button
+            type="button"
+            onClick={onOpenHelp}
+            className="inline-flex items-center justify-center p-2 rounded-xl text-muted-foreground hover:text-[#0c2340] dark:hover:text-amber-300 hover:bg-muted transition-colors cursor-pointer shrink-0"
+            aria-label="Guide Rapide"
+            title="Guide Rapide (3 étapes selon votre rôle)"
+          >
+            <HelpCircle className="w-4 h-4 shrink-0" />
           </button>
         )}
         <RoleContextSwitcher />

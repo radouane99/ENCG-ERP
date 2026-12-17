@@ -17,18 +17,20 @@ class AdminRolePermissionController extends Controller
      */
     public function getData(Request $request): JsonResponse
     {
-        // 1. Liste des rôles système
-        $allRoles = Role::all();
+        // 1. Liste des rôles système (guard sanctum unifié)
+        $allRoles = Role::where('guard_name', 'sanctum')->orderBy('name')->get();
         if ($allRoles->isEmpty()) {
             $defaultRoles = [
-                'super-admin', 'institution-admin', 'director', 'department-head',
-                'filiere-head', 'professor', 'vacataire', 'student', 'scolarite-agent',
-                'finance-officer', 'hr-officer',
+                'super-admin', 'institution-admin', 'admin', 'director',
+                'scolarite', 'pedagogy-officer', 'hr-officer', 'finance-officer',
+                'communication-clubs', 'library-manager', 'discipline-committee',
+                'department-head', 'filiere-head', 'professor', 'vacataire',
+                'student', 'doctorant',
             ];
             foreach ($defaultRoles as $dr) {
-                Role::findOrCreate($dr);
+                Role::findOrCreate($dr, 'sanctum');
             }
-            $allRoles = Role::all();
+            $allRoles = Role::where('guard_name', 'sanctum')->orderBy('name')->get();
         }
 
         $roles = $allRoles->map(fn ($r) => [
@@ -153,17 +155,24 @@ class AdminRolePermissionController extends Controller
     private function formatRoleLabel(string $role): string
     {
         $map = [
-            'super-admin' => 'Super Administrateur System',
+            'super-admin' => 'Super Administrateur Système',
             'institution-admin' => 'Administrateur Institutionnel',
-            'director' => 'Direction Académique',
+            'admin' => 'Administrateur',
+            'director' => 'Directeur Général',
             'department-head' => 'Chef de Département',
             'filiere-head' => 'Coordonnateur de Filière',
             'professor' => 'Professeur Permanent',
             'vacataire' => 'Enseignant Vacataire',
             'student' => 'Étudiant ENCG',
+            'doctorant' => 'Doctorant (CEDoc)',
+            'scolarite' => 'Service de la Scolarité',
             'scolarite-agent' => 'Agent de Scolarité',
+            'pedagogy-officer' => 'Responsable Pédagogique',
             'finance-officer' => 'Responsable Financier',
             'hr-officer' => 'Responsable Ressources Humaines',
+            'communication-clubs' => 'Agent Communication & Clubs',
+            'library-manager' => 'Responsable Bibliothèque',
+            'discipline-committee' => 'Conseil de Discipline',
         ];
 
         return $map[$role] ?? ucfirst(str_replace(['-', '_'], ' ', $role));
