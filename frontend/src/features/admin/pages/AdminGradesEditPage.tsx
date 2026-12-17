@@ -406,7 +406,7 @@ export default function AdminGradesEditPage() {
         setSelectedAssessmentId(null);
       }
     } catch (err: any) {
-      toast.error(err.response?.data?.message || 'Erreur lors de la configuration');
+      toast.error(err.response?.data?.message || 'Erreur lors de la configuration', { id: 'modality-save-error' });
     }
   };
 
@@ -907,7 +907,210 @@ export default function AdminGradesEditPage() {
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="bg-card rounded-2xl border border-border shadow-xs overflow-hidden">
+              {/* ── Mobile Touch-First Grade Entry Cards (< lg) ── */}
+              <div className="lg:hidden space-y-2.5">
+                {filteredStudents.length === 0 ? (
+                  <div className="py-12 text-center rounded-2xl bg-card border border-border text-muted-foreground text-xs font-bold">
+                    Aucun étudiant ne correspond aux critères de filtre.
+                  </div>
+                ) : (
+                  filteredStudents.map((student: any, index: number) => {
+                    const s1 = grades[student.student_id];
+                    const s2 = grades2[student.student_id];
+                    const isFraud = student.is_fraud || student.has_exam_fraud;
+                    const hasConflict = isDoubleSaisie && (s1?.value !== s2?.value || s1?.absent !== s2?.absent);
+                    const gradeValue = s1?.value ?? '';
+                    const isAbsent = s1?.absent ?? false;
+                    const numGrade = gradeValue !== '' ? Number(gradeValue) : null;
+
+                    return (
+                      <div
+                        key={student.student_id}
+                        className={cn(
+                          "rounded-2xl border bg-card p-3.5 shadow-2xs space-y-2.5 transition-colors",
+                          hasConflict
+                            ? "border-rose-400 bg-rose-50/40 dark:bg-rose-950/20"
+                            : isAbsent
+                              ? "border-rose-200 dark:border-rose-900/60"
+                              : numGrade !== null && numGrade >= 10
+                                ? "border-emerald-200 dark:border-emerald-900/50"
+                                : "border-border"
+                        )}
+                      >
+                        {/* Student Header Row */}
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <span className="w-7 h-7 rounded-lg bg-[#1a3673]/10 text-[#1a3673] dark:bg-blue-950 dark:text-blue-300 font-mono font-bold text-xs flex items-center justify-center shrink-0">
+                              {index + 1}
+                            </span>
+                            <div className="min-w-0">
+                              <div className="font-bold text-sm text-foreground leading-tight truncate">
+                                {student.last_name?.toUpperCase()} {student.first_name}
+                              </div>
+                              <div className="font-mono text-[11px] text-muted-foreground truncate">
+                                {student.apogee || student.student_number || 'N/A'}
+                                {student.cne ? ` · ${student.cne}` : ''}
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Live Status Pill */}
+                          <div className="shrink-0">
+                            {isDoubleSaisie ? (
+                              hasConflict ? (
+                                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/10 text-rose-700 dark:text-rose-400 border border-rose-500/20">
+                                  Écart
+                                </span>
+                              ) : (
+                                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
+                                  Conforme
+                                </span>
+                              )
+                            ) : isAbsent ? (
+                              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-rose-500/10 text-rose-700 dark:text-rose-400 border border-rose-500/20">
+                                ABS
+                              </span>
+                            ) : numGrade !== null ? (
+                              numGrade >= 10 ? (
+                                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
+                                  Validé
+                                </span>
+                              ) : (
+                                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20">
+                                  &lt; 10
+                                </span>
+                              )
+                            ) : (
+                              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-muted text-muted-foreground">
+                                À saisir
+                              </span>
+                            )}
+                          </div>
+                        </div>
+
+                        {isFraud && (
+                          <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-rose-500/10 text-rose-700 dark:text-rose-400 border border-rose-500/20">
+                            <AlertTriangle className="w-3 h-3 text-rose-600" />
+                            <span>Fraude constatée au PV (Note bloquée à 0)</span>
+                          </div>
+                        )}
+
+                        {/* Touch Input Controls */}
+                        {isDoubleSaisie ? (
+                          <div className="grid grid-cols-2 gap-2 pt-1">
+                            <div className="space-y-1">
+                              <div className="flex items-center justify-between text-[10px] font-bold uppercase text-muted-foreground">
+                                <span>Saisie 1</span>
+                                <label className="inline-flex items-center gap-1 cursor-pointer">
+                                  <input
+                                    type="checkbox"
+                                    checked={(isExamAssessment && isFraud) ? false : (grades[student.student_id]?.absent ?? false)}
+                                    disabled={isAssessmentLocked || (isExamAssessment && isFraud)}
+                                    onChange={(e) => handleInputChange(student.student_id, 'absent', e.target.checked)}
+                                    className="w-3.5 h-3.5 rounded text-[#1a3673]"
+                                  />
+                                  ABS
+                                </label>
+                              </div>
+                              <input
+                                type="number"
+                                inputMode="decimal"
+                                step="0.25"
+                                min="0"
+                                max="20"
+                                placeholder="— / 20"
+                                value={(isExamAssessment && isFraud) ? '0' : (grades[student.student_id]?.value ?? '')}
+                                disabled={isAssessmentLocked || (isExamAssessment && isFraud) || grades[student.student_id]?.absent}
+                                onChange={(e) => handleInputChange(student.student_id, 'value', e.target.value)}
+                                className="w-full py-2 px-3 text-center font-mono font-bold text-base rounded-xl border border-border bg-background focus:ring-2 focus:ring-[#1a3673]"
+                              />
+                            </div>
+                            <div className="space-y-1">
+                              <div className="flex items-center justify-between text-[10px] font-bold uppercase text-muted-foreground">
+                                <span>Saisie 2</span>
+                                <label className="inline-flex items-center gap-1 cursor-pointer">
+                                  <input
+                                    type="checkbox"
+                                    checked={(isExamAssessment && isFraud) ? false : (grades2[student.student_id]?.absent ?? false)}
+                                    disabled={isAssessmentLocked || (isExamAssessment && isFraud)}
+                                    onChange={(e) => handleInputChange2(student.student_id, 'absent', e.target.checked)}
+                                    className="w-3.5 h-3.5 rounded text-[#1a3673]"
+                                  />
+                                  ABS
+                                </label>
+                              </div>
+                              <input
+                                type="number"
+                                inputMode="decimal"
+                                step="0.25"
+                                min="0"
+                                max="20"
+                                placeholder="— / 20"
+                                value={(isExamAssessment && isFraud) ? '0' : (grades2[student.student_id]?.value ?? '')}
+                                disabled={isAssessmentLocked || (isExamAssessment && isFraud) || grades2[student.student_id]?.absent}
+                                onChange={(e) => handleInputChange2(student.student_id, 'value', e.target.value)}
+                                className="w-full py-2 px-3 text-center font-mono font-bold text-base rounded-xl border border-border bg-background focus:ring-2 focus:ring-[#1a3673]"
+                              />
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="flex items-center gap-2 pt-0.5">
+                            <div className="relative flex-1">
+                              <input
+                                id={`grade-input-mobile-${index}`}
+                                type="number"
+                                inputMode="decimal"
+                                step="0.25"
+                                min="0"
+                                max="20"
+                                enterKeyHint="next"
+                                placeholder="Note sur 20"
+                                value={(isExamAssessment && isFraud) ? '0' : gradeValue}
+                                disabled={isAssessmentLocked || (isExamAssessment && isFraud) || isAbsent}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter') {
+                                    e.preventDefault();
+                                    const nextEl = document.getElementById(`grade-input-mobile-${index + 1}`);
+                                    if (nextEl) (nextEl as HTMLInputElement).focus();
+                                  }
+                                }}
+                                onChange={(e) => handleInputChange(student.student_id, 'value', e.target.value)}
+                                className={cn(
+                                  "w-full py-2.5 pl-4 pr-12 font-mono font-bold text-base rounded-xl border transition-all focus:outline-hidden focus:ring-2 focus:ring-[#1a3673]",
+                                  isAbsent && "bg-muted/60 text-muted-foreground line-through border-dashed",
+                                  !isAbsent && numGrade !== null && numGrade >= 10 && "bg-emerald-50/50 dark:bg-emerald-950/20 border-emerald-500/40 text-emerald-700 dark:text-emerald-300",
+                                  !isAbsent && numGrade !== null && numGrade < 10 && "bg-amber-50/50 dark:bg-amber-950/20 border-amber-500/40 text-amber-700 dark:text-amber-300",
+                                  !isAbsent && numGrade === null && "bg-background border-border"
+                                )}
+                              />
+                              <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-mono font-bold text-muted-foreground">
+                                / 20
+                              </span>
+                            </div>
+
+                            <button
+                              type="button"
+                              disabled={isAssessmentLocked || (isExamAssessment && isFraud)}
+                              onClick={() => handleInputChange(student.student_id, 'absent', !isAbsent)}
+                              className={cn(
+                                "shrink-0 px-3.5 py-2.5 rounded-xl font-bold text-xs transition-all cursor-pointer border active:scale-95",
+                                isAbsent
+                                  ? "bg-rose-500 text-white border-rose-600 shadow-xs"
+                                  : "bg-muted/60 text-muted-foreground border-border hover:bg-muted"
+                              )}
+                            >
+                              {isAbsent ? 'Absent(e)' : 'Présent(e)'}
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+
+              {/* ── Desktop Grades Table (lg+) ── */}
+              <div className="hidden lg:block bg-card rounded-2xl border border-border shadow-xs overflow-hidden">
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs border-collapse">
                     <thead>
@@ -1135,10 +1338,10 @@ export default function AdminGradesEditPage() {
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2.5 self-end sm:self-center">
+                <div className="grid grid-cols-2 sm:flex items-center gap-2.5 w-full sm:w-auto sm:self-center">
                   <Link
                     to={`/admin/grades/pv?filiere_id=${filiereId || ''}&semester=${semesterParam || ''}&module_id=${moduleId}`}
-                    className="px-4 py-2.5 rounded-xl bg-muted hover:bg-muted/80 text-xs font-bold text-foreground transition-all cursor-pointer border border-border"
+                    className="px-3.5 py-2.5 rounded-xl bg-muted hover:bg-muted/80 text-xs font-bold text-foreground transition-all cursor-pointer border border-border text-center"
                   >
                     Consulter le PV
                   </Link>
@@ -1147,10 +1350,10 @@ export default function AdminGradesEditPage() {
                     type="submit"
                     disabled={saveMutation.isPending || isAssessmentLocked}
                     className={cn(
-                      "px-6 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider text-white shadow-lg transition-all flex items-center gap-2 cursor-pointer",
+                      "px-4 sm:px-6 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider text-white shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer",
                       isAssessmentLocked
                         ? "bg-slate-400 cursor-not-allowed shadow-none"
-                        : "bg-gradient-to-r from-emerald-600 to-teal-600 hover:opacity-95 shadow-emerald-950/20 hover:scale-102"
+                        : "bg-gradient-to-r from-emerald-600 to-teal-600 hover:opacity-95 shadow-emerald-950/20"
                     )}
                   >
                     {saveMutation.isPending ? (
@@ -1160,8 +1363,8 @@ export default function AdminGradesEditPage() {
                       </>
                     ) : (
                       <>
-                        <Save className="w-4 h-4" />
-                        <span>{isAssessmentLocked ? 'Examen Clôturé & Verrouillé' : 'Enregistrer les Notes'}</span>
+                        <Save className="w-4 h-4 shrink-0" />
+                        <span className="truncate">{isAssessmentLocked ? 'Verrouillé' : 'Enregistrer'}</span>
                       </>
                     )}
                   </button>
@@ -1174,28 +1377,28 @@ export default function AdminGradesEditPage() {
 
       {/* ── Modal: Configuration des Modalités d'Évaluation ── */}
       {showModalityModal && (
-        <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200">
-          <div className="bg-card rounded-2xl p-6 md:p-8 max-w-lg w-full shadow-2xl border border-border space-y-5 animate-in zoom-in-95 duration-200">
-            <div className="flex items-center justify-between border-b border-border pb-3">
-              <div>
-                <h3 className="font-bold text-base text-foreground">Configuration des Modalités d'Évaluation</h3>
-                <p className="text-xs text-muted-foreground mt-0.5">
+        <div className="fixed inset-0 z-[120] bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 animate-in fade-in duration-200">
+          <div className="bg-card rounded-2xl p-4 sm:p-6 md:p-8 max-w-lg w-full max-h-[90dvh] overflow-y-auto shadow-2xl border border-border space-y-4 sm:space-y-5 animate-in zoom-in-95 duration-200">
+            <div className="flex items-start justify-between gap-3 border-b border-border pb-3">
+              <div className="min-w-0">
+                <h3 className="font-bold text-base text-foreground leading-snug">Configuration des Modalités d'Évaluation</h3>
+                <p className="text-xs text-muted-foreground mt-1">
                   Définissez la répartition des épreuves. La somme des coefficients de la session ordinaire doit égaler 100%.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setShowModalityModal(false)}
-                className="w-8 h-8 rounded-full bg-muted hover:bg-slate-200 dark:hover:bg-slate-800 text-muted-foreground flex items-center justify-center transition-colors cursor-pointer"
+                className="w-8 h-8 shrink-0 rounded-full bg-muted hover:bg-slate-200 dark:hover:bg-slate-800 text-muted-foreground flex items-center justify-center transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="space-y-3 max-h-[50vh] overflow-y-auto pr-1">
+            <div className="space-y-2.5 max-h-[42dvh] overflow-y-auto pr-0.5">
               {modalityAssessments.map((a, index) => (
-                <div key={index} className="flex items-center gap-3 p-3 rounded-xl bg-muted/40 border border-border">
-                  <div className="flex-1 space-y-1">
+                <div key={index} className="flex items-end gap-2 sm:gap-3 p-3 rounded-xl bg-muted/40 border border-border">
+                  <div className="flex-1 min-w-0 space-y-1">
                     <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Type d'Épreuve</label>
                     <select
                       value={a.type}
@@ -1213,7 +1416,7 @@ export default function AdminGradesEditPage() {
                     </select>
                   </div>
 
-                  <div className="w-28 space-y-1">
+                  <div className="w-20 sm:w-28 shrink-0 space-y-1">
                     <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Poids (%)</label>
                     <input
                       type="number"
@@ -1221,14 +1424,14 @@ export default function AdminGradesEditPage() {
                       max="100"
                       value={a.weight}
                       onChange={(e) => updateModalityField(index, 'weight', parseFloat(e.target.value) || 0)}
-                      className="w-full py-1.5 px-2.5 text-center rounded-lg text-xs font-mono font-bold bg-background border border-border text-foreground"
+                      className="w-full py-1.5 px-2 text-center rounded-lg text-xs font-mono font-bold bg-background border border-border text-foreground"
                     />
                   </div>
 
                   <button
                     type="button"
                     onClick={() => removeModalityRow(index)}
-                    className="p-2 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg transition-colors cursor-pointer self-end mb-0.5"
+                    className="p-2 shrink-0 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg transition-colors cursor-pointer mb-0.5"
                     title="Supprimer"
                   >
                     <Trash2 className="w-4 h-4" />
@@ -1237,7 +1440,7 @@ export default function AdminGradesEditPage() {
               ))}
 
               {modalityAssessments.length === 0 && (
-                <div className="py-6 text-center text-xs text-muted-foreground">
+                <div className="py-5 text-center text-xs text-muted-foreground">
                   Aucune évaluation configurée. Cliquez sur "Ajouter une épreuve".
                 </div>
               )}
@@ -1250,7 +1453,7 @@ export default function AdminGradesEditPage() {
               const isExact = Math.abs(sum - 100) <= 0.01;
               return (
                 <div className={cn(
-                  "p-3 rounded-xl border flex items-center justify-between text-xs font-bold",
+                  "p-3 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-xs font-bold",
                   isExact ? "bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 text-emerald-800 dark:text-emerald-300" : "bg-rose-50 dark:bg-rose-950/40 border-rose-300 text-rose-800 dark:text-rose-300"
                 )}>
                   <span>Somme Session Ordinaire (CC + Examen) :</span>
@@ -1260,15 +1463,15 @@ export default function AdminGradesEditPage() {
             })()}
 
             {/* Plafond Rattrapage */}
-            <div className="p-3.5 rounded-xl bg-muted/40 border border-border flex items-center justify-between gap-3">
-              <div>
+            <div className="p-3.5 rounded-xl bg-muted/40 border border-border flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div className="min-w-0">
                 <h4 className="text-xs font-bold text-foreground">Plafond de Note en Rattrapage</h4>
-                <p className="text-[11px] text-muted-foreground">Note maximale après délibération de rattrapage (Article CNPN)</p>
+                <p className="text-[11px] text-muted-foreground mt-0.5">Note maximale après délibération de rattrapage (Article CNPN)</p>
               </div>
               <select
                 value={rattrapageCap}
                 onChange={(e) => setRattrapageCap(Number(e.target.value))}
-                className="py-1.5 px-3 rounded-lg text-xs font-bold bg-background border border-border text-foreground shrink-0"
+                className="w-full sm:w-auto max-w-full py-2 px-3 rounded-lg text-xs font-bold bg-background border border-border text-foreground sm:shrink-0"
               >
                 <option value={10}>10.00 / 20</option>
                 <option value={12}>12.00 / 20 (Règle LMD ENCG Fès)</option>
@@ -1277,32 +1480,32 @@ export default function AdminGradesEditPage() {
               </select>
             </div>
 
-            <div className="flex items-center justify-between pt-3 border-t border-border">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-3 border-t border-border">
               <Button
                 type="button"
                 variant="outline"
                 onClick={addModalityRow}
-                className="rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                className="w-full sm:w-auto rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Ajouter une Épreuve</span>
               </Button>
 
-              <div className="flex items-center gap-2">
+              <div className="grid grid-cols-2 sm:flex items-center gap-2">
                 <Button
                   type="button"
                   variant="ghost"
                   onClick={() => setShowModalityModal(false)}
-                  className="rounded-xl text-xs font-bold cursor-pointer"
+                  className="w-full sm:w-auto rounded-xl text-xs font-bold cursor-pointer"
                 >
                   Annuler
                 </Button>
                 <Button
                   type="button"
                   onClick={handleSaveModality}
-                  className="rounded-xl text-xs font-bold bg-[#1a3673] hover:bg-[#0c2459] text-white cursor-pointer"
+                  className="w-full sm:w-auto rounded-xl text-xs font-bold bg-[#1a3673] hover:bg-[#0c2459] text-white cursor-pointer"
                 >
-                  Enregistrer Modalités
+                  Enregistrer
                 </Button>
               </div>
             </div>
@@ -1312,7 +1515,7 @@ export default function AdminGradesEditPage() {
 
       {/* ── Drawer: Historique d'Audit des Notes ── */}
       {showAuditLogsDrawer && (
-        <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex justify-end animate-in fade-in duration-200">
+        <div className="fixed inset-0 z-[120] bg-slate-950/70 backdrop-blur-sm flex justify-end animate-in fade-in duration-200">
           <div className="w-full max-w-md bg-card h-full shadow-2xl border-l border-border flex flex-col animate-in slide-in-from-right duration-300">
             <div className="p-5 border-b border-border flex items-center justify-between">
               <div>

@@ -131,7 +131,7 @@ export default function AppShell() {
         <main ref={mainScrollRef} data-design-system="encg" className="erp-workspace relative min-h-0 flex-1 overflow-y-auto p-3 sm:p-4 lg:p-6 pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-8 scroll-smooth">
           <PullToRefresh scrollContainerRef={mainScrollRef} />
           <ZelligeCornerWatermark side="end" />
-          <div className={cn("relative z-10 mx-auto animate-fade-in", isFullWidthPage ? "max-w-none w-full px-0" : "max-w-7xl")}>
+          <div className={cn("mx-auto", isFullWidthPage ? "max-w-none w-full px-0" : "max-w-7xl")}>
             <SystemBroadcastBanner />
             <MobileUpdateBanner />
             <NetworkStatusBanner />
@@ -153,6 +153,7 @@ export default function AppShell() {
       {/* Premium Toast Notifications */}
       <Toaster
         position="top-center"
+        visibleToasts={2}
         richColors
         closeButton
         toastOptions={{

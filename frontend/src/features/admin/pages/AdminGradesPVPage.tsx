@@ -3514,7 +3514,7 @@ const { data: aiAuditData } = useQuery({
           </div>
 
           {/* Right: Signature Badge + Primary Signature Button */}
-          <div className="flex items-center gap-3 self-stretch sm:self-end lg:self-center shrink-0 flex-wrap">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3 w-full lg:w-auto shrink-0">
             {pvData.signature ? (
               <div className="flex items-center gap-2.5 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 px-3.5 py-2 rounded-2xl text-xs font-bold text-emerald-800 dark:text-emerald-300 shadow-xs">
                 <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />
@@ -3548,7 +3548,7 @@ const { data: aiAuditData } = useQuery({
                 setShowSignatureModal(true)
               }}
               className={cn(
-                "rounded-2xl flex items-center gap-2 text-xs font-bold shadow-md hover:-translate-y-0.5 transition-all px-4 py-2.5 text-white shrink-0",
+                "w-full sm:w-auto justify-center rounded-2xl flex items-center gap-2 text-xs font-bold shadow-md hover:-translate-y-0.5 transition-all px-4 py-2.5 text-white shrink-0",
                 pvData.signature
                   ? "bg-emerald-600 hover:bg-emerald-700 shadow-emerald-500/20"
                   : "bg-[#0f2863] hover:bg-[#1a387e] shadow-blue-900/20"
@@ -3564,44 +3564,45 @@ const { data: aiAuditData } = useQuery({
           </div>
         </div>
 
-        {/* Bottom Row: Export & Utilities Toolbar */}
-        <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-between gap-2.5 pt-1">
-          {/* Left Actions: Official Downloads and Transmissions */}
-          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
+        {/* Bottom Row: Export & Utilities Toolbar (Clean 3x2 grid on mobile) */}
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center justify-between gap-2 pt-1">
+          <div className="contents sm:flex sm:flex-wrap sm:items-center sm:gap-2">
             <Button
               onClick={handleDownloadPdf}
               disabled={isExportingPdf}
-              className="bg-[#0f2863] text-white hover:bg-[#1a387e] rounded-xl flex items-center gap-2 text-xs font-bold shadow-xs px-4 py-2"
+              className="bg-[#0f2863] text-white hover:bg-[#1a387e] rounded-xl flex items-center justify-center gap-1.5 text-xs font-bold shadow-xs px-3 sm:px-4 py-2.5 sm:py-2"
             >
-              {isExportingPdf ? <Spinner className="text-white w-4 h-4" /> : <Download className="w-4 h-4 text-amber-300" />}
-              <span>Télécharger PDF Officiel</span>
+              {isExportingPdf ? <Spinner className="text-white w-4 h-4 shrink-0" /> : <Download className="w-4 h-4 text-amber-300 shrink-0" />}
+              <span className="truncate sm:hidden">PDF Officiel</span>
+              <span className="hidden sm:inline">Télécharger PDF Officiel</span>
             </Button>
 
             <Button
               variant="outline"
               onClick={handlePrint}
-              className="rounded-xl flex items-center gap-1.5 text-xs font-bold border-border hover:bg-muted/50 text-slate-700 px-3.5 py-2 shadow-xs"
+              className="rounded-xl flex items-center justify-center gap-1.5 text-xs font-bold border-border hover:bg-muted/50 text-slate-700 dark:text-foreground px-3 sm:px-3.5 py-2.5 sm:py-2 shadow-xs"
             >
-              <Printer className="w-3.5 h-3.5 text-muted-foreground" />
-              <span>Aperçu Web</span>
+              <Printer className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+              <span className="truncate">Aperçu Web</span>
             </Button>
 
             <Button
               onClick={handleDownloadZipBundle}
               disabled={isExportingZip}
               variant="outline"
-              className="border-primary/20 text-primary hover:bg-indigo-50/70 rounded-xl flex items-center gap-1.5 text-xs font-bold shadow-xs px-3.5 py-2"
+              className="border-primary/20 text-primary hover:bg-indigo-50/70 rounded-xl flex items-center justify-center gap-1.5 text-xs font-bold shadow-xs px-3 sm:px-3.5 py-2.5 sm:py-2"
             >
-              {isExportingZip ? <Spinner className="text-primary w-3.5 h-3.5" /> : <Archive className="w-3.5 h-3.5 text-primary" />}
-              <span>Pack PV (ZIP)</span>
+              {isExportingZip ? <Spinner className="text-primary w-3.5 h-3.5 shrink-0" /> : <Archive className="w-3.5 h-3.5 text-primary shrink-0" />}
+              <span className="truncate">Pack PV (ZIP)</span>
             </Button>
 
             <Button
               onClick={() => setShowBulkEmailModal(true)}
-              className="bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 text-white rounded-xl flex items-center gap-1.5 text-xs font-bold shadow-xs px-3.5 py-2"
+              className="bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 text-white rounded-xl flex items-center justify-center gap-1.5 text-xs font-bold shadow-xs px-3 sm:px-3.5 py-2.5 sm:py-2"
             >
-              <Mail className="w-3.5 h-3.5 text-indigo-200" />
-              <span>Préparer les relevés</span>
+              <Mail className="w-3.5 h-3.5 text-indigo-200 shrink-0" />
+              <span className="truncate sm:hidden">Relevés Mail</span>
+              <span className="hidden sm:inline">Préparer les relevés</span>
             </Button>
 
             {/* Toggle Statistiques & IA */}
@@ -3610,26 +3611,26 @@ const { data: aiAuditData } = useQuery({
               variant="outline"
               onClick={() => setShowAnalytics((prev) => !prev)}
               className={cn(
-                "rounded-xl flex items-center gap-1.5 text-xs font-bold transition-all px-3.5 py-2",
+                "rounded-xl flex items-center justify-center gap-1.5 text-xs font-bold transition-all px-3 sm:px-3.5 py-2.5 sm:py-2",
                 showAnalytics
                   ? "bg-purple-100/90 text-purple-800 border-purple-300 dark:bg-purple-950/60 dark:text-purple-300 dark:border-purple-800 shadow-xs"
                   : "bg-card text-slate-700 border-border hover:bg-muted/50 dark:bg-card dark:border-border dark:text-foreground"
               )}
             >
-              <BarChart2 className={cn("w-3.5 h-3.5", showAnalytics ? "text-purple-600 dark:text-purple-400" : "text-muted-foreground")} />
-              <span>{showAnalytics ? "Masquer Stats & IA" : "Statistiques & IA"}</span>
-              <ChevronDown className={cn("w-3.5 h-3.5 transition-transform duration-200", showAnalytics && "rotate-180")} />
+              <BarChart2 className={cn("w-3.5 h-3.5 shrink-0", showAnalytics ? "text-purple-600 dark:text-purple-400" : "text-muted-foreground")} />
+              <span className="truncate">{showAnalytics ? "Masquer IA" : "Stats & IA"}</span>
+              <ChevronDown className={cn("w-3.5 h-3.5 shrink-0 transition-transform duration-200", showAnalytics && "rotate-180")} />
             </Button>
           </div>
 
           {/* Right Action: Refresh */}
           <Button
-            variant="ghost"
+            variant="outline"
             onClick={() => refetchPV()}
-            className="text-muted-foreground hover:text-foreground hover:bg-muted rounded-xl flex items-center gap-1.5 text-xs font-semibold px-3 py-2"
+            className="text-muted-foreground hover:text-foreground border-border sm:border-transparent hover:bg-muted rounded-xl flex items-center justify-center gap-1.5 text-xs font-semibold px-3 py-2.5 sm:py-2"
             title="Actualiser les données"
           >
-            <RefreshCw className={cn("w-3.5 h-3.5", isLoadingPV && "animate-spin")} />
+            <RefreshCw className={cn("w-3.5 h-3.5 shrink-0", isLoadingPV && "animate-spin")} />
             <span>Actualiser</span>
           </Button>
         </div>
@@ -3639,37 +3640,38 @@ const { data: aiAuditData } = useQuery({
       {!showAnalytics && (
         <div
           onClick={() => setShowAnalytics(true)}
-          className="cursor-pointer bg-card border border-slate-200/90 dark:border-border hover:border-purple-300 dark:hover:border-purple-800 rounded-2xl px-4 py-3 flex items-center justify-between transition-all shadow-xs group print:hidden hover:shadow-sm"
+          className="cursor-pointer bg-card border border-slate-200/90 dark:border-border hover:border-purple-300 dark:hover:border-purple-800 rounded-2xl p-3.5 sm:px-4 sm:py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 transition-all shadow-xs group print:hidden hover:shadow-sm"
         >
-          <div className="flex items-center gap-3">
+          <div className="flex items-start sm:items-center gap-3 min-w-0">
             <div className="w-8 h-8 rounded-xl bg-purple-50 dark:bg-purple-950/50 border border-purple-200/60 dark:border-purple-800/60 text-purple-700 dark:text-purple-300 flex items-center justify-center font-bold text-sm shrink-0">
               📊
             </div>
-            <div className="flex items-center gap-2 sm:gap-4 flex-wrap">
-              <span className="font-bold text-xs sm:text-sm text-foreground dark:text-white flex items-center gap-1.5">
+            <div className="min-w-0 flex-1 space-y-1 sm:space-y-0 sm:flex sm:items-center sm:gap-3 sm:flex-wrap">
+              <span className="font-bold text-xs sm:text-sm text-foreground dark:text-white block sm:inline">
                 Statistiques Promo & Copilote IA
               </span>
-              <span className="text-slate-300 dark:text-slate-700 hidden sm:inline">•</span>
-              <span className="text-xs text-muted-foreground font-medium">
-                Moyenne : <strong className="text-primary dark:text-blue-400 font-bold">{avgGrade}</strong>/20
-              </span>
-              <span className="text-slate-300 dark:text-slate-700 hidden sm:inline">•</span>
-              <span className="text-xs text-muted-foreground font-medium">
-                Réussite : <strong className="text-emerald-700 dark:text-emerald-400 font-bold">{passRate}%</strong> ({valCount}/{totalStudents})
-              </span>
-              {aiAuditData && (
-                <span className={cn(
-                  "text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border",
-                  aiAuditData.anomalies_detected
-                    ? "bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800"
-                    : "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800"
-                )}>
-                  {aiAuditData.anomalies_detected ? '⚠️ Anomalie IA' : '✨ IA Conforme'}
+              <div className="flex items-center gap-2.5 flex-wrap">
+                <span className="text-xs text-muted-foreground font-medium">
+                  Moy : <strong className="text-primary dark:text-blue-400 font-bold">{avgGrade}</strong>/20
                 </span>
-              )}
+                <span className="text-slate-300 dark:text-slate-700">•</span>
+                <span className="text-xs text-muted-foreground font-medium">
+                  Réussite : <strong className="text-emerald-700 dark:text-emerald-400 font-bold">{passRate}%</strong> ({valCount}/{totalStudents})
+                </span>
+                {aiAuditData && (
+                  <span className={cn(
+                    "text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border",
+                    aiAuditData.anomalies_detected
+                      ? "bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800"
+                      : "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800"
+                  )}>
+                    {aiAuditData.anomalies_detected ? '⚠️ Anomalie IA' : '✨ IA Conforme'}
+                  </span>
+                )}
+              </div>
             </div>
           </div>
-          <div className="flex items-center gap-1.5 text-purple-700 dark:text-purple-400 font-bold text-xs group-hover:translate-x-0.5 transition-transform shrink-0">
+          <div className="flex items-center justify-center sm:justify-end gap-1.5 text-purple-700 dark:text-purple-400 font-bold text-xs bg-purple-50/70 dark:bg-purple-950/30 sm:bg-transparent py-1.5 sm:py-0 rounded-xl shrink-0">
             <span>Afficher statistiques & graphiques</span>
             <ChevronDown className="w-4 h-4" />
           </div>
@@ -3886,28 +3888,29 @@ const { data: aiAuditData } = useQuery({
 
       {/* Session Navigation & Scope Toolbar: Hidden during print */}
       <div className="flex flex-col lg:flex-row justify-between items-stretch lg:items-center gap-3 bg-card p-2 rounded-2xl border border-slate-200/90 dark:border-border shadow-xs print:hidden">
-        {/* Left: Session Tabs */}
-        <div className="flex items-center gap-1.5 p-1 bg-muted dark:bg-slate-800/80 rounded-xl overflow-x-auto">
+        {/* Left: Session Tabs (3-col fit on mobile, zero clipping) */}
+        <div className="grid grid-cols-3 sm:flex items-center gap-1 sm:gap-1.5 p-1 bg-muted dark:bg-slate-800/80 rounded-xl">
           <button
             onClick={() => { setSession('normale'); setSignatureDataUrl(''); }}
             className={cn(
-              "px-3.5 py-2 rounded-lg text-xs font-bold transition-all uppercase tracking-wider flex items-center gap-2 whitespace-nowrap shrink-0",
+              "px-2 sm:px-3.5 py-2 rounded-lg text-[11px] sm:text-xs font-bold transition-all uppercase tracking-wider flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer",
               session === 'normale'
                 ? "bg-[#0f2863] text-white shadow-xs"
                 : "text-muted-foreground dark:text-foreground hover:text-foreground hover:bg-slate-200/60"
             )}
           >
-            <span>Session Ordinaire (Normale)</span>
+            <span className="sm:hidden">Ordinaire</span>
+            <span className="hidden sm:inline">Session Ordinaire (Normale)</span>
             {pvData?.signatures?.normale ? (
               <span className={cn(
-                "px-2 py-0.5 rounded-full text-[9px] font-bold tracking-normal normal-case flex items-center gap-1",
+                "hidden sm:inline-flex px-2 py-0.5 rounded-full text-[9px] font-bold tracking-normal normal-case items-center gap-1",
                 session === 'normale' ? "bg-emerald-500 text-white" : "bg-emerald-100 text-emerald-800"
               )}>
                 ✓ Signé
               </span>
             ) : (
               <span className={cn(
-                "px-2 py-0.5 rounded-full text-[9px] font-normal tracking-normal normal-case",
+                "hidden sm:inline px-2 py-0.5 rounded-full text-[9px] font-normal tracking-normal normal-case",
                 session === 'normale' ? "bg-white/20 text-white" : "bg-slate-200 text-muted-foreground"
               )}>
                 En attente
@@ -3918,23 +3921,24 @@ const { data: aiAuditData } = useQuery({
           <button
             onClick={() => { setSession('rattrapage'); setSignatureDataUrl(''); }}
             className={cn(
-              "px-3.5 py-2 rounded-lg text-xs font-bold transition-all uppercase tracking-wider flex items-center gap-2 whitespace-nowrap shrink-0",
+              "px-2 sm:px-3.5 py-2 rounded-lg text-[11px] sm:text-xs font-bold transition-all uppercase tracking-wider flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer",
               session === 'rattrapage'
                 ? "bg-amber-600 text-white shadow-xs"
                 : "text-muted-foreground dark:text-foreground hover:text-foreground hover:bg-slate-200/60"
             )}
           >
-            <span>Session de Rattrapage</span>
+            <span className="sm:hidden">Rattrapage</span>
+            <span className="hidden sm:inline">Session de Rattrapage</span>
             {pvData?.signatures?.rattrapage ? (
               <span className={cn(
-                "px-2 py-0.5 rounded-full text-[9px] font-bold tracking-normal normal-case flex items-center gap-1",
+                "hidden sm:inline-flex px-2 py-0.5 rounded-full text-[9px] font-bold tracking-normal normal-case items-center gap-1",
                 session === 'rattrapage' ? "bg-emerald-500 text-white" : "bg-emerald-100 text-emerald-800"
               )}>
                 ✓ Signé
               </span>
             ) : (
               <span className={cn(
-                "px-2 py-0.5 rounded-full text-[9px] font-normal tracking-normal normal-case",
+                "hidden sm:inline px-2 py-0.5 rounded-full text-[9px] font-normal tracking-normal normal-case",
                 session === 'rattrapage' ? "bg-white/20 text-white" : "bg-slate-200 text-muted-foreground"
               )}>
                 Non signée
@@ -3945,23 +3949,24 @@ const { data: aiAuditData } = useQuery({
           <button
             onClick={() => { setSession('totale'); setSignatureDataUrl(''); }}
             className={cn(
-              "px-3.5 py-2 rounded-lg text-xs font-bold transition-all uppercase tracking-wider flex items-center gap-2 whitespace-nowrap shrink-0",
+              "px-2 sm:px-3.5 py-2 rounded-lg text-[11px] sm:text-xs font-bold transition-all uppercase tracking-wider flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer",
               session === 'totale'
                 ? "bg-primary text-primary-foreground shadow-xs"
                 : "text-muted-foreground dark:text-foreground hover:text-foreground hover:bg-slate-200/60"
             )}
           >
-            <span>Vue Totale (S.O + S.R)</span>
+            <span className="sm:hidden">Vue Totale</span>
+            <span className="hidden sm:inline">Vue Totale (S.O + S.R)</span>
             {pvData?.signatures?.totale ? (
               <span className={cn(
-                "px-2 py-0.5 rounded-full text-[9px] font-bold tracking-normal normal-case flex items-center gap-1",
+                "hidden sm:inline-flex px-2 py-0.5 rounded-full text-[9px] font-bold tracking-normal normal-case items-center gap-1",
                 session === 'totale' ? "bg-emerald-500 text-white" : "bg-emerald-100 text-emerald-800"
               )}>
                 ✓ Signé
               </span>
             ) : (
               <span className={cn(
-                "px-2 py-0.5 rounded-full text-[9px] font-normal tracking-normal normal-case",
+                "hidden sm:inline px-2 py-0.5 rounded-full text-[9px] font-normal tracking-normal normal-case",
                 session === 'totale' ? "bg-white/20 text-white" : "bg-slate-200 text-muted-foreground"
               )}>
                 Non signée
@@ -3971,16 +3976,16 @@ const { data: aiAuditData } = useQuery({
         </div>
 
         {/* Right: View Scope Toggle */}
-        <div className="flex items-center gap-2.5 px-2 self-end lg:self-center shrink-0">
-          <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider whitespace-nowrap flex items-center gap-1.5">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2.5 px-1 sm:px-2 w-full lg:w-auto shrink-0">
+          <span className="text-[10px] sm:text-[11px] font-bold text-muted-foreground uppercase tracking-wider whitespace-nowrap flex items-center gap-1.5">
             <Users className="w-3.5 h-3.5 text-primary" />
             Périmètre :
           </span>
-          <div className="flex gap-1 bg-muted dark:bg-slate-800/80 p-1 rounded-xl">
+          <div className="grid grid-cols-2 sm:flex gap-1 bg-muted dark:bg-slate-800/80 p-1 rounded-xl w-full sm:w-auto">
             <button
               onClick={() => setViewAllGroups(false)}
               className={cn(
-                "px-3.5 py-1.5 rounded-lg text-xs font-bold uppercase transition-all whitespace-nowrap",
+                "px-3 py-1.5 rounded-lg text-xs font-bold uppercase transition-all whitespace-nowrap cursor-pointer text-center",
                 !viewAllGroups
                   ? "bg-[#0f2863] text-white shadow-xs"
                   : "text-muted-foreground dark:text-foreground hover:text-foreground"
@@ -3991,7 +3996,7 @@ const { data: aiAuditData } = useQuery({
             <button
               onClick={() => setViewAllGroups(true)}
               className={cn(
-                "px-3.5 py-1.5 rounded-lg text-xs font-bold uppercase transition-all whitespace-nowrap",
+                "px-3 py-1.5 rounded-lg text-xs font-bold uppercase transition-all whitespace-nowrap cursor-pointer text-center",
                 viewAllGroups
                   ? "bg-[#0f2863] text-white shadow-xs"
                   : "text-muted-foreground dark:text-foreground hover:text-foreground"
@@ -4117,9 +4122,159 @@ const { data: aiAuditData } = useQuery({
           </div>
         </div>
 
-        {/* PV Student Grades Table */}
+        {/* PV Student Grades Table (Mobile Cards + Official Printable Desktop Table) */}
         <form onSubmit={handleSave}>
-          <div className="overflow-x-auto -mx-2 px-2 sm:mx-0 sm:px-0">
+          {/* Mobile PV Cards (< lg, hidden during print) */}
+          <div className="lg:hidden print:hidden space-y-2.5">
+            {(() => {
+              const allStudents: any[] = pvData.data || []
+              const displayStudents = session === 'rattrapage'
+                ? allStudents.filter((s: any) => s.decision_normale === 'R')
+                : allStudents
+
+              if (session === 'rattrapage' && displayStudents.length === 0) {
+                return (
+                  <div className="text-center text-slate-500 italic py-8 px-4 text-xs bg-slate-50 rounded-xl border border-slate-200">
+                    ✅ Aucun étudiant éligible au rattrapage pour ce module.
+                  </div>
+                )
+              }
+
+              return displayStudents.map((student: any, idx: number) => {
+                const isRattrapage = student.decision_normale === 'R'
+                const rowGrades = student.grades_detail || {}
+                const currentModuleId = pvData?.module?.id || moduleId
+                const studentIncident = (allExamIncidents || []).find((inc: any) => {
+                  const incModuleId = inc.exam?.module_id || inc.module_id || (inc.exam?.module?.id)
+                  const incScope = inc.sanction_scope
+                  const incStudentId = inc.student_id || inc.student?.id
+                  const incCne = inc.cne || inc.student?.cne || inc.apogee || inc.student_number
+                  const incName = (inc.student_name || inc.student?.first_name || inc.student?.last_name || inc.student?.name || '').toLowerCase()
+                  const fullName = `${student.last_name || ''} ${student.first_name || ''}`.toLowerCase()
+                  const matchesStudent = (
+                    (incStudentId && (String(incStudentId) === String(student.student_id) || String(incStudentId) === String(student.id))) ||
+                    (incCne && (String(incCne) === String(student.cne || student.apogee || student.student_number))) ||
+                    (incName && incName.length > 2 && fullName.includes(incName))
+                  )
+                  if (!matchesStudent) return false
+                  const isThisModule = incModuleId && String(incModuleId) === String(currentModuleId)
+                  const isExpandedSanction = incScope === 'semestre' || incScope === 'annee'
+                  return isThisModule || isExpandedSanction
+                })
+                const hasFraud = Boolean(student.is_fraud) || (studentIncident && (studentIncident.type === 'fraude' || String(studentIncident.type).includes('Fraude')))
+                const mainAvg = (session === 'rattrapage' || session === 'totale')
+                  ? (student.moyenne_finale !== null && student.moyenne_finale !== undefined ? parseFloat(student.moyenne_finale).toFixed(2) : '-')
+                  : (hasFraud ? '0.00' : (student.moyenne_normale !== null && student.moyenne_normale !== undefined ? parseFloat(student.moyenne_normale).toFixed(2) : '-'))
+                const mainDec = (session === 'rattrapage' || session === 'totale')
+                  ? (student.decision_finale || student.decision_normale || '-')
+                  : (hasFraud ? '🚨 FRAUDE' : (student.decision_normale || '-'))
+
+                return (
+                  <div
+                    key={student.student_id || student.id || idx}
+                    className={cn(
+                      "rounded-xl border border-slate-200 bg-white p-3 space-y-2.5 text-slate-900 shadow-2xs",
+                      hasFraud && "bg-rose-50/50 border-rose-300 border-l-4 border-l-rose-600"
+                    )}
+                  >
+                    {/* Header: Name + Apogée + Average + Decision */}
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="font-bold text-xs text-slate-900 uppercase leading-snug truncate">
+                          {idx + 1}. {student.last_name} {student.first_name}
+                        </div>
+                        <div className="font-mono text-[10px] font-semibold text-slate-500 mt-0.5">
+                          {student.apogee || student.student_number}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <span className="font-mono font-extrabold text-sm text-[#0f2863]">
+                          {mainAvg}
+                        </span>
+                        <span className={cn(
+                          "px-2 py-0.5 rounded-md text-[10px] font-bold uppercase",
+                          hasFraud ? "bg-rose-600 text-white" :
+                          (mainDec === 'V' || mainDec === 'VAR') ? "bg-green-50 text-green-700 border border-green-200" :
+                          mainDec === 'R' ? "bg-amber-50 text-amber-700 border border-amber-200" :
+                          mainDec === 'NV' ? "bg-red-50 text-red-700 border border-red-200" :
+                          "bg-slate-100 text-slate-600"
+                        )}>
+                          {mainDec}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Assessments Grid */}
+                    <div
+                      className="grid gap-1.5 bg-slate-50 rounded-lg p-2 border border-slate-200/80 text-center"
+                      style={{ gridTemplateColumns: `repeat(${Math.min(Math.max(displayAssessments.length, 1), 4)}, minmax(0, 1fr))` }}
+                    >
+                      {displayAssessments.map((a: any) => {
+                        const typeLower = (a.type || a.name || '').toLowerCase()
+                        const isExamAssessment = typeLower.includes('exam') || typeLower.includes('examen') || typeLower.includes('final') || typeLower.includes('rattrapage')
+                        const gradeInfo = rowGrades[a.type] || rowGrades[a.id] || {}
+                        return (
+                          <div key={a.id} className="min-w-0">
+                            <div className="text-[9px] font-bold uppercase text-slate-500 truncate">
+                              {a.type} ({a.weight}%)
+                            </div>
+                            <div className={cn("font-mono font-bold text-xs mt-0.5", hasFraud && isExamAssessment ? "text-rose-700" : "text-slate-900")}>
+                              {hasFraud && isExamAssessment ? '0.00' : gradeInfo.is_absent ? (
+                                gradeInfo.is_justified
+                                  ? <span className="text-sky-600 font-bold">ABJ</span>
+                                  : <span className="text-red-500 font-bold">ABI</span>
+                              ) : (
+                                gradeInfo.value !== null && gradeInfo.value !== undefined ? parseFloat(gradeInfo.value).toFixed(2) : '-'
+                              )}
+                            </div>
+                          </div>
+                        )
+                      })}
+                    </div>
+
+                    {/* Rattrapage Input Row when in rattrapage or totale tab */}
+                    {(session === 'rattrapage' || session === 'totale') && (
+                      <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-200/80">
+                        <span className="text-[10px] font-bold uppercase text-amber-700">Rattrapage :</span>
+                        {(session === 'rattrapage' || isRattrapage) ? (
+                          <div className="flex items-center gap-2">
+                            <input
+                              type="text"
+                              inputMode="decimal"
+                              placeholder="Note"
+                              value={rattrapageGrades[student.student_id]?.value || ''}
+                              disabled={rattrapageGrades[student.student_id]?.absent || session === 'totale' || Boolean(pvData?.is_rattrapage_locked)}
+                              onChange={(e) => handleInputChange(student.student_id, 'value', e.target.value)}
+                              className="w-20 py-1 px-2 border border-slate-300 text-center font-mono font-bold text-xs text-slate-900 bg-white focus:border-amber-500 outline-none disabled:bg-slate-100 disabled:text-slate-400 rounded-lg"
+                            />
+                            {session === 'rattrapage' && (
+                              <label className="flex items-center gap-1 cursor-pointer">
+                                <input
+                                  type="checkbox"
+                                  checked={rattrapageGrades[student.student_id]?.absent || false}
+                                  disabled={Boolean(pvData?.is_rattrapage_locked)}
+                                  onChange={(e) => handleInputChange(student.student_id, 'absent', e.target.checked)}
+                                  className="rounded border-slate-300 text-red-600 focus:ring-red-500 disabled:opacity-50"
+                                />
+                                <span className="text-[10px] font-bold text-red-500">ABI</span>
+                              </label>
+                            )}
+                          </div>
+                        ) : (
+                          <span className={cn("text-[10px] font-bold", student.decision_normale === 'V' ? "text-green-600" : "text-red-500")}>
+                            {student.decision_normale === 'V' ? '✅ Déjà Validé' : '❌ Éliminé (NV)'}
+                          </span>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )
+              })
+            })()}
+          </div>
+
+          {/* Official Printable Desktop Table (lg+ and Print/PDF) */}
+          <div className="hidden lg:block print:block overflow-x-auto -mx-2 px-2 sm:mx-0 sm:px-0">
             <table className="w-full min-w-[640px] text-left border-collapse border border-slate-300 text-xs text-slate-900">
               <thead className="bg-slate-100 text-slate-800 uppercase font-bold text-center">
                 <tr>
@@ -4230,7 +4385,9 @@ const { data: aiAuditData } = useQuery({
                             {hasFraud && isExamAssessment ? (
                               <span className="text-rose-700 font-bold">0.00 (FRAUDE)</span>
                             ) : gradeInfo.is_absent ? (
-                              <span className="text-red-500 font-bold uppercase">ABI</span>
+                              gradeInfo.is_justified
+                                ? <span className="text-sky-600 font-bold uppercase" title="Absence justifiée et validée par l'administration (Autorisé au rattrapage)">ABJ</span>
+                                : <span className="text-red-500 font-bold uppercase" title="Absence injustifiée à l'examen (Non autorisé au rattrapage)">ABI</span>
                             ) : (
                               gradeInfo.value !== null && gradeInfo.value !== undefined ? parseFloat(gradeInfo.value).toFixed(2) : '-'
                             )}

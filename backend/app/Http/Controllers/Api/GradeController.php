@@ -217,6 +217,7 @@ class GradeController extends Controller
 
         $students = $this->gradeService->getRegisteredStudents($module, $groupId);
         $fraudIds = $this->gradeService->getFraudStudentIds($module);
+        $justifiedExamAbsenceIds = $this->gradeService->getJustifiedExamAbsenceStudentIds($module);
 
         $normaleAssessments = $module->assessments->filter(
             fn ($a) => ! $this->gradeService->isRattrapageAssessment($a)
@@ -226,13 +227,16 @@ class GradeController extends Controller
             fn ($a) => $this->gradeService->isRattrapageAssessment($a)
         );
 
-        $data = $students->map(function ($student) use ($module, $normaleAssessments, $rattrapageAssessment, $fraudIds) {
+        $data = $students->map(function ($student) use ($module, $normaleAssessments, $rattrapageAssessment, $fraudIds, $justifiedExamAbsenceIds) {
             $isFraud = $this->gradeService->isStudentFraud($student->id, $fraudIds);
 
             // Charger toutes les notes de cet étudiant pour les évaluations du module
             $studentGrades = Grade::where('student_id', $student->id)
                 ->whereIn('assessment_id', $module->assessments->pluck('id'))
                 ->get();
+
+            $isExamAbsent = $this->gradeService->hasOrdinaryExamAbsence($studentGrades, $normaleAssessments);
+            $isExamAbsenceJustified = $isExamAbsent && in_array((int) $student->id, $justifiedExamAbsenceIds, true);
 
             $gradesDetail = [];
             $gradesSimple = [];
@@ -241,10 +245,12 @@ class GradeController extends Controller
                 $g = $studentGrades->firstWhere('assessment_id', $assessment->id);
                 $gradeVal = $g ? ($g->absent ? null : (float) $g->value) : null;
                 $isAbsent = $g ? (bool) $g->absent : false;
+                $isJustifiedCell = $isAbsent && $this->gradeService->isExamAssessment($assessment) && $isExamAbsenceJustified;
 
                 $gradeObj = [
                     'value' => $gradeVal,
                     'is_absent' => $isAbsent,
+                    'is_justified' => $isJustifiedCell,
                 ];
 
                 $gradesDetail[$assessment->id] = $gradeObj;
@@ -262,14 +268,16 @@ class GradeController extends Controller
             }
 
             $moyenneNormale = $this->gradeService->calculateWeightedAverage($student, $normaleAssessments, $fraudIds);
-            $decisionNormale = $this->gradeService->determineDecision($moyenneNormale);
+            $decisionNormale = $this->gradeService->determineDecision($moyenneNormale, $isExamAbsent, $isExamAbsenceJustified);
 
             $rattrapageGradeVal = null;
             $rattrapageIsAbsent = false;
             $moyenneFinale = $moyenneNormale;
             $decisionFinale = $decisionNormale;
 
-            if ($rattrapageAssessment && in_array($decisionNormale, ['R', 'NV'])) {
+            // Seuls les étudiants autorisés au rattrapage (decisionNormale === 'R') peuvent bénéficier du rattrapage.
+            // Un étudiant absent injustifié (ABI -> NV) n'a pas accès au rattrapage sauf autorisation administrative (ABJ -> R).
+            if ($rattrapageAssessment && $decisionNormale === 'R') {
                 $rGrade = $studentGrades->firstWhere('assessment_id', $rattrapageAssessment->id);
 
                 if ($rGrade) {
@@ -299,6 +307,8 @@ class GradeController extends Controller
                 'student_number' => $student->student_number,
                 'apogee' => $student->cne ?? $student->student_number,
                 'is_fraud' => $isFraud,
+                'is_exam_absent' => $isExamAbsent,
+                'is_exam_absence_justified' => $isExamAbsenceJustified,
                 'grades_detail' => $gradesDetail,
                 'grades' => $gradesSimple,
                 'moyenne_normale' => $moyenneNormale,

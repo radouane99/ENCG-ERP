@@ -487,11 +487,14 @@
                             $info = $rowGrades[$a->id] ?? $rowGrades[$a->type] ?? null;
                             $val = $info ? $info['value'] : null;
                             $abs = $info ? $info['is_absent'] : false;
+                            $justif = $info ? ($info['is_justified'] ?? false) : false;
                             $isFraudCell = $info ? ($info['is_fraud'] ?? false) : false;
                         @endphp
                         <td>
                             @if($isFraudCell)
                                 <span style="color: #b91c1c; font-weight: bold;">0.00 (FRAUDE)</span>
+                            @elseif($abs && $justif)
+                                <span style="color: #0369a1; font-weight: bold;">ABJ</span>
                             @elseif($abs)
                                 <span style="color: #dc2626; font-weight: bold;">ABI</span>
                             @elseif($val !== null)

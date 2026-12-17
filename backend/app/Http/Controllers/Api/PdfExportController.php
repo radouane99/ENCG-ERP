@@ -787,7 +787,11 @@ class PdfExportController extends Controller
         });
 
         $fraudIds = $this->gradeService->getFraudStudentIds($module);
-        $resitStudentIds = ResitEligibility::where('module_id', $moduleId)->pluck('student_id')->toArray();
+        $justifiedExamAbsenceIds = $this->gradeService->getJustifiedExamAbsenceStudentIds($module);
+        $resitStudentIds = ResitEligibility::where('module_id', $moduleId)
+            ->where('is_eligible', true)
+            ->pluck('student_id')
+            ->toArray();
 
         $assessmentIds = $module->assessments->pluck('id');
         $allStudentGrades = Grade::with('assessment')
@@ -796,9 +800,11 @@ class PdfExportController extends Controller
             ->get()
             ->groupBy('student_id');
 
-        $data = $students->map(function ($student) use ($normaleAssessments, $rattrapageAssessment, $fraudIds, $allStudentGrades) {
+        $data = $students->map(function ($student) use ($normaleAssessments, $rattrapageAssessment, $fraudIds, $allStudentGrades, $justifiedExamAbsenceIds) {
             $isFraud = in_array($student->id, $fraudIds);
             $studentGrades = $allStudentGrades->get($student->id, collect());
+            $isExamAbsent = $this->gradeService->hasOrdinaryExamAbsence($studentGrades, $normaleAssessments);
+            $isExamAbsenceJustified = $isExamAbsent && in_array((int) $student->id, $justifiedExamAbsenceIds, true);
 
             $gradesDetail = [];
             $totalWeight = 0;
@@ -808,13 +814,22 @@ class PdfExportController extends Controller
                 $grade = $studentGrades->firstWhere('assessment_id', $a->id);
                 $val = $grade?->value;
                 $isAbsent = $grade?->absent ?? false;
+                $isJustifiedCell = $isAbsent && $this->gradeService->isExamAssessment($a) && $isExamAbsenceJustified;
 
                 if ($isFraud && $a->weight >= 50) {
                     $val = 0.0;
                     $isAbsent = false;
+                    $isJustifiedCell = false;
                 }
 
-                $gradesDetail[$a->id] = ['value' => $val, 'is_absent' => $isAbsent, 'weight' => $a->weight, 'type' => $a->type, 'is_fraud' => ($isFraud && $a->weight >= 50)];
+                $gradesDetail[$a->id] = [
+                    'value' => $val,
+                    'is_absent' => $isAbsent,
+                    'is_justified' => $isJustifiedCell,
+                    'weight' => $a->weight,
+                    'type' => $a->type,
+                    'is_fraud' => ($isFraud && $a->weight >= 50),
+                ];
 
                 $calcVal = $isAbsent ? 0 : ($val !== null ? floatval($val) : null);
                 if ($calcVal !== null) {
@@ -824,7 +839,7 @@ class PdfExportController extends Controller
             }
 
             $moyenneNormale = $totalWeight > 0 ? round($weightedSum * (100 / $totalWeight), 2) : null;
-            $decisionNormale = $this->gradeService->determineDecision($moyenneNormale);
+            $decisionNormale = $this->gradeService->determineDecision($moyenneNormale, $isExamAbsent, $isExamAbsenceJustified);
 
             $rGrade = $rattrapageAssessment ? $studentGrades->firstWhere('assessment_id', $rattrapageAssessment->id) : null;
             if (! $rGrade) {
@@ -837,7 +852,7 @@ class PdfExportController extends Controller
             $moyenneFinale = $moyenneNormale;
             $decisionFinale = $decisionNormale;
 
-            if ($rGrade && in_array($decisionNormale, ['R', 'NV'])) {
+            if ($rGrade && $decisionNormale === 'R') {
                 if (! $rGrade->absent && $rGrade->value !== null) {
                     $moyenneRattrapage = $this->gradeService->calculateRattrapageAverage(
                         $student, $normaleAssessments, $rattrapageAssessment
@@ -864,6 +879,8 @@ class PdfExportController extends Controller
                 'last_name' => $student->last_name,
                 'first_name' => $student->first_name,
                 'grades_detail' => $gradesDetail,
+                'is_exam_absent' => $isExamAbsent,
+                'is_exam_absence_justified' => $isExamAbsenceJustified,
                 'moyenne_normale' => $moyenneNormale,
                 'decision_normale' => $decisionNormale,
                 'rattrapage_note' => $rGrade?->value,
@@ -876,8 +893,12 @@ class PdfExportController extends Controller
 
         if ($session === 'rattrapage') {
             $data = $data->filter(function ($student) use ($resitStudentIds) {
+                if (! empty($student['is_exam_absent']) && empty($student['is_exam_absence_justified'])) {
+                    return false;
+                }
+
                 return in_array($student['student_id'], $resitStudentIds)
-                    || in_array($student['decision_normale'], ['R', 'NV'], true)
+                    || $student['decision_normale'] === 'R'
                     || ! empty($student['rattrapage_absent'])
                     || ($student['rattrapage_note'] !== null && $student['rattrapage_note'] !== '');
             })->values();

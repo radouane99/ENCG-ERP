@@ -4,6 +4,7 @@ namespace App\Services\Academic;
 
 use App\Domain\Deliberation\LmdRules;
 use App\Exceptions\OptimisticLockException;
+use App\Models\AbsenceJustification;
 use App\Models\Assessment;
 use App\Models\ExamIncident;
 use App\Models\ExamSession;
@@ -273,10 +274,62 @@ class GradeService
     }
 
     /**
-     * Détermine la décision de session ordinaire.
+     * Récupérer les IDs des étudiants dont l'absence à l'examen est officiellement justifiée / autorisée
+     * au rattrapage par l'administration (ex: certificat médical accepté ou ResitEligibility Accordé).
      */
-    public function determineDecision(?float $moyenne): string
+    public function getJustifiedExamAbsenceStudentIds(Module $module): array
     {
+        $yearId = AcademicContext::yearId();
+
+        $approvedResitIds = ResitEligibility::where('module_id', $module->id)
+            ->where(function ($q) use ($yearId) {
+                $q->where('academic_year_id', $yearId)
+                    ->orWhereNull('academic_year_id');
+            })
+            ->where('is_eligible', true)
+            ->where('status', 'Accordé')
+            ->pluck('student_id')
+            ->all();
+
+        $approvedJustifIds = AbsenceJustification::where('status', 'approved')
+            ->whereHas('attendance.session', fn ($q) => $q->where('module_id', $module->id))
+            ->pluck('student_id')
+            ->all();
+
+        return array_values(array_unique(array_map('intval', array_merge($approvedResitIds, $approvedJustifIds))));
+    }
+
+    /**
+     * Vérifie si l'étudiant est absent (ABI) à une épreuve d'examen de session ordinaire.
+     */
+    public function hasOrdinaryExamAbsence($studentGrades, $normaleAssessments): bool
+    {
+        foreach ($normaleAssessments as $assessment) {
+            if (! $this->isExamAssessment($assessment)) {
+                continue;
+            }
+            $grade = $studentGrades->firstWhere('assessment_id', $assessment->id);
+            if ($grade && (bool) $grade->absent) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Détermine la décision de session ordinaire.
+     * Règle CNPN / ENCG Fès :
+     * - Une absence injustifiée (ABI) à l'examen terminal élimine l'étudiant (NV, pas d'accès au rattrapage),
+     *   même si la moyenne pondérée des CC atteint >= 6/20.
+     * - Si l'administration a validé une justification (certificat médical / autorisation 'Accordé' = ABJ),
+     *   l'étudiant obtient le droit au rattrapage (R).
+     */
+    public function determineDecision(?float $moyenne, bool $isExamAbsent = false, bool $isExamAbsenceJustified = false): string
+    {
+        if ($isExamAbsent) {
+            return $isExamAbsenceJustified ? 'R' : 'NV';
+        }
         if ($moyenne === null) {
             return 'DEF';
         }
@@ -400,15 +453,27 @@ class GradeService
             ->whereNotIn('type', ['rattrapage', 'resit'])->whereHas('exams', fn ($q) => $q->where('module_id', $module->id))->pluck('id');
         $examSessionId = $sessionIds->count() === 1 ? $sessionIds->first() : null;
 
+        $justifiedIds = $this->getJustifiedExamAbsenceStudentIds($module);
+        $assessmentIds = $normaleAssessments->pluck('id');
+
         foreach ($students as $student) {
+            $studentGrades = Grade::where('student_id', $student->id)
+                ->whereIn('assessment_id', $assessmentIds)
+                ->get();
+            $isExamAbsent = $this->hasOrdinaryExamAbsence($studentGrades, $normaleAssessments);
+            $isExamAbsenceJustified = $isExamAbsent && in_array((int) $student->id, $justifiedIds, true);
             $moyenne = $this->calculateWeightedAverage($student, $normaleAssessments, []);
-            $decision = $this->determineDecision($moyenne);
+            $decision = $this->determineDecision($moyenne, $isExamAbsent, $isExamAbsenceJustified);
 
             $existing = ResitEligibility::where('student_id', $student->id)->where('module_id', $module->id)->where('academic_year_id', AcademicContext::yearId())->exists();
-            if ($moyenne === null) {
+            if ($moyenne === null && ! $isExamAbsent) {
                 continue;
             }
-            $record = app(ResitEligibilityRegistry::class)->record($student->id, $module->id, (int) AcademicContext::yearId(), $examSessionId, in_array($decision, ['R', 'NV']), "Moyenne initiale: {$moyenne}/20 ({$decision})");
+            $isEligibleForResit = ($decision === 'R');
+            $reason = $isExamAbsent
+                ? ($isExamAbsenceJustified ? "Absence examen justifiée (ABJ) — autorisé au rattrapage" : "Absence injustifiée à l'examen (ABI) — non éligible au rattrapage")
+                : "Moyenne initiale: {$moyenne}/20 ({$decision})";
+            $record = app(ResitEligibilityRegistry::class)->record($student->id, $module->id, (int) AcademicContext::yearId(), $examSessionId, $isEligibleForResit, $reason);
             if (! $existing) {
                 $created++;
             } else {
