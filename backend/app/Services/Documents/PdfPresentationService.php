@@ -15,7 +15,7 @@ class PdfPresentationService
         $html = preg_replace('/font-weight\s*:\s*(?:[6-9]00|1000)\b/i', 'font-weight: bold', $html);
         $css = <<<'CSS'
 <style id="encg-pdf-design">
-@page { margin-top: 64pt; margin-right: 32pt; margin-bottom: 82pt; margin-left: 32pt; }
+@page { margin-top: 78pt; margin-right: 32pt; margin-bottom: 82pt; margin-left: 32pt; }
 * { font-family: 'DejaVu Sans', sans-serif !important; }
 body { color: #17243a; }
 h1, h2, h3 { font-weight: bold; }
@@ -27,7 +27,7 @@ tr { page-break-inside: avoid; }
 </style>
 CSS;
         if ($landscape) {
-            $css = str_replace('margin-top: 64pt', 'margin-top: 38pt', $css);
+            $css = str_replace('margin-top: 78pt', 'margin-top: 50pt', $css);
         }
         if ($view === 'pdf.emploi_du_temps_officiel') {
             $css = str_replace('</style>', '.foot { display: none; }</style>', $css);
@@ -54,10 +54,12 @@ CSS;
         $qrPath = $qrDirectory.'/'.hash('sha256', $record->verification_token).'.svg';
         file_put_contents($qrPath, $qr);
         $logo = public_path('logo-encg.png');
+        $ministryLogo = public_path('images/logo-mesrsfc.png');
+        $usmbaLogo = public_path('images/logo-usmba.png');
         $identifier = $record->digital_identifier;
         $date = $record->created_at->format('d/m/Y H:i');
         $demo = app()->environment('testing');
-        $pdf->getCanvas()->page_script(function ($number, $count, $canvas, $fonts) use ($logo, $identifier, $date, $qrPath, $demo) {
+        $pdf->getCanvas()->page_script(function ($number, $count, $canvas, $fonts) use ($logo, $ministryLogo, $usmbaLogo, $identifier, $date, $qrPath, $demo) {
             $width = $canvas->get_width();
             $height = $canvas->get_height();
             $font = $fonts->getFont('DejaVu Sans', 'normal');
@@ -77,12 +79,30 @@ CSS;
                 return;
             }
             $landscape = $width > $height;
+            // 1. Left: Main school logo (ENCG Fès)
             if (is_file($logo)) {
-                $canvas->image($logo, 32, $landscape ? 6 : 12, $landscape ? 130 : 170, $landscape ? 25 : 35);
+                $encgW = $landscape ? 145 : 178;
+                $encgH = $landscape ? 28 : 37;
+                $canvas->image($logo, 32, $landscape ? 8 : 16, $encgW, $encgH);
             }
-            $canvas->text($width - 244, $landscape ? 7 : 14, 'Université Sidi Mohamed Ben Abdellah', $bold, 8, $navy);
-            $canvas->text($width - 244, $landscape ? 20 : 27, 'École Nationale de Commerce et de Gestion - Fès', $font, 7, $gray);
-            $canvas->line(32, $landscape ? 33 : 53, $width - 32, $landscape ? 33 : 53, $navy, 1);
+            // 2. Center: Official Ministry of Higher Education Emblem (MESRSFC)
+            if (is_file($ministryLogo)) {
+                $minH = $landscape ? 36 : 56;
+                $minW = $minH; // 404x406 (~1:1 aspect ratio)
+                $canvas->image($ministryLogo, ($width - $minW) / 2, $landscape ? 4 : 8, $minW, $minH);
+            }
+            // 3. Right: Official USMBA Logo
+            if (is_file($usmbaLogo)) {
+                $usmbaH = $landscape ? 28 : 37;
+                $usmbaW = $landscape ? 78 : 103;
+                $canvas->image($usmbaLogo, $width - 32 - $usmbaW, $landscape ? 8 : 16, $usmbaW, $usmbaH);
+            } else {
+                $canvas->text($width - 244, $landscape ? 7 : 14, 'Université Sidi Mohamed Ben Abdellah', $bold, 8, $navy);
+                $canvas->text($width - 244, $landscape ? 20 : 27, 'École Nationale de Commerce et de Gestion - Fès', $font, 7, $gray);
+            }
+            $lineY = $landscape ? 44 : 68;
+            $canvas->line(32, $lineY, $width - 32, $lineY, $navy, 1.2);
+            $canvas->line(32, $lineY + 2, $width - 32, $lineY + 2, [0.784, 0.541, 0.106], 0.6);
             $canvas->line(32, $height - 72, $width - 32, $height - 72, [0.8, 0.84, 0.9], 0.6);
             $canvas->text(32, $height - 61, 'Identifiant numérique : '.$identifier, $bold, 8, $navy);
             $canvas->text(32, $height - 46, 'Exemplaire enregistré le '.$date.' - Vérification de référence par QR', $font, 6.5, $gray);

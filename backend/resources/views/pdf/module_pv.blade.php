@@ -58,22 +58,17 @@
         .institution-header-table td {
             vertical-align: middle;
         }
-        .inst-logo-cell {
-            width: 28%;
+        .inst-title-cell {
+            width: 68%;
             text-align: left;
             vertical-align: middle;
+            line-height: 1.3;
+            padding-right: 10px;
         }
-        .inst-logo-img {
-            max-height: 38px;
-            max-width: 160px;
-            width: auto;
-            display: block;
-        }
-        .inst-center-cell {
-            width: 46%;
-            text-align: center;
+        .inst-security-cell {
+            width: 32%;
+            text-align: right;
             vertical-align: middle;
-            line-height: 1.15;
         }
         .state-kingdom {
             font-size: 9.5pt;
@@ -343,39 +338,17 @@
     </style>
 </head>
 <body>
-    @php
-        $pvLogo = $logoBase64 ?? null;
-        if (empty($pvLogo)) {
-            foreach (['logo-encg.png', 'images/encg_logo.png', 'images/logo-encg.png', 'images/logo.png'] as $candidate) {
-                $path = public_path($candidate);
-                if (file_exists($path)) {
-                    $mime = str_ends_with($candidate, '.png') ? 'image/png' : 'image/jpeg';
-                    $pvLogo = 'data:' . $mime . ';base64,' . base64_encode((string) file_get_contents($path));
-                    break;
-                }
-            }
-        }
-    @endphp
-
     <!-- ======================================================== -->
-    <!-- PRESTIGIOUS ACADEMIC EN-TÊTE D'ÉTAT (A4 LANDSCAPE)       -->
+    <!-- PRESTIGIOUS ACADEMIC SUB-HEADER (ENCG + APOGÉE SEAL)     -->
+    <!-- (Top 3-logo Sovereign Letterhead is stamped by PdfPresentationService) -->
     <!-- ======================================================== -->
     <table class="institution-header-table" cellpadding="0" cellspacing="0">
         <tr>
-            <!-- Left: Official Institutional Logo -->
-            <td class="inst-logo-cell">
-                @if(!empty($pvLogo))
-                    <img src="{{ $pvLogo }}" class="inst-logo-img" alt="ENCG Fès">
-                @endif
-            </td>
-
-            <!-- Center: Institutional Hierarchy -->
-            <td class="inst-center-cell">
-                <div class="state-kingdom">ROYAUME DU MAROC</div>
-                <div class="state-ministry">Ministère de l'Enseignement Supérieur, de la Recherche Scientifique et de l'Innovation</div>
-                <div class="state-univ">Université Sidi Mohamed Ben Abdellah &bull; Fès</div>
-                <div class="state-school">École Nationale de Commerce et de Gestion</div>
-                <div class="state-service">Service Central des Examens &amp; Délibérations</div>
+            <!-- Left: Primary School Identity & Service -->
+            <td class="inst-title-cell">
+                <div class="state-school" style="font-size: 9.5pt;">École Nationale de Commerce et de Gestion &mdash; Fès</div>
+                <div class="state-univ" style="font-size: 7.5pt;">Université Sidi Mohamed Ben Abdellah</div>
+                <div class="state-service" style="font-size: 7pt;">Service Central des Examens &amp; Délibérations</div>
             </td>
 
             <!-- Right: Apogée Security & Integrity Seal Card -->
