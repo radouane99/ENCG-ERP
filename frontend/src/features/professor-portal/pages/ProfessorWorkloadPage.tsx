@@ -480,13 +480,56 @@ export default function ProfessorWorkloadPage() {
 
             {/* TAB CONTENT 2: VUE MENSUELLE */}
             {activeTab === 'monthly' && (
-              <div className="overflow-x-auto animate-in fade-in duration-300">
+              <div className="animate-in fade-in duration-300">
                 {(!w.monthly_breakdown || w.monthly_breakdown.length === 0) ? (
                   <div className="py-12 text-center text-xs font-bold text-slate-400">
                     Aucun décompte mensuel disponible.
                   </div>
                 ) : (
-                  <table className="w-full text-left border-collapse">
+                  <>
+                    {/* Mobile Monthly Cards (< lg) */}
+                    <div className="lg:hidden space-y-3">
+                      {w.monthly_breakdown.map((row: any, idx: number) => (
+                        <div key={idx} className="rounded-2xl border border-border bg-muted/20 p-3.5 space-y-2.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-bold text-sm text-foreground">{row.month} 2026</span>
+                            <span className={cn(
+                              "px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase",
+                              row.status?.includes('Certifié')
+                                ? "bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800"
+                                : "bg-amber-50 dark:bg-amber-950 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800"
+                            )}>
+                              {row.status}
+                            </span>
+                          </div>
+                          <div className="grid grid-cols-4 gap-1.5 bg-card/80 p-2.5 rounded-xl border border-border/60 text-center">
+                            <div>
+                              <div className="text-[9px] font-bold uppercase text-muted-foreground">CM</div>
+                              <div className="font-mono font-bold text-xs text-foreground mt-0.5">{row.cm ?? 0}h</div>
+                            </div>
+                            <div>
+                              <div className="text-[9px] font-bold uppercase text-muted-foreground">TD</div>
+                              <div className="font-mono font-bold text-xs text-foreground mt-0.5">{row.td ?? 0}h</div>
+                            </div>
+                            <div>
+                              <div className="text-[9px] font-bold uppercase text-muted-foreground">TP</div>
+                              <div className="font-mono font-bold text-xs text-foreground mt-0.5">{row.tp ?? 0}h</div>
+                            </div>
+                            <div>
+                              <div className="text-[9px] font-bold uppercase text-primary">Total</div>
+                              <div className="font-mono font-bold text-xs text-primary mt-0.5">{row.total ?? 0}h</div>
+                            </div>
+                          </div>
+                          <div className="text-[11px] font-medium text-muted-foreground">
+                            {row.sessions || Math.round((row.total ?? 0) / 2)} séances réalisées
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* Desktop Monthly Table (lg+) */}
+                    <div className="hidden lg:block overflow-x-auto">
+                      <table className="w-full text-left border-collapse">
                     <thead>
                       <tr className="border-b border-border text-[10px] font-bold uppercase tracking-wider text-slate-400">
                         <th className="pb-3 pl-2">Mois</th>
@@ -524,7 +567,9 @@ export default function ProfessorWorkloadPage() {
                         </tr>
                       ))}
                     </tbody>
-                  </table>
+                      </table>
+                    </div>
+                  </>
                 )}
               </div>
             )}

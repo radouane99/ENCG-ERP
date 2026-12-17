@@ -185,16 +185,16 @@ export default function AdminReinscriptionCockpitPage() {
         data && (
           <>
             {/* Cartes KPI */}
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
               {[
                 [t('eligible'), data.total_eligible],
                 ['pending', data.total_pending],
                 [t('physical'), data.total_physical_pending],
                 [t('completed'), data.total_verified],
               ].map(([label, value]) => (
-                <div key={String(label)} className="rounded-2xl border border-border bg-card p-5 shadow-xs">
-                  <p className="text-xs font-bold text-muted-foreground uppercase">{label}</p>
-                  <p className="mt-2 text-2xl font-bold text-foreground dark:text-white">{value}</p>
+                <div key={String(label)} className="rounded-xl sm:rounded-2xl border border-border bg-card p-3.5 sm:p-5 shadow-xs">
+                  <p className="text-[10px] sm:text-xs font-bold text-muted-foreground uppercase truncate">{label}</p>
+                  <p className="mt-1 sm:mt-2 text-xl sm:text-2xl font-bold text-foreground dark:text-white tabular-nums">{value}</p>
                 </div>
               ))}
             </div>
@@ -258,7 +258,63 @@ export default function AdminReinscriptionCockpitPage() {
                 </label>
               </div>
 
-              <div className="overflow-x-auto">
+              {/* Mobile Reinscription Cards (< lg) */}
+              <div className="lg:hidden p-3.5 space-y-3">
+                {data.students.map((s) => (
+                  <div key={s.id} className="rounded-2xl border border-border bg-muted/20 p-3.5 space-y-2.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="font-bold text-sm text-foreground truncate">{s.name}</p>
+                        <p className="text-[11px] text-muted-foreground font-mono">{s.cne}</p>
+                      </div>
+                      <span className="shrink-0 inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-muted text-foreground">
+                        {labels[s.status] || s.status}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-2 bg-card/80 p-2.5 rounded-xl border border-border/60 text-xs">
+                      <div>
+                        <span className="font-bold text-primary dark:text-indigo-400">
+                          {s.origin_level ? `${s.origin_level} ➔ ` : ''}{s.current_level}
+                        </span>
+                        <span className="text-muted-foreground ml-1.5 text-[11px]">{s.filiere}</span>
+                      </div>
+                      <div className="font-mono text-[11px]">
+                        {s.receipt_ref ? (
+                          <span className="text-emerald-600 dark:text-emerald-400 font-bold">✓ {s.receipt_ref}</span>
+                        ) : (
+                          <span className="text-amber-600">{t('waiting')}</span>
+                        )}
+                      </div>
+                    </div>
+                    {s.status === 'physical_pending' ? (
+                      <Button
+                        size="sm"
+                        className="w-full cursor-pointer"
+                        onClick={() => {
+                          setSelected(s)
+                          setChecks(
+                            Object.fromEntries(Object.keys(data.physical_requirements).map((key) => [key, false]))
+                          )
+                          setObservation('')
+                          setError('')
+                        }}
+                      >
+                        Contrôler le dossier
+                      </Button>
+                    ) : s.physical_verified_at ? (
+                      <p className="text-[11px] text-emerald-600 font-bold">
+                        {t('checked')} · {new Date(s.physical_verified_at).toLocaleDateString(i18n.resolvedLanguage || 'fr')}
+                      </p>
+                    ) : null}
+                  </div>
+                ))}
+                {!data.students.length && (
+                  <div className="p-8 text-center text-xs text-muted-foreground">{t('empty')}</div>
+                )}
+              </div>
+
+              {/* Desktop Table (lg+) */}
+              <div className="hidden lg:block overflow-x-auto">
                 <table className="w-full text-xs">
                   <thead className="bg-muted/40 font-bold uppercase text-[10px] text-muted-foreground">
                     <tr>

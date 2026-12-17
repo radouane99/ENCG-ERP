@@ -144,17 +144,17 @@ export default function StaffProfessorsPage() {
       </div>
 
       {/* Control & Search Bar */}
-      <div className="bg-card border border-slate-200/80 dark:border-border rounded-2xl p-6 shadow-sm space-y-6">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="bg-card border border-slate-200/80 dark:border-border rounded-2xl p-4 sm:p-6 shadow-sm space-y-4 sm:space-y-6">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4">
           
           {/* Filter Tabs */}
-          <div className="flex items-center gap-2 overflow-x-auto p-1.5 bg-muted dark:bg-card rounded-2xl">
+          <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar p-1.5 bg-muted dark:bg-card rounded-2xl">
             {['TOUS', 'ADMINISTRATEURS', 'PROFESSEURS'].map(tab => (
               <button
                 key={tab}
                 onClick={() => setActiveTab(tab)}
                 className={cn(
-                  "px-6 py-2.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap tracking-wider cursor-pointer uppercase",
+                  "shrink-0 px-4 sm:px-6 py-2 sm:py-2.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap tracking-wider cursor-pointer uppercase",
                   activeTab === tab 
                     ? "bg-[#1a3673] text-white shadow-md" 
                     : "text-muted-foreground hover:text-foreground dark:hover:text-white"
@@ -173,13 +173,85 @@ export default function StaffProfessorsPage() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Rechercher par nom, email..."
-              className="w-full pl-11 pr-4 py-3 bg-muted/50 dark:bg-card border border-border text-xs font-bold text-foreground dark:text-white outline-none focus:ring-2 focus:ring-ring transition-all rounded-[var(--control-radius)]"
+              className="w-full pl-11 pr-4 py-2.5 sm:py-3 bg-muted/50 dark:bg-card border border-border text-xs font-bold text-foreground dark:text-white outline-none focus:ring-2 focus:ring-ring transition-all rounded-[var(--control-radius)]"
             />
           </div>
         </div>
 
-        {/* Main Users Table */}
-        <div className="overflow-x-auto border border-border rounded-2xl">
+        {/* Mobile Users Cards (< lg) */}
+        <div className="lg:hidden space-y-3">
+          {loading ? (
+            <div className="text-center py-12">
+              <Loader2 className="w-8 h-8 animate-spin mx-auto text-primary mb-2" />
+              <p className="text-xs font-bold text-slate-400 uppercase">Chargement des comptes...</p>
+            </div>
+          ) : filteredUsers.length === 0 ? (
+            <div className="text-center py-12 text-slate-400 font-bold text-xs border border-dashed border-border rounded-2xl">
+              Aucun compte trouvé.
+            </div>
+          ) : filteredUsers.map(u => (
+            <div key={u.id} className="rounded-2xl border border-border bg-muted/20 p-3.5 space-y-3">
+              <div className="flex items-start justify-between gap-2.5">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#1a3673] to-blue-600 text-white font-bold text-sm flex items-center justify-center shrink-0">
+                    {(u.first_name || u.name || '?').charAt(0).toUpperCase()}
+                  </div>
+                  <div className="min-w-0">
+                    <div className="font-bold text-foreground text-sm truncate">
+                      {u.first_name ? `${u.first_name} ${u.last_name}` : u.name}
+                    </div>
+                    <div className="text-[11px] font-medium text-muted-foreground truncate">{u.email}</div>
+                  </div>
+                </div>
+                <span className={cn(
+                  "shrink-0 px-2.5 py-0.5 rounded-lg text-[9px] font-bold uppercase border",
+                  isAdmin(u)
+                    ? "border-primary/20 text-primary bg-primary/5 dark:bg-indigo-950/60 dark:text-indigo-300"
+                    : "border-emerald-300 text-emerald-600 bg-emerald-50 dark:bg-emerald-950/60 dark:text-emerald-300"
+                )}>
+                  {isAdmin(u) ? 'Admin' : 'Professeur'}
+                </span>
+              </div>
+
+              <div className="flex items-center justify-between gap-2 pt-2 border-t border-border/60">
+                <span className="text-xs font-bold text-muted-foreground truncate">{getPrimaryRole(u)}</span>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    onClick={() => handleSendResetPassword(u)}
+                    className="p-2 rounded-xl bg-card border border-border text-muted-foreground hover:text-primary cursor-pointer"
+                    title="Réinitialiser le mot de passe"
+                  >
+                    <Lock className="w-4 h-4" />
+                  </button>
+                  <Link
+                    to={`/admin/users/${u.id}`}
+                    className="p-2 rounded-xl bg-card border border-border text-muted-foreground hover:text-primary"
+                    title="Consulter"
+                  >
+                    <Eye className="w-4 h-4" />
+                  </Link>
+                  <Link
+                    to={`/admin/users/${u.id}/edit`}
+                    className="p-2 rounded-xl bg-card border border-border text-amber-500"
+                    title="Modifier"
+                  >
+                    <Edit className="w-4 h-4" />
+                  </Link>
+                  <button
+                    onClick={() => handleDelete(u.id)}
+                    className="p-2 rounded-xl bg-card border border-border text-rose-500 cursor-pointer"
+                    title="Supprimer"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Main Users Table (lg+) */}
+        <div className="hidden lg:block overflow-x-auto border border-border rounded-2xl">
           <table className="w-full text-sm text-left">
             <thead className="text-[10px] font-bold text-slate-400 uppercase tracking-widest bg-muted/50 dark:bg-slate-800/80 border-b border-border">
               <tr>

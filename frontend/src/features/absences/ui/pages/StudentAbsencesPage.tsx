@@ -659,8 +659,107 @@ export default function StudentAbsencesPage() {
           </button>
         </div>
 
-        {/* ── Records Table ── */}
-        <div className="overflow-x-auto rounded-2xl border border-slate-200/80 dark:border-border">
+        {/* ── Mobile Absence Cards (< lg) ── */}
+        <div className="lg:hidden space-y-3">
+          {filteredRecords.length > 0 ? (
+            filteredRecords.map((record: any, idx: number) => {
+              const session = getSession(record);
+              const justif = getJustification(record);
+              const moduleName = cleanMojibake(session.module?.name || session.module_name || i18n.t('student_absence.module_fallback'));
+              const room = session.room_name || session.room || null;
+              const dateFormatted = formatSessionDate(session.session_date);
+              const timeSchedule = session.start_time ? `${formatTime(session.start_time)} - ${formatTime(session.end_time || '')}` : '';
+              const isAbsent = record.status === 'absent';
+              const isPresent = record.status === 'present';
+              const isLate = record.status === 'late';
+              const isJustifiedApproved = record.is_justified || (justif && justif.status === 'approved');
+              const isJustifiedPending = !record.is_justified && justif && justif.status === 'pending';
+              const isJustifiedRejected = !record.is_justified && justif && justif.status === 'rejected';
+
+              return (
+                <div key={record.id || idx} className="rounded-2xl border border-border bg-muted/20 p-3.5 space-y-2.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="font-bold text-sm text-foreground leading-snug">{moduleName}</div>
+                      <div className="text-[11px] text-muted-foreground mt-0.5 flex flex-wrap items-center gap-2">
+                        <span>{dateFormatted}</span>
+                        {timeSchedule && <span className="font-mono">{timeSchedule}</span>}
+                        {room && <span className="text-primary font-semibold">{room}</span>}
+                      </div>
+                    </div>
+                    <div className="shrink-0">
+                      {isPresent && (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 border border-emerald-200 dark:border-emerald-800">
+                          <CheckCircle2 className="w-3 h-3" /> {i18n.t('student_absence.present')}
+                        </span>
+                      )}
+                      {isAbsent && (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 dark:bg-rose-950/40 text-rose-600 border border-rose-200 dark:border-rose-800">
+                          <XCircle className="w-3 h-3" /> {i18n.t('student_absence.absent')}
+                        </span>
+                      )}
+                      {isLate && (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 dark:bg-amber-950/40 text-amber-600 border border-amber-200 dark:border-amber-800">
+                          <Clock className="w-3 h-3" /> {i18n.t('student_absence.late')}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  {isAbsent && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-border/60">
+                      <div>
+                        {isJustifiedApproved ? (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            <ShieldCheck className="w-3 h-3" /> {i18n.t('student_absence.approved')}
+                          </span>
+                        ) : isJustifiedPending ? (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                            <Clock className="w-3 h-3" /> {i18n.t('student_absence.being_reviewed')}
+                          </span>
+                        ) : isJustifiedRejected ? (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                            <AlertCircle className="w-3 h-3" /> {i18n.t('student_absence.rejected')}
+                          </span>
+                        ) : (
+                          <span className="text-[10px] font-bold text-muted-foreground">{i18n.t('student_absence.no_proof')}</span>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        {!isJustifiedApproved && !isJustifiedPending && (
+                          <button
+                            onClick={() => setSelectedRecord(record)}
+                            className="px-3 py-1.5 rounded-xl bg-primary text-primary-foreground font-bold text-xs flex items-center gap-1.5 cursor-pointer active:scale-95"
+                          >
+                            <UploadCloud className="w-3.5 h-3.5" /> {i18n.t('student_absence.justify')}
+                          </button>
+                        )}
+                        {justif?.media && justif.media.length > 0 && (
+                          <a
+                            href={justif.media[0].original_url || justif.media[0].url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="px-3 py-1.5 rounded-xl bg-muted text-foreground font-bold text-xs flex items-center gap-1"
+                          >
+                            <ExternalLink className="w-3.5 h-3.5" /> {i18n.t('student_absence.attachment')}
+                          </a>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })
+          ) : (
+            <div className="py-10 text-center text-muted-foreground text-xs border border-dashed border-border rounded-2xl">
+              {absencesList.length === 0 ? i18n.t('student_absence.empty') : i18n.t('student_absence.filtered_empty')}
+            </div>
+          )}
+        </div>
+
+        {/* ── Desktop Records Table (lg+) ── */}
+        <div className="hidden lg:block overflow-x-auto rounded-2xl border border-slate-200/80 dark:border-border">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
               <tr className="bg-slate-50/80 dark:bg-slate-800/50 text-[11px] font-bold uppercase text-muted-foreground tracking-wider border-b border-slate-200/80 dark:border-border">

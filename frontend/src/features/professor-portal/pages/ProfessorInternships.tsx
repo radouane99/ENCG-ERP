@@ -32,7 +32,34 @@ export default function ProfessorInternships() {
           <p className="text-xs text-white/50 mt-1">Étudiants dont vous êtes désigné comme tuteur académique.</p>
         </div>
 
-        <div className="overflow-x-auto">
+        {/* Mobile Card View (< lg) */}
+        <div className="lg:hidden space-y-3">
+          <div className="rounded-2xl border border-border bg-muted/20 p-3.5 space-y-3">
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-bold text-sm shrink-0">
+                  A
+                </div>
+                <div className="min-w-0">
+                  <div className="font-bold text-foreground text-sm truncate">Aniss el alaoui</div>
+                  <div className="text-[11px] text-muted-foreground font-semibold">Génie Informatique · Groupe 1</div>
+                </div>
+              </div>
+              <span className="shrink-0 inline-flex items-center gap-1 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 px-2.5 py-1 rounded-full text-xs font-bold border border-emerald-500/20">
+                <Star className="w-3 h-3 fill-emerald-500" /> 19.50
+              </span>
+            </div>
+            <div className="bg-card/80 rounded-xl p-2.5 border border-border/60 text-xs space-y-1">
+              <div className="font-bold text-foreground">ENCG · Tuteur : RADOUANE EL-ASRI</div>
+              <div className="text-[11px] text-muted-foreground">Du 01/06/2026 au 30/07/2026 · 1 rapport déposé</div>
+            </div>
+            <button className="w-full bg-[#003a8c] hover:bg-[#002a66] text-white py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-colors shadow-sm cursor-pointer">
+              Évaluer
+            </button>
+          </div>
+        </div>
+
+        <div className="hidden lg:block overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-white/5">

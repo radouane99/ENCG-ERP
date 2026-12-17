@@ -514,7 +514,58 @@ export const AdminClubCommunicationHubPage: React.FC<{ initialTab?: HubTab }> = 
       {/* TAB 1: RANKING */}
       {activeTab === 'ranking' && (
         <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm">
-          <div className="overflow-x-auto">
+          {/* Mobile Club Ranking Cards (< lg) */}
+          <div className="lg:hidden p-3.5 space-y-3">
+            {(data?.clubs || []).map((club) => (
+              <div key={club.id} className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30 p-3.5 space-y-3">
+                <div className="flex items-start justify-between gap-2.5">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span className={`inline-flex items-center justify-center w-7 h-7 rounded-full font-extrabold text-xs shrink-0 ${
+                      club.rank === 1 ? 'bg-amber-400 text-[#0c2340]' :
+                      club.rank === 2 ? 'bg-slate-200 text-slate-800' :
+                      club.rank === 3 ? 'bg-amber-700/20 text-amber-800' :
+                      'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                    }`}>
+                      #{club.rank}
+                    </span>
+                    <div className="min-w-0">
+                      <div className="font-bold text-sm text-slate-900 dark:text-white truncate">{club.name}</div>
+                      <div className="text-[11px] text-slate-500 truncate">{club.category}</div>
+                    </div>
+                  </div>
+                  <span className="shrink-0 px-2.5 py-1 rounded-full bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 font-extrabold text-xs">
+                    {club.activity_score} pts
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-3 gap-2 bg-white dark:bg-slate-900/80 rounded-xl p-2.5 border border-slate-200/70 dark:border-slate-800 text-center">
+                  <div>
+                    <div className="text-[9px] font-bold uppercase text-slate-400">Activités</div>
+                    <div className="font-bold text-xs text-slate-800 dark:text-white mt-0.5">{club.activities_completed}/{club.activities_total}</div>
+                  </div>
+                  <div>
+                    <div className="text-[9px] font-bold uppercase text-slate-400">Participants</div>
+                    <div className="font-bold text-xs text-slate-800 dark:text-white mt-0.5">{club.total_participants}</div>
+                  </div>
+                  <div>
+                    <div className="text-[9px] font-bold uppercase text-slate-400">Budget</div>
+                    <div className="font-bold text-xs text-slate-800 dark:text-white mt-0.5">{club.total_spent_dh.toLocaleString('fr-FR')} DH</div>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => void handleDownloadPdf(`/communication/clubs/${club.id}/agrement-pdf`, 'Agrément Club')}
+                  className="w-full py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <Award className="w-3.5 h-3.5 text-amber-500" /> Télécharger Agrément PDF
+                </button>
+              </div>
+            ))}
+          </div>
+
+          {/* Desktop Table (lg+) */}
+          <div className="hidden lg:block overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-50 dark:bg-slate-800/70 text-[11px] uppercase text-slate-500 font-bold">
                 <tr>
