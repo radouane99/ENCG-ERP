@@ -33,6 +33,7 @@ if (config('observability.operations_only_scheduler')) {
 }
 
 Schedule::command('documents:remind-followups')->hourly()->withoutOverlapping();
+Schedule::command('encg:clubs-reminders')->dailyAt('08:30')->withoutOverlapping()->description('Rappels J-2 événements clubs & relances bilan/archivage J+3');
 
 // Automated Weekly PostgreSQL Optimization & Statistics Update (Pilier 2)
 // VACUUM cannot run as a prepared statement or inside a transaction.

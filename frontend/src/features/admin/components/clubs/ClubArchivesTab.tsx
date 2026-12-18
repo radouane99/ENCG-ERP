@@ -30,6 +30,30 @@ export const ClubArchivesTab: React.FC<Props> = ({ clubs, activities, availableY
     });
   }, [clubs, activities]);
 
+  // Visual Statistics Data (Cahier des Charges §5.5)
+  const typeStats = useMemo(() => {
+    const counts: Record<string, number> = {};
+    activities.forEach((a) => {
+      const t = a.type || 'Autre';
+      counts[t] = (counts[t] || 0) + 1;
+    });
+    const total = Math.max(1, activities.length);
+    return Object.entries(counts)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 6)
+      .map(([type, count]) => ({ type, count, pct: Math.round((count / total) * 100) }));
+  }, [activities]);
+
+  const maxClubParticipants = useMemo(() => {
+    return Math.max(1, ...clubSummaries.map((c) => c.participants));
+  }, [clubSummaries]);
+
+  const realizationRate = useMemo(() => {
+    const valid = activities.filter((a) => a.status !== 'rejected').length;
+    const done = activities.filter((a) => a.status === 'completed' || a.is_archived).length;
+    return valid > 0 ? Math.round((done / valid) * 100) : 0;
+  }, [activities]);
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return activities.filter((a) => {
@@ -71,6 +95,74 @@ export const ClubArchivesTab: React.FC<Props> = ({ clubs, activities, availableY
 
   return (
     <div className="space-y-5">
+      {/* Visual Statistics Dashboard (Cahier des Charges §5.5) */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h3 className="text-xs sm:text-sm font-extrabold text-[#0c2340] dark:text-white uppercase tracking-wide">
+                Répartition par Typologie d’Événement
+              </h3>
+              <p className="text-[11px] text-slate-500">Indicateurs institutionnels · {activities.length} activité(s)</p>
+            </div>
+            <span className="px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 text-[11px] font-extrabold">
+              Réalisation : {realizationRate}%
+            </span>
+          </div>
+          {typeStats.length === 0 ? (
+            <div className="text-xs text-slate-400 py-4 text-center">Aucune activité enregistrée.</div>
+          ) : (
+            <div className="space-y-2.5">
+              {typeStats.map((st, idx) => {
+                const colors = ['bg-[#0c2340]', 'bg-amber-500', 'bg-emerald-500', 'bg-sky-500', 'bg-indigo-500', 'bg-rose-500'];
+                return (
+                  <div key={st.type} className="space-y-1">
+                    <div className="flex items-center justify-between text-xs font-bold">
+                      <span className="text-slate-700 dark:text-slate-200 truncate">{st.type}</span>
+                      <span className="text-slate-500 tabular-nums">{st.count} ({st.pct}%)</span>
+                    </div>
+                    <div className="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                      <div className={`h-full rounded-full ${colors[idx % colors.length]}`} style={{ width: `${st.pct}%` }} />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm space-y-3">
+          <div>
+            <h3 className="text-xs sm:text-sm font-extrabold text-[#0c2340] dark:text-white uppercase tracking-wide">
+              Participation &amp; Impact par Club
+            </h3>
+            <p className="text-[11px] text-slate-500">Volume cumulé de participants par structure associative</p>
+          </div>
+          {clubSummaries.length === 0 ? (
+            <div className="text-xs text-slate-400 py-4 text-center">Aucun club actif.</div>
+          ) : (
+            <div className="space-y-2.5">
+              {clubSummaries.slice(0, 6).map(({ club, participants, total, archivedCount }) => {
+                const pct = Math.max(4, Math.round((participants / maxClubParticipants) * 100));
+                return (
+                  <div key={club.id} className="space-y-1">
+                    <div className="flex items-center justify-between text-xs font-bold gap-2">
+                      <span className="text-slate-700 dark:text-slate-200 truncate">{club.name}</span>
+                      <span className="text-slate-500 shrink-0 tabular-nums">
+                        {participants} part. · {archivedCount}/{total} clôturés
+                      </span>
+                    </div>
+                    <div className="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                      <div className="h-full rounded-full bg-gradient-to-r from-[#0c2340] to-amber-500" style={{ width: `${pct}%` }} />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </div>
+
       {/* Club Dossiers Grid */}
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 space-y-3 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-2">

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  AlertTriangle, Archive, Award, Briefcase, Calendar, Camera, ClipboardList, Crown, DollarSign,
+  AlertTriangle, Archive, Award, Briefcase, Calendar, Camera, ChevronDown, ClipboardList, Crown, DollarSign,
   Download, FileSpreadsheet, FileText, MapPin, MessageSquare, Package, Plus, QrCode, RefreshCw,
   Sparkles, Star, Trophy, Users, Wallet, X,
 } from 'lucide-react';
@@ -36,10 +36,11 @@ const POSTER_BADGE: Record<ClubActivity['poster_status'], { label: string; cls: 
   changes_requested: { label: 'Affiche à corriger', cls: 'bg-rose-100 text-rose-800 dark:bg-rose-900/40 dark:text-rose-300' },
 };
 
-export const AdminClubCommunicationHubPage: React.FC<{ initialTab?: HubTab }> = ({ initialTab = 'ranking' }) => {
+export const AdminClubCommunicationHubPage: React.FC<{ initialTab?: HubTab }> = ({ initialTab = 'activities' }) => {
   const [data, setData] = useState<HubOverview | null>(null);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<HubTab>(initialTab);
+  const [showExportsMenu, setShowExportsMenu] = useState(false);
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [academicYear, setAcademicYear] = useState<string>('all');
   const [selectedActivityId, setSelectedActivityId] = useState<string | null>(null);
@@ -69,19 +70,49 @@ export const AdminClubCommunicationHubPage: React.FC<{ initialTab?: HubTab }> = 
       const res = await api.get(`/clubs/communication/overview${qs}`);
       const payload = res.data?.data as HubOverview;
       setData(payload);
-      if (payload?.clubs?.length && actForm.club_id === 0) {
-        setActForm((f) => ({ ...f, club_id: payload.clubs[0].id }));
+      if (payload?.clubs?.length) {
+        setActForm((f) => (f.club_id === 0 ? { ...f, club_id: payload.clubs[0].id } : f));
       }
-    } catch {
-      toast.error('Impossible de charger le Hub Communication & Clubs.');
+    } catch (err: any) {
+      if (err?.code === 'ERR_CANCELED' || err?.name === 'CanceledError') return;
+      toast.error('Impossible de charger le Hub Communication & Clubs.', { id: 'club-hub-overview-err' });
     } finally {
       setLoading(false);
     }
-  }, [actForm.club_id, academicYear]);
+  }, [academicYear]);
 
   useEffect(() => {
     void loadOverview();
+    const onRealtime = () => {
+      void loadOverview();
+    };
+    window.addEventListener('encg:club-realtime-update', onRealtime);
+    const interval = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void loadOverview();
+      }
+    }, 12000);
+    return () => {
+      window.removeEventListener('encg:club-realtime-update', onRealtime);
+      window.clearInterval(interval);
+    };
   }, [loadOverview]);
+
+  const handleQuickApprovePoster = async (activityId: string) => {
+    setSaving(true);
+    try {
+      await api.patch(`/clubs/communication/activities/${activityId}/poster-review`, {
+        poster_status: 'approved',
+        poster_feedback: 'Affiche conforme à la charte ENCG Fès.',
+      });
+      toast.success('Affiche validée ✓ — Le club a été notifié.');
+      await loadOverview();
+    } catch {
+      toast.error('Impossible de valider l’affiche.');
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const selectedActivity = useMemo(
     () => data?.activities.find((a) => a.id === selectedActivityId) || null,
@@ -235,59 +266,100 @@ export const AdminClubCommunicationHubPage: React.FC<{ initialTab?: HubTab }> = 
 
   return (
     <div className="space-y-6 pb-10">
-      {/* Zellige Hero Banner — Compact & Scannable */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#0c2340] via-[#13325b] to-[#0a1c33] text-white p-5 shadow-lg border border-amber-400/20">
-        <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-amber-400 via-emerald-400 to-amber-500" />
-        <div className="relative flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-400/15 border border-amber-400/30 text-amber-300 text-[10px] font-bold uppercase tracking-wider">
-              <Sparkles className="w-3 h-3" /> ENCG Fès · Service Communication &amp; Vie Associative
-            </span>
-            <h1 className="text-xl sm:text-2xl font-extrabold mt-1.5 tracking-tight">
-              Pilotage des Clubs, Événements, Affiches &amp; Budgets
+      {/* Sleek Executive Header — Clean & Focused */}
+      <div className="relative rounded-2xl bg-gradient-to-br from-[#0c2340] via-[#13325b] to-[#0a1c33] text-white p-5 sm:p-6 shadow-md border border-amber-400/20">
+        <div className="absolute inset-x-0 top-0 h-1 rounded-t-2xl bg-gradient-to-r from-amber-400 via-emerald-400 to-amber-500" />
+        <div className="relative flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-400/15 border border-amber-400/30 text-amber-300 text-[10px] font-bold uppercase tracking-wider">
+                <Sparkles className="w-3 h-3" /> Service Communication &amp; Vie Associative · ENCG Fès
+              </span>
+              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-[10px] font-bold">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" /> En direct
+              </span>
+            </div>
+            <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight">
+              Gestion des Clubs &amp; Événements
             </h1>
+            <p className="text-xs text-slate-300">
+              Validez les activités et affiches, suivez les programmes annuels et consultez les archives par club.
+            </p>
           </div>
+
           <div className="flex flex-wrap items-center gap-2">
             <select
               aria-label="Année Universitaire"
               value={academicYear}
               onChange={(e) => setAcademicYear(e.target.value)}
-              className="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-amber-300/40 text-amber-200 text-xs font-bold focus:outline-none cursor-pointer"
+              className="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white text-xs font-bold focus:outline-none cursor-pointer"
             >
               <option value="all" className="text-slate-900">Toutes les années</option>
               {(data?.available_years || []).map((yr) => (
                 <option key={yr} value={yr} className="text-slate-900">Année {yr}</option>
               ))}
             </select>
-            <button
-              type="button"
-              onClick={() => void handleDownloadExcel()}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-100 text-xs font-bold transition"
-            >
-              <FileSpreadsheet className="w-4 h-4 text-emerald-300" /> Excel Comptable
-            </button>
-            <button
-              type="button"
-              onClick={() => void handleDownloadReceiptsZip()}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-400/40 text-indigo-100 text-xs font-bold transition"
-              title="Exporter toutes les factures justificatives et le bordereau comptable en .ZIP"
-            >
-              <Download className="w-4 h-4 text-indigo-300" /> Factures (.ZIP)
-            </button>
-            <button
-              type="button"
-              onClick={() => void handleDownloadPdf(
-                `/clubs/communication/annual-report-pdf${academicYear !== 'all' ? `?academic_year=${encodeURIComponent(academicYear)}` : ''}`,
-                'Rapport Annuel'
+
+            {/* Unified Exports Dropdown */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setShowExportsMenu((v) => !v)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs font-bold transition cursor-pointer"
+              >
+                <Download className="w-4 h-4 text-amber-300" />
+                <span>Exports</span>
+                <ChevronDown className="w-3.5 h-3.5 opacity-80" />
+              </button>
+              {showExportsMenu && (
+                <div
+                  className="absolute right-0 mt-2 w-56 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-xl py-1.5 z-40 text-slate-800 dark:text-slate-100"
+                  onMouseLeave={() => setShowExportsMenu(false)}
+                >
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowExportsMenu(false);
+                      void handleDownloadPdf(
+                        `/clubs/communication/annual-report-pdf${academicYear !== 'all' ? `?academic_year=${encodeURIComponent(academicYear)}` : ''}`,
+                        'Rapport Annuel'
+                      );
+                    }}
+                    className="w-full px-3.5 py-2.5 text-left text-xs font-bold hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2.5"
+                  >
+                    <FileText className="w-4 h-4 text-amber-500 shrink-0" />
+                    <span>Rapport Annuel (PDF)</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowExportsMenu(false);
+                      void handleDownloadExcel();
+                    }}
+                    className="w-full px-3.5 py-2.5 text-left text-xs font-bold hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2.5"
+                  >
+                    <FileSpreadsheet className="w-4 h-4 text-emerald-600 shrink-0" />
+                    <span>Bilan Budgets (Excel .xlsx)</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowExportsMenu(false);
+                      void handleDownloadReceiptsZip();
+                    }}
+                    className="w-full px-3.5 py-2.5 text-left text-xs font-bold hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2.5"
+                  >
+                    <Download className="w-4 h-4 text-indigo-600 shrink-0" />
+                    <span>Dossier Factures (.ZIP)</span>
+                  </button>
+                </div>
               )}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs font-bold transition"
-            >
-              <Download className="w-4 h-4 text-amber-300" /> Rapport Annuel PDF
-            </button>
+            </div>
+
             <button
               type="button"
               onClick={() => setShowCreateAct(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-[#0c2340] text-xs font-extrabold shadow-md transition"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-[#0c2340] text-xs font-extrabold shadow-md transition cursor-pointer"
             >
               <Plus className="w-4 h-4" /> Nouvelle Activité
             </button>
@@ -295,58 +367,102 @@ export const AdminClubCommunicationHubPage: React.FC<{ initialTab?: HubTab }> = 
         </div>
       </div>
 
-      {/* KPI Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
-          <div className="flex items-center justify-between text-xs text-slate-500 font-semibold">
-            <span>Clubs Actifs</span>
-            <Trophy className="w-4 h-4 text-amber-500" />
-          </div>
-          <div className="text-2xl font-extrabold text-slate-900 dark:text-white mt-1">
-            {kpis?.active_clubs ?? 0} <span className="text-sm font-semibold text-slate-400">/ {kpis?.total_clubs ?? 0}</span>
-          </div>
-          <div className="text-[11px] text-slate-500 mt-0.5">{kpis?.pending_requests ?? 0} demande(s) en attente</div>
-        </div>
+      {/* 4 Actionable KPI Cards — Click to Jump Directly */}
+      {(() => {
+        const totalActionsPending =
+          pendingActivities.length +
+          (kpis?.posters_pending_count ?? 0) +
+          (kpis?.pending_annual_programs_count ?? 0) +
+          (kpis?.pending_creation_requests_count ?? 0) +
+          (kpis?.pending_passation_requests_count ?? 0);
+        const budgetPct = (kpis?.total_budget_dh ?? 0) > 0
+          ? Math.min(100, Math.round(((kpis?.total_spent_dh ?? 0) / (kpis?.total_budget_dh ?? 1)) * 100))
+          : 0;
+        return (
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            <button
+              type="button"
+              onClick={() => {
+                if ((kpis?.pending_annual_programs_count ?? 0) > 0) setActiveTab('annual_programs');
+                else if (pendingActivities.length > 0 || (kpis?.posters_pending_count ?? 0) > 0) setActiveTab('activities');
+                else setActiveTab('governance');
+              }}
+              className={`text-left rounded-2xl border p-4 shadow-xs transition hover:shadow-md cursor-pointer ${
+                totalActionsPending > 0
+                  ? 'bg-amber-50/70 dark:bg-amber-950/20 border-amber-300 dark:border-amber-800'
+                  : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800'
+              }`}
+            >
+              <div className="flex items-center justify-between text-xs font-bold text-slate-500">
+                <span>À Valider</span>
+                <AlertTriangle className={`w-4 h-4 ${totalActionsPending > 0 ? 'text-amber-500' : 'text-emerald-500'}`} />
+              </div>
+              <div className="text-2xl font-black text-slate-900 dark:text-white mt-1 tabular-nums">
+                {totalActionsPending}
+              </div>
+              <div className={`text-[11px] mt-0.5 font-semibold truncate ${totalActionsPending > 0 ? 'text-amber-700 dark:text-amber-300' : 'text-emerald-600'}`}>
+                {totalActionsPending > 0
+                  ? `${kpis?.posters_pending_count ?? 0} affiche(s) · ${pendingActivities.length} activité(s)`
+                  : '✓ Tout est à jour'}
+              </div>
+            </button>
 
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
-          <div className="flex items-center justify-between text-xs text-slate-500 font-semibold">
-            <span>Événements &amp; Conflits</span>
-            <Calendar className="w-4 h-4 text-sky-500" />
-          </div>
-          <div className="text-2xl font-extrabold text-slate-900 dark:text-white mt-1">
-            {kpis?.completed_activities ?? 0} <span className="text-sm font-semibold text-slate-400">/ {kpis?.total_activities ?? 0}</span>
-          </div>
-          <div className={`text-[11px] mt-0.5 font-semibold ${(kpis?.conflicts_count ?? 0) > 0 ? 'text-rose-600' : 'text-emerald-600'}`}>
-            {(kpis?.conflicts_count ?? 0) > 0 ? `⚠ ${kpis?.conflicts_count} conflit(s) calendrier` : '✓ Aucun conflit agenda'}
-          </div>
-        </div>
+            <button
+              type="button"
+              onClick={() => setActiveTab((kpis?.conflicts_count ?? 0) > 0 ? 'calendar' : 'activities')}
+              className="text-left bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-xs hover:shadow-md hover:border-sky-300 transition cursor-pointer"
+            >
+              <div className="flex items-center justify-between text-xs text-slate-500 font-bold">
+                <span>Événements</span>
+                <Calendar className="w-4 h-4 text-sky-500" />
+              </div>
+              <div className="text-2xl font-black text-slate-900 dark:text-white mt-1 tabular-nums">
+                {kpis?.total_activities ?? 0} <span className="text-xs font-semibold text-slate-400">({kpis?.completed_activities ?? 0} clôturés)</span>
+              </div>
+              <div className={`text-[11px] mt-0.5 font-semibold truncate ${(kpis?.conflicts_count ?? 0) > 0 ? 'text-rose-600' : 'text-emerald-600'}`}>
+                {(kpis?.conflicts_count ?? 0) > 0 ? `⚠ ${kpis?.conflicts_count} conflit(s) calendrier` : '✓ Aucun conflit salle'}
+              </div>
+            </button>
 
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
-          <div className="flex items-center justify-between text-xs text-slate-500 font-semibold">
-            <span>Participants Impactés</span>
-            <Users className="w-4 h-4 text-emerald-500" />
-          </div>
-          <div className="text-2xl font-extrabold text-slate-900 dark:text-white mt-1">
-            {(kpis?.total_participants ?? 0).toLocaleString('fr-FR')}
-          </div>
-          <div className="text-[11px] text-slate-500 mt-0.5">
-            {kpis?.posters_pending_count ?? 0} affiche(s) à valider
-          </div>
-        </div>
+            <button
+              type="button"
+              onClick={() => setActiveTab('archives')}
+              className="text-left bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-xs hover:shadow-md hover:border-emerald-300 transition cursor-pointer"
+            >
+              <div className="flex items-center justify-between text-xs text-slate-500 font-bold">
+                <span>Clubs &amp; Participants</span>
+                <Users className="w-4 h-4 text-emerald-500" />
+              </div>
+              <div className="text-2xl font-black text-slate-900 dark:text-white mt-1 tabular-nums">
+                {kpis?.active_clubs ?? 0} <span className="text-xs font-semibold text-slate-400">clubs</span>
+              </div>
+              <div className="text-[11px] text-slate-500 font-semibold mt-0.5 truncate">
+                {(kpis?.total_participants ?? 0).toLocaleString('fr-FR')} participants cumulés
+              </div>
+            </button>
 
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
-          <div className="flex items-center justify-between text-xs text-slate-500 font-semibold">
-            <span>Budget Consommé</span>
-            <Wallet className="w-4 h-4 text-indigo-500" />
+            <button
+              type="button"
+              onClick={() => setActiveTab('budgets')}
+              className="text-left bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-xs hover:shadow-md hover:border-indigo-300 transition cursor-pointer"
+            >
+              <div className="flex items-center justify-between text-xs text-slate-500 font-bold">
+                <span>Budget Consommé</span>
+                <Wallet className="w-4 h-4 text-indigo-500" />
+              </div>
+              <div className="text-2xl font-black text-slate-900 dark:text-white mt-1 tabular-nums">
+                {(kpis?.total_spent_dh ?? 0).toLocaleString('fr-FR')} <span className="text-xs font-bold">DH</span>
+              </div>
+              <div className="mt-1.5 w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                <div className="h-full bg-indigo-500 rounded-full" style={{ width: `${budgetPct}%` }} />
+              </div>
+              <div className="text-[10px] text-emerald-600 font-bold mt-1 truncate">
+                Reste : {(kpis?.remaining_budget_dh ?? 0).toLocaleString('fr-FR')} DH ({100 - budgetPct}%)
+              </div>
+            </button>
           </div>
-          <div className="text-2xl font-extrabold text-slate-900 dark:text-white mt-1">
-            {(kpis?.total_spent_dh ?? 0).toLocaleString('fr-FR')} <span className="text-xs font-bold">DH</span>
-          </div>
-          <div className="text-[11px] text-emerald-600 font-semibold mt-0.5">
-            Reste : {(kpis?.remaining_budget_dh ?? 0).toLocaleString('fr-FR')} DH
-          </div>
-        </div>
-      </div>
+        );
+      })()}
 
       {/* Urgent Action Queue — Immediately Catches Agent Communication's Attention */}
       {(pendingActivities.length > 0 ||
@@ -452,85 +568,151 @@ export const AdminClubCommunicationHubPage: React.FC<{ initialTab?: HubTab }> = 
         </div>
       )}
 
-      {/* Navigation Tabs — Zero Horizontal Scroll, All Visible at a Glance */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-2 shadow-sm">
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1.5">
-          {([
-            { id: 'ranking' as HubTab, label: 'Classement', icon: Trophy, badge: null, badgeCls: '' },
-            {
-              id: 'governance' as HubTab,
-              label: 'Créations & Passations',
-              icon: Crown,
-              badge: ((kpis?.pending_creation_requests_count ?? 0) + (kpis?.pending_passation_requests_count ?? 0)) > 0
-                ? String((kpis?.pending_creation_requests_count ?? 0) + (kpis?.pending_passation_requests_count ?? 0))
-                : null,
-              badgeCls: 'bg-amber-400 text-[#0c2340]',
-            },
-            { id: 'identity' as HubTab, label: 'Identité & Logos', icon: Sparkles, badge: null, badgeCls: '' },
-            {
-              id: 'activities' as HubTab,
-              label: 'Activités & Affiches',
-              icon: Camera,
-              badge: (kpis?.pending_requests ?? 0) > 0
-                ? `${kpis?.pending_requests} à valider`
-                : String(data?.activities.length ?? 0),
-              badgeCls: (kpis?.pending_requests ?? 0) > 0
-                ? 'bg-amber-400 text-[#0c2340] animate-pulse'
-                : 'bg-sky-100 text-sky-800 dark:bg-sky-900/50 dark:text-sky-200',
-            },
-            {
-              id: 'annual_programs' as HubTab,
-              label: 'Programmes Annuels',
-              icon: ClipboardList,
-              badge: (kpis?.pending_annual_programs_count ?? 0) > 0
-                ? `${kpis?.pending_annual_programs_count} nouveau`
-                : ((data?.annual_programs?.length ?? 0) > 0 ? String(data?.annual_programs?.length) : null),
-              badgeCls: (kpis?.pending_annual_programs_count ?? 0) > 0
-                ? 'bg-amber-400 text-[#0c2340] animate-pulse'
-                : 'bg-indigo-100 text-indigo-800 dark:bg-indigo-900/50 dark:text-indigo-200',
-            },
-            {
-              id: 'archives' as HubTab,
-              label: 'Archives par Club',
-              icon: Archive,
-              badge: String(kpis?.archived_activities ?? kpis?.completed_activities ?? 0),
-              badgeCls: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-200',
-            },
-            { id: 'calendar' as HubTab, label: 'Calendrier Campus', icon: Calendar, badge: (kpis?.conflicts_count ?? 0) > 0 ? `⚠ ${kpis?.conflicts_count}` : null, badgeCls: 'bg-rose-500 text-white' },
-            { id: 'budgets' as HubTab, label: 'Budgets & Dépenses', icon: DollarSign, badge: null, badgeCls: '' },
-            { id: 'messages' as HubTab, label: 'Messagerie & Forms', icon: MessageSquare, badge: (kpis?.replied_threads_count ?? 0) > 0 ? `${kpis?.replied_threads_count}✓` : null, badgeCls: 'bg-emerald-500 text-white' },
-            { id: 'growth' as HubTab, label: 'Sponsors & Recrut.', icon: Briefcase, badge: (kpis?.pending_applications_count ?? 0) > 0 ? String(kpis?.pending_applications_count) : null, badgeCls: 'bg-indigo-500 text-white' },
-            { id: 'equipment' as HubTab, label: 'Matériel, Badges & TV', icon: Package, badge: (kpis?.overdue_equipment_count ?? 0) > 0 ? `⚠ ${kpis?.overdue_equipment_count}` : null, badgeCls: 'bg-rose-500 text-white' },
-          ]).map((t) => {
-            const Icon = t.icon;
-            const active = activeTab === t.id;
-            return (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => setActiveTab(t.id)}
-                className={`flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-xs font-bold transition text-left ${
-                  active
-                    ? 'bg-[#0c2340] text-white shadow-md ring-2 ring-amber-400/50'
-                    : 'bg-slate-50/80 dark:bg-slate-800/50 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
-                }`}
-              >
-                <span className="inline-flex items-center gap-2 min-w-0">
-                  <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-amber-300' : 'text-slate-500 dark:text-slate-400'}`} />
-                  <span className="truncate">{t.label}</span>
-                </span>
-                {t.badge && (
-                  <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-extrabold shrink-0 ${
-                    active ? 'bg-amber-400 text-[#0c2340]' : t.badgeCls
-                  }`}>
-                    {t.badge}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-      </div>
+      {/* Simplified 5-Pillar Executive Navigation (Clean, Intuitive & Zero Clutter) */}
+      {(() => {
+        type Pillar = {
+          id: string;
+          label: string;
+          icon: typeof Calendar;
+          defaultTab: HubTab;
+          tabs: { id: HubTab; label: string; icon: typeof Calendar; badge?: string | null }[];
+          badge?: string | null;
+          badgeCls?: string;
+        };
+
+        const actBadgeCount = (kpis?.pending_requests ?? 0) + (kpis?.posters_pending_count ?? 0) + (kpis?.pending_annual_programs_count ?? 0) + (kpis?.conflicts_count ?? 0);
+        const clubGovCount = (kpis?.pending_creation_requests_count ?? 0) + (kpis?.pending_passation_requests_count ?? 0);
+
+        const pillars: Pillar[] = [
+          {
+            id: 'events',
+            label: 'Activités & Validation',
+            icon: Camera,
+            defaultTab: 'activities',
+            badge: actBadgeCount > 0 ? String(actBadgeCount) : null,
+            badgeCls: 'bg-amber-400 text-[#0c2340]',
+            tabs: [
+              { id: 'activities', label: 'Activités & Affiches', icon: Camera, badge: String(data?.activities.length ?? 0) },
+              { id: 'annual_programs', label: 'Programmes Annuels', icon: ClipboardList, badge: (kpis?.pending_annual_programs_count ?? 0) > 0 ? `${kpis?.pending_annual_programs_count} nouveau` : ((data?.annual_programs?.length ?? 0) > 0 ? String(data?.annual_programs?.length) : null) },
+              { id: 'calendar', label: 'Calendrier & Conflits', icon: Calendar, badge: (kpis?.conflicts_count ?? 0) > 0 ? `⚠ ${kpis?.conflicts_count}` : null },
+            ],
+          },
+          {
+            id: 'clubs',
+            label: 'Clubs & Archives',
+            icon: Archive,
+            defaultTab: 'archives',
+            badge: clubGovCount > 0 ? String(clubGovCount) : null,
+            badgeCls: 'bg-indigo-500 text-white',
+            tabs: [
+              { id: 'archives', label: 'Archives par Club', icon: Archive, badge: String(kpis?.archived_activities ?? kpis?.completed_activities ?? 0) },
+              { id: 'ranking', label: 'Classement & Agréments', icon: Trophy },
+              { id: 'governance', label: 'Créations & Passations', icon: Crown, badge: clubGovCount > 0 ? String(clubGovCount) : null },
+              { id: 'identity', label: 'Identité & Logos', icon: Sparkles },
+            ],
+          },
+          {
+            id: 'messages',
+            label: 'Messagerie',
+            icon: MessageSquare,
+            defaultTab: 'messages',
+            badge: (kpis?.replied_threads_count ?? 0) > 0 ? `${kpis?.replied_threads_count}✓` : null,
+            badgeCls: 'bg-emerald-500 text-white',
+            tabs: [
+              { id: 'messages', label: 'Messagerie & Formulaires', icon: MessageSquare },
+            ],
+          },
+          {
+            id: 'finance',
+            label: 'Finances & Sponsors',
+            icon: DollarSign,
+            defaultTab: 'budgets',
+            badge: (kpis?.pending_applications_count ?? 0) > 0 ? String(kpis?.pending_applications_count) : null,
+            badgeCls: 'bg-indigo-500 text-white',
+            tabs: [
+              { id: 'budgets', label: 'Budgets & Dépenses', icon: DollarSign },
+              { id: 'growth', label: 'Sponsors & Recrutement', icon: Briefcase, badge: (kpis?.pending_applications_count ?? 0) > 0 ? String(kpis?.pending_applications_count) : null },
+            ],
+          },
+          {
+            id: 'logistics',
+            label: 'Matériel & TV',
+            icon: Package,
+            defaultTab: 'equipment',
+            badge: (kpis?.overdue_equipment_count ?? 0) > 0 ? `⚠ ${kpis?.overdue_equipment_count}` : null,
+            badgeCls: 'bg-rose-500 text-white',
+            tabs: [
+              { id: 'equipment', label: 'Matériel, Badges & TV', icon: Package },
+            ],
+          },
+        ];
+
+        const activePillar = pillars.find((p) => p.tabs.some((t) => t.id === activeTab)) || pillars[0];
+
+        return (
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-2.5 shadow-sm space-y-2.5">
+            {/* Primary 5 Pillars */}
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1.5">
+              {pillars.map((p) => {
+                const Icon = p.icon;
+                const isActive = activePillar.id === p.id;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => setActiveTab(p.defaultTab)}
+                    className={`flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl text-xs font-extrabold transition cursor-pointer ${
+                      isActive
+                        ? 'bg-[#0c2340] text-white shadow-sm ring-2 ring-amber-400/50'
+                        : 'bg-slate-50 dark:bg-slate-800/50 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+                    }`}
+                  >
+                    <span className="inline-flex items-center gap-2 min-w-0">
+                      <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-amber-300' : 'text-slate-500 dark:text-slate-400'}`} />
+                      <span className="truncate">{p.label}</span>
+                    </span>
+                    {p.badge && (
+                      <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-extrabold shrink-0 ${isActive ? 'bg-amber-400 text-[#0c2340]' : (p.badgeCls || 'bg-slate-200 text-slate-800')}`}>
+                        {p.badge}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Clean Contextual Sub-Navigation (only when pillar has > 1 view) */}
+            {activePillar.tabs.length > 1 && (
+              <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
+                {activePillar.tabs.map((sub) => {
+                  const SubIcon = sub.icon;
+                  const isSubActive = activeTab === sub.id;
+                  return (
+                    <button
+                      key={sub.id}
+                      type="button"
+                      onClick={() => setActiveTab(sub.id)}
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
+                        isSubActive
+                          ? 'bg-amber-100 dark:bg-amber-950/60 text-[#0c2340] dark:text-amber-200 border border-amber-300 dark:border-amber-700'
+                          : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                      }`}
+                    >
+                      <SubIcon className="w-3.5 h-3.5" />
+                      <span>{sub.label}</span>
+                      {sub.badge && (
+                        <span className="px-1.5 py-0.2 rounded-full text-[10px] font-extrabold bg-white/80 dark:bg-slate-900 text-slate-700 dark:text-slate-200">
+                          {sub.badge}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        );
+      })()}
 
       {/* TAB 1: RANKING */}
       {activeTab === 'ranking' && (
@@ -758,19 +940,53 @@ export const AdminClubCommunicationHubPage: React.FC<{ initialTab?: HubTab }> = 
                     </div>
 
                     <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                      <button
-                        type="button"
-                        onClick={() => void handleDownloadPdf(`/clubs/communication/activities/${act.id}/authorization-pdf`, 'Autorisation')}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-bold"
-                      >
-                        <FileText className="w-3.5 h-3.5 text-amber-600" /> Autorisation PDF
-                      </button>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {(act.status === 'pending' || act.status === 'changes_requested') && (
+                          <>
+                            <button
+                              type="button"
+                              disabled={saving}
+                              onClick={() => void handleQuickActivityDecision(act.id, 'approved')}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold disabled:opacity-50"
+                            >
+                              ✓ Approuver
+                            </button>
+                            <button
+                              type="button"
+                              disabled={saving}
+                              onClick={() => void handleQuickActivityDecision(act.id, 'rejected')}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-800 text-xs font-bold disabled:opacity-50"
+                            >
+                              ✕ Refuser
+                            </button>
+                          </>
+                        )}
+                        {act.poster_status === 'pending_review' && (
+                          <button
+                            type="button"
+                            disabled={saving}
+                            onClick={() => void handleQuickApprovePoster(act.id)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold disabled:opacity-50"
+                          >
+                            ✓ Valider Affiche
+                          </button>
+                        )}
+                        {(act.status === 'approved' || act.status === 'completed') && (
+                          <button
+                            type="button"
+                            onClick={() => void handleDownloadPdf(`/clubs/communication/activities/${act.id}/authorization-pdf`, 'Autorisation')}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-bold"
+                          >
+                            <FileText className="w-3.5 h-3.5 text-amber-600" /> Autorisation PDF
+                          </button>
+                        )}
+                      </div>
                       <button
                         type="button"
                         onClick={() => setSelectedActivityId(act.id)}
                         className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#0c2340] hover:bg-[#16365f] text-white text-xs font-bold"
                       >
-                        <QrCode className="w-3.5 h-3.5" /> Gérer (Logistique, Affiche, QR, Dépenses)
+                        <QrCode className="w-3.5 h-3.5 text-amber-300" /> Ouvrir Dossier 3 Phases
                       </button>
                     </div>
                   </div>

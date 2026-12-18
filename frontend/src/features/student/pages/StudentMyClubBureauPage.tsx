@@ -95,6 +95,8 @@ export const StudentMyClubBureauPage: React.FC = () => {
   const [saving, setSaving] = useState(false);
   const [uploadingStamp, setUploadingStamp] = useState(false);
   const [replyBodies, setReplyBodies] = useState<Record<string, string>>({});
+  const [newMsgForm, setNewMsgForm] = useState({ subject: '', body: '', priority: 'normal' as 'normal' | 'urgent' });
+  const [sendingNewMsg, setSendingNewMsg] = useState(false);
   const [formAnswers, setFormAnswers] = useState<Record<string, Record<string, string>>>({});
   const [certTheme, setCertTheme] = useState({
     preset: 'royal_fassi',
@@ -181,7 +183,36 @@ export const StudentMyClubBureauPage: React.FC = () => {
 
   useEffect(() => {
     void loadMyClub();
+    const onRealtime = () => {
+      void loadMyClub();
+    };
+    window.addEventListener('encg:club-realtime-update', onRealtime);
+    const interval = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void loadMyClub();
+      }
+    }, 12000);
+    return () => {
+      window.removeEventListener('encg:club-realtime-update', onRealtime);
+      window.clearInterval(interval);
+    };
   }, [loadMyClub]);
+
+  const handleSendNewMessageToAgent = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newMsgForm.subject.trim() || !newMsgForm.body.trim()) return;
+    setSendingNewMsg(true);
+    try {
+      await api.post('/student/clubs/my-club/messages', newMsgForm);
+      toast.success('Message envoyé au Service Communication !');
+      setNewMsgForm({ subject: '', body: '', priority: 'normal' });
+      await loadMyClub();
+    } catch {
+      toast.error('Impossible d’envoyer le message.');
+    } finally {
+      setSendingNewMsg(false);
+    }
+  };
 
   const handleRequestClubCreation = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -388,9 +419,14 @@ export const StudentMyClubBureauPage: React.FC = () => {
       {/* Banner */}
       <div className="rounded-3xl bg-gradient-to-r from-[#0c2340] to-[#163a69] text-white p-6 shadow-lg flex flex-wrap items-center justify-between gap-4">
         <div>
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/20 text-amber-300 text-[11px] font-bold uppercase">
-            <Trophy className="w-3.5 h-3.5" /> {data.bureau_role_label || 'Bureau'} · Rang #{club.rank} ({club.activity_score} pts)
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/20 text-amber-300 text-[11px] font-bold uppercase">
+              <Trophy className="w-3.5 h-3.5" /> {data.bureau_role_label || 'Bureau'} · Rang #{club.rank} ({club.activity_score} pts)
+            </span>
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-[10px] font-bold">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" /> En direct
+            </span>
+          </div>
           <h1 className="text-2xl font-extrabold mt-2">{club.name}</h1>
           {club.slogan && <p className="text-xs italic text-amber-200 mt-0.5">« {club.slogan} »</p>}
         </div>
@@ -506,7 +542,12 @@ export const StudentMyClubBureauPage: React.FC = () => {
                       onClick={() => setSelectedActivityId(act.id)}
                       className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0c2340] hover:bg-[#16365f] text-white text-xs font-bold transition"
                     >
-                      <QrCode className="w-3.5 h-3.5 text-amber-300" /> Gérer (Participants, Intervenants, QR, Photos, PDF)
+                      <QrCode className="w-3.5 h-3.5 text-amber-300" />
+                      {act.status === 'completed' || act.is_archived
+                        ? 'Phase 3 : Archive, Bilan & Rapport PDF'
+                        : act.status === 'approved'
+                          ? 'Phase 2 : Gérer l’Événement (QR, Photos, PDF)'
+                          : 'Phase 1 : Suivre ma demande (Validation requise 🔒)'}
                     </button>
                     <label className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-[11px] font-bold cursor-pointer">
                       <Upload className="w-3 h-3 text-indigo-600" />
@@ -548,6 +589,48 @@ export const StudentMyClubBureauPage: React.FC = () => {
       {/* TAB 2: MESSAGES & FORMS */}
       {tab === 'messages' && (
         <div className="space-y-4">
+          {/* President can now initiate a direct message to Agent Communication */}
+          {canManageOps && (
+            <form onSubmit={handleSendNewMessageToAgent} className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 space-y-3 shadow-sm">
+              <div className="flex items-center justify-between gap-2">
+                <div className="text-xs font-extrabold uppercase tracking-wider text-[#0c2340] dark:text-amber-300 flex items-center gap-1.5">
+                  <MessageSquare className="w-4 h-4" /> Écrire au Service Communication
+                </div>
+                <select
+                  value={newMsgForm.priority}
+                  onChange={(e) => setNewMsgForm((f) => ({ ...f, priority: e.target.value as 'normal' | 'urgent' }))}
+                  className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-1 text-[11px] font-bold"
+                >
+                  <option value="normal">Priorité Normale</option>
+                  <option value="urgent">🔴 Urgent</option>
+                </select>
+              </div>
+              <input
+                required
+                value={newMsgForm.subject}
+                onChange={(e) => setNewMsgForm((f) => ({ ...f, subject: e.target.value }))}
+                placeholder="Objet (ex: Question sur réservation Amphi A, validation affiche...)"
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs font-semibold"
+              />
+              <div className="flex flex-col sm:flex-row gap-2">
+                <input
+                  required
+                  value={newMsgForm.body}
+                  onChange={(e) => setNewMsgForm((f) => ({ ...f, body: e.target.value }))}
+                  placeholder="Votre message à l’Agent Communication..."
+                  className="flex-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs"
+                />
+                <button
+                  type="submit"
+                  disabled={sendingNewMsg}
+                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-[#0c2340] hover:bg-[#16365f] text-amber-300 text-xs font-extrabold disabled:opacity-50"
+                >
+                  <Send className="w-3.5 h-3.5" /> {sendingNewMsg ? 'Envoi...' : 'Envoyer'}
+                </button>
+              </div>
+            </form>
+          )}
+
           {threads.length === 0 ? (
             <div className="bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 p-8 text-center text-xs text-slate-500">
               Aucun message ou formulaire reçu du Service Communication pour le moment.

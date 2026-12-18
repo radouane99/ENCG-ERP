@@ -1375,6 +1375,8 @@ Route::middleware(['auth:sanctum', 'institution.context', 'role:communication-cl
     Route::get('clubs/communication/receipts-zip', [ClubCommunicationController::class, 'exportReceiptsZip']);
     Route::post('clubs/communication/activities/{activityId}/photos', [ClubCommunicationController::class, 'uploadPhoto'])->middleware('throttle:uploads');
     Route::delete('clubs/communication/activities/{activityId}/photos/{photoId}', [ClubCommunicationController::class, 'deletePhoto']);
+    Route::post('clubs/communication/activities/{activityId}/media-docs', [ClubCommunicationController::class, 'addMediaDoc'])->middleware('throttle:uploads');
+    Route::delete('clubs/communication/activities/{activityId}/media-docs/{docId}', [ClubCommunicationController::class, 'deleteMediaDoc']);
     Route::get('clubs/communication/activities/{activityId}/authorization-pdf', [ClubCommunicationController::class, 'downloadAuthorizationPdf']);
     Route::get('clubs/communication/activities/{activityId}/certificate-pdf', [ClubCommunicationController::class, 'downloadCertificatePdf']);
     Route::get('clubs/communication/activities/{activityId}/certificates-batch-pdf', [ClubCommunicationController::class, 'downloadCertificatesBatchPdf']);

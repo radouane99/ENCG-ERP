@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Award, Camera, CheckCircle2, ClipboardList, Copy, DollarSign, Download,
-  ExternalLink, FileText, Image as ImageIcon, Mail, Plus, Printer, QrCode, ShieldCheck,
+  ExternalLink, FileText, Image as ImageIcon, Lock, Mail, Plus, Printer, QrCode, ShieldCheck,
   Trash2, Upload, UserPlus, Users, X, XCircle,
 } from 'lucide-react';
 import api from '@shared/lib/api';
@@ -95,6 +95,53 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, mode = 'age
   const [photoCaption, setPhotoCaption] = useState('');
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [downloadingBatch, setDownloadingBatch] = useState<string | null>(null);
+
+  // Media docs (PDF / PPT / Video links — Cahier des Charges §4.4 & §5.3)
+  const [docKind, setDocKind] = useState<'document' | 'video_link'>('document');
+  const [docTitle, setDocTitle] = useState('');
+  const [docVideoUrl, setDocVideoUrl] = useState('');
+  const [docFile, setDocFile] = useState<File | null>(null);
+  const [uploadingDoc, setUploadingDoc] = useState(false);
+
+  const handleAddMediaDoc = async () => {
+    if (!docTitle.trim()) {
+      toast.error('Veuillez indiquer le titre du support.');
+      return;
+    }
+    setUploadingDoc(true);
+    try {
+      const fd = new FormData();
+      fd.append('title', docTitle.trim());
+      fd.append('kind', docKind);
+      if (docKind === 'video_link') {
+        fd.append('video_url', docVideoUrl.trim());
+      } else if (docFile) {
+        fd.append('file', docFile);
+      }
+      await api.post(`${apiPrefix}/${activity.id}/media-docs`, fd, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      toast.success('Support ajouté au dossier !');
+      setDocTitle('');
+      setDocVideoUrl('');
+      setDocFile(null);
+      await onRefresh();
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || 'Erreur lors de l’ajout du support.');
+    } finally {
+      setUploadingDoc(false);
+    }
+  };
+
+  const handleDeleteMediaDoc = async (docId: string) => {
+    try {
+      await api.delete(`${apiPrefix}/${activity.id}/media-docs/${docId}`);
+      toast.success('Support supprimé.');
+      await onRefresh();
+    } catch {
+      toast.error('Impossible de supprimer ce support.');
+    }
+  };
 
   const openAuthPdf = async (endpoint: string, fallbackName: string, batchKey?: string) => {
     if (batchKey) setDownloadingBatch(batchKey);
@@ -373,6 +420,44 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, mode = 'age
     }
   };
 
+  const isApprovedOrCompleted = activity.status === 'approved' || activity.status === 'completed';
+
+  const handleQuickDecision = async (nextStatus: 'approved' | 'changes_requested' | 'rejected') => {
+    setSaving(true);
+    try {
+      await api.patch(`${apiPrefix}/${activity.id}`, {
+        status: nextStatus,
+        admin_note: adminNote,
+      });
+      setStatus(nextStatus);
+      toast.success(
+        nextStatus === 'approved'
+          ? 'Activité approuvée ✓ — Les Phases 2 (Pendant) et 3 (Après) sont maintenant débloquées !'
+          : nextStatus === 'changes_requested'
+            ? 'Demande de complément envoyée au Président du club.'
+            : 'Activité refusée.'
+      );
+      await onRefresh();
+    } catch {
+      toast.error('Impossible de mettre à jour la décision.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const tryOpenTab = (target: ModalTab) => {
+    const requiresApproval = ['qr', 'cloture', 'finance'].includes(target);
+    if (requiresApproval && !isApprovedOrCompleted) {
+      toast.error(
+        activity.status === 'rejected'
+          ? 'Cette activité a été refusée : les phases Pendant et Après sont verrouillées.'
+          : 'L’activité doit d’abord être approuvée par l’Agent Communication avant de passer à la phase Pendant / Après.'
+      );
+      return;
+    }
+    setTab(target);
+  };
+
   const checkinUrl = activity.checkin_url || `${window.location.origin}/evenement/presence/${activity.checkin_token}`;
   const qrImageSrc = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(checkinUrl)}`;
 
@@ -393,33 +478,50 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, mode = 'age
             <h3 className="text-lg font-bold leading-snug mt-0.5">{activity.title}</h3>
           </div>
           <div className="flex flex-wrap items-center gap-2 shrink-0">
-            {(speakers.length + activity.attendees.length) > 0 && (
-              <button
-                type="button"
-                disabled={downloadingBatch !== null}
-                onClick={() => void openAuthPdf(`${apiPrefix}/${activity.id}/certificates-batch-pdf?scope=all`, 'Lot Certificats PDF', 'all')}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white text-xs font-extrabold transition disabled:opacity-50"
-                title="Réunir tous les certificats (Intervenants + Participants QR) dans un seul PDF prêt à imprimer par lots"
-              >
-                <Printer className="w-3.5 h-3.5" />
-                {downloadingBatch === 'all' ? 'Génération...' : `Lot PDF (${speakers.length + activity.attendees.length})`}
-              </button>
+            {isApprovedOrCompleted ? (
+              <>
+                {(speakers.length + activity.attendees.length) > 0 && (
+                  <button
+                    type="button"
+                    disabled={downloadingBatch !== null}
+                    onClick={() => void openAuthPdf(`${apiPrefix}/${activity.id}/certificates-batch-pdf?scope=all`, 'Lot Certificats PDF', 'all')}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white text-xs font-extrabold transition disabled:opacity-50"
+                    title="Réunir tous les certificats (Intervenants + Participants QR) dans un seul PDF prêt à imprimer par lots"
+                  >
+                    <Printer className="w-3.5 h-3.5" />
+                    {downloadingBatch === 'all' ? 'Génération...' : `Lot PDF (${speakers.length + activity.attendees.length})`}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => void openAuthPdf(`${apiPrefix}/${activity.id}/post-report-pdf`, 'Rapport Post-Evenement')}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-white text-xs font-extrabold transition"
+                  title="Générer le Rapport Post-Événement Officiel PDF (9 sections)"
+                >
+                  <Award className="w-3.5 h-3.5" /> Rapport PDF
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void openAuthPdf(`${apiPrefix}/${activity.id}/authorization-pdf`, 'Autorisation')}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-[#0c2340] text-xs font-extrabold transition"
+                >
+                  <FileText className="w-3.5 h-3.5" /> Autorisation PDF
+                </button>
+              </>
+            ) : (
+              <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold ${
+                activity.status === 'rejected'
+                  ? 'bg-rose-500/20 text-rose-200 border border-rose-400/40'
+                  : 'bg-amber-400/20 text-amber-200 border border-amber-400/40'
+              }`}>
+                <Lock className="w-3.5 h-3.5" />
+                {activity.status === 'rejected'
+                  ? 'Activité Refusée'
+                  : activity.status === 'changes_requested'
+                    ? 'Complément Demandé'
+                    : 'En attente de validation'}
+              </span>
             )}
-            <button
-              type="button"
-              onClick={() => void openAuthPdf(`${apiPrefix}/${activity.id}/post-report-pdf`, 'Rapport Post-Evenement')}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-white text-xs font-extrabold transition"
-              title="Générer le Rapport Post-Événement Officiel PDF (9 sections)"
-            >
-              <Award className="w-3.5 h-3.5" /> Rapport PDF
-            </button>
-            <button
-              type="button"
-              onClick={() => void openAuthPdf(`${apiPrefix}/${activity.id}/authorization-pdf`, 'Autorisation')}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-[#0c2340] text-xs font-extrabold transition"
-            >
-              <FileText className="w-3.5 h-3.5" /> Autorisation PDF
-            </button>
             <button type="button" onClick={onClose} className="p-1.5 rounded-lg hover:bg-white/15">
               <X className="w-5 h-5" />
             </button>
@@ -430,7 +532,7 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, mode = 'age
         <div className="grid grid-cols-3 gap-1.5 px-4 py-2 bg-slate-100/80 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold">
           <button
             type="button"
-            onClick={() => setTab('bilan')}
+            onClick={() => tryOpenTab('bilan')}
             className={`px-2.5 py-1.5 rounded-xl text-left transition flex items-center gap-2 ${
               ['bilan', 'logistics', 'poster'].includes(tab)
                 ? 'bg-[#0c2340] text-amber-300 shadow-xs'
@@ -442,53 +544,65 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, mode = 'age
           </button>
           <button
             type="button"
-            onClick={() => setTab('qr')}
-            className={`px-2.5 py-1.5 rounded-xl text-left transition flex items-center gap-2 ${
-              tab === 'qr'
-                ? 'bg-[#0c2340] text-amber-300 shadow-xs'
-                : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50'
+            onClick={() => tryOpenTab('qr')}
+            className={`px-2.5 py-1.5 rounded-xl text-left transition flex items-center justify-between gap-1.5 ${
+              !isApprovedOrCompleted
+                ? 'bg-slate-200/70 dark:bg-slate-900/60 text-slate-400 cursor-not-allowed'
+                : tab === 'qr'
+                  ? 'bg-[#0c2340] text-amber-300 shadow-xs'
+                  : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50'
             }`}
           >
-            <span className="w-5 h-5 rounded-full bg-sky-500 text-white flex items-center justify-center text-[10px] font-black shrink-0">2</span>
-            <span className="truncate">PENDANT : QR &amp; Direct</span>
+            <span className="inline-flex items-center gap-2 min-w-0">
+              <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-black shrink-0 ${isApprovedOrCompleted ? 'bg-sky-500 text-white' : 'bg-slate-300 dark:bg-slate-700 text-slate-500'}`}>2</span>
+              <span className="truncate">PENDANT : QR &amp; Direct</span>
+            </span>
+            {!isApprovedOrCompleted && <Lock className="w-3.5 h-3.5 shrink-0" />}
           </button>
           <button
             type="button"
-            onClick={() => setTab('cloture')}
-            className={`px-2.5 py-1.5 rounded-xl text-left transition flex items-center gap-2 ${
-              ['cloture', 'finance'].includes(tab)
-                ? 'bg-[#0c2340] text-amber-300 shadow-xs'
-                : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50'
+            onClick={() => tryOpenTab('cloture')}
+            className={`px-2.5 py-1.5 rounded-xl text-left transition flex items-center justify-between gap-1.5 ${
+              !isApprovedOrCompleted
+                ? 'bg-slate-200/70 dark:bg-slate-900/60 text-slate-400 cursor-not-allowed'
+                : ['cloture', 'finance'].includes(tab)
+                  ? 'bg-[#0c2340] text-amber-300 shadow-xs'
+                  : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50'
             }`}
           >
-            <span className="w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center text-[10px] font-black shrink-0">3</span>
-            <span className="truncate">APRÈS : Bilan &amp; Archive</span>
+            <span className="inline-flex items-center gap-2 min-w-0">
+              <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-black shrink-0 ${isApprovedOrCompleted ? 'bg-emerald-500 text-white' : 'bg-slate-300 dark:bg-slate-700 text-slate-500'}`}>3</span>
+              <span className="truncate">APRÈS : Bilan &amp; Archive</span>
+            </span>
+            {!isApprovedOrCompleted && <Lock className="w-3.5 h-3.5 shrink-0" />}
           </button>
         </div>
 
         {/* Sub-tabs */}
         <div className="flex overflow-x-auto border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/50 px-3 pt-2 gap-1">
           {[
-            { id: 'bilan' as ModalTab, label: '1. Fiche & Intervenants', icon: Users },
-            { id: 'logistics' as ModalTab, label: '1. Logistique & Com', icon: ClipboardList },
-            { id: 'poster' as ModalTab, label: '1. Affiche & Charte', icon: ImageIcon },
-            { id: 'qr' as ModalTab, label: `2. QR & Déroulement (${activity.checked_in_count})`, icon: QrCode },
-            { id: 'cloture' as ModalTab, label: isArchived ? '3. Clôture (Archivé ✓)' : '3. Clôture & Rapport', icon: Award },
-            { id: 'finance' as ModalTab, label: `3. Dépenses & Photos (${activity.photos_count})`, icon: DollarSign },
+            { id: 'bilan' as ModalTab, label: '1. Fiche & Intervenants', icon: Users, locked: false },
+            { id: 'logistics' as ModalTab, label: '1. Logistique & Com', icon: ClipboardList, locked: false },
+            { id: 'poster' as ModalTab, label: '1. Affiche & Charte', icon: ImageIcon, locked: false },
+            { id: 'qr' as ModalTab, label: `2. QR & Déroulement (${activity.checked_in_count})`, icon: QrCode, locked: !isApprovedOrCompleted },
+            { id: 'cloture' as ModalTab, label: isArchived ? '3. Clôture (Archivé ✓)' : '3. Clôture & Rapport', icon: Award, locked: !isApprovedOrCompleted },
+            { id: 'finance' as ModalTab, label: `3. Dépenses & Photos (${activity.photos_count})`, icon: DollarSign, locked: !isApprovedOrCompleted },
           ].map((t) => {
             const Icon = t.icon;
             return (
               <button
                 key={t.id}
                 type="button"
-                onClick={() => setTab(t.id)}
+                onClick={() => tryOpenTab(t.id)}
                 className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold rounded-t-xl border-b-2 whitespace-nowrap transition ${
-                  tab === t.id
-                    ? 'border-[#0c2340] dark:border-amber-400 bg-white dark:bg-slate-900 text-[#0c2340] dark:text-amber-300'
-                    : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+                  t.locked
+                    ? 'border-transparent text-slate-400 opacity-60 cursor-not-allowed'
+                    : tab === t.id
+                      ? 'border-[#0c2340] dark:border-amber-400 bg-white dark:bg-slate-900 text-[#0c2340] dark:text-amber-300'
+                      : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
                 }`}
               >
-                <Icon className="w-3.5 h-3.5" /> {t.label}
+                {t.locked ? <Lock className="w-3 h-3" /> : <Icon className="w-3.5 h-3.5" />} {t.label}
               </button>
             );
           })}
@@ -496,6 +610,58 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, mode = 'age
 
         {/* Content */}
         <div className="p-5 overflow-y-auto flex-1 space-y-5">
+          {/* Validation Gate Banner when not yet approved */}
+          {!isApprovedOrCompleted && (
+            <div className={`rounded-2xl border-2 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+              activity.status === 'rejected'
+                ? 'bg-rose-50 dark:bg-rose-950/30 border-rose-300 dark:border-rose-800'
+                : 'bg-amber-50 dark:bg-amber-950/30 border-amber-300 dark:border-amber-700'
+            }`}>
+              <div className="space-y-0.5">
+                <div className="text-xs font-extrabold uppercase tracking-wider flex items-center gap-1.5 text-slate-900 dark:text-white">
+                  <Lock className="w-4 h-4 text-amber-600 shrink-0" />
+                  {activity.status === 'rejected'
+                    ? 'Demande d’activité refusée — Phases 2 & 3 verrouillées'
+                    : 'Étape 1 (Avant) : En attente de validation de l’Agent Communication'}
+                </div>
+                <p className="text-xs text-slate-600 dark:text-slate-300">
+                  {activity.status === 'rejected'
+                    ? 'Cet événement n’a pas été autorisé. Aucun QR de pointage ni document officiel ne peut être généré.'
+                    : 'Les étapes Pendant (QR Code, Autorisation PDF, Déroulement) et Après (Clôture, Certificats, Rapport PDF) se débloqueront automatiquement dès l’approbation.'}
+                </p>
+              </div>
+              {isAgent && (
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={() => void handleQuickDecision('approved')}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-xs disabled:opacity-50"
+                  >
+                    <CheckCircle2 className="w-4 h-4" /> Approuver &amp; Débloquer
+                  </button>
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={() => void handleQuickDecision('changes_requested')}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-200 hover:bg-amber-300 text-amber-950 text-xs font-bold disabled:opacity-50"
+                  >
+                    Complément
+                  </button>
+                  {activity.status !== 'rejected' && (
+                    <button
+                      type="button"
+                      disabled={saving}
+                      onClick={() => void handleQuickDecision('rejected')}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold disabled:opacity-50"
+                    >
+                      <XCircle className="w-4 h-4" /> Refuser
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
           {/* TAB 1: BILAN & INTERVENANTS */}
           {tab === 'bilan' && (
             <div className="space-y-4">
@@ -1523,6 +1689,75 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, mode = 'age
                   </div>
                 )}
               </div>
+
+              {/* Supports Multimédias : Présentations PDF/PPT & Liens Vidéo (§4.4 & §5.3) */}
+              <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-4 space-y-3">
+                <div className="font-bold text-xs uppercase text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
+                  <FileText className="w-4 h-4 text-sky-600" />
+                  Supports Intervenants (PDF / PPT) &amp; Liens Vidéo ({(activity.media_docs || []).length})
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
+                  <select
+                    value={docKind}
+                    onChange={(e) => setDocKind(e.target.value as 'document' | 'video_link')}
+                    className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-2 text-xs font-bold"
+                  >
+                    <option value="document">Document PDF / PPT / Word</option>
+                    <option value="video_link">Lien Vidéo (YouTube / Drive)</option>
+                  </select>
+                  <input
+                    value={docTitle}
+                    onChange={(e) => setDocTitle(e.target.value)}
+                    placeholder="Titre du support..."
+                    className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs"
+                  />
+                  {docKind === 'video_link' ? (
+                    <input
+                      value={docVideoUrl}
+                      onChange={(e) => setDocVideoUrl(e.target.value)}
+                      placeholder="https://youtube.com/..."
+                      className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs"
+                    />
+                  ) : (
+                    <input
+                      type="file"
+                      accept=".pdf,.ppt,.pptx,.doc,.docx"
+                      onChange={(e) => setDocFile(e.target.files?.[0] || null)}
+                      className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-[11px]"
+                    />
+                  )}
+                  <button
+                    type="button"
+                    disabled={uploadingDoc}
+                    onClick={() => void handleAddMediaDoc()}
+                    className="inline-flex items-center justify-center gap-1 rounded-xl bg-[#0c2340] hover:bg-[#16365f] text-amber-300 text-xs font-extrabold py-2 disabled:opacity-50"
+                  >
+                    <Upload className="w-3.5 h-3.5" /> {uploadingDoc ? 'Ajout...' : 'Ajouter Support'}
+                  </button>
+                </div>
+
+                {(activity.media_docs || []).length > 0 && (
+                  <div className="space-y-1.5">
+                    {(activity.media_docs || []).map((d) => (
+                      <div key={d.id} className="flex items-center justify-between gap-2 bg-slate-50 dark:bg-slate-800/60 px-3 py-2 rounded-xl text-xs">
+                        <a href={d.url} target="_blank" rel="noreferrer" className="font-bold text-[#0c2340] dark:text-amber-300 hover:underline flex items-center gap-1.5 truncate">
+                          <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                          <span className="truncate">{d.title}</span>
+                          <span className="text-[10px] font-normal text-slate-500">({d.kind === 'video_link' ? 'Vidéo' : (d.file_name || 'Document')})</span>
+                        </a>
+                        <button
+                          type="button"
+                          onClick={() => void handleDeleteMediaDoc(d.id)}
+                          className="p-1 text-rose-500 hover:bg-rose-50 rounded-lg shrink-0"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
           )}
 
@@ -1700,6 +1935,30 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, mode = 'age
                   </div>
                 </div>
               </div>
+
+              {/* Decision & Validation Audit Timeline (Cahier des Charges §3.5) */}
+              {(activity.status_history || []).length > 0 && (
+                <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-2.5">
+                  <div className="text-xs font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                    Historique Horodaté des Décisions &amp; Traçabilité ({(activity.status_history || []).length})
+                  </div>
+                  <div className="space-y-2">
+                    {(activity.status_history || []).map((h, i) => (
+                      <div key={i} className="flex items-start justify-between gap-3 text-xs border-l-2 border-[#0c2340] dark:border-amber-400 pl-3 py-0.5">
+                        <div>
+                          <div className="font-bold text-slate-900 dark:text-white">{h.label}</div>
+                          <div className="text-[11px] text-slate-500">
+                            Par <strong>{h.by}</strong>{h.note ? ` — « ${h.note} »` : ''}
+                          </div>
+                        </div>
+                        <span className="text-[10px] font-mono text-slate-400 shrink-0">
+                          {new Date(h.at).toLocaleString('fr-FR')}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </div>

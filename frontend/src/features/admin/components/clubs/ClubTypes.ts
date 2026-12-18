@@ -247,6 +247,8 @@ export interface ClubActivity {
   phase3_bilan?: Phase3Bilan;
   is_archived?: boolean;
   lifecycle_phase?: 'avant' | 'pendant' | 'apres';
+  status_history?: { status: string; label: string; by: string; at: string; note?: string }[];
+  media_docs?: { id: string; title: string; kind: 'document' | 'video_link'; url: string; file_name?: string; uploaded_by?: string; uploaded_at?: string }[];
   external_guests: ExternalGuest[];
   poster_url: string | null;
   poster_status: 'none' | 'pending_review' | 'approved' | 'changes_requested';

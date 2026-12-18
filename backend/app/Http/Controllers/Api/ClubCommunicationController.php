@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Mail\ClubActivityDecisionMail;
 use App\Mail\ClubCertificateMail;
 use App\Mail\ClubCommunicationMail;
 use App\Models\Announcement;
@@ -442,6 +443,8 @@ class ClubCommunicationController extends Controller
                 'phase3_bilan' => $phase3Bilan,
                 'is_archived' => $isArchived,
                 'lifecycle_phase' => $lifecyclePhase,
+                'status_history' => is_array($act['status_history'] ?? null) ? $act['status_history'] : [],
+                'media_docs' => is_array($act['media_docs'] ?? null) ? $act['media_docs'] : [],
                 'external_guests' => $externalGuests,
                 'poster_url' => $act['poster_url'] ?? null,
                 'poster_status' => $act['poster_status'] ?? (! empty($act['poster_url']) ? 'pending_review' : 'none'),
@@ -1041,6 +1044,16 @@ class ClubCommunicationController extends Controller
             'phase2_incidents' => '',
             'phase3_bilan' => $this->defaultPhase3Bilan(),
             'is_archived' => false,
+            'status_history' => [
+                [
+                    'status' => $isManager ? ($validated['status'] ?? 'approved') : 'pending',
+                    'label' => $isManager ? 'Créée & Approuvée par Agent Communication' : 'Demande soumise par le Club',
+                    'by' => $request->user()?->name ?? 'Club ENCG',
+                    'at' => now()->toIso8601String(),
+                    'note' => '',
+                ],
+            ],
+            'media_docs' => [],
             'external_guests' => array_values($validated['external_guests'] ?? []),
             'poster_url' => null,
             'poster_status' => 'none',
@@ -1138,6 +1151,25 @@ class ClubCommunicationController extends Controller
                     ]);
                     $act['status'] = 'completed';
                 }
+                if (isset($validated['status']) || ! empty($validated['is_archived'])) {
+                    $hist = is_array($act['status_history'] ?? null) ? $act['status_history'] : [];
+                    $newSt = (string) ($act['status'] ?? 'pending');
+                    $histLabels = [
+                        'pending' => 'Remise en attente',
+                        'changes_requested' => 'Complément demandé',
+                        'approved' => 'Approuvée & Autorisée ✓',
+                        'completed' => ! empty($act['is_archived']) ? 'Clôturée & Archivée ✓' : 'Clôturée (Réalisée)',
+                        'rejected' => 'Refusée ✕',
+                    ];
+                    $hist[] = [
+                        'status' => $newSt,
+                        'label' => $histLabels[$newSt] ?? $newSt,
+                        'by' => $request->user()?->name ?? 'Agent Communication',
+                        'at' => now()->toIso8601String(),
+                        'note' => trim((string) ($validated['admin_note'] ?? '')),
+                    ];
+                    $act['status_history'] = $hist;
+                }
                 $act['updated_at'] = now()->toIso8601String();
                 $this->syncActivityRoomBooking($act, $request->user(), (string) ($act['club_name'] ?? 'Club ENCG'));
                 $updated = $act;
@@ -1155,18 +1187,44 @@ class ClubCommunicationController extends Controller
         if (isset($validated['status'])) {
             $statusLabels = [
                 'approved' => 'Activité approuvée ✓',
+                'changes_requested' => 'Complément demandé sur votre activité',
                 'completed' => 'Activité clôturée (Réalisée)',
                 'rejected' => 'Demande d’activité refusée',
                 'pending' => 'Activité en attente',
             ];
+            $labelStr = $statusLabels[$validated['status']] ?? 'Mise à jour activité';
             $this->notifyClubPresident(
                 $store['profiles'],
                 (int) ($updated['club_id'] ?? 0),
                 (string) ($updated['club_name'] ?? 'Votre Club'),
-                $statusLabels[$validated['status']] ?? 'Mise à jour activité',
-                "L'événement « {$updated['title']} » est passé au statut : ".($statusLabels[$validated['status']] ?? $validated['status']).'.',
+                $labelStr,
+                "L'événement « {$updated['title']} » est passé au statut : {$labelStr}.",
                 'club_activity_status'
             );
+
+            // Email officiel Resend au Président (+ copie Vice-Président)
+            $prof = is_array($store['profiles'][(string) ($updated['club_id'] ?? 0)] ?? null)
+                ? $store['profiles'][(string) ($updated['club_id'] ?? 0)]
+                : [];
+            $emails = array_values(array_unique(array_filter([
+                trim((string) ($prof['president_email'] ?? '')),
+                trim((string) ($prof['vice_president_email'] ?? '')),
+            ])));
+            if (! empty($emails) && in_array($validated['status'], ['approved', 'changes_requested', 'rejected', 'completed'], true)) {
+                try {
+                    $frontendUrl = rtrim((string) (config('app.frontend_url') ?: 'https://erp.irsale.fr'), '/');
+                    Mail::to($emails)->send(new ClubActivityDecisionMail(
+                        (string) ($updated['club_name'] ?? 'Club ENCG Fès'),
+                        (string) ($updated['title'] ?? 'Activité'),
+                        (string) $validated['status'],
+                        $labelStr,
+                        (string) ($updated['admin_note'] ?? ''),
+                        $frontendUrl.'/student/mon-club'
+                    ));
+                } catch (\Throwable) {
+                    // Non-blocking email delivery
+                }
+            }
         }
 
         return response()->json([
@@ -1822,6 +1880,7 @@ class ClubCommunicationController extends Controller
         $overview = $this->buildOverviewData($institution);
         $activity = collect($overview['activities'])->firstWhere('id', $activityId);
         abort_if(! $activity, 404, 'Activité introuvable.');
+        abort_if(! in_array($activity['status'] ?? '', ['approved', 'completed'], true), 403, 'L’activité doit être approuvée par l’Agent Communication avant de générer une autorisation officielle.');
 
         $club = collect($overview['clubs'])->firstWhere('id', (int) ($activity['club_id'] ?? 0));
         $ref = 'AUTH-CLUB-'.date('Y').'-'.strtoupper(substr(md5($activityId), 0, 6));
@@ -1851,6 +1910,7 @@ class ClubCommunicationController extends Controller
         $overview = $this->buildOverviewData($institution);
         $activity = collect($overview['activities'])->firstWhere('id', $activityId);
         abort_if(! $activity, 404, 'Activité introuvable.');
+        abort_if(! in_array($activity['status'] ?? '', ['approved', 'completed'], true), 403, 'L’activité doit être approuvée par l’Agent Communication avant de générer une autorisation officielle.');
 
         $club = collect($overview['clubs'])->firstWhere('id', (int) ($activity['club_id'] ?? 0));
         $type = $request->query('type', 'participant') === 'speaker' ? 'speaker' : 'participant';
@@ -1941,6 +2001,7 @@ class ClubCommunicationController extends Controller
         $overview = $this->buildOverviewData($institution);
         $activity = collect($overview['activities'])->firstWhere('id', $activityId);
         abort_if(! $activity, 404, 'Activité introuvable.');
+        abort_if(! in_array($activity['status'] ?? '', ['approved', 'completed'], true), 403, 'L’activité doit être approuvée par l’Agent Communication avant de générer une autorisation officielle.');
 
         $club = collect($overview['clubs'])->firstWhere('id', (int) $activity['club_id']);
         $scope = strtolower(trim((string) $request->query('scope', 'all')));
@@ -3386,6 +3447,7 @@ class ClubCommunicationController extends Controller
         $overview = $this->buildOverviewData($institution);
         $activity = collect($overview['activities'])->firstWhere('id', $activityId);
         abort_if(! $activity, 404, 'Activité introuvable.');
+        abort_if(! in_array($activity['status'] ?? '', ['approved', 'completed'], true), 403, 'L’activité doit être approuvée par l’Agent Communication avant de générer une autorisation officielle.');
 
         $pdf = Pdf::loadView('pdf.club_attendance_list', [
             'activity' => $activity,
@@ -3402,6 +3464,7 @@ class ClubCommunicationController extends Controller
         $overview = $this->buildOverviewData($institution);
         $activity = collect($overview['activities'])->firstWhere('id', $activityId);
         abort_if(! $activity, 404, 'Activité introuvable.');
+        abort_if(! in_array($activity['status'] ?? '', ['approved', 'completed'], true), 403, 'L’activité doit être approuvée par l’Agent Communication avant de générer une autorisation officielle.');
 
         $lines = ["\xEF\xBB\xBFNom Complet;CNE / CIN;Filiere / Organisme;Type;Reference Attestation;Date Pointage"];
         foreach ($activity['attendees'] ?? [] as $att) {
@@ -4275,6 +4338,7 @@ class ClubCommunicationController extends Controller
         $overview = $this->buildOverviewData($institution);
         $activity = collect($overview['activities'])->firstWhere('id', $activityId);
         abort_if(! $activity, 404, 'Activité introuvable.');
+        abort_if(! in_array($activity['status'] ?? '', ['approved', 'completed'], true), 403, 'L’activité doit être approuvée par l’Agent Communication avant de générer une autorisation officielle.');
 
         $club = collect($overview['clubs'])->firstWhere('id', (int) ($activity['club_id'] ?? 0));
         $ref = 'RAP-EVT-'.date('Y').'-'.strtoupper(substr(md5($activityId), 0, 6));
@@ -4495,11 +4559,211 @@ class ClubCommunicationController extends Controller
             'club_annual_program'
         );
 
+        // Email officiel Resend au Président sur la décision du Programme Annuel
+        $progEmail = trim((string) ($target['president_email'] ?? ''));
+        if ($progEmail !== '') {
+            try {
+                $frontendUrl = rtrim((string) (config('app.frontend_url') ?: 'https://erp.irsale.fr'), '/');
+                Mail::to($progEmail)->send(new ClubActivityDecisionMail(
+                    (string) ($target['club_name'] ?? 'Club ENCG Fès'),
+                    'Programme Annuel '.$target['academic_year'],
+                    (string) $validated['decision'],
+                    $statusLabel,
+                    (string) ($target['admin_note'] ?? ''),
+                    $frontendUrl.'/student/mon-club'
+                ));
+            } catch (\Throwable) {
+                // Non-blocking
+            }
+        }
+
         return response()->json([
             'success' => true,
             'message' => $statusLabel,
             'imported_count' => $importedCount,
             'data' => $target,
         ]);
+    }
+
+    /**
+     * Ajouter un support multimédia (PDF/PPT intervenants ou lien Vidéo YouTube/Drive) — Cahier des Charges §4.4 & §5.3.
+     */
+    public function addMediaDoc(Request $request, string $activityId): JsonResponse
+    {
+        $validated = $request->validate([
+            'title' => 'required|string|max:180',
+            'kind' => 'required|in:document,video_link',
+            'video_url' => 'nullable|url|max:500',
+            'file' => 'nullable|file|mimes:pdf,ppt,pptx,doc,docx|max:15360',
+        ]);
+
+        if ($validated['kind'] === 'video_link' && empty($validated['video_url'])) {
+            return response()->json(['success' => false, 'message' => 'Veuillez fournir un lien vidéo valide.'], 422);
+        }
+        if ($validated['kind'] === 'document' && ! $request->hasFile('file')) {
+            return response()->json(['success' => false, 'message' => 'Veuillez sélectionner un fichier PDF, PPT ou Word.'], 422);
+        }
+
+        $institution = Institution::find($request->user()->institution_id ?? 1) ?? Institution::first();
+        $store = $this->getStore($institution);
+        $entry = null;
+
+        foreach ($store['activities'] as &$act) {
+            if ((string) ($act['id'] ?? '') !== $activityId) {
+                continue;
+            }
+            $url = (string) ($validated['video_url'] ?? '');
+            $fileName = '';
+            if ($request->hasFile('file')) {
+                $path = $request->file('file')->store('clubs/media-docs', 'public');
+                $url = Storage::disk('public')->url($path);
+                $fileName = $request->file('file')->getClientOriginalName();
+            }
+            $entry = [
+                'id' => 'doc-'.bin2hex(random_bytes(5)),
+                'title' => trim($validated['title']),
+                'kind' => $validated['kind'],
+                'url' => $url,
+                'file_name' => $fileName,
+                'uploaded_by' => $request->user()?->name ?? 'Club ENCG',
+                'uploaded_at' => now()->toIso8601String(),
+            ];
+            $docs = is_array($act['media_docs'] ?? null) ? $act['media_docs'] : [];
+            $docs[] = $entry;
+            $act['media_docs'] = $docs;
+            $act['updated_at'] = now()->toIso8601String();
+            break;
+        }
+        unset($act);
+
+        if (! $entry) {
+            return response()->json(['success' => false, 'message' => 'Activité introuvable.'], 404);
+        }
+
+        $this->saveStore($institution, $store);
+
+        return response()->json(['success' => true, 'message' => 'Support ajouté au dossier.', 'data' => $entry], 201);
+    }
+
+    public function deleteMediaDoc(Request $request, string $activityId, string $docId): JsonResponse
+    {
+        $institution = Institution::find($request->user()->institution_id ?? 1) ?? Institution::first();
+        $store = $this->getStore($institution);
+        $found = false;
+
+        foreach ($store['activities'] as &$act) {
+            if ((string) ($act['id'] ?? '') === $activityId) {
+                $docs = is_array($act['media_docs'] ?? null) ? $act['media_docs'] : [];
+                $act['media_docs'] = array_values(array_filter($docs, fn ($d) => (string) ($d['id'] ?? '') !== $docId));
+                $found = true;
+                break;
+            }
+        }
+        unset($act);
+
+        if (! $found) {
+            return response()->json(['success' => false, 'message' => 'Activité introuvable.'], 404);
+        }
+
+        $this->saveStore($institution, $store);
+
+        return response()->json(['success' => true, 'message' => 'Support supprimé.']);
+    }
+
+    public function studentMyClubAddMediaDoc(Request $request, string $activityId): JsonResponse
+    {
+        $user = $request->user();
+        $institution = Institution::find($user->institution_id ?? 1) ?? Institution::first();
+        $access = $this->resolveClubBureauAccess($institution, $user);
+        $store = $this->getStore($institution);
+        $act = collect($store['activities'])->firstWhere('id', $activityId);
+        if (! $access || ! in_array($access['role'], ['president', 'vice_president'], true) || ! $act || (int) ($act['club_id'] ?? 0) !== $access['club_id']) {
+            return response()->json(['success' => false, 'message' => 'Accès réservé au bureau du club.'], 403);
+        }
+
+        return $this->addMediaDoc($request, $activityId);
+    }
+
+    public function studentMyClubDeleteMediaDoc(Request $request, string $activityId, string $docId): JsonResponse
+    {
+        $user = $request->user();
+        $institution = Institution::find($user->institution_id ?? 1) ?? Institution::first();
+        $access = $this->resolveClubBureauAccess($institution, $user);
+        $store = $this->getStore($institution);
+        $act = collect($store['activities'])->firstWhere('id', $activityId);
+        if (! $access || ! in_array($access['role'], ['president', 'vice_president'], true) || ! $act || (int) ($act['club_id'] ?? 0) !== $access['club_id']) {
+            return response()->json(['success' => false, 'message' => 'Accès réservé au bureau du club.'], 403);
+        }
+
+        return $this->deleteMediaDoc($request, $activityId, $docId);
+    }
+
+    /**
+     * Permet au Président / Vice-Président d'initier un nouveau fil de discussion vers l'Agent Communication.
+     */
+    public function studentMyClubCreateThread(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $institution = Institution::find($user->institution_id ?? 1) ?? Institution::first();
+        $access = $this->resolveClubBureauAccess($institution, $user);
+        if (! $access || ! in_array($access['role'], ['president', 'vice_president'], true)) {
+            return response()->json(['success' => false, 'message' => 'Accès réservé au Président ou Vice-Président du club.'], 403);
+        }
+
+        $validated = $request->validate([
+            'subject' => 'required|string|max:180',
+            'body' => 'required|string|max:3000',
+            'priority' => 'sometimes|in:normal,urgent',
+        ]);
+
+        $club = Club::findOrFail($access['club_id']);
+        $store = $this->getStore($institution);
+        $roleLabel = $access['role'] === 'president' ? 'Président' : 'Vice-Président';
+
+        $thread = [
+            'id' => 'thr-'.bin2hex(random_bytes(6)),
+            'reply_token' => 'msg-'.bin2hex(random_bytes(8)),
+            'club_id' => $club->id,
+            'club_name' => $club->name,
+            'subject' => trim($validated['subject']),
+            'kind' => 'message',
+            'priority' => $validated['priority'] ?? 'normal',
+            'deadline' => null,
+            'form_fields' => [],
+            'form_answers' => [],
+            'status' => 'replied',
+            'messages' => [
+                [
+                    'id' => 'm-'.bin2hex(random_bytes(5)),
+                    'sender_type' => 'club',
+                    'sender_name' => ($user->name ?: 'Président')." ({$roleLabel})",
+                    'body' => trim($validated['body']),
+                    'created_at' => now()->toIso8601String(),
+                ],
+            ],
+            'created_at' => now()->toIso8601String(),
+            'updated_at' => now()->toIso8601String(),
+        ];
+
+        array_unshift($store['threads'], $thread);
+        $this->saveStore($institution, $store);
+
+        // Notifier immédiatement tous les Agents Communication
+        $agents = User::whereHas('roles', fn ($q) => $q->whereIn('name', ['communication-clubs', 'admin', 'super-admin', 'director']))->get();
+        if ($agents->isNotEmpty()) {
+            Notification::send($agents, new ClubCommunicationAgentNotification(
+                "Nouveau message de {$club->name}",
+                $thread['subject'].' — '.Str::limit($validated['body'], 110),
+                $club->name,
+                'club_message',
+                '/dashboard'
+            ));
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Message envoyé au Service Communication !',
+            'data' => $thread,
+        ], 201);
     }
 }

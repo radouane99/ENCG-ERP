@@ -74,12 +74,32 @@ export function NotificationBell() {
 
           toast.info(title, {
             description: message,
+            duration: 7000,
             action: targetUrl ? {
               label: t('view'),
               onClick: () => navigate(targetUrl)
             } : undefined
           });
           void showNativePwaNotification(title, message, targetUrl);
+          // Trigger instant live refresh on open Club / Communication views (zero F5)
+          window.dispatchEvent(new CustomEvent('encg:club-realtime-update', { detail: latestUnread }));
+          // Subtle non-intrusive chime
+          try {
+            const Ctx = window.AudioContext || (window as any).webkitAudioContext;
+            if (Ctx) {
+              const ctx = new Ctx();
+              const osc = ctx.createOscillator();
+              const gain = ctx.createGain();
+              osc.type = 'sine';
+              osc.frequency.setValueAtTime(784, ctx.currentTime);
+              gain.gain.setValueAtTime(0.04, ctx.currentTime);
+              gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.18);
+              osc.connect(gain);
+              gain.connect(ctx.destination);
+              osc.start();
+              osc.stop(ctx.currentTime + 0.18);
+            }
+          } catch { /* ignore audio policy */ }
         }
       }
 
@@ -95,7 +115,7 @@ export function NotificationBell() {
     fetchNotifications(false);
     const interval = setInterval(() => {
       fetchNotifications(true);
-    }, 30000);
+    }, 8000);
     return () => clearInterval(interval);
   }, [fetchNotifications]);
 
