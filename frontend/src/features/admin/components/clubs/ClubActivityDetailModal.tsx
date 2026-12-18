@@ -7,7 +7,7 @@ import {
 } from 'lucide-react';
 import api from '@shared/lib/api';
 import { toast } from 'sonner';
-import { ClubActivity, ClubLogistics, ExternalGuest } from './ClubTypes';
+import { ClubActivity, ClubLogistics, ExternalGuest, Phase2Checklist, Phase3Bilan } from './ClubTypes';
 import { openPdfBlobSafe } from './openPdfBlobSafe';
 
 interface Props {
@@ -17,13 +17,44 @@ interface Props {
   onRefresh: () => Promise<void>;
 }
 
-type ModalTab = 'bilan' | 'logistics' | 'poster' | 'qr' | 'finance';
+type ModalTab = 'bilan' | 'logistics' | 'poster' | 'qr' | 'cloture' | 'finance';
 
 export const ClubActivityDetailModal: React.FC<Props> = ({ activity, mode = 'agent', onClose, onRefresh }) => {
   const isAgent = mode === 'agent';
   const apiPrefix = isAgent ? '/clubs/communication/activities' : '/student/clubs/my-club/activities';
   const [tab, setTab] = useState<ModalTab>('bilan');
   const [saving, setSaving] = useState(false);
+
+  // Phase 1 extended fields (Google Form & Cahier des Charges)
+  const [theme, setTheme] = useState(activity.theme || '');
+  const [objectives, setObjectives] = useState(activity.objectives || '');
+  const [supervisorName, setSupervisorName] = useState(activity.supervisor_name || '');
+  const [targetAudience, setTargetAudience] = useState(activity.target_audience || '');
+  const [durationLabel, setDurationLabel] = useState(activity.duration_label || '');
+  const [expectedImpact, setExpectedImpact] = useState(activity.expected_impact || '');
+
+  // Phase 2 live operational checklist & incidents
+  const [phase2Checklist, setPhase2Checklist] = useState<Phase2Checklist>({
+    accueil: Boolean(activity.phase2_checklist?.accueil),
+    ouverture: Boolean(activity.phase2_checklist?.ouverture),
+    interventions: Boolean(activity.phase2_checklist?.interventions),
+    ateliers: Boolean(activity.phase2_checklist?.ateliers),
+    qa: Boolean(activity.phase2_checklist?.qa),
+    cloture: Boolean(activity.phase2_checklist?.cloture),
+  });
+  const [phase2Incidents, setPhase2Incidents] = useState(activity.phase2_incidents || '');
+
+  // Phase 3 post-event closure & archiving
+  const [phase3Bilan, setPhase3Bilan] = useState<Phase3Bilan>({
+    actual_date: activity.phase3_bilan?.actual_date || activity.event_date || '',
+    actual_participants: activity.phase3_bilan?.actual_participants || activity.participants_count || activity.checked_in_count || 0,
+    results_obtained: activity.phase3_bilan?.results_obtained || '',
+    difficulties: activity.phase3_bilan?.difficulties || '',
+    recommendations: activity.phase3_bilan?.recommendations || '',
+    evaluation_score: activity.phase3_bilan?.evaluation_score || 0,
+    archived_at: activity.phase3_bilan?.archived_at || null,
+  });
+  const [isArchived, setIsArchived] = useState(Boolean(activity.is_archived));
 
   // Bilan state
   const [status, setStatus] = useState(activity.status);
@@ -74,6 +105,12 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, mode = 'age
     setSaving(true);
     try {
       const payload: Record<string, unknown> = {
+        theme,
+        objectives,
+        supervisor_name: supervisorName,
+        target_audience: targetAudience,
+        duration_label: durationLabel,
+        expected_impact: expectedImpact,
         participants_count: participantsCount,
         external_guests_count: externalGuestsCount,
         speakers,
@@ -83,10 +120,49 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, mode = 'age
         payload.admin_note = adminNote;
       }
       await api.patch(`${apiPrefix}/${activity.id}`, payload);
-      toast.success('Bilan et intervenants mis à jour.');
+      toast.success('Fiche Phase 1 (Avant) et intervenants mis à jour.');
       await onRefresh();
     } catch {
-      toast.error('Erreur lors de la sauvegarde du bilan.');
+      toast.error('Erreur lors de la sauvegarde.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleSavePhase2 = async () => {
+    setSaving(true);
+    try {
+      await api.patch(`${apiPrefix}/${activity.id}`, {
+        phase2_checklist: phase2Checklist,
+        phase2_incidents: phase2Incidents,
+      });
+      toast.success('Suivi opérationnel Phase 2 (Pendant) enregistré.');
+      await onRefresh();
+    } catch {
+      toast.error('Erreur lors de la sauvegarde du suivi opérationnel.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleSavePhase3 = async (archiveNow = false) => {
+    setSaving(true);
+    try {
+      const nextArchived = archiveNow ? true : isArchived;
+      const payload: Record<string, unknown> = {
+        phase3_bilan: phase3Bilan,
+        participants_count: phase3Bilan.actual_participants || participantsCount,
+        is_archived: nextArchived,
+      };
+      if (archiveNow && isAgent) {
+        payload.status = 'completed';
+      }
+      await api.patch(`${apiPrefix}/${activity.id}`, payload);
+      if (archiveNow) setIsArchived(true);
+      toast.success(archiveNow ? 'Événement clôturé et archivé officiellement !' : 'Fiche de clôture Phase 3 enregistrée.');
+      await onRefresh();
+    } catch {
+      toast.error('Erreur lors de la sauvegarde de la clôture.');
     } finally {
       setSaving(false);
     }
@@ -326,6 +402,14 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, mode = 'age
             )}
             <button
               type="button"
+              onClick={() => void openAuthPdf(`${apiPrefix}/${activity.id}/post-report-pdf`, 'Rapport Post-Evenement')}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-white text-xs font-extrabold transition"
+              title="Générer le Rapport Post-Événement Officiel PDF (9 sections)"
+            >
+              <Award className="w-3.5 h-3.5" /> Rapport PDF
+            </button>
+            <button
+              type="button"
               onClick={() => void openAuthPdf(`${apiPrefix}/${activity.id}/authorization-pdf`, 'Autorisation')}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-[#0c2340] text-xs font-extrabold transition"
             >
@@ -337,14 +421,55 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, mode = 'age
           </div>
         </div>
 
+        {/* 3-Phase Lifecycle Progress Strip */}
+        <div className="grid grid-cols-3 gap-1.5 px-4 py-2 bg-slate-100/80 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold">
+          <button
+            type="button"
+            onClick={() => setTab('bilan')}
+            className={`px-2.5 py-1.5 rounded-xl text-left transition flex items-center gap-2 ${
+              ['bilan', 'logistics', 'poster'].includes(tab)
+                ? 'bg-[#0c2340] text-amber-300 shadow-xs'
+                : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50'
+            }`}
+          >
+            <span className="w-5 h-5 rounded-full bg-amber-400 text-[#0c2340] flex items-center justify-center text-[10px] font-black shrink-0">1</span>
+            <span className="truncate">AVANT : Planification</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab('qr')}
+            className={`px-2.5 py-1.5 rounded-xl text-left transition flex items-center gap-2 ${
+              tab === 'qr'
+                ? 'bg-[#0c2340] text-amber-300 shadow-xs'
+                : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50'
+            }`}
+          >
+            <span className="w-5 h-5 rounded-full bg-sky-500 text-white flex items-center justify-center text-[10px] font-black shrink-0">2</span>
+            <span className="truncate">PENDANT : QR &amp; Direct</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab('cloture')}
+            className={`px-2.5 py-1.5 rounded-xl text-left transition flex items-center gap-2 ${
+              ['cloture', 'finance'].includes(tab)
+                ? 'bg-[#0c2340] text-amber-300 shadow-xs'
+                : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50'
+            }`}
+          >
+            <span className="w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center text-[10px] font-black shrink-0">3</span>
+            <span className="truncate">APRÈS : Bilan &amp; Archive</span>
+          </button>
+        </div>
+
         {/* Sub-tabs */}
         <div className="flex overflow-x-auto border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/50 px-3 pt-2 gap-1">
           {[
-            { id: 'bilan' as ModalTab, label: 'Bilan & Intervenants', icon: Users },
-            { id: 'logistics' as ModalTab, label: 'Logistique & Sécurité', icon: ClipboardList },
-            { id: 'poster' as ModalTab, label: 'Affiche & Charte', icon: ImageIcon },
-            { id: 'qr' as ModalTab, label: `QR Présence (${activity.checked_in_count})`, icon: QrCode },
-            { id: 'finance' as ModalTab, label: `Dépenses & Photos (${activity.photos_count})`, icon: DollarSign },
+            { id: 'bilan' as ModalTab, label: '1. Fiche & Intervenants', icon: Users },
+            { id: 'logistics' as ModalTab, label: '1. Logistique & Com', icon: ClipboardList },
+            { id: 'poster' as ModalTab, label: '1. Affiche & Charte', icon: ImageIcon },
+            { id: 'qr' as ModalTab, label: `2. QR & Déroulement (${activity.checked_in_count})`, icon: QrCode },
+            { id: 'cloture' as ModalTab, label: isArchived ? '3. Clôture (Archivé ✓)' : '3. Clôture & Rapport', icon: Award },
+            { id: 'finance' as ModalTab, label: `3. Dépenses & Photos (${activity.photos_count})`, icon: DollarSign },
           ].map((t) => {
             const Icon = t.icon;
             return (
@@ -379,6 +504,7 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, mode = 'age
                     className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm font-semibold disabled:opacity-60"
                   >
                     <option value="pending">En attente validation</option>
+                    <option value="changes_requested">En attente de complément</option>
                     <option value="approved">Approuvée / Autorisée</option>
                     <option value="completed">Réalisée (Clôturée)</option>
                     <option value="rejected">Refusée</option>
@@ -403,6 +529,73 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, mode = 'age
                     onChange={(e) => setExternalGuestsCount(Number(e.target.value))}
                     className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm"
                   />
+                </div>
+              </div>
+
+              {/* Phase 1 Fiche détaillée (Google Form + Cahier des Charges) */}
+              <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 p-4 space-y-3">
+                <div className="text-xs font-extrabold uppercase tracking-wider text-[#0c2340] dark:text-amber-300">
+                  Phase 1 — Fiche Descriptive &amp; Pédagogique
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Thème de l’activité</label>
+                    <input
+                      value={theme}
+                      onChange={(e) => setTheme(e.target.value)}
+                      placeholder="Ex: Transformation digitale & entrepreneuriat"
+                      className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Enseignant Encadrant / Responsable</label>
+                    <input
+                      value={supervisorName}
+                      onChange={(e) => setSupervisorName(e.target.value)}
+                      placeholder="Ex: Pr. Nom Prénom"
+                      className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Public Cible</label>
+                    <input
+                      value={targetAudience}
+                      onChange={(e) => setTargetAudience(e.target.value)}
+                      placeholder="Ex: Étudiants ENCG S1-S10, Lauréats, Entreprises"
+                      className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Durée de l’activité</label>
+                    <input
+                      value={durationLabel}
+                      onChange={(e) => setDurationLabel(e.target.value)}
+                      placeholder="Ex: Demi-journée (4h) / 2 jours"
+                      className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs"
+                    />
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Objectifs de l’activité</label>
+                    <textarea
+                      rows={2}
+                      value={objectives}
+                      onChange={(e) => setObjectives(e.target.value)}
+                      placeholder="Objectifs pédagogiques, professionnels ou sociaux..."
+                      className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Impact &amp; Résultats attendus</label>
+                    <textarea
+                      rows={2}
+                      value={expectedImpact}
+                      onChange={(e) => setExpectedImpact(e.target.value)}
+                      placeholder="Impact social, soft-skills, rayonnement ENCG..."
+                      className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs"
+                    />
+                  </div>
                 </div>
               </div>
 
@@ -1230,6 +1423,183 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, mode = 'age
                     ))}
                   </div>
                 )}
+              </div>
+            </div>
+          )}
+
+          {/* TAB CLOTURE: PHASE 2 DEROULEMENT + PHASE 3 CLOTURE, RAPPORT PDF & ARCHIVAGE */}
+          {tab === 'cloture' && (
+            <div className="space-y-5">
+              {/* Phase 2 Live Checklist */}
+              <div className="rounded-xl border border-sky-200 dark:border-sky-900/60 bg-sky-50/50 dark:bg-sky-950/20 p-4 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="text-xs font-extrabold uppercase tracking-wider text-sky-900 dark:text-sky-300">
+                    Phase 2 — Suivi du Déroulement &amp; Incidents
+                  </div>
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={() => void handleSavePhase2()}
+                    className="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-bold disabled:opacity-50"
+                  >
+                    Enregistrer Phase 2
+                  </button>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  {([
+                    ['accueil', 'Accueil & Enregistrement'],
+                    ['ouverture', 'Allocutions d’ouverture'],
+                    ['interventions', 'Interventions & Conférences'],
+                    ['ateliers', 'Ateliers & Panels'],
+                    ['qa', 'Questions-Réponses'],
+                    ['cloture', 'Clôture officielle'],
+                  ] as [keyof Phase2Checklist, string][]).map(([key, label]) => (
+                    <label
+                      key={key}
+                      className={`flex items-center gap-2 p-2.5 rounded-xl border text-xs font-semibold cursor-pointer ${
+                        phase2Checklist[key]
+                          ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200'
+                          : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={phase2Checklist[key]}
+                        onChange={(e) => setPhase2Checklist((prev) => ({ ...prev, [key]: e.target.checked }))}
+                        className="accent-emerald-600 w-4 h-4"
+                      />
+                      <span>{label}</span>
+                    </label>
+                  ))}
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">
+                    Incidents / Ajustements logistiques signalés pendant l’événement
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={phase2Incidents}
+                    onChange={(e) => setPhase2Incidents(e.target.value)}
+                    placeholder="Aucun incident, ou préciser retard intervenant, ajustement technique..."
+                    className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs"
+                  />
+                </div>
+              </div>
+
+              {/* Phase 3 Official Closure & Archiving */}
+              <div className="rounded-xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/40 dark:bg-emerald-950/20 p-4 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div className="text-xs font-extrabold uppercase tracking-wider text-emerald-900 dark:text-emerald-300">
+                      Phase 3 — Fiche de Clôture, Rapport Post-Événement &amp; Archivage Numérique
+                    </div>
+                    <p className="text-[11px] text-slate-500 mt-0.5">
+                      Ces informations alimentent automatiquement le Rapport Post-Événement Officiel (PDF 9 sections) et les Archives du Club.
+                    </p>
+                  </div>
+                  {isArchived && (
+                    <span className="px-2.5 py-1 rounded-full bg-emerald-600 text-white text-[10px] font-extrabold uppercase">
+                      ✓ Archivé officiellement
+                    </span>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Date effective de réalisation</label>
+                    <input
+                      type="date"
+                      value={phase3Bilan.actual_date}
+                      onChange={(e) => setPhase3Bilan((p) => ({ ...p, actual_date: e.target.value }))}
+                      className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Nombre réel de participants</label>
+                    <input
+                      type="number"
+                      min={0}
+                      value={phase3Bilan.actual_participants}
+                      onChange={(e) => setPhase3Bilan((p) => ({ ...p, actual_participants: Number(e.target.value) }))}
+                      className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Note d’évaluation globale (/5)</label>
+                    <input
+                      type="number"
+                      min={0}
+                      max={5}
+                      step={0.5}
+                      value={phase3Bilan.evaluation_score}
+                      onChange={(e) => setPhase3Bilan((p) => ({ ...p, evaluation_score: Number(e.target.value) }))}
+                      className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-3">
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Résultats obtenus &amp; Impact réel</label>
+                    <textarea
+                      rows={2}
+                      value={phase3Bilan.results_obtained}
+                      onChange={(e) => setPhase3Bilan((p) => ({ ...p, results_obtained: e.target.value }))}
+                      placeholder="Retombées pédagogiques, conventions, participation, visibilité médiatique..."
+                      className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs"
+                    />
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Difficultés rencontrées</label>
+                      <textarea
+                        rows={2}
+                        value={phase3Bilan.difficulties}
+                        onChange={(e) => setPhase3Bilan((p) => ({ ...p, difficulties: e.target.value }))}
+                        placeholder="Contraintes logistiques, délais, financement..."
+                        className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Recommandations &amp; Perspectives</label>
+                      <textarea
+                        rows={2}
+                        value={phase3Bilan.recommendations}
+                        onChange={(e) => setPhase3Bilan((p) => ({ ...p, recommendations: e.target.value }))}
+                        placeholder="Pistes d’amélioration pour la prochaine édition..."
+                        className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2.5 pt-2 border-t border-emerald-200/70 dark:border-emerald-900/50">
+                  <button
+                    type="button"
+                    onClick={() => void openAuthPdf(`${apiPrefix}/${activity.id}/post-report-pdf`, 'Rapport Post-Evenement')}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0c2340] hover:bg-[#163366] text-amber-300 text-xs font-extrabold transition"
+                  >
+                    <Download className="w-3.5 h-3.5" /> Télécharger Rapport Post-Événement (PDF)
+                  </button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={saving}
+                      onClick={() => void handleSavePhase3(false)}
+                      className="px-4 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 disabled:opacity-50"
+                    >
+                      Enregistrer le Bilan
+                    </button>
+                    <button
+                      type="button"
+                      disabled={saving}
+                      onClick={() => void handleSavePhase3(true)}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold disabled:opacity-50"
+                    >
+                      <CheckCircle2 className="w-3.5 h-3.5" /> {isArchived ? 'Mettre à jour l’Archive' : 'Clôturer & Archiver le Dossier'}
+                    </button>
+                  </div>
+                </div>
               </div>
             </div>
           )}

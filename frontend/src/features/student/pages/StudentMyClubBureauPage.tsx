@@ -9,9 +9,10 @@ import api from '@shared/lib/api';
 import { toast } from 'sonner';
 import { ClubActivityDetailModal } from '@features/admin/components/clubs/ClubActivityDetailModal';
 import { ClubSelect } from '@features/admin/components/clubs/ClubSelect';
+import { ClubAnnualProgramTab } from '../components/ClubAnnualProgramTab';
 import {
   CLUB_GENRES,
-  type CampusRoom, type ClubActivity, type ClubApplication, type ClubBureauMember,
+  type CampusRoom, type ClubActivity, type ClubAnnualProgram, type ClubApplication, type ClubBureauMember,
   type ClubCreationRequest, type ClubEquipmentItem, type ClubMessageThread,
   type ClubPassationRequest, type ClubStat,
 } from '@features/admin/components/clubs/ClubTypes';
@@ -28,6 +29,7 @@ interface MyClubPayload {
   equipment?: ClubEquipmentItem[];
   my_creation_requests?: ClubCreationRequest[];
   passation_requests?: ClubPassationRequest[];
+  annual_programs?: ClubAnnualProgram[];
   campus_rooms?: CampusRoom[];
 }
 
@@ -58,6 +60,12 @@ const ACTIVITY_STATUS_META: Record<
     dotCls: 'bg-amber-500 animate-pulse',
     borderCls: 'border-t-4 border-t-amber-400',
   },
+  changes_requested: {
+    label: 'Complément demandé',
+    badgeCls: 'bg-orange-100 text-orange-900 border border-orange-300 dark:bg-orange-950/60 dark:text-orange-200 dark:border-orange-700',
+    dotCls: 'bg-orange-500 animate-pulse',
+    borderCls: 'border-t-4 border-t-orange-400',
+  },
   approved: {
     label: 'Approuvée / Autorisée ✓',
     badgeCls: 'bg-sky-100 text-sky-900 border border-sky-300 dark:bg-sky-950/60 dark:text-sky-200 dark:border-sky-700',
@@ -81,7 +89,7 @@ const ACTIVITY_STATUS_META: Record<
 export const StudentMyClubBureauPage: React.FC = () => {
   const [data, setData] = useState<MyClubPayload | null>(null);
   const [loading, setLoading] = useState(true);
-  const [tab, setTab] = useState<'activities' | 'messages' | 'bureau' | 'design' | 'passation' | 'applications'>('activities');
+  const [tab, setTab] = useState<'activities' | 'annual_program' | 'messages' | 'bureau' | 'design' | 'passation' | 'applications'>('activities');
   const [selectedActivityId, setSelectedActivityId] = useState<string | null>(null);
   const [showNewAct, setShowNewAct] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -421,6 +429,7 @@ export const StudentMyClubBureauPage: React.FC = () => {
       <div className="flex flex-wrap gap-2">
         {[
           { id: 'activities' as const, label: `Mes Activités & Affiches (${activities.length})`, icon: Calendar },
+          { id: 'annual_program' as const, label: `Programme Annuel (${(data.annual_programs || []).length})`, icon: ClipboardList },
           { id: 'messages' as const, label: `Messages & Formulaires Agent (${threads.length})`, icon: MessageSquare },
           { id: 'bureau' as const, label: `Bureau Exécutif (${bureauList.length})`, icon: Users },
           { id: 'design' as const, label: 'Design Certificat & Cachet', icon: Palette },
@@ -524,6 +533,16 @@ export const StudentMyClubBureauPage: React.FC = () => {
             );
           })}
         </div>
+      )}
+
+      {/* TAB ANNUAL PROGRAM (NATIVE GOOGLE FORM) */}
+      {tab === 'annual_program' && (
+        <ClubAnnualProgramTab
+          club={club}
+          programs={data.annual_programs || []}
+          canManage={Boolean(canManageOps)}
+          onRefresh={loadMyClub}
+        />
       )}
 
       {/* TAB 2: MESSAGES & FORMS */}

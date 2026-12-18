@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Notifications\ClubCommunicationAgentNotification;
 use App\Notifications\ClubStudentNotification;
 use App\Notifications\NewClubActivityAdminNotification;
+use App\Services\Documents\OfficialPdfFactory;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -49,6 +50,7 @@ class ClubCommunicationController extends Controller
             'award_votes' => is_array($store['award_votes'] ?? null) ? $store['award_votes'] : [],
             'creation_requests' => is_array($store['creation_requests'] ?? null) ? $store['creation_requests'] : [],
             'passation_requests' => is_array($store['passation_requests'] ?? null) ? $store['passation_requests'] : [],
+            'annual_programs' => is_array($store['annual_programs'] ?? null) ? $store['annual_programs'] : [],
         ];
     }
 
@@ -66,12 +68,45 @@ class ClubCommunicationController extends Controller
             'sono' => false,
             'micros_count' => 0,
             'projector' => false,
+            'visio' => false,
             'podium' => false,
             'tables_count' => 0,
             'chairs_count' => 0,
             'banners' => false,
             'coffee_break' => false,
+            'transport_hosting' => false,
+            'photo_video_coverage' => false,
+            'comm_poster' => false,
+            'comm_social_media' => false,
+            'comm_press_release' => false,
+            'comm_invitation' => false,
+            'comm_media_coverage' => false,
             'notes' => '',
+        ];
+    }
+
+    private function defaultPhase2Checklist(): array
+    {
+        return [
+            'accueil' => false,
+            'ouverture' => false,
+            'interventions' => false,
+            'ateliers' => false,
+            'qa' => false,
+            'cloture' => false,
+        ];
+    }
+
+    private function defaultPhase3Bilan(): array
+    {
+        return [
+            'actual_date' => '',
+            'actual_participants' => 0,
+            'results_obtained' => '',
+            'difficulties' => '',
+            'recommendations' => '',
+            'evaluation_score' => 0,
+            'archived_at' => null,
         ];
     }
 
@@ -376,17 +411,37 @@ class ClubCommunicationController extends Controller
                 ? round(array_reduce($feedbacks, fn (float $s, $f) => $s + (float) ($f['rating'] ?? 0), 0.0) / count($feedbacks), 1)
                 : 0.0;
             $logistics = array_merge($this->defaultLogistics(), is_array($act['logistics'] ?? null) ? $act['logistics'] : []);
+            $phase2Checklist = array_merge($this->defaultPhase2Checklist(), is_array($act['phase2_checklist'] ?? null) ? $act['phase2_checklist'] : []);
+            $phase3Bilan = array_merge($this->defaultPhase3Bilan(), is_array($act['phase3_bilan'] ?? null) ? $act['phase3_bilan'] : []);
             $externalGuests = is_array($act['external_guests'] ?? null) ? $act['external_guests'] : [];
             $token = (string) ($act['checkin_token'] ?? '');
+            $statusStr = (string) ($act['status'] ?? 'pending');
+            $isArchived = (bool) ($act['is_archived'] ?? ($statusStr === 'completed' && ! empty($phase3Bilan['archived_at'])));
+            $lifecyclePhase = ($statusStr === 'completed' || $isArchived)
+                ? 'apres'
+                : ($statusStr === 'approved' ? 'pendant' : 'avant');
 
             return array_merge($act, [
                 'club_name' => $club?->name ?? ($act['club_name'] ?? 'Club ENCG'),
                 'club_category' => $prof['genre'] ?? ($club?->category ?? 'Associatif'),
                 'club_logo_url' => $prof['logo_url'] ?? ($club?->logo_url ?? null),
                 'club_slogan' => $prof['slogan'] ?? '',
+                'theme' => (string) ($act['theme'] ?? ''),
+                'objectives' => (string) ($act['objectives'] ?? ''),
+                'supervisor_name' => (string) ($act['supervisor_name'] ?? ''),
+                'target_audience' => (string) ($act['target_audience'] ?? ''),
+                'duration_label' => (string) ($act['duration_label'] ?? ''),
+                'expected_impact' => (string) ($act['expected_impact'] ?? ''),
+                'has_sponsors' => (bool) ($act['has_sponsors'] ?? (! empty($act['sponsors']))),
+                'program_schedule' => is_array($act['program_schedule'] ?? null) ? $act['program_schedule'] : [],
                 'start_time' => $act['start_time'] ?? '14:00',
                 'end_time' => $act['end_time'] ?? '18:00',
                 'logistics' => $logistics,
+                'phase2_checklist' => $phase2Checklist,
+                'phase2_incidents' => (string) ($act['phase2_incidents'] ?? ''),
+                'phase3_bilan' => $phase3Bilan,
+                'is_archived' => $isArchived,
+                'lifecycle_phase' => $lifecyclePhase,
                 'external_guests' => $externalGuests,
                 'poster_url' => $act['poster_url'] ?? null,
                 'poster_status' => $act['poster_status'] ?? (! empty($act['poster_url']) ? 'pending_review' : 'none'),
@@ -624,6 +679,9 @@ class ClubCommunicationController extends Controller
             $campusRooms = [];
         }
 
+        $annualPrograms = array_values(is_array($store['annual_programs'] ?? null) ? $store['annual_programs'] : []);
+        $kpiPendingAnnualPrograms = count(array_filter($annualPrograms, fn ($ap) => ($ap['status'] ?? 'pending') === 'pending'));
+
         return [
             'kpis' => [
                 'active_clubs' => count(array_filter($rankedClubs, fn ($c) => $c['is_active'])),
@@ -631,6 +689,7 @@ class ClubCommunicationController extends Controller
                 'total_activities' => count($enrichedActivities),
                 'pending_requests' => $kpiPending,
                 'completed_activities' => $kpiCompleted,
+                'archived_activities' => count(array_filter($enrichedActivities, fn ($a) => ! empty($a['is_archived']) || ($a['status'] ?? '') === 'completed')),
                 'total_participants' => $kpiTotalParticipants,
                 'total_budget_dh' => round($kpiTotalBudget, 2),
                 'total_spent_dh' => round($kpiTotalSpent, 2),
@@ -646,6 +705,7 @@ class ClubCommunicationController extends Controller
                 'total_award_votes' => count($awardVotes),
                 'pending_creation_requests_count' => $kpiPendingCreations,
                 'pending_passation_requests_count' => $kpiPendingPassations,
+                'pending_annual_programs_count' => $kpiPendingAnnualPrograms,
             ],
             'clubs' => $rankedClubs,
             'activities' => $enrichedActivities,
@@ -656,6 +716,7 @@ class ClubCommunicationController extends Controller
             'equipment' => $equipment,
             'creation_requests' => $creationRequests,
             'passation_requests' => $passationRequests,
+            'annual_programs' => $annualPrograms,
             'campus_rooms' => $campusRooms,
             'selected_academic_year' => $selectedAcYear,
             'available_years' => $availableYears,
@@ -907,6 +968,14 @@ class ClubCommunicationController extends Controller
         $validated = $request->validate([
             'club_id' => 'required|integer|exists:clubs,id',
             'title' => 'required|string|max:200',
+            'theme' => 'nullable|string|max:250',
+            'objectives' => 'nullable|string|max:1500',
+            'supervisor_name' => 'nullable|string|max:160',
+            'target_audience' => 'nullable|string|max:200',
+            'duration_label' => 'nullable|string|max:80',
+            'expected_impact' => 'nullable|string|max:1000',
+            'has_sponsors' => 'nullable|boolean',
+            'program_schedule' => 'nullable|array|max:30',
             'type' => 'required|string|max:60',
             'event_date' => 'required|date',
             'start_time' => 'nullable|string|max:10',
@@ -921,6 +990,8 @@ class ClubCommunicationController extends Controller
             'speakers.*.name' => 'required_with:speakers|string|max:120',
             'speakers.*.role' => 'nullable|string|max:140',
             'speakers.*.organization' => 'nullable|string|max:140',
+            'speakers.*.country' => 'nullable|string|max:80',
+            'speakers.*.affiliation' => 'nullable|string|max:160',
             'sponsors' => 'nullable|string|max:500',
             'logistics' => 'nullable|array',
             'external_guests' => 'nullable|array|max:100',
@@ -928,7 +999,7 @@ class ClubCommunicationController extends Controller
             'external_guests.*.cin' => 'nullable|string|max:30',
             'external_guests.*.organization' => 'nullable|string|max:140',
             'external_guests.*.vehicle_plate' => 'nullable|string|max:40',
-            'status' => 'sometimes|in:pending,approved,completed,rejected',
+            'status' => 'sometimes|in:pending,changes_requested,approved,completed,rejected',
         ]);
 
         $institution = Institution::find($request->user()->institution_id ?? 1) ?? Institution::first();
@@ -945,6 +1016,14 @@ class ClubCommunicationController extends Controller
             'club_id' => $club->id,
             'club_name' => $club->name,
             'title' => trim($validated['title']),
+            'theme' => trim((string) ($validated['theme'] ?? '')),
+            'objectives' => trim((string) ($validated['objectives'] ?? '')),
+            'supervisor_name' => trim((string) ($validated['supervisor_name'] ?? '')),
+            'target_audience' => trim((string) ($validated['target_audience'] ?? '')),
+            'duration_label' => trim((string) ($validated['duration_label'] ?? '')),
+            'expected_impact' => trim((string) ($validated['expected_impact'] ?? '')),
+            'has_sponsors' => (bool) ($validated['has_sponsors'] ?? (! empty($validated['sponsors']))),
+            'program_schedule' => array_values($validated['program_schedule'] ?? []),
             'type' => trim($validated['type']),
             'event_date' => $validated['event_date'],
             'start_time' => trim((string) ($validated['start_time'] ?? '14:00')),
@@ -958,6 +1037,10 @@ class ClubCommunicationController extends Controller
             'speakers' => array_values($validated['speakers'] ?? []),
             'sponsors' => trim((string) ($validated['sponsors'] ?? '')),
             'logistics' => array_merge($this->defaultLogistics(), is_array($validated['logistics'] ?? null) ? $validated['logistics'] : []),
+            'phase2_checklist' => $this->defaultPhase2Checklist(),
+            'phase2_incidents' => '',
+            'phase3_bilan' => $this->defaultPhase3Bilan(),
+            'is_archived' => false,
             'external_guests' => array_values($validated['external_guests'] ?? []),
             'poster_url' => null,
             'poster_status' => 'none',
@@ -996,7 +1079,15 @@ class ClubCommunicationController extends Controller
     public function updateActivity(Request $request, string $activityId): JsonResponse
     {
         $validated = $request->validate([
-            'status' => 'sometimes|in:pending,approved,completed,rejected',
+            'status' => 'sometimes|in:pending,changes_requested,approved,completed,rejected',
+            'theme' => 'sometimes|nullable|string|max:250',
+            'objectives' => 'sometimes|nullable|string|max:1500',
+            'supervisor_name' => 'sometimes|nullable|string|max:160',
+            'target_audience' => 'sometimes|nullable|string|max:200',
+            'duration_label' => 'sometimes|nullable|string|max:80',
+            'expected_impact' => 'sometimes|nullable|string|max:1000',
+            'has_sponsors' => 'sometimes|boolean',
+            'program_schedule' => 'sometimes|array|max:30',
             'participants_count' => 'sometimes|integer|min:0|max:10000',
             'external_guests_count' => 'sometimes|integer|min:0|max:5000',
             'estimated_budget_dh' => 'sometimes|numeric|min:0|max:2000000',
@@ -1004,6 +1095,8 @@ class ClubCommunicationController extends Controller
             'speakers.*.name' => 'required_with:speakers|string|max:120',
             'speakers.*.role' => 'nullable|string|max:140',
             'speakers.*.organization' => 'nullable|string|max:140',
+            'speakers.*.country' => 'nullable|string|max:80',
+            'speakers.*.affiliation' => 'nullable|string|max:160',
             'sponsors' => 'sometimes|nullable|string|max:500',
             'admin_note' => 'sometimes|nullable|string|max:1000',
             'location' => 'sometimes|string|max:160',
@@ -1011,6 +1104,10 @@ class ClubCommunicationController extends Controller
             'start_time' => 'sometimes|string|max:10',
             'end_time' => 'sometimes|string|max:10',
             'logistics' => 'sometimes|array',
+            'phase2_checklist' => 'sometimes|array',
+            'phase2_incidents' => 'sometimes|nullable|string|max:2000',
+            'phase3_bilan' => 'sometimes|array',
+            'is_archived' => 'sometimes|boolean',
             'external_guests' => 'sometimes|array|max:100',
             'external_guests.*.full_name' => 'required_with:external_guests|string|max:120',
             'external_guests.*.cin' => 'nullable|string|max:30',
@@ -1027,9 +1124,19 @@ class ClubCommunicationController extends Controller
                 foreach ($validated as $k => $v) {
                     if ($k === 'logistics' && is_array($v)) {
                         $act['logistics'] = array_merge($this->defaultLogistics(), is_array($act['logistics'] ?? null) ? $act['logistics'] : [], $v);
+                    } elseif ($k === 'phase2_checklist' && is_array($v)) {
+                        $act['phase2_checklist'] = array_merge($this->defaultPhase2Checklist(), is_array($act['phase2_checklist'] ?? null) ? $act['phase2_checklist'] : [], $v);
+                    } elseif ($k === 'phase3_bilan' && is_array($v)) {
+                        $act['phase3_bilan'] = array_merge($this->defaultPhase3Bilan(), is_array($act['phase3_bilan'] ?? null) ? $act['phase3_bilan'] : [], $v);
                     } else {
                         $act[$k] = $v;
                     }
+                }
+                if (! empty($act['is_archived']) && empty($act['phase3_bilan']['archived_at'])) {
+                    $act['phase3_bilan'] = array_merge($this->defaultPhase3Bilan(), is_array($act['phase3_bilan'] ?? null) ? $act['phase3_bilan'] : [], [
+                        'archived_at' => now()->toIso8601String(),
+                    ]);
+                    $act['status'] = 'completed';
                 }
                 $act['updated_at'] = now()->toIso8601String();
                 $this->syncActivityRoomBooking($act, $request->user(), (string) ($act['club_name'] ?? 'Club ENCG'));
@@ -3613,6 +3720,7 @@ class ClubCommunicationController extends Controller
                 'equipment' => array_values(array_filter($overview['equipment'], fn ($e) => (int) ($e['loaned_club_id'] ?? 0) === $clubId)),
                 'my_creation_requests' => $myCreationRequests,
                 'passation_requests' => array_values(array_filter($overview['passation_requests'] ?? [], fn ($p) => (int) ($p['club_id'] ?? 0) === $clubId)),
+                'annual_programs' => array_values(array_filter($overview['annual_programs'] ?? [], fn ($ap) => (int) ($ap['club_id'] ?? 0) === $clubId)),
                 'campus_rooms' => $overview['campus_rooms'] ?? [],
             ],
         ]);
@@ -4156,5 +4264,242 @@ class ClubCommunicationController extends Controller
         $request->merge(['sender_name' => $request->input('sender_name') ?: ($user->name." ({$roleSuffix})")]);
 
         return $this->publicThreadReply($request, (string) $thr['reply_token']);
+    }
+
+    /**
+     * Rapport Post-Événement Officiel PDF (Cahier des Charges §5.2 — 9 sections, en-tête 3 logos).
+     */
+    public function downloadPostEventReportPdf(Request $request, string $activityId)
+    {
+        $institution = Institution::find($request->user()->institution_id ?? 1) ?? Institution::first();
+        $overview = $this->buildOverviewData($institution);
+        $activity = collect($overview['activities'])->firstWhere('id', $activityId);
+        abort_if(! $activity, 404, 'Activité introuvable.');
+
+        $club = collect($overview['clubs'])->firstWhere('id', (int) ($activity['club_id'] ?? 0));
+        $ref = 'RAP-EVT-'.date('Y').'-'.strtoupper(substr(md5($activityId), 0, 6));
+        $bilan = array_merge($this->defaultPhase3Bilan(), is_array($activity['phase3_bilan'] ?? null) ? $activity['phase3_bilan'] : []);
+
+        $pdf = app(OfficialPdfFactory::class)->make('pdf.club_event_post_report', [
+            'activity' => $activity,
+            'club' => $club,
+            'bilan' => $bilan,
+            'ref' => $ref,
+            'dateIssued' => now()->format('d/m/Y à H:i'),
+        ])->setPaper('a4', 'portrait');
+
+        return $pdf->stream('Rapport_Post_Evenement_'.Str::slug($activity['title'] ?? 'activite').'.pdf');
+    }
+
+    public function studentMyClubPostEventReportPdf(Request $request, string $activityId)
+    {
+        $user = $request->user();
+        $institution = Institution::find($user->institution_id ?? 1) ?? Institution::first();
+        $access = $this->resolveClubBureauAccess($institution, $user);
+        $store = $this->getStore($institution);
+        $act = collect($store['activities'])->firstWhere('id', $activityId);
+        abort_if(! $access || ! $act || (int) ($act['club_id'] ?? 0) !== $access['club_id'], 403, 'Accès non autorisé.');
+
+        return $this->downloadPostEventReportPdf($request, $activityId);
+    }
+
+    /**
+     * Formulaire Natif « Programme Annuel des Activités » (remplacement 100% du Google Form ENCGF).
+     */
+    public function studentMyClubSubmitAnnualProgram(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $institution = Institution::find($user->institution_id ?? 1) ?? Institution::first();
+        $access = $this->resolveClubBureauAccess($institution, $user);
+        if (! $access || ! in_array($access['role'], ['president', 'vice_president'], true)) {
+            return response()->json(['success' => false, 'message' => 'Accès réservé au Président ou Vice-Président du club.'], 403);
+        }
+
+        $validated = $request->validate([
+            'academic_year' => 'required|string|max:20',
+            'club_founded_date' => 'nullable|string|max:40',
+            'club_vocation' => 'nullable|string|max:160',
+            'members_summary' => 'required|string|max:3000',
+            'president_name' => 'required|string|max:140',
+            'president_phone' => 'required|string|max:40',
+            'president_email' => 'required|email|max:160',
+            'planned_activities' => 'required|array|min:1|max:12',
+            'planned_activities.*.title' => 'required|string|max:200',
+            'planned_activities.*.theme' => 'required|string|max:250',
+            'planned_activities.*.type' => 'required|string|max:60',
+            'planned_activities.*.objectives' => 'required|string|max:1500',
+            'planned_activities.*.description' => 'required|string|max:2000',
+            'planned_activities.*.has_sponsors' => 'required|boolean',
+            'planned_activities.*.sponsors' => 'nullable|string|max:500',
+            'planned_activities.*.supervisor_name' => 'nullable|string|max:160',
+            'planned_activities.*.speakers_text' => 'nullable|string|max:1500',
+            'planned_activities.*.event_date' => 'required|date',
+            'planned_activities.*.duration_label' => 'required|string|max:80',
+            'planned_activities.*.target_audience' => 'required|string|max:200',
+            'planned_activities.*.expected_impact' => 'required|string|max:1000',
+            'planned_activities.*.location' => 'nullable|string|max:160',
+        ]);
+
+        $club = Club::findOrFail($access['club_id']);
+        $store = $this->getStore($institution);
+
+        $program = [
+            'id' => 'prog-'.bin2hex(random_bytes(6)),
+            'club_id' => $club->id,
+            'club_name' => $club->name,
+            'academic_year' => trim($validated['academic_year']),
+            'club_founded_date' => trim((string) ($validated['club_founded_date'] ?? '')),
+            'club_vocation' => trim((string) ($validated['club_vocation'] ?? '')),
+            'members_summary' => trim($validated['members_summary']),
+            'president_name' => trim($validated['president_name']),
+            'president_phone' => trim($validated['president_phone']),
+            'president_email' => trim($validated['president_email']),
+            'planned_activities' => array_values($validated['planned_activities']),
+            'status' => 'pending',
+            'admin_note' => '',
+            'imported_activity_ids' => [],
+            'submitted_by_user_id' => $user->id,
+            'created_at' => now()->toIso8601String(),
+            'reviewed_at' => null,
+            'reviewed_by' => null,
+        ];
+
+        array_unshift($store['annual_programs'], $program);
+        $this->saveStore($institution, $store);
+
+        // Notify communication agents
+        $this->notifyCommunicationAgents([
+            'id' => $program['id'],
+            'title' => 'Programme Annuel '.$program['academic_year'].' ('.count($program['planned_activities']).' activités)',
+            'event_date' => $program['planned_activities'][0]['event_date'] ?? now()->format('Y-m-d'),
+            'location' => 'ENCG Fès',
+        ], $club->name);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Programme annuel transmis avec succès au Service Communication ('.count($program['planned_activities']).' activité(s)).',
+            'data' => $program,
+        ], 201);
+    }
+
+    /**
+     * Arbitrage par l'Agent Communication d'un Programme Annuel soumis par un Club.
+     * L'approbation importe automatiquement toutes les activités planifiées dans le Hub !
+     */
+    public function reviewAnnualProgram(Request $request, string $programId): JsonResponse
+    {
+        $validated = $request->validate([
+            'decision' => 'required|in:approved,changes_requested,rejected',
+            'admin_note' => 'nullable|string|max:1000',
+        ]);
+
+        $institution = Institution::find($request->user()->institution_id ?? 1) ?? Institution::first();
+        $store = $this->getStore($institution);
+        $target = null;
+        $importedCount = 0;
+
+        foreach ($store['annual_programs'] as &$prog) {
+            if ((string) ($prog['id'] ?? '') !== $programId) {
+                continue;
+            }
+            $prog['status'] = $validated['decision'];
+            $prog['admin_note'] = trim((string) ($validated['admin_note'] ?? ''));
+            $prog['reviewed_at'] = now()->toIso8601String();
+            $prog['reviewed_by'] = $request->user()?->name ?? 'Agent Communication';
+
+            if ($validated['decision'] === 'approved' && empty($prog['imported_activity_ids'])) {
+                $importedIds = [];
+                foreach ($prog['planned_activities'] ?? [] as $pa) {
+                    $speakers = [];
+                    if (! empty($pa['speakers_text'])) {
+                        $speakers[] = [
+                            'name' => trim((string) $pa['speakers_text']),
+                            'role' => 'Intervenant(s) déclaré(s)',
+                            'organization' => '',
+                            'country' => 'Maroc',
+                        ];
+                    }
+                    $newAct = [
+                        'id' => 'act-'.bin2hex(random_bytes(6)),
+                        'checkin_token' => 'evt-'.bin2hex(random_bytes(8)),
+                        'club_id' => (int) $prog['club_id'],
+                        'club_name' => (string) $prog['club_name'],
+                        'academic_year' => (string) $prog['academic_year'],
+                        'title' => trim((string) ($pa['title'] ?? 'Activité Club')),
+                        'theme' => trim((string) ($pa['theme'] ?? '')),
+                        'type' => trim((string) ($pa['type'] ?? 'Professionnelle')),
+                        'objectives' => trim((string) ($pa['objectives'] ?? '')),
+                        'description' => trim((string) ($pa['description'] ?? '')),
+                        'has_sponsors' => (bool) ($pa['has_sponsors'] ?? false),
+                        'sponsors' => trim((string) ($pa['sponsors'] ?? '')),
+                        'supervisor_name' => trim((string) ($pa['supervisor_name'] ?? '')),
+                        'target_audience' => trim((string) ($pa['target_audience'] ?? '')),
+                        'duration_label' => trim((string) ($pa['duration_label'] ?? '')),
+                        'expected_impact' => trim((string) ($pa['expected_impact'] ?? '')),
+                        'event_date' => (string) ($pa['event_date'] ?? now()->format('Y-m-d')),
+                        'start_time' => '14:00',
+                        'end_time' => '18:00',
+                        'location' => trim((string) ($pa['location'] ?? 'Amphithéâtre A')),
+                        'estimated_budget_dh' => 0,
+                        'expected_participants' => 100,
+                        'participants_count' => 0,
+                        'external_guests_count' => 0,
+                        'speakers' => $speakers,
+                        'program_schedule' => [],
+                        'logistics' => $this->defaultLogistics(),
+                        'phase2_checklist' => $this->defaultPhase2Checklist(),
+                        'phase2_incidents' => '',
+                        'phase3_bilan' => $this->defaultPhase3Bilan(),
+                        'is_archived' => false,
+                        'external_guests' => [],
+                        'poster_url' => null,
+                        'poster_status' => 'none',
+                        'poster_feedback' => '',
+                        'attendees' => [],
+                        'status' => 'approved',
+                        'admin_note' => 'Importé depuis le Programme Annuel '.$prog['academic_year'],
+                        'expenses' => [],
+                        'photos' => [],
+                        'submitted_by' => (string) ($prog['president_name'] ?? 'Président Club'),
+                        'created_at' => now()->toIso8601String(),
+                        'updated_at' => now()->toIso8601String(),
+                    ];
+                    array_unshift($store['activities'], $newAct);
+                    $importedIds[] = $newAct['id'];
+                    $importedCount++;
+                }
+                $prog['imported_activity_ids'] = $importedIds;
+            }
+            $target = $prog;
+            break;
+        }
+        unset($prog);
+
+        if (! $target) {
+            return response()->json(['success' => false, 'message' => 'Programme annuel introuvable.'], 404);
+        }
+
+        $this->saveStore($institution, $store);
+
+        $statusLabel = match ($validated['decision']) {
+            'approved' => "Programme Annuel approuvé ✓ ({$importedCount} activité(s) intégrée(s) au calendrier)",
+            'changes_requested' => 'Complément demandé sur votre Programme Annuel',
+            default => 'Programme Annuel refusé',
+        };
+        $this->notifyClubPresident(
+            $store['profiles'],
+            (int) $target['club_id'],
+            (string) $target['club_name'],
+            $statusLabel,
+            $target['admin_note'] ?: $statusLabel,
+            'club_annual_program'
+        );
+
+        return response()->json([
+            'success' => true,
+            'message' => $statusLabel,
+            'imported_count' => $importedCount,
+            'data' => $target,
+        ]);
     }
 }

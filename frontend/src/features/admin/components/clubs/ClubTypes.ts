@@ -93,6 +93,8 @@ export interface ActivitySpeaker {
   name: string;
   role?: string;
   organization?: string;
+  country?: string;
+  affiliation?: string;
   email?: string;
 }
 
@@ -121,12 +123,76 @@ export interface ClubLogistics {
   sono: boolean;
   micros_count: number;
   projector: boolean;
+  visio?: boolean;
   podium: boolean;
   tables_count: number;
   chairs_count: number;
   banners: boolean;
   coffee_break: boolean;
+  transport_hosting?: boolean;
+  photo_video_coverage?: boolean;
+  comm_poster?: boolean;
+  comm_social_media?: boolean;
+  comm_press_release?: boolean;
+  comm_invitation?: boolean;
+  comm_media_coverage?: boolean;
   notes: string;
+}
+
+export interface Phase2Checklist {
+  accueil: boolean;
+  ouverture: boolean;
+  interventions: boolean;
+  ateliers: boolean;
+  qa: boolean;
+  cloture: boolean;
+}
+
+export interface Phase3Bilan {
+  actual_date: string;
+  actual_participants: number;
+  results_obtained: string;
+  difficulties: string;
+  recommendations: string;
+  evaluation_score: number;
+  archived_at: string | null;
+}
+
+export interface PlannedActivityItem {
+  title: string;
+  theme: string;
+  type: string;
+  objectives: string;
+  description: string;
+  has_sponsors: boolean;
+  sponsors?: string;
+  supervisor_name?: string;
+  speakers_text?: string;
+  event_date: string;
+  duration_label: string;
+  target_audience: string;
+  expected_impact: string;
+  location?: string;
+}
+
+export interface ClubAnnualProgram {
+  id: string;
+  club_id: number;
+  club_name: string;
+  academic_year: string;
+  club_founded_date?: string;
+  club_vocation?: string;
+  members_summary: string;
+  president_name: string;
+  president_phone: string;
+  president_email: string;
+  planned_activities: PlannedActivityItem[];
+  status: 'pending' | 'approved' | 'changes_requested' | 'rejected';
+  admin_note?: string;
+  imported_activity_ids?: string[];
+  created_at: string;
+  reviewed_at?: string | null;
+  reviewed_by?: string | null;
 }
 
 export interface ExternalGuest {
@@ -154,6 +220,15 @@ export interface ClubActivity {
   club_logo_url?: string | null;
   club_slogan?: string;
   title: string;
+  theme?: string;
+  objectives?: string;
+  supervisor_name?: string;
+  target_audience?: string;
+  duration_label?: string;
+  expected_impact?: string;
+  has_sponsors?: boolean;
+  program_schedule?: { time: string; title: string; speaker?: string }[];
+  academic_year?: string;
   type: string;
   event_date: string;
   start_time: string;
@@ -167,6 +242,11 @@ export interface ClubActivity {
   speakers: ActivitySpeaker[];
   sponsors: string;
   logistics: ClubLogistics;
+  phase2_checklist?: Phase2Checklist;
+  phase2_incidents?: string;
+  phase3_bilan?: Phase3Bilan;
+  is_archived?: boolean;
+  lifecycle_phase?: 'avant' | 'pendant' | 'apres';
   external_guests: ExternalGuest[];
   poster_url: string | null;
   poster_status: 'none' | 'pending_review' | 'approved' | 'changes_requested';
@@ -177,7 +257,7 @@ export interface ClubActivity {
   checked_in_count: number;
   avg_rating: number;
   feedback_count: number;
-  status: 'pending' | 'approved' | 'completed' | 'rejected';
+  status: 'pending' | 'changes_requested' | 'approved' | 'completed' | 'rejected';
   admin_note?: string;
   expenses: ActivityExpense[];
   total_spent_dh: number;
@@ -287,6 +367,7 @@ export interface HubOverview {
     total_activities: number;
     pending_requests: number;
     completed_activities: number;
+    archived_activities?: number;
     total_participants: number;
     total_budget_dh: number;
     total_spent_dh: number;
@@ -302,6 +383,7 @@ export interface HubOverview {
     total_award_votes: number;
     pending_creation_requests_count?: number;
     pending_passation_requests_count?: number;
+    pending_annual_programs_count?: number;
   };
   clubs: ClubStat[];
   activities: ClubActivity[];
@@ -312,6 +394,7 @@ export interface HubOverview {
   equipment: ClubEquipmentItem[];
   creation_requests?: ClubCreationRequest[];
   passation_requests?: ClubPassationRequest[];
+  annual_programs?: ClubAnnualProgram[];
   campus_rooms?: CampusRoom[];
   selected_academic_year?: string;
   available_years?: string[];

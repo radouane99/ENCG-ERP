@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  AlertTriangle, Award, Briefcase, Calendar, Camera, Crown, DollarSign,
+  AlertTriangle, Archive, Award, Briefcase, Calendar, Camera, ClipboardList, Crown, DollarSign,
   Download, FileSpreadsheet, FileText, MapPin, MessageSquare, Package, Plus, QrCode, RefreshCw,
   Sparkles, Star, Trophy, Users, Wallet, X,
 } from 'lucide-react';
@@ -16,11 +16,14 @@ import { ClubGrowthPassationTab } from '../components/clubs/ClubGrowthPassationT
 import { ClubMessagingTab } from '../components/clubs/ClubMessagingTab';
 import { ClubEquipmentAndBadgesTab } from '../components/clubs/ClubEquipmentAndBadgesTab';
 import { ClubGovernanceCreationsTab } from '../components/clubs/ClubGovernanceCreationsTab';
+import { ClubArchivesTab } from '../components/clubs/ClubArchivesTab';
+import { ClubAnnualProgramsTab } from '../components/clubs/ClubAnnualProgramsTab';
 
-type HubTab = 'ranking' | 'governance' | 'identity' | 'activities' | 'calendar' | 'budgets' | 'growth' | 'messages' | 'equipment';
+type HubTab = 'ranking' | 'governance' | 'identity' | 'activities' | 'annual_programs' | 'archives' | 'calendar' | 'budgets' | 'growth' | 'messages' | 'equipment';
 
 const STATUS_BADGE: Record<ClubActivity['status'], { label: string; cls: string }> = {
   pending: { label: 'En attente', cls: 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200' },
+  changes_requested: { label: 'Complément demandé', cls: 'bg-orange-100 text-orange-800 dark:bg-orange-900/40 dark:text-orange-200' },
   approved: { label: 'Approuvée', cls: 'bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-200' },
   completed: { label: 'Réalisée', cls: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200' },
   rejected: { label: 'Refusée', cls: 'bg-rose-100 text-rose-800 dark:bg-rose-900/40 dark:text-rose-200' },
@@ -475,6 +478,24 @@ export const AdminClubCommunicationHubPage: React.FC<{ initialTab?: HubTab }> = 
                 ? 'bg-amber-400 text-[#0c2340] animate-pulse'
                 : 'bg-sky-100 text-sky-800 dark:bg-sky-900/50 dark:text-sky-200',
             },
+            {
+              id: 'annual_programs' as HubTab,
+              label: 'Programmes Annuels',
+              icon: ClipboardList,
+              badge: (kpis?.pending_annual_programs_count ?? 0) > 0
+                ? `${kpis?.pending_annual_programs_count} nouveau`
+                : ((data?.annual_programs?.length ?? 0) > 0 ? String(data?.annual_programs?.length) : null),
+              badgeCls: (kpis?.pending_annual_programs_count ?? 0) > 0
+                ? 'bg-amber-400 text-[#0c2340] animate-pulse'
+                : 'bg-indigo-100 text-indigo-800 dark:bg-indigo-900/50 dark:text-indigo-200',
+            },
+            {
+              id: 'archives' as HubTab,
+              label: 'Archives par Club',
+              icon: Archive,
+              badge: String(kpis?.archived_activities ?? kpis?.completed_activities ?? 0),
+              badgeCls: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-200',
+            },
             { id: 'calendar' as HubTab, label: 'Calendrier Campus', icon: Calendar, badge: (kpis?.conflicts_count ?? 0) > 0 ? `⚠ ${kpis?.conflicts_count}` : null, badgeCls: 'bg-rose-500 text-white' },
             { id: 'budgets' as HubTab, label: 'Budgets & Dépenses', icon: DollarSign, badge: null, badgeCls: '' },
             { id: 'messages' as HubTab, label: 'Messagerie & Forms', icon: MessageSquare, badge: (kpis?.replied_threads_count ?? 0) > 0 ? `${kpis?.replied_threads_count}✓` : null, badgeCls: 'bg-emerald-500 text-white' },
@@ -849,6 +870,24 @@ export const AdminClubCommunicationHubPage: React.FC<{ initialTab?: HubTab }> = 
           equipment={data?.equipment || []}
           totalVotes={kpis?.total_award_votes ?? 0}
           onRefresh={loadOverview}
+        />
+      )}
+
+      {/* TAB 9: PROGRAMMES ANNUELS (EX-GOOGLE FORM) */}
+      {activeTab === 'annual_programs' && (
+        <ClubAnnualProgramsTab
+          programs={data?.annual_programs || []}
+          onRefresh={loadOverview}
+        />
+      )}
+
+      {/* TAB 10: ARCHIVES NUMÉRIQUES PAR CLUB (RECHERCHE MULTICRITÈRE) */}
+      {activeTab === 'archives' && (
+        <ClubArchivesTab
+          clubs={data?.clubs || []}
+          activities={data?.activities || []}
+          availableYears={data?.available_years || ['2026/2027']}
+          onSelectActivity={(id) => setSelectedActivityId(id)}
         />
       )}
 
