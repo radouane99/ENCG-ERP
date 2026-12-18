@@ -4499,13 +4499,13 @@ const { data: aiAuditData } = useQuery({
 
           {/* Rattrapage Saving action bar — only in rattrapage tab, only for R students */}
           {session === 'rattrapage' && (
-            <div className="mt-8 flex justify-between items-center print:hidden">
+            <div className="mt-6 flex flex-col sm:flex-row sm:justify-between items-stretch sm:items-center gap-2.5 print:hidden">
               <Button
                 type="button"
                 onClick={handleGenerateEligibilities}
                 disabled={isGeneratingEligibilities || Boolean(pvData?.is_rattrapage_locked)}
                 variant="outline"
-                className="border-amber-300 text-amber-700 hover:bg-amber-50 rounded-xl flex items-center gap-2 text-xs font-bold"
+                className="w-full sm:w-auto justify-center border-amber-300 text-amber-700 hover:bg-amber-50 rounded-xl flex items-center gap-2 text-xs font-bold"
               >
                 {isGeneratingEligibilities ? <Spinner className="text-amber-600" /> : '🔄'}
                 Générer / Actualiser les éligibilités Rattrapage
@@ -4513,7 +4513,7 @@ const { data: aiAuditData } = useQuery({
               <Button
                 type="submit"
                 disabled={saveMutation.isPending || Boolean(pvData?.is_rattrapage_locked)}
-                className="bg-amber-600 text-white hover:bg-amber-700 rounded-xl flex items-center gap-2 text-xs font-bold disabled:opacity-50 disabled:cursor-not-allowed"
+                className="w-full sm:w-auto justify-center bg-amber-600 text-white hover:bg-amber-700 rounded-xl flex items-center gap-2 text-xs font-bold disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {saveMutation.isPending ? <Spinner className="text-white" /> : <Save className="w-4 h-4" />}
                 {pvData?.is_rattrapage_locked ? 'Saisie Verrouillée 🔒' : 'Enregistrer les notes de Rattrapage'}
@@ -4564,7 +4564,7 @@ const { data: aiAuditData } = useQuery({
 
         {/* Digital Certification SHA-256 Seal Footer */}
         {pvData.signature && pvData.signature.digital_seal && (
-          <div className="mt-6 pt-3 border-t border-border flex justify-between items-center text-[8px] font-mono text-muted-foreground">
+          <div className="mt-6 pt-3 border-t border-border flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 text-[8px] font-mono text-muted-foreground">
             <div className="flex items-center gap-3">
               <QRCodeSVG
                 value={`${window.location.origin}/verify-pv?seal=${pvData.signature.digital_seal}`}
