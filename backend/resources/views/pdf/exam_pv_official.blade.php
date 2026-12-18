@@ -109,7 +109,7 @@
 </head>
 <body>
 
-    <table class="header-table">
+    <table class="header-table encg-official-header">
         <tr>
             <td style="width: 20%;">
                 <img src="{{ public_path('logo-encg.png') }}" style="max-height: 55px;" alt="ENCG Fès">

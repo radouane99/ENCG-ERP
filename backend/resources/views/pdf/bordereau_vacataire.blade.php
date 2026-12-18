@@ -155,7 +155,7 @@
     <!-- Header -->
     <table class="header-table">
         <tr>
-            <td class="header-logo">
+            <td class="header-logo encg-official-header">
                 @if(!empty($logoBase64))
                     <img src="{{ $logoBase64 }}" alt="Logo ENCG Fès" />
                 @endif

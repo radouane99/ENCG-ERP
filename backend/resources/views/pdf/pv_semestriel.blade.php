@@ -396,7 +396,7 @@
     <!-- 🏛️ Official Institutional Header -->
     <table class="inst-header-table">
         <tr>
-            <td class="inst-logo-cell">
+            <td class="inst-logo-cell encg-official-header">
                 @if(!empty($logoBase64))
                     <img src="{{ $logoBase64 }}" alt="Logo ENCG Fès">
                 @else

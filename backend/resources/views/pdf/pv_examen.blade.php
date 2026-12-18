@@ -208,7 +208,7 @@
                     Ministère de l'Enseignement Supérieur,<br>
                     de la Recherche Scientifique et de l'Innovation
                 </td>
-                <td class="header-center">
+                <td class="header-center encg-official-header">
                     @if(!empty($logoBase64))
                         <img src="{{ $logoBase64 }}" alt="Logo ENCG Fès">
                     @endif
@@ -441,7 +441,7 @@
 
         <div class="outer-frame" style="border-color: #991b1b;">
             <!-- Header Page 2 -->
-            <table class="header-table" style="border-bottom-color: #991b1b;">
+            <table class="header-table encg-official-header" style="border-bottom-color: #991b1b;">
                 <tr>
                     <td class="header-left">
                         ROYAUME DU MAROC<br>

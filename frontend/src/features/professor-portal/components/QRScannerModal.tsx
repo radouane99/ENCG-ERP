@@ -45,6 +45,7 @@ interface Props {
     filiere_code?: string
     module_id?: number
     group_id?: number
+    group_ids?: number[]
     date?: string
   }
 }
@@ -69,6 +70,7 @@ interface StudentRosterItem {
   name: string
   cne: string
   apogee?: string
+  group_code?: string
   absence_count?: number
   version?: number; status: Status
 }
@@ -216,14 +218,19 @@ export function QRScannerModal({ isOpen, onClose, sessionId, sessionData, attend
     queryFn: () => api.get('/professor/attendance/context').then(r => r.data.data.schedules as Schedule[]),
   })
 
-  // Fetch student roster for active attendance session
+  // Fetch student roster for active attendance session (supports multi-group merged amphi sessions)
   const roster = useQuery({
-    queryKey: ['attendance-session-students', activeId],
+    queryKey: ['attendance-session-students', activeId, sessionData?.group_ids?.join(',') ?? ''],
     enabled: isOpen && !!activeId,
-    queryFn: () =>
-      api
-        .get('/professor/attendance/students', { params: { attendance_session_id: activeId } })
-        .then(r => r.data.data as StudentRosterItem[]),
+    queryFn: () => {
+      const params: Record<string, string | number> = { attendance_session_id: activeId as number }
+      if (sessionData?.group_ids && sessionData.group_ids.length > 1) {
+        params.group_ids = sessionData.group_ids.join(',')
+      }
+      return api
+        .get('/professor/attendance/students', { params })
+        .then(r => r.data.data as StudentRosterItem[])
+    },
   })
 
   // Reset state on close or when sessionData changes
@@ -922,6 +929,11 @@ export function QRScannerModal({ isOpen, onClose, sessionId, sessionData, attend
                             <p className="font-bold text-xs text-foreground dark:text-white truncate">
                               {student.name}
                             </p>
+                            {student.group_code && ((sessionData?.group_ids?.length ?? 0) > 1 || (roster.data && new Set(roster.data.map(s => s.group_code).filter(Boolean)).size > 1)) && (
+                              <span className="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-primary/10 text-primary dark:bg-blue-950/70 dark:text-blue-300 border border-primary/20 dark:border-blue-800/60 shrink-0">
+                                {student.group_code}
+                              </span>
+                            )}
                             {student.absence_count !== undefined && student.absence_count >= 2 && (
                               <span
                                 className={`px-2 py-0.5 rounded-full text-[10px] font-black tracking-wider uppercase inline-flex items-center gap-1 ${

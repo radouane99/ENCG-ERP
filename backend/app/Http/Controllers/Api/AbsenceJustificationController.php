@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AbsenceJustification;
 use App\Models\AcademicYear;
 use App\Models\Attendance;
+use App\Models\ResitEligibility;
 use App\Notifications\SystemNotification;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -153,12 +154,16 @@ class AbsenceJustificationController extends Controller
         $validated = $request->validate([
             'status' => 'required|in:approved,rejected',
             'rejection_reason' => 'required_if:status,rejected|nullable|string|min:3|max:500',
+            'authorize_resit' => 'sometimes|boolean',
         ]);
 
-        DB::transaction(function () use ($absenceJustification, $validated, $request) {
+        $resitAuthorized = false;
+
+        DB::transaction(function () use ($absenceJustification, $validated, $request, &$resitAuthorized) {
             $absenceJustification = AbsenceJustification::whereKey($absenceJustification->id)->lockForUpdate()->firstOrFail();
             $attendance = Attendance::whereKey($absenceJustification->attendance_id)->where('student_id', $absenceJustification->student_id)->lockForUpdate()->firstOrFail();
-            abort_if(AcademicYear::whereKey($attendance->attendanceSession->academic_year_id)->value('is_locked'), 409, 'Année académique verrouillée.');
+            $session = $attendance->attendanceSession;
+            abort_if(AcademicYear::whereKey($session?->academic_year_id)->value('is_locked'), 409, 'Année académique verrouillée.');
             $absenceJustification->update([
                 'status' => $validated['status'],
                 'rejection_reason' => $validated['rejection_reason'] ?? null,
@@ -168,7 +173,32 @@ class AbsenceJustificationController extends Controller
 
             // Marquer la présence comme justifiée si approuvé
             $attendance->update(['is_justified' => $validated['status'] === 'approved']);
-            activity()->causedBy($request->user())->performedOn($absenceJustification)->withProperties(['status' => $validated['status'], 'attendance_id' => $attendance->id])->log('absence_justification_reviewed');
+
+            // Raccourci Scolarité : autoriser officiellement le Rattrapage (ABJ -> R) sur le module concerné
+            if ($validated['status'] === 'approved' && ! empty($validated['authorize_resit']) && $session?->module_id) {
+                $yearId = $session->academic_year_id ?: AcademicYear::where('is_current', true)->value('id');
+                ResitEligibility::updateOrCreate(
+                    [
+                        'student_id' => $absenceJustification->student_id,
+                        'module_id' => $session->module_id,
+                        'academic_year_id' => $yearId,
+                    ],
+                    [
+                        'is_eligible' => true,
+                        'status' => 'Accordé',
+                        'reason' => 'Absence examen justifiée (Certificat médical validé #'.$absenceJustification->id.')',
+                        'decided_by' => $request->user()->id,
+                        'decided_at' => now(),
+                    ]
+                );
+                $resitAuthorized = true;
+            }
+
+            activity()->causedBy($request->user())->performedOn($absenceJustification)->withProperties([
+                'status' => $validated['status'],
+                'attendance_id' => $attendance->id,
+                'authorize_resit' => $resitAuthorized,
+            ])->log('absence_justification_reviewed');
         });
 
         // Notifier l'étudiant
@@ -176,6 +206,9 @@ class AbsenceJustificationController extends Controller
         if ($studentUser) {
             $statusText = $validated['status'] === 'approved' ? 'approuvé' : 'rejeté';
             $message = "Votre justificatif d'absence a été {$statusText}.";
+            if ($resitAuthorized) {
+                $message .= ' Votre autorisation de passage en session de rattrapage (ABJ) a été accordée.';
+            }
             if ($validated['status'] === 'rejected' && ! empty($validated['rejection_reason'])) {
                 $message .= " Motif : {$validated['rejection_reason']}";
             }
@@ -190,8 +223,11 @@ class AbsenceJustificationController extends Controller
         return response()->json([
             'success' => true,
             'message' => $validated['status'] === 'approved'
-                ? 'Justificatif approuvé avec succès.'
+                ? ($resitAuthorized
+                    ? 'Justificatif approuvé et autorisation de Rattrapage (ABJ → R) enregistrée.'
+                    : 'Justificatif approuvé avec succès.')
                 : 'Justificatif rejeté.',
+            'resit_authorized' => $resitAuthorized,
             'data' => $absenceJustification->fresh(),
         ]);
     }

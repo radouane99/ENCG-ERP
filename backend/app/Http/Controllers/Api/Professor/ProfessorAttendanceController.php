@@ -170,7 +170,39 @@ class ProfessorAttendanceController extends Controller
             $group = Group::findOrFail($data['group_id']);
         }
         app(ClassroomAccessService::class)->authorize($request->user(), $module, $group, write: true);
-        $students = app(ClassroomRosterService::class)->students($group, $request->user()->institution_id)->with('user')->get()->sortBy(fn ($s) => $s->user->name);
+
+        // Support multi-group merged amphi sessions (e.g. CM with G1 + G2 on the same slot)
+        $extraGroupIds = [];
+        if ($request->filled('group_ids')) {
+            $rawIds = is_array($request->input('group_ids'))
+                ? $request->input('group_ids')
+                : explode(',', (string) $request->input('group_ids'));
+            $extraGroupIds = array_values(array_unique(array_filter(array_map('intval', $rawIds), fn ($id) => $id > 0 && $id !== (int) $group->id)));
+        }
+
+        $rosterService = app(ClassroomRosterService::class);
+        $students = $rosterService->students($group, $request->user()->institution_id)->with('user')->get();
+        $groupLabelsByStudent = [];
+        foreach ($students as $st) {
+            $groupLabelsByStudent[$st->id] = $group->code ?? $group->name;
+        }
+
+        if (! empty($extraGroupIds)) {
+            $extraGroups = Group::whereIn('id', $extraGroupIds)->get();
+            foreach ($extraGroups as $eg) {
+                app(ClassroomAccessService::class)->authorize($request->user(), $module, $eg, write: true);
+                $extraStudents = $rosterService->students($eg, $request->user()->institution_id)->with('user')->get();
+                foreach ($extraStudents as $st) {
+                    if (! isset($groupLabelsByStudent[$st->id])) {
+                        $groupLabelsByStudent[$st->id] = $eg->code ?? $eg->name;
+                    }
+                }
+                $students = $students->concat($extraStudents);
+            }
+            $students = $students->unique('id');
+        }
+
+        $students = $students->sortBy(fn ($s) => $s->user->name)->values();
         $records = $session ? Attendance::where('attendance_session_id', $session->id)->get()->keyBy('student_id') : collect();
 
         // Calcul des alertes d'assiduité officielles ENCG Fès (2 abs = warning, >= 3 abs = risque d'exclusion)
@@ -188,6 +220,7 @@ class ProfessorAttendanceController extends Controller
                 'name' => $s->user->name,
                 'cne' => $s->cne,
                 'apogee' => $s->student_number,
+                'group_code' => $groupLabelsByStudent[$s->id] ?? ($group->code ?? $group->name),
                 'status' => $records[$s->id]->status ?? 'absent',
                 'absence_count' => (int) ($absenceCounts[$s->id] ?? 0),
                 'version' => (int) ($records[$s->id]->version ?? 0),

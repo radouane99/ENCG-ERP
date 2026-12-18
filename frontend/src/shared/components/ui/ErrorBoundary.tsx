@@ -41,10 +41,13 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   componentDidCatch(error: Error, errorInfo: ErrorInfo): void {
     this.setState({ errorInfo });
 
-    // Auto-recover from stale chunks or dynamic import failures during dev/deployment
+    // Auto-recover from stale chunks, dynamic import failures, or Vite re-optimized React dep mismatch
+    const errMsg = error?.message ?? '';
     const isChunkLoadFailed =
-      error?.message?.includes('Failed to fetch dynamically imported module') ||
-      error?.message?.includes('Importing a module script failed');
+      errMsg.includes('Failed to fetch dynamically imported module') ||
+      errMsg.includes('Importing a module script failed') ||
+      errMsg.includes('Outdated Optimize Dep') ||
+      /Cannot read properties of null \(reading 'use(Callback|State|Context|Ref|Effect|Memo)'\)/.test(errMsg);
 
     if (isChunkLoadFailed) {
       const storageKey = 'vite_chunk_reload_' + window.location.pathname;

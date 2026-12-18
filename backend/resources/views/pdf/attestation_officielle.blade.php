@@ -94,7 +94,7 @@
 
     <div class="watermark">DOCUMENT OFFICIEL — SCOLARITÉ ENCG FÈS</div>
 
-    <table class="header-table">
+    <table class="header-table encg-official-header">
         <tr>
             <td style="width: 25%;">
                 <img src="{{ public_path('logo-encg.png') }}" style="max-height: 60px;" alt="ENCG Fès">

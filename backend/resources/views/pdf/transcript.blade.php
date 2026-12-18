@@ -74,7 +74,7 @@
       </td>
       <td style="width:30%; text-align:center;">
         @if(!empty($logoBase64))
-          <img src="{{ $logoBase64 }}" alt="ENCG Logo" style="height:44px; margin-bottom:4px;" />
+          <img class="encg-official-header" src="{{ $logoBase64 }}" alt="ENCG Logo" style="height:44px; margin-bottom:4px;" />
         @endif
         <div class="institution">ENCG Fès</div>
         <div class="address">Route d'Imouzzer, Fès 30000, Maroc</div>

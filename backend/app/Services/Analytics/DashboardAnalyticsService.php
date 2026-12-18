@@ -418,16 +418,74 @@ class DashboardAnalyticsService
 
             $assignedHoursTotal = (int) $assignedFromPivot->sum('assigned_hours');
 
-            $completedSessionsCount = 0;
-            if (Schema::hasColumn('attendance_sessions', 'professor_id')) {
-                $completedSessionsCount = (int) DB::table('attendance_sessions')
-                    ->where('professor_id', $profId)
+            $completedSessionsHours = 0.0;
+            if (Schema::hasTable('attendance_sessions') && Schema::hasColumn('attendance_sessions', 'professor_id')) {
+                $completedRows = DB::table('attendance_sessions')
+                    ->where(function ($q) use ($profId, $userId) {
+                        $q->where('professor_id', $profId)->orWhere('professor_id', $userId);
+                    })
                     ->where('status', 'completed')
-                    ->count();
+                    ->select('session_date', 'start_time', 'end_time', 'module_id')
+                    ->get();
+
+                // Dédupliquer les séances simultanées (ex: G1 + G2 sur le même créneau horaire = 1 séance physique)
+                $seenSessionKeys = [];
+                foreach ($completedRows as $sess) {
+                    $sDate = (string) ($sess->session_date ?? '');
+                    $sStart = $sess->start_time ? date('H:i', strtotime((string) $sess->start_time)) : '';
+                    $sEnd = $sess->end_time ? date('H:i', strtotime((string) $sess->end_time)) : '';
+                    $key = implode('|', [$sDate, $sStart, $sEnd, (int) ($sess->module_id ?? 0)]);
+                    if (isset($seenSessionKeys[$key])) {
+                        continue;
+                    }
+                    $seenSessionKeys[$key] = true;
+
+                    if ($sStart !== '' && $sEnd !== '') {
+                        $diffMin = abs((strtotime($sEnd) - strtotime($sStart)) / 60);
+                        $completedSessionsHours += $diffMin > 0 ? ($diffMin / 60) : 2.0;
+                    } else {
+                        $completedSessionsHours += 2.0;
+                    }
+                }
             }
-            $statutoryDone = $completedSessionsCount > 0
-                ? $completedSessionsCount * 2
-                : $assignedHoursTotal;
+
+            // Calcul prévisionnel dédupliqué depuis l'emploi du temps (14 semaines) si aucune séance clôturée
+            $deduplicatedScheduleSemesterHours = 0.0;
+            if ($completedSessionsHours <= 0 && Schema::hasTable('schedules')) {
+                $schedRowsForHours = DB::table('schedules')
+                    ->where(function ($q) {
+                        $q->where('is_active', true)->orWhereNull('is_active');
+                    })
+                    ->where(function ($q) use ($profId, $userId) {
+                        $q->where('professor_id', $profId)->orWhere('professor_id', $userId);
+                    })
+                    ->select('day_of_week', 'start_time', 'end_time', 'module_id', 'session_type')
+                    ->get();
+
+                $seenSchedKeys = [];
+                $weeklyMinutes = 0;
+                foreach ($schedRowsForHours as $sr) {
+                    $sStart = date('H:i', strtotime((string) $sr->start_time));
+                    $sEnd = date('H:i', strtotime((string) $sr->end_time));
+                    $slotKey = implode('|', [
+                        (int) $sr->day_of_week,
+                        $sStart,
+                        $sEnd,
+                        (int) $sr->module_id,
+                        strtoupper((string) ($sr->session_type ?? 'CM')),
+                    ]);
+                    if (isset($seenSchedKeys[$slotKey])) {
+                        continue;
+                    }
+                    $seenSchedKeys[$slotKey] = true;
+                    $weeklyMinutes += abs((strtotime($sEnd) - strtotime($sStart)) / 60);
+                }
+                $deduplicatedScheduleSemesterHours = round(($weeklyMinutes / 60) * 14);
+            }
+
+            $statutoryDone = $completedSessionsHours > 0
+                ? (int) round($completedSessionsHours)
+                : ($deduplicatedScheduleSemesterHours > 0 ? (int) $deduplicatedScheduleSemesterHours : $assignedHoursTotal);
 
             // 7. Modules List avec Progression & Détails (batch-preloaded — zéro N+1)
             $modules = collect();
@@ -535,13 +593,33 @@ class DashboardAnalyticsService
                     ->limit(12)
                     ->get();
 
-                $nextClasses = $scheduleRows->map(function ($sched) use ($daysMap) {
+                $mergedNextClasses = [];
+                foreach ($scheduleRows as $sched) {
                     $dayName = $daysMap[$sched->day_of_week] ?? 'Jour';
                     $startTime = date('H:i', strtotime($sched->start_time));
                     $endTime = date('H:i', strtotime($sched->end_time));
                     $type = strtoupper($sched->session_type ?? 'CM');
+                    $groupName = $sched->group_name ?? 'Groupe 1';
+                    $slotKey = implode('|', [
+                        (int) $sched->day_of_week,
+                        $startTime,
+                        $endTime,
+                        (int) ($sched->module_id ?? 0),
+                        $type,
+                    ]);
 
-                    return [
+                    if (isset($mergedNextClasses[$slotKey])) {
+                        if (! in_array($groupName, $mergedNextClasses[$slotKey]['_groups'], true)) {
+                            $mergedNextClasses[$slotKey]['_groups'][] = $groupName;
+                            $mergedNextClasses[$slotKey]['group'] = implode(' + ', $mergedNextClasses[$slotKey]['_groups']);
+                        }
+                        if ($sched->group_id && ! in_array((int) $sched->group_id, $mergedNextClasses[$slotKey]['group_ids'], true)) {
+                            $mergedNextClasses[$slotKey]['group_ids'][] = (int) $sched->group_id;
+                        }
+                        continue;
+                    }
+
+                    $mergedNextClasses[$slotKey] = [
                         'session_id' => $sched->id,
                         'title' => $sched->module_name ?? 'Séance Pédagogique',
                         'code' => $sched->module_code ?? $type,
@@ -553,8 +631,10 @@ class DashboardAnalyticsService
                         'full_time' => "{$dayName} {$startTime} - {$endTime}",
                         'location' => $sched->room_name ?? 'Salle ENCG',
                         'room' => $sched->room_name ?? 'Salle ENCG',
-                        'group' => $sched->group_name ?? 'Groupe 1',
+                        'group' => $groupName,
                         'group_id' => $sched->group_id,
+                        'group_ids' => $sched->group_id ? [(int) $sched->group_id] : [],
+                        '_groups' => [$groupName],
                         'session_type' => $type,
                         'filiere_id' => $sched->filiere_id,
                         'filiere_code' => $sched->filiere_code ?? 'TC',
@@ -562,7 +642,13 @@ class DashboardAnalyticsService
                         'semester_number' => $sched->semester_number ?? 1,
                         'semester_label' => 'S'.($sched->semester_number ?? 1),
                     ];
-                })->values()->toArray();
+                }
+
+                $nextClasses = array_values(array_map(function ($item) {
+                    unset($item['_groups']);
+
+                    return $item;
+                }, $mergedNextClasses));
             }
 
             if ((empty($nextClasses)) && $modules->isNotEmpty()) {

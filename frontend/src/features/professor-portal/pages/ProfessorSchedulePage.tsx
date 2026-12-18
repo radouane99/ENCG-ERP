@@ -64,8 +64,15 @@ export default function ProfessorSchedulePage() {
     const [hours, minutes] = time.split(':').map(Number);
     return hours * 60 + minutes;
   };
-  const weeklyHours = activeSessions.reduce((total: number, session: any) =>
-    total + (minutesFromMidnight(session.end_time) - minutesFromMidnight(session.start_time)) / 60, 0);
+  const weeklyHours = (() => {
+    const seenSlots = new Set<string>();
+    return activeSessions.reduce((total: number, session: any) => {
+      const slotKey = `${session.day_of_week}|${String(session.start_time || '').slice(0, 5)}|${String(session.end_time || '').slice(0, 5)}|${session.module_id}`;
+      if (seenSlots.has(slotKey)) return total;
+      seenSlots.add(slotKey);
+      return total + (minutesFromMidnight(session.end_time) - minutesFromMidnight(session.start_time)) / 60;
+    }, 0);
+  })();
   const formattedWeeklyHours = new Intl.NumberFormat(i18n.resolvedLanguage, {
     style: 'unit',
     unit: 'hour',

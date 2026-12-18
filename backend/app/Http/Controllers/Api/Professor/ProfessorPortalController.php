@@ -231,6 +231,9 @@ class ProfessorPortalController extends Controller
             ->get();
 
         // 2. Calcul des heures hebdomadaires réelles et liste des créneaux
+        // Règle académique & paie ENCG Fès :
+        // - Deux groupes réunis sur le MÊME créneau horaire (ex: G1 + G2 en CM à 10h45-12h45) comptent pour UNE seule séance (2h).
+        // - Deux groupes sur deux créneaux distincts (ex: G1 à 08h30-10h30 et G2 à 10h45-12h45) comptent bien pour 2 séances (4h).
         $weeklyMinutes = 0;
         $weeklyScheduleList = [];
         $dayNames = [
@@ -243,29 +246,58 @@ class ProfessorPortalController extends Controller
             7 => 'Dimanche',
         ];
 
+        $deduplicatedSlots = [];
         foreach ($schedules as $s) {
             $start = Carbon::parse($s->start_time);
             $end = Carbon::parse($s->end_time);
+            $slotKey = implode('|', [
+                (int) $s->day_of_week,
+                $start->format('H:i'),
+                $end->format('H:i'),
+                (int) $s->module_id,
+                strtoupper($s->session_type ?? 'CM'),
+            ]);
+
+            $groupName = $s->group->name ?? 'Tous groupes';
+
+            if (isset($deduplicatedSlots[$slotKey])) {
+                if (! in_array($groupName, $deduplicatedSlots[$slotKey]['groups'], true)) {
+                    $deduplicatedSlots[$slotKey]['groups'][] = $groupName;
+                }
+                continue;
+            }
+
             $durationMinutes = abs($end->diffInMinutes($start, false));
             $weeklyMinutes += $durationMinutes;
 
+            $deduplicatedSlots[$slotKey] = [
+                'schedule' => $s,
+                'duration_minutes' => $durationMinutes,
+                'groups' => [$groupName],
+                'start' => $start,
+                'end' => $end,
+            ];
+        }
+
+        foreach ($deduplicatedSlots as $slot) {
+            $s = $slot['schedule'];
             $weeklyScheduleList[] = [
                 'id' => $s->id,
                 'day' => $dayNames[(int) $s->day_of_week] ?? ('Jour '.$s->day_of_week),
-                'time' => $start->format('H:i').' – '.$end->format('H:i'),
+                'time' => $slot['start']->format('H:i').' – '.$slot['end']->format('H:i'),
                 'module' => $s->module->name ?? 'Module Pédagogique',
                 'module_code' => $s->module->code ?? 'MOD',
-                'group' => $s->group->name ?? 'Tous groupes',
+                'group' => implode(' + ', $slot['groups']),
                 'room' => $s->room->name ?? 'Salle non assignée',
                 'type' => strtoupper($s->session_type ?? 'CM'),
-                'duration_hours' => round($durationMinutes / 60, 1),
+                'duration_hours' => round($slot['duration_minutes'] / 60, 1),
             ];
         }
 
         $weeklyHours = round($weeklyMinutes / 60, 1);
 
-        // 3. Répartition par module réel
-        $modulesGrouped = $schedules->groupBy('module_id');
+        // 3. Répartition par module réel (dédupliquée par créneau physique unique)
+        $modulesGrouped = collect($deduplicatedSlots)->pluck('schedule')->groupBy('module_id');
         $modulesBreakdown = [];
         $totalCmHours = 0;
         $totalTdHours = 0;

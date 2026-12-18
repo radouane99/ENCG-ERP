@@ -57,7 +57,8 @@ export default function AdminAbsencesPage() {
 
   // Modals State
   // Modals State
-const [selectedAbsence, setSelectedAbsence] = useState<AbsenceItem | null>(null);
+  const [selectedAbsence, setSelectedAbsence] = useState<AbsenceItem | null>(null);
+  const [authorizeResitOnApprove, setAuthorizeResitOnApprove] = useState(false);
   const [rejectingAbsence, setRejectingAbsence] = useState<AbsenceItem | null>(null);
   const [rejectionReason, setRejectionReason] = useState('');
 
@@ -98,12 +99,17 @@ const [selectedAbsence, setSelectedAbsence] = useState<AbsenceItem | null>(null)
     setPage(1)
   }
 
-  const handleApprove = async (id: number) => {
+  const handleApprove = async (id: number, authorizeResit = false) => {
     toast.loading('Validation du justificatif en cours...')
     try {
-      await absencesApi.updateStatus(id, 'approved')
+      await absencesApi.updateStatus(id, 'approved', undefined, authorizeResit)
       toast.dismiss()
-      toast.success('Justificatif validé : l\'absence est désormais enregistrée comme JUSTIFIÉE !')
+      toast.success(
+        authorizeResit
+          ? 'Justificatif validé + Rattrapage autorisé (ABJ → R) sur le PV du module !'
+          : 'Justificatif validé : l\'absence est désormais enregistrée comme JUSTIFIÉE !'
+      )
+      setAuthorizeResitOnApprove(false)
       fetchJustifications()
       if (selectedAbsence?.id === id) setSelectedAbsence(null)
     } catch {
@@ -839,22 +845,42 @@ const [selectedAbsence, setSelectedAbsence] = useState<AbsenceItem | null>(null)
             </div>
 
             {/* Decision Footer Buttons */}
-            <div className="pt-4 border-t border-border">
+            <div className="pt-4 border-t border-border space-y-3">
               {selectedAbsence.status === 'pending' ? (
-                <div className="flex gap-3 w-full">
-                  <button
-                    onClick={() => handleApprove(selectedAbsence.id)}
-                    className="flex-1 py-3 bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 text-white rounded-xl font-bold text-xs uppercase tracking-wider shadow-md flex items-center justify-center gap-2 cursor-pointer transition-all hover:scale-[1.01]"
-                  >
-                    <CheckCircle2 className="w-4 h-4" /> Approuver & Marquer Justifiée
-                  </button>
-                  <button
-                    onClick={() => { setSelectedAbsence(null); setRejectingAbsence(selectedAbsence); }}
-                    className="flex-1 py-3 bg-gradient-to-r from-rose-500 to-rose-600 hover:from-rose-600 hover:to-rose-700 text-white rounded-xl font-bold text-xs uppercase tracking-wider shadow-md flex items-center justify-center gap-2 cursor-pointer transition-all hover:scale-[1.01]"
-                  >
-                    <XCircle className="w-4 h-4" /> Rejeter le Justificatif
-                  </button>
-                </div>
+                <>
+                  <label className="flex items-start gap-3 p-3.5 rounded-xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-300/60 dark:border-amber-800/60 cursor-pointer hover:bg-amber-50 dark:hover:bg-amber-950/50 transition-colors">
+                    <input
+                      type="checkbox"
+                      checked={authorizeResitOnApprove}
+                      onChange={e => setAuthorizeResitOnApprove(e.target.checked)}
+                      className="mt-0.5 w-4 h-4 rounded accent-amber-600 cursor-pointer shrink-0"
+                    />
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold text-amber-900 dark:text-amber-200">
+                        Absence d'examen : autoriser automatiquement le Rattrapage (ABJ → R)
+                      </div>
+                      <div className="text-[11px] text-amber-800/80 dark:text-amber-300/80 mt-0.5">
+                        Enregistre l'autorisation officielle pour le module concerné afin de débloquer le passage au rattrapage sur le PV.
+                      </div>
+                    </div>
+                  </label>
+
+                  <div className="flex flex-col sm:flex-row gap-2.5 w-full">
+                    <button
+                      onClick={() => handleApprove(selectedAbsence.id, authorizeResitOnApprove)}
+                      className="flex-1 py-3 bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 text-white rounded-xl font-bold text-xs uppercase tracking-wider shadow-md flex items-center justify-center gap-2 cursor-pointer transition-all hover:scale-[1.01]"
+                    >
+                      <CheckCircle2 className="w-4 h-4" />
+                      {authorizeResitOnApprove ? 'Approuver & Autoriser Rattrapage' : 'Approuver & Marquer Justifiée'}
+                    </button>
+                    <button
+                      onClick={() => { setSelectedAbsence(null); setAuthorizeResitOnApprove(false); setRejectingAbsence(selectedAbsence); }}
+                      className="flex-1 py-3 bg-gradient-to-r from-rose-500 to-rose-600 hover:from-rose-600 hover:to-rose-700 text-white rounded-xl font-bold text-xs uppercase tracking-wider shadow-md flex items-center justify-center gap-2 cursor-pointer transition-all hover:scale-[1.01]"
+                    >
+                      <XCircle className="w-4 h-4" /> Rejeter le Justificatif
+                    </button>
+                  </div>
+                </>
               ) : (
                 <div className="w-full text-center text-xs font-bold text-slate-400 py-1">
                   Décision d'arbitrage : <strong className="uppercase text-slate-700 dark:text-foreground">{selectedAbsence.status}</strong>

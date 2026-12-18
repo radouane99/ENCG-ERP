@@ -85,7 +85,7 @@
 <body>
 <div class="page-border">
     {{-- Official Kingdom of Morocco Header --}}
-    <table class="official-header">
+    <table class="official-header encg-official-header">
         <tr>
             <td style="width: 35%; text-align: left;">
                 <span class="kingdom-text">

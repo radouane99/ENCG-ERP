@@ -32,6 +32,12 @@ interface ProfSession {
   lifecycle?: string;
 }
 
+interface MergedSessionGroup extends ProfSession {
+  mergedSessions: ProfSession[];
+  groupCodes: string[];
+  durationHours: number;
+}
+
 const DAYS = [
   { id: 1, short: 'Lun', full: 'Lundi' },
   { id: 2, short: 'Mar', full: 'Mardi' },
@@ -87,33 +93,61 @@ export default function ProfessorQuickAttendancePage() {
       }));
   }, [scheduleRes?.data]);
 
+  const mergedPublishedSessions: MergedSessionGroup[] = useMemo(() => {
+    const map = new Map<string, MergedSessionGroup>();
+    for (const s of publishedSessions) {
+      const slotKey = `${Number(s.day_of_week)}|${formatShortTime(s.start_time)}|${formatShortTime(s.end_time)}|${s.module_id}|${(s.session_type || 'CM').toUpperCase()}`;
+      const existing = map.get(slotKey);
+      if (existing) {
+        existing.mergedSessions.push(s);
+        if (s.group_code && !existing.groupCodes.includes(s.group_code)) {
+          existing.groupCodes.push(s.group_code);
+        }
+      } else {
+        const durMins = Math.max(0, toMinutes(s.end_time) - toMinutes(s.start_time));
+        map.set(slotKey, {
+          ...s,
+          mergedSessions: [s],
+          groupCodes: s.group_code ? [s.group_code] : [],
+          durationHours: Math.round((durMins / 60) * 10) / 10 || 2,
+        });
+      }
+    }
+    return Array.from(map.values());
+  }, [publishedSessions]);
+
   const daySessions = useMemo(() => {
-    return publishedSessions
+    return mergedPublishedSessions
       .filter((s) => Number(s.day_of_week) === selectedDay)
       .sort((a, b) => toMinutes(a.start_time) - toMinutes(b.start_time));
-  }, [publishedSessions, selectedDay]);
+  }, [mergedPublishedSessions, selectedDay]);
 
   const sessionCountByDay = useMemo(() => {
     const map: Record<number, number> = {};
-    for (const s of publishedSessions) {
+    for (const s of mergedPublishedSessions) {
       const d = Number(s.day_of_week);
       map[d] = (map[d] || 0) + 1;
     }
     return map;
-  }, [publishedSessions]);
+  }, [mergedPublishedSessions]);
 
   const nowMinutes = new Date().getHours() * 60 + new Date().getMinutes();
 
   const startCall = useMutation({
-    mutationFn: async (session: ProfSession) => {
+    mutationFn: async (session: MergedSessionGroup) => {
       const response = await api.post('/professor/attendance/start', {
         module_id: session.module_id,
         group_id: session.group_id,
         session_type: session.session_type,
         room_name: session.room,
       });
+      const groupIds = Array.from(
+        new Set(session.mergedSessions.map((s) => Number(s.group_id)).filter((id) => id > 0))
+      );
       return {
         ...session,
+        group: session.groupCodes.length > 0 ? session.groupCodes.join(' + ') : session.group_code,
+        group_ids: groupIds,
         attendance_session_id: response.data.session.id,
         attendance_date: response.data.session.session_date,
       };
@@ -249,11 +283,16 @@ export default function ProfessorQuickAttendancePage() {
                     <div className="flex items-center gap-3 text-xs text-muted-foreground flex-wrap pt-0.5">
                       <span className="inline-flex items-center gap-1 font-semibold text-foreground">
                         <Users className="w-3.5 h-3.5 text-primary" />
-                        {session.group_code}
+                        {session.groupCodes.length > 0 ? session.groupCodes.join(' + ') : session.group_code}
                       </span>
                       <span className="inline-flex items-center gap-1 font-semibold">
                         <MapPin className="w-3.5 h-3.5 text-rose-500" />
                         {session.room || 'Salle ENCG'}
+                      </span>
+                      <span className="inline-flex items-center gap-1 rounded-md bg-primary/10 text-primary px-2 py-0.5 text-[10px] font-bold">
+                        {session.mergedSessions.length > 1
+                          ? `Séance réunie (${session.mergedSessions.length} groupes · ${session.durationHours}h)`
+                          : `${session.durationHours}h`}
                       </span>
                     </div>
                   </div>
@@ -265,9 +304,13 @@ export default function ProfessorQuickAttendancePage() {
                   onClick={() => startCall.mutate(session)}
                   className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-[#0B1F3F] to-[#163A70] hover:from-[#13325b] hover:to-[#1d4b8f] text-white font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md active:scale-[0.99] transition-all cursor-pointer disabled:opacity-60"
                 >
-                  <QrCode className="w-4 h-4 text-[#DFA642]" />
+                  <QrCode className="w-4 h-4 text-[#DFA642] shrink-0" />
                   <span>
-                    {startCall.isPending ? 'Ouverture de la feuille…' : "Faire l'Appel (Liste / QR)"}
+                    {startCall.isPending
+                      ? 'Ouverture de la feuille…'
+                      : session.mergedSessions.length > 1
+                        ? `Faire l'Appel (${session.groupCodes.join(' + ')})`
+                        : "Faire l'Appel (Liste / QR)"}
                   </span>
                 </button>
               </div>

@@ -582,7 +582,7 @@
     {{-- Institutional Header (Page 1) --}}
     <table class="inst-header-table">
         <tr>
-            <td class="inst-logo-cell">
+            <td class="inst-logo-cell encg-official-header">
                 @if(!empty($logoBase64))
                     <img src="{{ $logoBase64 }}" alt="Logo ENCG Fès">
                 @else
@@ -805,7 +805,7 @@
     {{-- Institutional Header (Page 2) --}}
     <table class="inst-header-table">
         <tr>
-            <td class="inst-logo-cell">
+            <td class="inst-logo-cell encg-official-header">
                 @if(!empty($logoBase64))
                     <img src="{{ $logoBase64 }}" alt="Logo ENCG Fès">
                 @else
