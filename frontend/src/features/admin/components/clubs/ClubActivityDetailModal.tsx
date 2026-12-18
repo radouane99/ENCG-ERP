@@ -32,6 +32,10 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, mode = 'age
   const [targetAudience, setTargetAudience] = useState(activity.target_audience || '');
   const [durationLabel, setDurationLabel] = useState(activity.duration_label || '');
   const [expectedImpact, setExpectedImpact] = useState(activity.expected_impact || '');
+  const [programSchedule, setProgramSchedule] = useState<{ time: string; title: string; speaker?: string }[]>(
+    activity.program_schedule || []
+  );
+  const [newSeq, setNewSeq] = useState({ time: '09:00', title: '', speaker: '' });
 
   // Phase 2 live operational checklist & incidents
   const [phase2Checklist, setPhase2Checklist] = useState<Phase2Checklist>({
@@ -111,6 +115,7 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, mode = 'age
         target_audience: targetAudience,
         duration_label: durationLabel,
         expected_impact: expectedImpact,
+        program_schedule: programSchedule,
         participants_count: participantsCount,
         external_guests_count: externalGuestsCount,
         speakers,
@@ -597,6 +602,64 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, mode = 'age
                     />
                   </div>
                 </div>
+
+                {/* Programme Prévisionnel (Cahier des Charges §3.2) */}
+                <div className="pt-2 border-t border-slate-200 dark:border-slate-700/70 space-y-2">
+                  <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                    Programme Prévisionnel ({programSchedule.length} séquence{programSchedule.length > 1 ? 's' : ''})
+                  </div>
+                  {programSchedule.length > 0 && (
+                    <div className="space-y-1.5">
+                      {programSchedule.map((seq, i) => (
+                        <div key={i} className="flex items-center justify-between gap-2 bg-white dark:bg-slate-900 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs">
+                          <div className="truncate">
+                            <span className="font-mono font-bold text-[#0c2340] dark:text-amber-300 mr-2">{seq.time}</span>
+                            <span className="font-semibold">{seq.title}</span>
+                            {seq.speaker && <span className="text-slate-500"> · {seq.speaker}</span>}
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setProgramSchedule(programSchedule.filter((_, idx) => idx !== i))}
+                            className="text-rose-500 hover:bg-rose-50 p-1 rounded"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  <div className="grid grid-cols-1 sm:grid-cols-6 gap-2">
+                    <input
+                      value={newSeq.time}
+                      onChange={(e) => setNewSeq({ ...newSeq, time: e.target.value })}
+                      placeholder="09:00"
+                      className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs font-mono"
+                    />
+                    <input
+                      value={newSeq.title}
+                      onChange={(e) => setNewSeq({ ...newSeq, title: e.target.value })}
+                      placeholder="Séquence (ex: Allocution d’ouverture, Panel 1...)"
+                      className="sm:col-span-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs"
+                    />
+                    <input
+                      value={newSeq.speaker}
+                      onChange={(e) => setNewSeq({ ...newSeq, speaker: e.target.value })}
+                      placeholder="Intervenant / Modérateur"
+                      className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!newSeq.title.trim()) return;
+                        setProgramSchedule([...programSchedule, { ...newSeq, title: newSeq.title.trim(), speaker: newSeq.speaker.trim() }]);
+                        setNewSeq({ time: '10:30', title: '', speaker: '' });
+                      }}
+                      className="inline-flex items-center justify-center gap-1 rounded-xl bg-[#0c2340] hover:bg-[#16365f] text-amber-300 text-xs font-bold py-1.5"
+                    >
+                      <Plus className="w-3.5 h-3.5" /> Ajouter
+                    </button>
+                  </div>
+                </div>
               </div>
 
               <div>
@@ -790,6 +853,42 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, mode = 'age
                   placeholder="Consignes logistiques spéciales (ex: ouverture amphi 1h avant, multiprises...)"
                   className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs"
                 />
+
+                {/* Besoins Techniques étendus & Communication (Cahier des Charges §3.4) */}
+                <div className="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-2.5">
+                  <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#0c2340] dark:text-amber-300">
+                    Besoins Techniques Complémentaires &amp; Communication Institutionnelle
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    {([
+                      ['visio', 'Visioconférence'],
+                      ['transport_hosting', 'Transport / Hébergement'],
+                      ['photo_video_coverage', 'Couverture Photo / Vidéo'],
+                      ['comm_poster', 'Conception d’affiches'],
+                      ['comm_social_media', 'Publication Réseaux Sociaux'],
+                      ['comm_press_release', 'Communiqué de presse'],
+                      ['comm_invitation', 'Invitation officielle'],
+                      ['comm_media_coverage', 'Couverture médiatique'],
+                    ] as [keyof ClubLogistics, string][]).map(([k, lbl]) => (
+                      <label
+                        key={k}
+                        className={`flex items-center gap-2 p-2 rounded-xl border text-[11px] font-semibold cursor-pointer ${
+                          Boolean(logistics[k])
+                            ? 'bg-amber-50 dark:bg-amber-950/30 border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-200'
+                            : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={Boolean(logistics[k])}
+                          onChange={(e) => setLogistics({ ...logistics, [k]: e.target.checked })}
+                          className="accent-[#0c2340] w-3.5 h-3.5 shrink-0"
+                        />
+                        <span className="leading-tight">{lbl}</span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
               </div>
 
               {/* Gate Security Guest List */}

@@ -273,6 +273,13 @@ export const PublicClubEventCheckinPage: React.FC = () => {
                 />
               </div>
 
+              <label className="flex items-start gap-2.5 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-[11px] text-slate-600 dark:text-slate-300 cursor-pointer">
+                <input type="checkbox" required className="mt-0.5 w-4 h-4 accent-emerald-600 shrink-0" />
+                <span>
+                  J’accepte le traitement de mes données personnelles par l’ENCG Fès pour le suivi des présences et l’édition de mon attestation, conformément à la <strong>Loi n° 09-08 (CNDP)</strong>.
+                </span>
+              </label>
+
               <button
                 type="submit"
                 disabled={submitting}
