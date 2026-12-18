@@ -661,8 +661,8 @@ export function QRScannerModal({ isOpen, onClose, sessionId, sessionData, attend
           /* ── Step 2: Active Roll Call Dashboard (Ergonomic & Fast) ── */
           <div className="space-y-4">
             
-            {/* Active Session Date & Course Recap Bar */}
-            <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 rounded-2xl bg-amber-50/60 dark:bg-amber-950/20 border border-amber-200/80 dark:border-amber-900/40 text-xs">
+            {/* Active Session Date & Course Recap Bar (hidden on mobile since header pills already show it) */}
+            <div className="hidden sm:flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 rounded-2xl bg-amber-50/60 dark:bg-amber-950/20 border border-amber-200/80 dark:border-amber-900/40 text-xs">
               <div className="flex items-center gap-2">
                 <span className="inline-flex items-center gap-1.5 font-bold text-amber-950 dark:text-amber-200">
                   <Calendar className="w-4 h-4 text-amber-600 dark:text-amber-400" />
@@ -676,8 +676,31 @@ export function QRScannerModal({ isOpen, onClose, sessionId, sessionData, attend
               </div>
             </div>
 
-            {/* 1. Real-Time KPI Stats Banner */}
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+            {/* 1. Real-Time KPI Stats Banner: Ultra-compact 5-col strip on mobile, full cards on sm+ */}
+            <div className="grid grid-cols-5 gap-1.5 sm:hidden text-center">
+              <div className="py-2 px-1 rounded-xl bg-muted/60 border border-border">
+                <div className="text-[9px] font-bold uppercase text-muted-foreground">Total</div>
+                <div className="text-sm font-extrabold text-foreground tabular-nums">{totalStudents}</div>
+              </div>
+              <div className="py-2 px-1 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/60">
+                <div className="text-[9px] font-bold uppercase text-emerald-700 dark:text-emerald-400">Prés.</div>
+                <div className="text-sm font-extrabold text-emerald-700 dark:text-emerald-300 tabular-nums">{statsSummary.present}</div>
+              </div>
+              <div className="py-2 px-1 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800/60">
+                <div className="text-[9px] font-bold uppercase text-rose-700 dark:text-rose-400">Abs.</div>
+                <div className="text-sm font-extrabold text-rose-700 dark:text-rose-300 tabular-nums">{statsSummary.absent}</div>
+              </div>
+              <div className="py-2 px-1 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60">
+                <div className="text-[9px] font-bold uppercase text-amber-700 dark:text-amber-400">Ret.</div>
+                <div className="text-sm font-extrabold text-amber-700 dark:text-amber-300 tabular-nums">{statsSummary.late}</div>
+              </div>
+              <div className="py-2 px-1 rounded-xl bg-sky-50 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-800/60">
+                <div className="text-[9px] font-bold uppercase text-sky-700 dark:text-sky-400">Just.</div>
+                <div className="text-sm font-extrabold text-sky-700 dark:text-sky-300 tabular-nums">{statsSummary.excused}</div>
+              </div>
+            </div>
+
+            <div className="hidden sm:grid sm:grid-cols-5 gap-2.5">
               <div className="p-3 rounded-2xl bg-muted/50 dark:bg-slate-800/50 border border-border flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-xl bg-slate-200/70 dark:bg-slate-700 text-slate-700 dark:text-foreground flex items-center justify-center shrink-0">
                   <Users className="w-4 h-4" />
@@ -742,10 +765,10 @@ export function QRScannerModal({ isOpen, onClose, sessionId, sessionData, attend
               </div>
             </div>
 
-            {/* 2. Fast Scan Bar (Barcode / RFID / CNE) */}
+            {/* 2. Fast Scan Bar (Barcode / RFID / CNE — zero clipping on mobile) */}
             <form
               onSubmit={handleScanSubmit}
-              className="relative flex items-center gap-2 p-2 rounded-2xl bg-muted/50 dark:bg-slate-800/60 border border-border shadow-2xs"
+              className="relative flex items-center gap-2 p-1.5 sm:p-2 rounded-2xl bg-muted/50 dark:bg-slate-800/60 border border-border shadow-2xs overflow-hidden"
             >
               <div className="w-8 h-8 rounded-xl bg-primary/10 dark:bg-blue-950 text-primary dark:text-blue-300 flex items-center justify-center shrink-0">
                 <Barcode className="w-4 h-4" />
@@ -755,15 +778,15 @@ export function QRScannerModal({ isOpen, onClose, sessionId, sessionData, attend
                 type="text"
                 value={code}
                 onChange={e => setCode(e.target.value)}
-                placeholder="Scanner carte étudiante / Douchette USB / Taper CNE..."
-                className="flex-1 bg-transparent border-0 text-xs font-mono placeholder:text-slate-400 focus:outline-none focus:ring-0 text-foreground dark:text-white rounded-[var(--control-radius)]"
+                placeholder="Scanner carte / Taper CNE..."
+                className="min-w-0 flex-1 bg-transparent border-0 text-xs font-mono placeholder:text-slate-400 focus:outline-none focus:ring-0 text-foreground dark:text-white rounded-[var(--control-radius)]"
               />
               <button
                 type="submit"
                 disabled={busy || !code.trim()}
-                className="px-4 py-2 bg-[#1a3673] hover:bg-[#082663] text-white rounded-xl text-xs font-bold transition-all disabled:opacity-40 cursor-pointer flex items-center gap-1.5 shrink-0"
+                className="px-3 sm:px-4 py-2 bg-[#1a3673] hover:bg-[#082663] text-white rounded-xl text-xs font-bold transition-all disabled:opacity-40 cursor-pointer flex items-center gap-1 shrink-0"
               >
-                <Zap className="w-3.5 h-3.5 text-amber-300" />
+                <Zap className="w-3.5 h-3.5 text-amber-300 shrink-0" />
                 <span>Pointer</span>
               </button>
             </form>
@@ -788,24 +811,24 @@ export function QRScannerModal({ isOpen, onClose, sessionId, sessionData, attend
             {/* 3. Fast Action Ribbon & Filters */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
               {/* Batch Actions (The #1 time saver) */}
-              <div className="flex items-center gap-2">
+              <div className="grid grid-cols-2 sm:flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => handleMarkAll('present')}
                   disabled={busy || !roster.data?.length}
-                  className="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-xs transition-colors cursor-pointer flex items-center gap-1.5"
+                  className="px-3 py-2 sm:py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-xs transition-colors cursor-pointer flex items-center justify-center gap-1.5"
                 >
-                  <Sparkles className="w-3.5 h-3.5 text-amber-200" />
-                  <span>Tout marquer Présent</span>
+                  <Sparkles className="w-3.5 h-3.5 text-amber-200 shrink-0" />
+                  <span className="truncate">Tout Présent</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => handleMarkAll('absent')}
                   disabled={busy || !roster.data?.length}
-                  className="px-3 py-1.5 bg-muted hover:bg-slate-200 text-slate-700 dark:bg-card dark:hover:bg-slate-700 dark:text-foreground rounded-xl text-xs font-semibold transition-colors cursor-pointer flex items-center gap-1"
+                  className="px-3 py-2 sm:py-1.5 bg-muted hover:bg-slate-200 text-slate-700 dark:bg-card dark:hover:bg-slate-700 dark:text-foreground rounded-xl text-xs font-semibold transition-colors cursor-pointer flex items-center justify-center gap-1"
                 >
-                  <RotateCcw className="w-3 h-3 text-slate-400" />
-                  <span>Tout Absent</span>
+                  <RotateCcw className="w-3 h-3 text-slate-400 shrink-0" />
+                  <span className="truncate">Tout Absent</span>
                 </button>
               </div>
 
@@ -929,18 +952,18 @@ export function QRScannerModal({ isOpen, onClose, sessionId, sessionData, attend
                       </div>
 
                       {/* 4 Direct 1-Click Status Pill Buttons */}
-                      <div className="flex items-center gap-1 self-end sm:self-center shrink-0 bg-muted dark:bg-slate-800/80 p-1 rounded-xl">
+                      <div className="grid grid-cols-[1fr_1fr_auto_auto] sm:flex items-center gap-1 w-full sm:w-auto shrink-0 bg-muted dark:bg-slate-800/80 p-1 rounded-xl">
                         {/* Présent */}
                         <button
                           type="button"
                           onClick={() => markLocal(student.id, 'present')}
-                          className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all cursor-pointer flex items-center gap-1 ${
+                          className={`px-3 py-2 sm:py-1.5 rounded-lg text-xs font-black transition-all cursor-pointer flex items-center justify-center gap-1 ${
                             currentStatus === 'present'
                               ? 'bg-emerald-600 text-white shadow-xs'
                               : "text-muted-foreground hover:text-emerald-600 hover:bg-card dark:hover:bg-slate-700"
                           }`}
                         >
-                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                           <span>Présent</span>
                         </button>
 
@@ -948,13 +971,13 @@ export function QRScannerModal({ isOpen, onClose, sessionId, sessionData, attend
                         <button
                           type="button"
                           onClick={() => markLocal(student.id, 'absent')}
-                          className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all cursor-pointer flex items-center gap-1 ${
+                          className={`px-3 py-2 sm:py-1.5 rounded-lg text-xs font-black transition-all cursor-pointer flex items-center justify-center gap-1 ${
                             currentStatus === 'absent'
                               ? 'bg-rose-600 text-white shadow-xs'
                               : "text-muted-foreground hover:text-rose-600 hover:bg-card dark:hover:bg-slate-700"
                           }`}
                         >
-                          <XCircle className="w-3.5 h-3.5" />
+                          <XCircle className="w-3.5 h-3.5 shrink-0" />
                           <span>Absent</span>
                         </button>
 
@@ -1025,9 +1048,9 @@ export function QRScannerModal({ isOpen, onClose, sessionId, sessionData, attend
               )}
             </div>
 
-            {/* 5. Sticky Footer Bar */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-border">
-              <div className="flex items-center gap-2 text-xs">
+            {/* 5. Sticky Footer Bar (Mobile-Ergonomic) */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 pt-3 border-t border-border">
+              <div className="flex items-center justify-between sm:justify-start gap-2 text-xs">
                 <span className="font-bold text-slate-700 dark:text-foreground">
                   Taux d'assiduité :
                 </span>
@@ -1036,34 +1059,36 @@ export function QRScannerModal({ isOpen, onClose, sessionId, sessionData, attend
                 </span>
               </div>
 
-              <div className="flex items-center gap-2 justify-end flex-wrap">
-                <button
-                  type="button"
-                  onClick={handleDownloadPdf}
-                  disabled={!activeId}
-                  className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-indigo-200 dark:border-indigo-800/60 bg-indigo-50/70 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-xs font-bold transition-all cursor-pointer shadow-xs disabled:opacity-50"
-                  title="Télécharger la Feuille d'Émargement Officielle en PDF"
-                >
-                  <Printer className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
-                  <span>Imprimer PDF</span>
-                </button>
+              <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center gap-2 sm:justify-end">
+                <div className="grid grid-cols-2 sm:flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleDownloadPdf}
+                    disabled={!activeId}
+                    className="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl border border-indigo-200 dark:border-indigo-800/60 bg-indigo-50/70 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-xs font-bold transition-all cursor-pointer shadow-xs disabled:opacity-50"
+                    title="Télécharger la Feuille d'Émargement Officielle en PDF"
+                  >
+                    <Printer className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+                    <span>Imprimer PDF</span>
+                  </button>
 
-                <button
-                  type="button"
-                  onClick={handleCloseModal}
-                  disabled={busy}
-                  className="px-4 py-2.5 text-muted-foreground hover:bg-muted dark:hover:bg-slate-800 rounded-xl text-xs font-bold transition-colors cursor-pointer"
-                >
-                  Fermer
-                </button>
+                  <button
+                    type="button"
+                    onClick={handleCloseModal}
+                    disabled={busy}
+                    className="px-4 py-2.5 text-muted-foreground bg-muted/60 sm:bg-transparent hover:bg-muted dark:hover:bg-slate-800 rounded-xl text-xs font-bold transition-colors cursor-pointer text-center"
+                  >
+                    Fermer
+                  </button>
+                </div>
 
                 <Button
                   onClick={handleSaveSession}
                   isLoading={busy}
                   disabled={!roster.data?.length}
-                  className="px-6 py-2.5 bg-gradient-to-r from-emerald-600 to-teal-700 hover:opacity-95 text-white font-bold text-xs uppercase tracking-wider rounded-xl shadow-lg shadow-emerald-950/20 transition-all cursor-pointer flex items-center gap-2"
+                  className="w-full sm:w-auto justify-center px-5 sm:px-6 py-3 sm:py-2.5 bg-gradient-to-r from-emerald-600 to-teal-700 hover:opacity-95 text-white font-bold text-xs uppercase tracking-wider rounded-xl shadow-lg shadow-emerald-950/20 transition-all cursor-pointer flex items-center gap-2"
                 >
-                  <Save className="w-4 h-4" />
+                  <Save className="w-4 h-4 shrink-0" />
                   <span>Enregistrer & Clôturer l'Appel</span>
                 </Button>
               </div>
