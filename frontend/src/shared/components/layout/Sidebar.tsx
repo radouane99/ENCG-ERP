@@ -127,8 +127,8 @@ const navigation: (NavItem | NavGroup)[] = [
     groupTitle: 'SÉCURITÉ & SYSTÈME',
     groupTitleAr: 'الأمان وإعدادات النظام',
     items: [
-      { label: 'Comptes Utilisateurs', labelAr: 'إدارة حسابات المستخدمين', href: '/admin/users', icon: UserCog, roles: ['super-admin', 'institution-admin'] },
-      { label: 'Droits & Privilèges (RBAC)', labelAr: 'مصفوفة الأدوار والصلاحيات', href: '/admin/roles-permissions', icon: Key, badge: 'RBAC', roles: ['super-admin', 'institution-admin'] },
+      { label: 'Comptes Utilisateurs', labelAr: 'إدارة حسابات المستخدمين', href: '/admin/users', icon: UserCog, roles: ['super-admin', 'institution-admin', 'admin', 'director'] },
+      { label: 'Droits & Privilèges (RBAC)', labelAr: 'مصفوفة الأدوار والصلاحيات', href: '/admin/roles-permissions', icon: Key, badge: 'RBAC', roles: ['super-admin', 'institution-admin', 'admin', 'director'] },
       { label: 'Diplômes Blockchain', labelAr: 'شهادات البلوكشين المؤمنة', href: '/admin/blockchain-diplomas', icon: ShieldCheck, badge: 'BC', roles: ['super-admin', 'institution-admin'] },
       { label: 'Contrôle Global & Trafic', labelAr: 'المراقبة الشاملة وحركة الزوار', href: '/admin/global-control', icon: Activity, badge: 'LIVE', roles: ['admin', 'super-admin', 'institution-admin', 'director'] },
       { label: 'Gestion Campus TV', labelAr: 'إدارة شاشات الحرم الجامعي', href: '/admin/campus-tv', icon: Globe, badge: 'TV', roles: ['admin', 'super-admin', 'institution-admin', 'director', 'communication-clubs'] },

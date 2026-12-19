@@ -100,6 +100,16 @@ const QUICK_ACTIONS: QuickAction[] = [
     roles: ADMIN_ROLES,
   },
   {
+    id: 'act-rbac-matrix',
+    title: 'Gestion des Accès, Rôles & Permissions (RBAC)',
+    category: 'Actions Rapides',
+    description: 'Attribuer les rôles, permissions par module, suspendre comptes ou révoquer sessions',
+    icon: ShieldCheck,
+    iconColor: 'text-indigo-500 bg-indigo-500/10',
+    path: '/admin/roles-permissions',
+    roles: ADMIN_ROLES,
+  },
+  {
     id: 'act-finance-regie',
     title: 'Indicateurs Financiers & Formations Continues',
     category: 'Actions Rapides',
@@ -148,12 +158,32 @@ const QUICK_ACTIONS: QuickAction[] = [
   // ── Communication & Clubs ──
   {
     id: 'act-clubs-hub',
-    title: 'Pilotage Communication & Vie Associative',
+    title: 'Tableau de Bord — Gestion des Clubs & Événements',
     category: 'Actions Rapides',
-    description: 'Validation des clubs, salles, budgets, factures et événements',
+    description: 'Validation des activités, affiches, programmes annuels et archives',
     icon: Award,
     iconColor: 'text-amber-500 bg-amber-500/10',
-    path: '/admin/clubs-communication',
+    path: '/dashboard',
+    roles: CLUB_COMMUNICATION_ROLES,
+  },
+  {
+    id: 'act-clubs-finance',
+    title: 'Budgets & Dépenses Clubs',
+    category: 'Navigation',
+    description: 'Suivi budgétaire, factures et subventions des clubs',
+    icon: Landmark,
+    iconColor: 'text-emerald-500 bg-emerald-500/10',
+    path: '/admin/club-finance',
+    roles: CLUB_COMMUNICATION_ROLES,
+  },
+  {
+    id: 'act-clubs-rooms',
+    title: 'Demandes Salles Clubs',
+    category: 'Navigation',
+    description: 'Réservations de salles et amphithéâtres pour les clubs',
+    icon: MapPin,
+    iconColor: 'text-indigo-500 bg-indigo-500/10',
+    path: '/admin/clubs-room-requests',
     roles: CLUB_COMMUNICATION_ROLES,
   },
 
@@ -260,9 +290,13 @@ export function GlobalSearchModal({ isOpen, onClose }: GlobalSearchModalProps) {
     }
   }, [isOpen]);
 
+  const isIsolatedClubComm =
+    userCanAccessRoles(activeRole ? [activeRole] : userRoles, ['communication-clubs']) &&
+    !userCanAccessRoles(activeRole ? [activeRole] : userRoles, ADMIN_ROLES);
+
   useEffect(() => {
     const fetchResults = async () => {
-      if (query.trim().length < 2) {
+      if (isIsolatedClubComm || query.trim().length < 2) {
         setResults([]);
         return;
       }
@@ -279,7 +313,7 @@ export function GlobalSearchModal({ isOpen, onClose }: GlobalSearchModalProps) {
 
     const debounce = setTimeout(fetchResults, 250);
     return () => clearTimeout(debounce);
-  }, [query]);
+  }, [query, isIsolatedClubComm]);
 
   // Filter Quick Actions per active role
   const filteredQuickActions = QUICK_ACTIONS.filter(act =>
@@ -322,7 +356,11 @@ export function GlobalSearchModal({ isOpen, onClose }: GlobalSearchModalProps) {
             ref={inputRef}
             type="text"
             className="flex-1 bg-transparent border-none outline-none text-foreground placeholder:text-muted-foreground text-sm sm:text-base font-medium"
-            placeholder="Rechercher étudiant (CNE/Nom), module, salle ou action rapide (ex: APOGEE, PV, Notes)..."
+            placeholder={
+              isIsolatedClubComm
+                ? 'Rechercher un espace Clubs, Budgets, Salles ou Campus TV...'
+                : 'Rechercher étudiant (CNE/Nom), module, salle ou action rapide (ex: APOGEE, PV, Notes)...'
+            }
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />

@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  ArrowRightLeft, Calendar, CheckCircle2, ClipboardList, ExternalLink, FileText, Image as ImageIcon, MapPin,
+  ArrowRightLeft, Award, Calendar, CheckCircle2, ClipboardList, Download, ExternalLink, FileText, Image as ImageIcon, MapPin,
   MessageSquare, Package, Palette, Plus, QrCode, RefreshCw, Send, ShieldCheck, Sparkles, Stamp, Trash2,
   Trophy, Upload, UserCheck, UserPlus, Users, Wallet, X,
 } from 'lucide-react';
@@ -9,6 +9,7 @@ import api from '@shared/lib/api';
 import { toast } from 'sonner';
 import { ClubActivityDetailModal } from '@features/admin/components/clubs/ClubActivityDetailModal';
 import { ClubSelect } from '@features/admin/components/clubs/ClubSelect';
+import { openPdfBlobSafe } from '@features/admin/components/clubs/openPdfBlobSafe';
 import { ClubAnnualProgramTab } from '../components/ClubAnnualProgramTab';
 import {
   CLUB_GENRES,
@@ -31,6 +32,8 @@ interface MyClubPayload {
   passation_requests?: ClubPassationRequest[];
   annual_programs?: ClubAnnualProgram[];
   campus_rooms?: CampusRoom[];
+  available_clubs?: Array<{ id: number; name: string; category?: string; founded_year?: string }>;
+  student_profile?: { name?: string; email?: string; phone?: string; cin?: string };
 }
 
 const BUREAU_ROLES = [
@@ -153,14 +156,24 @@ export const StudentMyClubBureauPage: React.FC = () => {
     phone: '',
   });
 
-  // Club Creation Request (for any student)
+  // Club Creation / Renewal Request (for any student — ENCGF Official Form 2026/2027)
   const [createClubForm, setCreateClubForm] = useState({
+    request_type: 'creation' as 'creation' | 'renewal',
+    club_id: '' as string,
     name: '',
+    domiciled_at_encgf: true,
     genre: CLUB_GENRES[0],
     slogan: '',
     description: '',
+    creation_date: new Date().toISOString().slice(0, 10),
     objectives: '',
+    submitted_by_name: '',
+    cin_number: '',
+    phone: '',
+    academic_email: '',
   });
+  const [cinCopyFile, setCinCopyFile] = useState<File | null>(null);
+  const [membersListFile, setMembersListFile] = useState<File | null>(null);
 
   const [actForm, setActForm] = useState({
     title: '',
@@ -304,14 +317,63 @@ export const StudentMyClubBureauPage: React.FC = () => {
 
   const handleRequestClubCreation = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!cinCopyFile) {
+      toast.error('Veuillez importer la copie de votre Carte d’Identité Nationale (PDF ou Image).');
+      return;
+    }
+    if (!membersListFile) {
+      toast.error('Veuillez importer la liste des membres régulièrement inscrits (PDF ou Word).');
+      return;
+    }
     setSaving(true);
     try {
-      await api.post('/student/clubs/creation-requests', createClubForm);
-      toast.success('Demande envoyée à l’Agent Communication pour approbation !');
-      setCreateClubForm({ name: '', genre: CLUB_GENRES[0], slogan: '', description: '', objectives: '' });
+      const fd = new FormData();
+      fd.append('request_type', createClubForm.request_type);
+      if (createClubForm.request_type === 'renewal' && createClubForm.club_id) {
+        fd.append('club_id', createClubForm.club_id);
+      }
+      fd.append('name', createClubForm.name.trim());
+      fd.append('domiciled_at_encgf', createClubForm.domiciled_at_encgf ? '1' : '0');
+      fd.append('genre', createClubForm.genre);
+      fd.append('slogan', createClubForm.slogan.trim());
+      fd.append('description', createClubForm.description.trim());
+      fd.append('creation_date', createClubForm.creation_date);
+      fd.append('objectives', createClubForm.objectives.trim());
+      fd.append('submitted_by_name', (createClubForm.submitted_by_name || data?.student_profile?.name || '').trim());
+      fd.append('cin_number', (createClubForm.cin_number || data?.student_profile?.cin || '').trim());
+      fd.append('phone', (createClubForm.phone || data?.student_profile?.phone || '').trim());
+      fd.append('academic_email', (createClubForm.academic_email || data?.student_profile?.email || '').trim());
+      fd.append('cin_copy', cinCopyFile);
+      fd.append('members_list_file', membersListFile);
+
+      await api.post('/student/clubs/creation-requests', fd, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      toast.success(
+        createClubForm.request_type === 'renewal'
+          ? 'Demande de renouvellement transmise à l’Agent Communication !'
+          : 'Demande de création transmise à l’Agent Communication pour approbation !'
+      );
+      setCreateClubForm({
+        request_type: 'creation',
+        club_id: '',
+        name: '',
+        domiciled_at_encgf: true,
+        genre: CLUB_GENRES[0],
+        slogan: '',
+        description: '',
+        creation_date: new Date().toISOString().slice(0, 10),
+        objectives: '',
+        submitted_by_name: '',
+        cin_number: '',
+        phone: '',
+        academic_email: '',
+      });
+      setCinCopyFile(null);
+      setMembersListFile(null);
       await loadMyClub();
     } catch {
-      toast.error('Impossible d’envoyer la demande de création.');
+      toast.error('Impossible d’envoyer votre dossier. Vérifiez les champs obligatoires et les pièces jointes.');
     } finally {
       setSaving(false);
     }
@@ -499,67 +561,309 @@ export const StudentMyClubBureauPage: React.FC = () => {
     );
   }
 
-  // Non-bureau student view: Propose creating a new Club (approved by Agent Communication)
+  // Non-bureau student view: Official ENCGF Club Creation OR Renewal Form (2026/2027)
   if (!data?.club) {
     const myReqs = data?.my_creation_requests || [];
+    const availableClubs = data?.available_clubs || [];
+    const defaultName = createClubForm.submitted_by_name || data?.student_profile?.name || '';
+    const defaultEmail = createClubForm.academic_email || data?.student_profile?.email || '';
+    const defaultPhone = createClubForm.phone || data?.student_profile?.phone || '';
+    const defaultCin = createClubForm.cin_number || data?.student_profile?.cin || '';
+
     return (
       <div className="max-w-3xl mx-auto space-y-6 pb-10">
         <div className="rounded-3xl bg-gradient-to-r from-[#0c2340] to-[#163a69] text-white p-6 shadow-lg flex flex-wrap items-center justify-between gap-4">
-          <div>
+          <div className="max-w-xl">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/20 text-amber-300 text-[11px] font-bold uppercase">
-              <Sparkles className="w-3.5 h-3.5" /> Vie Associative ENCG Fès
+              <Sparkles className="w-3.5 h-3.5" /> Saison Para-Estudiantine 2026/2027 · ENCG Fès
             </span>
-            <h1 className="text-xl font-extrabold mt-2">Proposer la Création d’un Nouveau Club</h1>
+            <h1 className="text-xl font-extrabold mt-2">Demande de Création / Renouvellement d’un Club</h1>
             <p className="text-xs text-slate-300 mt-1">
-              Soumettez votre projet à l’Agent Communication. Après validation, il désignera officiellement le Président qui composera ensuite son Bureau Exécutif.
+              L’administration de l’ENCGF informe ses étudiants du lancement de la nouvelle saison d’activités para-estudiantines. Après validation de votre dossier par l’Agent Communication, vous serez désigné(e) officiellement <strong>Président(e) du Club</strong>.
             </p>
           </div>
           <a
             href="/clubs-encg"
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-400 text-[#0c2340] text-xs font-extrabold"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-400 text-[#0c2340] text-xs font-extrabold shrink-0"
           >
             <ExternalLink className="w-3.5 h-3.5" /> Voir tous les Clubs
           </a>
         </div>
 
-        <form onSubmit={handleRequestClubCreation} className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 space-y-3 shadow-sm">
-          <h2 className="font-bold text-sm text-slate-900 dark:text-white">Dossier de Demande de Création</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-bold mb-1">Nom du Club proposé *</label>
-              <input required value={createClubForm.name} onChange={(e) => setCreateClubForm({ ...createClubForm, name: e.target.value })} placeholder="Ex: Club IA & Data ENCG Fès" className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm" />
-            </div>
-            <div>
-              <label className="block text-xs font-bold mb-1">Genre / Catégorie *</label>
-              <select value={createClubForm.genre} onChange={(e) => setCreateClubForm({ ...createClubForm, genre: e.target.value })} className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm">
-                {CLUB_GENRES.map((g) => <option key={g} value={g}>{g}</option>)}
-              </select>
-            </div>
-            <div className="sm:col-span-2">
-              <label className="block text-xs font-bold mb-1">Slogan</label>
-              <input value={createClubForm.slogan} onChange={(e) => setCreateClubForm({ ...createClubForm, slogan: e.target.value })} placeholder="Ex: Penser Demain, Agir Aujourd'hui" className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm" />
-            </div>
-            <div className="sm:col-span-2">
-              <label className="block text-xs font-bold mb-1">Description &amp; Mission du Club *</label>
-              <textarea required rows={3} value={createClubForm.description} onChange={(e) => setCreateClubForm({ ...createClubForm, description: e.target.value })} placeholder="Décrivez la vision, les activités envisagées et la valeur ajoutée pour les étudiants ENCG Fès..." className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs" />
+        <form onSubmit={handleRequestClubCreation} className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 space-y-5 shadow-sm">
+          {/* 1. Choix Création vs Renouvèlement */}
+          <div>
+            <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2">
+              Demande de *
+            </label>
+            <div className="grid grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => setCreateClubForm({ ...createClubForm, request_type: 'creation', club_id: '' })}
+                className={`p-3.5 rounded-2xl border-2 text-left transition ${
+                  createClubForm.request_type === 'creation'
+                    ? 'border-[#0c2340] bg-[#0c2340] text-white shadow-md'
+                    : 'border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/40 text-slate-700 dark:text-slate-200 hover:border-amber-400'
+                }`}
+              >
+                <div className="font-extrabold text-sm">✨ Création d’un nouveau club</div>
+                <div className={`text-[11px] mt-0.5 ${createClubForm.request_type === 'creation' ? 'text-amber-200' : 'text-slate-500'}`}>
+                  Lancer un nouveau club étudiant à l’ENCGF
+                </div>
+              </button>
+              <button
+                type="button"
+                onClick={() => setCreateClubForm({ ...createClubForm, request_type: 'renewal' })}
+                className={`p-3.5 rounded-2xl border-2 text-left transition ${
+                  createClubForm.request_type === 'renewal'
+                    ? 'border-[#0c2340] bg-[#0c2340] text-white shadow-md'
+                    : 'border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/40 text-slate-700 dark:text-slate-200 hover:border-amber-400'
+                }`}
+              >
+                <div className="font-extrabold text-sm">🔄 Renouvèlement d’un club</div>
+                <div className={`text-[11px] mt-0.5 ${createClubForm.request_type === 'renewal' ? 'text-amber-200' : 'text-slate-500'}`}>
+                  Renouveler un club existant pour 2026/2027
+                </div>
+              </button>
             </div>
           </div>
-          <div className="flex justify-end">
-            <button type="submit" disabled={saving} className="px-5 py-2.5 rounded-xl bg-[#0c2340] text-white text-xs font-bold disabled:opacity-50">
-              {saving ? 'Envoi...' : 'Soumettre à l’Agent Communication'}
+
+          {/* 2. Identification du Club */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            {createClubForm.request_type === 'renewal' && availableClubs.length > 0 && (
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-bold mb-1">Sélectionner le club existant à renouveler *</label>
+                <ClubSelect
+                  searchable
+                  value={createClubForm.club_id}
+                  onChange={(val) => {
+                    const found = availableClubs.find((c) => String(c.id) === val);
+                    setCreateClubForm({
+                      ...createClubForm,
+                      club_id: val,
+                      name: found ? found.name : createClubForm.name,
+                    });
+                  }}
+                  placeholder="Choisir un club accrédité ENCG Fès..."
+                  options={availableClubs.map((c) => ({
+                    value: String(c.id),
+                    label: c.name,
+                    badge: c.category || undefined,
+                  }))}
+                />
+              </div>
+            )}
+
+            <div>
+              <label className="block text-xs font-bold mb-1">Club dénommé *</label>
+              <input
+                required
+                value={createClubForm.name}
+                onChange={(e) => setCreateClubForm({ ...createClubForm, name: e.target.value })}
+                placeholder="Ex: Club IA & Data ENCG Fès"
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold mb-1">Domicilié à l’ENCGF ? *</label>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setCreateClubForm({ ...createClubForm, domiciled_at_encgf: true })}
+                  className={`py-2 rounded-xl border text-xs font-extrabold transition ${
+                    createClubForm.domiciled_at_encgf
+                      ? 'bg-emerald-600 text-white border-emerald-600'
+                      : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600'
+                  }`}
+                >
+                  Oui
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCreateClubForm({ ...createClubForm, domiciled_at_encgf: false })}
+                  className={`py-2 rounded-xl border text-xs font-extrabold transition ${
+                    !createClubForm.domiciled_at_encgf
+                      ? 'bg-amber-600 text-white border-amber-600'
+                      : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600'
+                  }`}
+                >
+                  Non
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold mb-1">Date de la création *</label>
+              <input
+                required
+                type="date"
+                value={createClubForm.creation_date}
+                onChange={(e) => setCreateClubForm({ ...createClubForm, creation_date: e.target.value })}
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold mb-1">Catégorie / Domaine *</label>
+              <ClubSelect
+                value={createClubForm.genre}
+                onChange={(val) => setCreateClubForm({ ...createClubForm, genre: val })}
+                options={CLUB_GENRES.map((g) => ({ value: g, label: g }))}
+              />
+            </div>
+
+            <div className="sm:col-span-2">
+              <label className="block text-xs font-bold mb-1">Vocation et missions du club *</label>
+              <textarea
+                required
+                rows={3}
+                value={createClubForm.description}
+                onChange={(e) => setCreateClubForm({ ...createClubForm, description: e.target.value })}
+                placeholder="Décrivez la vocation, les missions, les axes d’action et les activités envisagées pour les étudiants ENCG Fès..."
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs"
+              />
+            </div>
+          </div>
+
+          {/* 3. Demandeur (Futur Président) */}
+          <div className="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-3">
+            <div className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
+              Demande déposée par (Futur Président du Club)
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-bold mb-1">Nom et prénom *</label>
+                <input
+                  required
+                  value={defaultName}
+                  onChange={(e) => setCreateClubForm({ ...createClubForm, submitted_by_name: e.target.value })}
+                  placeholder="Nom et prénom complet"
+                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold mb-1">Carte d’Identité Nationale N° (CIN) *</label>
+                <input
+                  required
+                  value={defaultCin}
+                  onChange={(e) => setCreateClubForm({ ...createClubForm, cin_number: e.target.value })}
+                  placeholder="Ex: CD123456"
+                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm font-mono uppercase"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold mb-1">N° de Téléphone *</label>
+                <input
+                  required
+                  value={defaultPhone}
+                  onChange={(e) => setCreateClubForm({ ...createClubForm, phone: e.target.value })}
+                  placeholder="Ex: 06 12 34 56 78"
+                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold mb-1">Adresse mail académique *</label>
+                <input
+                  required
+                  type="email"
+                  value={defaultEmail}
+                  onChange={(e) => setCreateClubForm({ ...createClubForm, academic_email: e.target.value })}
+                  placeholder="prenom.nom@usmba.ac.ma"
+                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* 4. Pièces Obligatoires (Copie CIN + Liste des Membres PDF/Word) */}
+          <div className="pt-3 border-t border-slate-200 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div className="rounded-xl border border-dashed border-slate-300 dark:border-slate-700 p-3.5 bg-slate-50/70 dark:bg-slate-800/40 space-y-1.5">
+              <label className="block text-xs font-extrabold text-slate-800 dark:text-slate-100">
+                Copie de la Carte d’Identité Nationale *
+              </label>
+              <p className="text-[10px] text-slate-500">PDF, JPG ou PNG (10 Mo max)</p>
+              <input
+                type="file"
+                required
+                accept=".pdf,image/*"
+                onChange={(e) => setCinCopyFile(e.target.files?.[0] || null)}
+                className="w-full text-xs file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-[#0c2340] file:text-white file:text-[11px] file:font-bold cursor-pointer"
+              />
+              {cinCopyFile && <div className="text-[11px] font-bold text-emerald-700 truncate">✓ {cinCopyFile.name}</div>}
+            </div>
+
+            <div className="rounded-xl border border-dashed border-slate-300 dark:border-slate-700 p-3.5 bg-slate-50/70 dark:bg-slate-800/40 space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <label className="block text-xs font-extrabold text-slate-800 dark:text-slate-100">
+                  Liste des membres inscrits — 2026/2027 *
+                </label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const csv = '\uFEFFN°;Nom et Prénom;N° CIN;Niveau;Téléphone;Email Académique\n1;Exemple Étudiant;CD123456;S8 - Finance;0612345678;prenom.nom@usmba.ac.ma\n';
+                    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = 'Modele_Liste_Membres_Club_ENCGF_2026_2027.csv';
+                    a.click();
+                    URL.revokeObjectURL(url);
+                    toast.success('Modèle officiel téléchargé (ouvrable dans Excel).');
+                  }}
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 text-[10px] font-extrabold shrink-0"
+                >
+                  <Download className="w-3 h-3" /> Modèle Excel/CSV
+                </button>
+              </div>
+              <p className="text-[10px] text-slate-500">PDF ou Word/Excel (N°, Nom &amp; Prénom, CIN, Niveau, Tél, Email)</p>
+              <input
+                type="file"
+                required
+                accept=".pdf,.doc,.docx,.xls,.xlsx"
+                onChange={(e) => setMembersListFile(e.target.files?.[0] || null)}
+                className="w-full text-xs file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-amber-500 file:text-[#0c2340] file:text-[11px] file:font-extrabold cursor-pointer"
+              />
+              {membersListFile && <div className="text-[11px] font-bold text-emerald-700 truncate">✓ {membersListFile.name}</div>}
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between pt-2">
+            <span className="text-[11px] text-slate-500">
+              Dès validation par l’Agent Communication, votre accès Président s’activera automatiquement.
+            </span>
+            <button
+              type="submit"
+              disabled={saving}
+              className="px-5 py-2.5 rounded-xl bg-[#0c2340] hover:bg-[#16365f] text-white text-xs font-extrabold disabled:opacity-50 shrink-0"
+            >
+              {saving
+                ? 'Transmission...'
+                : createClubForm.request_type === 'renewal'
+                  ? 'Soumettre le Renouvellement'
+                  : 'Soumettre la Création du Club'}
             </button>
           </div>
         </form>
 
         {myReqs.length > 0 && (
           <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-2.5">
-            <h3 className="font-bold text-xs uppercase text-slate-500">Mes Demandes de Création ({myReqs.length})</h3>
+            <h3 className="font-bold text-xs uppercase text-slate-500">Mes Demandes Soumises ({myReqs.length})</h3>
             {myReqs.map((r) => (
-              <div key={r.id} className="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 text-xs">
-                <div>
-                  <span className="font-bold">{r.name}</span> <span className="text-slate-500">({r.genre})</span>
+              <div key={r.id} className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 text-xs">
+                <div className="flex items-center gap-2">
+                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase ${
+                    r.request_type === 'renewal' ? 'bg-amber-100 text-amber-800' : 'bg-indigo-100 text-indigo-800'
+                  }`}>
+                    {r.request_type === 'renewal' ? 'Renouvèlement' : 'Création'}
+                  </span>
+                  <span className="font-bold">{r.name}</span>
+                  <span className="text-slate-500">({r.genre})</span>
                 </div>
-                <span className="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold text-[10px] uppercase">{r.status}</span>
+                <span className={`px-2.5 py-0.5 rounded-full font-bold text-[10px] uppercase ${
+                  r.status === 'approved' ? 'bg-emerald-100 text-emerald-800' : r.status === 'rejected' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800'
+                }`}>
+                  {r.status === 'approved' ? 'Approuvée ✓' : r.status === 'rejected' ? 'Refusée' : 'En attente'}
+                </span>
               </div>
             ))}
           </div>
@@ -611,6 +915,13 @@ export const StudentMyClubBureauPage: React.FC = () => {
 
           {canManageOps && (
             <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => void openPdfBlobSafe('/student/clubs/my-club/accreditation-pdf', `Agrement_${club.name}`)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-100 text-xs font-bold transition cursor-pointer"
+              >
+                <Award className="w-4 h-4 text-emerald-300" /> Mon Agrément PDF
+              </button>
               <button
                 type="button"
                 onClick={() => setTab('annual_program')}

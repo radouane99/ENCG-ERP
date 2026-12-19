@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { ShieldCheck, UserCog, Key, Search, Filter, Check, X, RefreshCw, Download, Shield, ChevronLeft, ChevronRight, AlertCircle } from 'lucide-react';
+import { ShieldCheck, UserCog, Key, Search, Filter, Check, X, RefreshCw, Download, Shield, ChevronLeft, ChevronRight, AlertCircle, Lock, Unlock, LogOut } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { cn } from '@shared/lib/utils';
@@ -72,6 +72,45 @@ const { data, isLoading, isError, error, refetch } = useQuery({
     }
   })
 
+  // Mutation to toggle user active / suspended
+  const toggleActiveMutation = useMutation({
+    mutationFn: async (userId: string | number) => {
+      try {
+        return await api.post(`/v1/admin/roles-permissions/users/${userId}/toggle-active`)
+      } catch {
+        return await api.post(`/admin/roles-permissions/users/${userId}/toggle-active`)
+      }
+    },
+    onSuccess: (res: any) => {
+      toast.success(res?.data?.message || 'Statut du compte mis à jour.')
+      queryClient.invalidateQueries({ queryKey: ['admin-roles-permissions'] })
+      if (selectedUser) {
+        setSelectedUser({ ...selectedUser, is_active: res?.data?.is_active })
+      }
+    },
+    onError: (err: any) => {
+      toast.error(err.response?.data?.message || 'Impossible de modifier le statut de ce compte.')
+    }
+  })
+
+  // Mutation to force-revoke all user sessions
+  const revokeSessionsMutation = useMutation({
+    mutationFn: async (userId: string | number) => {
+      try {
+        return await api.post(`/v1/admin/roles-permissions/users/${userId}/revoke-sessions`)
+      } catch {
+        return await api.post(`/admin/roles-permissions/users/${userId}/revoke-sessions`)
+      }
+    },
+    onSuccess: (res: any) => {
+      toast.success(res?.data?.message || 'Sessions révoquées avec succès.')
+      queryClient.invalidateQueries({ queryKey: ['admin-roles-permissions'] })
+    },
+    onError: (err: any) => {
+      toast.error(err.response?.data?.message || 'Impossible de révoquer les sessions.')
+    }
+  })
+
   const openEditModal = (user: any) => {
     setSelectedUser(user)
     setUserRoles(user.roles || [])
@@ -95,13 +134,16 @@ const { data, isLoading, isError, error, refetch } = useQuery({
   }
 
   // Presets 1-Clic
-  const applyPreset = (presetType: 'super-admin' | 'prof' | 'dept' | 'filiere' | 'scolarite') => {
+  const applyPreset = (presetType: 'super-admin' | 'director' | 'prof' | 'dept' | 'filiere' | 'scolarite' | 'comm-clubs' | 'hr' | 'student') => {
     if (presetType === 'super-admin') {
       setUserRoles(['super-admin', 'admin'])
       setUserPermissions([
         'users.manage', 'roles.manage', 'audit.view', 'system.settings',
         'grades.view', 'grades.validate', 'pv.sign'
       ])
+    } else if (presetType === 'director') {
+      setUserRoles(['director'])
+      setUserPermissions(['grades.view', 'grades.validate', 'pv.sign', 'attestations.sign', 'audit.view'])
     } else if (presetType === 'prof') {
       setUserRoles(['professor'])
       setUserPermissions(['grades.view', 'grades.edit', 'textbooks.write'])
@@ -112,10 +154,46 @@ const { data, isLoading, isError, error, refetch } = useQuery({
       setUserRoles(['professor', 'filiere-head'])
       setUserPermissions(['grades.view', 'grades.edit', 'pv.generate', 'pv.sign', 'enrollments.manage'])
     } else if (presetType === 'scolarite') {
-      setUserRoles(['scolarite-agent'])
+      setUserRoles(['scolarite'])
       setUserPermissions(['students.view', 'students.edit', 'enrollments.manage', 'cards.issue', 'attestations.sign'])
+    } else if (presetType === 'comm-clubs') {
+      setUserRoles(['communication-clubs'])
+      setUserPermissions(['clubs.manage', 'clubs.events.validate', 'clubs.posters.validate', 'clubs.finance.manage', 'clubs.archives.export', 'campus_tv.manage'])
+    } else if (presetType === 'hr') {
+      setUserRoles(['hr-officer'])
+      setUserPermissions(['professors.manage', 'vacataires.manage', 'contracts.sign', 'payroll.validate'])
+    } else if (presetType === 'student') {
+      setUserRoles(['student'])
+      setUserPermissions([])
     }
     toast.info('Modèle de droits appliqué. Cliquez sur "Enregistrer les Accès" pour valider.')
+  }
+
+  const getAccessScopeSummary = (roles: string[]): string => {
+    if (roles.some((r) => ['super-admin', 'super_admin', 'admin', 'institution-admin', 'institution_admin'].includes(r))) {
+      return 'Accès complet Administration Générale (tous modules, gestion comptes, RBAC, paramètres & audit CNDP).'
+    }
+    if (roles.includes('director')) {
+      return 'Direction Générale : Pilotage, validations académiques, parapheur, rapports ministériels et supervision globale.'
+    }
+    if (roles.includes('communication-clubs') && roles.length === 1) {
+      return 'Accès strictement isolé : Hub Clubs & Événements, Budgets Clubs, Salles Clubs et Campus TV. Aucun accès Étudiants, Notes, Examens ou RH.'
+    }
+    if (roles.includes('scolarite')) {
+      return 'Scolarité : Étudiants, Guichet Unique, Inscriptions/Réinscriptions, Absences, Cartes, Examens & Convocations.'
+    }
+    if (roles.includes('hr-officer')) {
+      return 'Ressources Humaines : Corps enseignant, Vacataires, Contrats, Parapheur et Ordres de mission.'
+    }
+    if (roles.includes('professor') || roles.includes('vacataire')) {
+      return 'Espace Enseignant : Cours assignés, Saisie des notes, Emploi du temps, Présences et Guichet RH personnel.'
+    }
+    if (roles.includes('student')) {
+      return 'Espace Étudiant : Notes LMD, Emploi du temps, Absences, Guichet, Carte QR et Espace Club (si membre du bureau).'
+    }
+    return roles.length > 0
+      ? `Accès restreint aux modules autorisés pour : ${roles.join(', ')}.`
+      : 'Aucun rôle attribué — l’utilisateur n’aura accès à aucun module métier.'
   }
 
   const handleSave = (e: React.FormEvent) => {
@@ -175,7 +253,11 @@ const { data, isLoading, isError, error, refetch } = useQuery({
     'filiere-head': 'bg-emerald-100 text-emerald-900 border-emerald-300 dark:bg-emerald-950/50 dark:text-emerald-300',
     'professor': 'bg-indigo-100 text-indigo-900 border-indigo-300 dark:bg-indigo-950/50 dark:text-indigo-300',
     'vacataire': 'bg-blue-100 text-blue-900 border-blue-300 dark:bg-blue-950/50 dark:text-blue-300',
+    'scolarite': 'bg-teal-100 text-teal-900 border-teal-300 dark:bg-teal-950/50 dark:text-teal-300',
     'scolarite-agent': 'bg-teal-100 text-teal-900 border-teal-300 dark:bg-teal-950/50 dark:text-teal-300',
+    'communication-clubs': 'bg-sky-100 text-sky-900 border-sky-300 dark:bg-sky-950/50 dark:text-sky-300',
+    'library-manager': 'bg-violet-100 text-violet-900 border-violet-300 dark:bg-violet-950/50 dark:text-violet-300',
+    'discipline-committee': 'bg-red-100 text-red-900 border-red-300 dark:bg-red-950/50 dark:text-red-300',
     'finance-officer': 'bg-cyan-100 text-cyan-900 border-cyan-300 dark:bg-cyan-950/50 dark:text-cyan-300',
     'hr-officer': 'bg-yellow-100 text-yellow-900 border-yellow-300 dark:bg-yellow-950/50 dark:text-yellow-300',
     'student': 'bg-slate-100 text-slate-700 border-slate-300 dark:bg-slate-800 dark:text-slate-300'
@@ -348,7 +430,7 @@ const { data, isLoading, isError, error, refetch } = useQuery({
                 : "bg-teal-50 text-teal-800 dark:bg-teal-950/40 dark:text-teal-300 hover:bg-teal-100"
             )}
           >
-            🏢 Scolarité, RH & DAF ({counts.staff ?? 0})
+            🏢 Scolarité, Com Clubs, RH & Services ({counts.staff ?? 0})
           </button>
 
           <button
@@ -398,7 +480,7 @@ const { data, isLoading, isError, error, refetch } = useQuery({
                   <th className="p-4 ps-6 text-start">Utilisateur & Identité</th>
                   <th className="p-4 text-start">Rôles Système Attribués</th>
                   <th className="p-4 text-start">Habilitations & Permissions</th>
-                  <th className="p-4 text-start">Date Inscription</th>
+                  <th className="p-4 text-start">Statut & Sécurité</th>
                   <th className="p-4 pe-6 text-end">Action RBAC</th>
                 </tr>
               </thead>
@@ -445,19 +527,53 @@ const { data, isLoading, isError, error, refetch } = useQuery({
                       )}
                     </td>
 
-                    <td className="p-4 text-muted-foreground font-mono text-[11px]">
-                      {u.created_at}
+                    <td className="p-4">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {u.is_active === false ? (
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-200">
+                            Suspendu
+                          </span>
+                        ) : (
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                            Actif
+                          </span>
+                        )}
+                        {u.two_factor_enabled && (
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-800 border border-indigo-200">
+                            2FA ✓
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-[10px] text-muted-foreground font-mono mt-1">
+                        {u.last_login_at ? `Vu : ${u.last_login_at}` : `Créé : ${u.created_at || '—'}`}
+                      </div>
                     </td>
 
                     <td className="p-4 pe-6 text-end">
-                      <button
-                        type="button"
-                        onClick={() => openEditModal(u)}
-                        className="px-4 py-2 bg-primary/5 hover:bg-primary/10 text-primary dark:bg-indigo-950/50 dark:hover:bg-indigo-900/60 rounded-xl font-bold text-xs transition-colors border border-primary/20 dark:border-primary cursor-pointer shadow-xs active:scale-95 inline-flex items-center gap-1.5"
-                      >
-                        <UserCog className="w-3.5 h-3.5" />
-                        Configurer les Accès
-                      </button>
+                      <div className="inline-flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => openEditModal(u)}
+                          className="px-3.5 py-2 bg-primary/5 hover:bg-primary/10 text-primary dark:bg-indigo-950/50 dark:hover:bg-indigo-900/60 rounded-xl font-bold text-xs transition-colors border border-primary/20 dark:border-primary cursor-pointer shadow-xs active:scale-95 inline-flex items-center gap-1.5"
+                        >
+                          <UserCog className="w-3.5 h-3.5" />
+                          Accès
+                        </button>
+                        <button
+                          type="button"
+                          disabled={toggleActiveMutation.isPending}
+                          onClick={() => toggleActiveMutation.mutate(u.id)}
+                          title={u.is_active === false ? 'Réactiver ce compte' : 'Suspendre ce compte et couper ses sessions'}
+                          className={cn(
+                            'p-2 rounded-xl border text-xs font-bold transition-colors cursor-pointer disabled:opacity-40',
+                            u.is_active === false
+                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+                              : 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100'
+                          )}
+                        >
+                          {u.is_active === false ? <Unlock className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5" />}
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -561,7 +677,67 @@ const { data, isLoading, isError, error, refetch } = useQuery({
                   onClick={() => applyPreset('scolarite')}
                   className="px-3 py-1.5 bg-teal-50 text-teal-700 hover:bg-teal-100 rounded-xl text-xs font-bold border border-teal-200 cursor-pointer transition-colors"
                 >
-                  🎓 Agent Scolarité
+                  🎓 Scolarité
+                </button>
+                <button
+                  type="button"
+                  onClick={() => applyPreset('comm-clubs')}
+                  className="px-3 py-1.5 bg-sky-50 text-sky-800 hover:bg-sky-100 rounded-xl text-xs font-bold border border-sky-200 cursor-pointer transition-colors"
+                >
+                  📣 Agent Com &amp; Clubs
+                </button>
+                <button
+                  type="button"
+                  onClick={() => applyPreset('director')}
+                  className="px-3 py-1.5 bg-rose-50 text-rose-800 hover:bg-rose-100 rounded-xl text-xs font-bold border border-rose-200 cursor-pointer transition-colors"
+                >
+                  🏛️ Direction
+                </button>
+                <button
+                  type="button"
+                  onClick={() => applyPreset('hr')}
+                  className="px-3 py-1.5 bg-yellow-50 text-yellow-800 hover:bg-yellow-100 rounded-xl text-xs font-bold border border-yellow-200 cursor-pointer transition-colors"
+                >
+                  💼 RH
+                </button>
+                <button
+                  type="button"
+                  onClick={() => applyPreset('student')}
+                  className="px-3 py-1.5 bg-slate-100 text-slate-700 hover:bg-slate-200 rounded-xl text-xs font-bold border border-slate-300 cursor-pointer transition-colors"
+                >
+                  🎒 Étudiant
+                </button>
+              </div>
+              <div className="mt-2 p-3 rounded-xl bg-white dark:bg-slate-900 border border-border text-[11px] text-slate-700 dark:text-slate-200 flex items-start gap-2">
+                <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                <div>
+                  <span className="font-bold text-foreground">Périmètre effectif : </span>
+                  {getAccessScopeSummary(userRoles)}
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                <button
+                  type="button"
+                  disabled={toggleActiveMutation.isPending}
+                  onClick={() => toggleActiveMutation.mutate(selectedUser.id)}
+                  className={cn(
+                    'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-bold border cursor-pointer transition-colors',
+                    selectedUser.is_active === false
+                      ? 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
+                      : 'bg-rose-50 text-rose-800 border-rose-200 hover:bg-rose-100'
+                  )}
+                >
+                  {selectedUser.is_active === false ? <Unlock className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5" />}
+                  {selectedUser.is_active === false ? 'Réactiver le compte' : 'Suspendre le compte'}
+                </button>
+                <button
+                  type="button"
+                  disabled={revokeSessionsMutation.isPending}
+                  onClick={() => revokeSessionsMutation.mutate(selectedUser.id)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-bold border border-amber-200 bg-amber-50 text-amber-900 hover:bg-amber-100 cursor-pointer transition-colors"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  Déconnecter toutes les sessions
                 </button>
               </div>
             </div>

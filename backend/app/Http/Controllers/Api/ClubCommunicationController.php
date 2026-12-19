@@ -8,6 +8,7 @@ use App\Mail\ClubCertificateMail;
 use App\Mail\ClubCommunicationMail;
 use App\Mail\ClubEventSurveyMail;
 use App\Mail\ClubEventTicketMail;
+use App\Mail\ClubReminderMail;
 use App\Models\Announcement;
 use App\Models\Club;
 use App\Models\Institution;
@@ -792,11 +793,16 @@ class ClubCommunicationController extends Controller
     public function storeClub(Request $request): JsonResponse
     {
         $validated = $request->validate([
+            'request_type' => 'nullable|in:creation,renewal',
+            'club_id' => 'nullable|integer',
             'name' => 'required|string|max:160',
+            'domiciled_at_encgf' => 'nullable|boolean',
             'genre' => 'required|string|max:100',
             'slogan' => 'nullable|string|max:200',
-            'description' => 'nullable|string|max:2000',
+            'description' => 'nullable|string|max:2500',
+            'creation_date' => 'nullable|date',
             'president_name' => 'nullable|string|max:140',
+            'president_cin' => 'nullable|string|max:40',
             'president_email' => 'nullable|email|max:140',
             'president_phone' => 'nullable|string|max:40',
             'instagram_url' => 'nullable|string|max:255',
@@ -804,46 +810,89 @@ class ClubCommunicationController extends Controller
             'founded_year' => 'nullable|string|max:10',
             'accent_color' => 'nullable|string|max:20',
             'allocated_budget_dh' => 'nullable|numeric|min:0|max:5000000',
+            'cin_copy' => 'nullable|file|mimes:pdf,jpg,jpeg,png,webp|max:10240',
+            'members_list_file' => 'nullable|file|mimes:pdf,doc,docx,xls,xlsx|max:10240',
         ]);
 
         $institution = Institution::find($request->user()->institution_id ?? 1) ?? Institution::first();
-        $attrs = [
-            'institution_id' => $institution->id,
-            'name' => trim($validated['name']),
-            'description' => trim((string) ($validated['description'] ?? '')),
-        ];
-        if (Schema::hasColumn('clubs', 'category')) {
-            $attrs['category'] = trim($validated['genre']);
+        $isRenewal = ($validated['request_type'] ?? 'creation') === 'renewal';
+
+        $cinCopyUrl = null;
+        if ($request->hasFile('cin_copy')) {
+            $cinCopyUrl = '/storage/'.$request->file('cin_copy')->store('clubs/creation-docs', 'public');
         }
-        if (Schema::hasColumn('clubs', 'president_name') && ! empty($validated['president_name'])) {
-            $attrs['president_name'] = trim($validated['president_name']);
-        }
-        if (Schema::hasColumn('clubs', 'is_active')) {
-            $attrs['is_active'] = true;
+        $membersListUrl = null;
+        if ($request->hasFile('members_list_file')) {
+            $membersListUrl = '/storage/'.$request->file('members_list_file')->store('clubs/creation-docs', 'public');
         }
 
-        $club = Club::create($attrs);
+        $club = null;
+        if ($isRenewal && ! empty($validated['club_id'])) {
+            $club = Club::find((int) $validated['club_id']);
+        }
+        if ($club) {
+            $club->name = trim($validated['name']);
+            if (! empty($validated['description'])) {
+                $club->description = trim((string) $validated['description']);
+            }
+            if (Schema::hasColumn('clubs', 'category')) {
+                $club->category = trim($validated['genre']);
+            }
+            if (Schema::hasColumn('clubs', 'president_name') && ! empty($validated['president_name'])) {
+                $club->president_name = trim($validated['president_name']);
+            }
+            if (Schema::hasColumn('clubs', 'is_active')) {
+                $club->is_active = true;
+            }
+            $club->save();
+        } else {
+            $attrs = [
+                'institution_id' => $institution->id,
+                'name' => trim($validated['name']),
+                'description' => trim((string) ($validated['description'] ?? '')),
+            ];
+            if (Schema::hasColumn('clubs', 'category')) {
+                $attrs['category'] = trim($validated['genre']);
+            }
+            if (Schema::hasColumn('clubs', 'president_name') && ! empty($validated['president_name'])) {
+                $attrs['president_name'] = trim($validated['president_name']);
+            }
+            if (Schema::hasColumn('clubs', 'is_active')) {
+                $attrs['is_active'] = true;
+            }
+            $club = Club::create($attrs);
+        }
 
         $store = $this->getStore($institution);
-        $store['profiles'][(string) $club->id] = [
+        $existingProfile = is_array($store['profiles'][(string) $club->id] ?? null)
+            ? $store['profiles'][(string) $club->id]
+            : [];
+        $creationDate = trim((string) ($validated['creation_date'] ?? ($existingProfile['creation_date'] ?? date('Y-m-d'))));
+        $store['profiles'][(string) $club->id] = array_merge($existingProfile, [
             'genre' => trim($validated['genre']),
-            'slogan' => trim((string) ($validated['slogan'] ?? '')),
-            'description' => trim((string) ($validated['description'] ?? '')),
-            'president_name' => trim((string) ($validated['president_name'] ?? 'Bureau Exécutif')),
-            'president_email' => trim((string) ($validated['president_email'] ?? '')),
-            'president_phone' => trim((string) ($validated['president_phone'] ?? '')),
-            'instagram_url' => trim((string) ($validated['instagram_url'] ?? '')),
-            'linkedin_url' => trim((string) ($validated['linkedin_url'] ?? '')),
-            'founded_year' => trim((string) ($validated['founded_year'] ?? date('Y'))),
-            'accent_color' => trim((string) ($validated['accent_color'] ?? '#0c2340')),
+            'slogan' => trim((string) ($validated['slogan'] ?? ($existingProfile['slogan'] ?? ''))),
+            'description' => trim((string) ($validated['description'] ?? ($existingProfile['description'] ?? ''))),
+            'domiciled_at_encgf' => $request->has('domiciled_at_encgf') ? (bool) $request->boolean('domiciled_at_encgf') : (bool) ($existingProfile['domiciled_at_encgf'] ?? true),
+            'creation_date' => $creationDate,
+            'president_name' => trim((string) ($validated['president_name'] ?? ($existingProfile['president_name'] ?? 'Bureau Exécutif'))),
+            'president_cin' => strtoupper(trim((string) ($validated['president_cin'] ?? ($existingProfile['president_cin'] ?? '')))),
+            'president_email' => trim((string) ($validated['president_email'] ?? ($existingProfile['president_email'] ?? ''))),
+            'president_phone' => trim((string) ($validated['president_phone'] ?? ($existingProfile['president_phone'] ?? ''))),
+            'cin_copy_url' => $cinCopyUrl ?? ($existingProfile['cin_copy_url'] ?? null),
+            'members_list_url' => $membersListUrl ?? ($existingProfile['members_list_url'] ?? null),
+            'instagram_url' => trim((string) ($validated['instagram_url'] ?? ($existingProfile['instagram_url'] ?? ''))),
+            'linkedin_url' => trim((string) ($validated['linkedin_url'] ?? ($existingProfile['linkedin_url'] ?? ''))),
+            'founded_year' => trim((string) ($validated['founded_year'] ?? ($creationDate ? substr($creationDate, 0, 4) : date('Y')))),
+            'accent_color' => trim((string) ($validated['accent_color'] ?? ($existingProfile['accent_color'] ?? '#0c2340'))),
+            'renewed_for_year' => '2026/2027',
             'is_active' => true,
             'updated_at' => now()->toIso8601String(),
-        ];
+        ]);
         if (isset($validated['allocated_budget_dh'])) {
             $store['budgets'][(string) $club->id] = [
                 'allocated_budget_dh' => round((float) $validated['allocated_budget_dh'], 2),
-                'sponsoring_dh' => 0,
-                'notes' => '',
+                'sponsoring_dh' => (float) ($store['budgets'][(string) $club->id]['sponsoring_dh'] ?? 0),
+                'notes' => $isRenewal ? 'Renouvellement 2026/2027' : '',
                 'updated_at' => now()->toIso8601String(),
             ];
         }
@@ -851,7 +900,7 @@ class ClubCommunicationController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Club créé avec succès.',
+            'message' => $isRenewal ? 'Club renouvelé pour 2026/2027 avec succès.' : 'Club créé avec succès.',
             'data' => ['id' => $club->id, 'name' => $club->name],
         ], 201);
     }
@@ -3699,29 +3748,64 @@ class ClubCommunicationController extends Controller
     public function studentRequestClubCreation(Request $request): JsonResponse
     {
         $validated = $request->validate([
+            'request_type' => 'nullable|in:creation,renewal',
+            'club_id' => 'nullable|integer',
             'name' => 'required|string|max:160',
-            'genre' => 'required|string|max:100',
+            'domiciled_at_encgf' => 'nullable|boolean',
+            'genre' => 'nullable|string|max:100',
             'slogan' => 'nullable|string|max:200',
-            'description' => 'required|string|max:2000',
+            'description' => 'required|string|max:2500',
+            'creation_date' => 'nullable|date',
             'objectives' => 'nullable|string|max:1000',
+            'submitted_by_name' => 'nullable|string|max:160',
+            'cin_number' => 'nullable|string|max:40',
+            'phone' => 'nullable|string|max:40',
+            'academic_email' => 'nullable|email|max:160',
             'proposed_president_email' => 'nullable|email|max:140',
+            'cin_copy' => 'nullable|file|mimes:pdf,jpg,jpeg,png,webp|max:10240',
+            'members_list_file' => 'nullable|file|mimes:pdf,doc,docx,xls,xlsx|max:10240',
         ]);
 
         $user = $request->user();
         $institution = Institution::find($user->institution_id ?? 1) ?? Institution::first();
         $store = $this->getStore($institution);
 
+        $requestType = ($validated['request_type'] ?? 'creation') === 'renewal' ? 'renewal' : 'creation';
+        $cinCopyUrl = null;
+        if ($request->hasFile('cin_copy')) {
+            $p = $request->file('cin_copy')->store('clubs/creation-docs', 'public');
+            $cinCopyUrl = '/storage/'.$p;
+        }
+        $membersListUrl = null;
+        if ($request->hasFile('members_list_file')) {
+            $p = $request->file('members_list_file')->store('clubs/creation-docs', 'public');
+            $membersListUrl = '/storage/'.$p;
+        }
+
+        $submitterName = trim((string) ($validated['submitted_by_name'] ?? '')) ?: $user->name;
+        $academicEmail = trim((string) ($validated['academic_email'] ?? '')) ?: $user->email;
+
         $reqItem = [
             'id' => 'creq-'.bin2hex(random_bytes(5)),
+            'request_type' => $requestType,
+            'club_id' => ! empty($validated['club_id']) ? (int) $validated['club_id'] : null,
             'name' => trim($validated['name']),
-            'genre' => trim($validated['genre']),
+            'domiciled_at_encgf' => $request->has('domiciled_at_encgf') ? (bool) $request->boolean('domiciled_at_encgf') : true,
+            'genre' => trim((string) ($validated['genre'] ?? 'Entrepreneuriat & Finance')),
             'slogan' => trim((string) ($validated['slogan'] ?? '')),
             'description' => trim($validated['description']),
+            'creation_date' => trim((string) ($validated['creation_date'] ?? date('Y-m-d'))),
             'objectives' => trim((string) ($validated['objectives'] ?? '')),
             'requested_by_user_id' => $user->id,
-            'requested_by_name' => $user->name,
-            'requested_by_email' => $user->email,
-            'proposed_president_email' => trim((string) ($validated['proposed_president_email'] ?? $user->email)),
+            'requested_by_name' => $submitterName,
+            'requested_by_email' => $academicEmail,
+            'cin_number' => strtoupper(trim((string) ($validated['cin_number'] ?? ''))),
+            'cin_copy_url' => $cinCopyUrl,
+            'phone' => trim((string) ($validated['phone'] ?? '')),
+            'academic_email' => $academicEmail,
+            'members_list_url' => $membersListUrl,
+            'academic_year' => '2026/2027',
+            'proposed_president_email' => trim((string) ($validated['proposed_president_email'] ?? $academicEmail)),
             'status' => 'pending',
             'admin_note' => '',
             'created_club_id' => null,
@@ -3731,16 +3815,19 @@ class ClubCommunicationController extends Controller
         array_unshift($store['creation_requests'], $reqItem);
         $this->saveStore($institution, $store);
 
+        $typeLabel = $requestType === 'renewal' ? 'renouvellement' : 'création';
         $this->notifyCommunicationAgentsEvent(
             $reqItem['name'],
-            'Demande de création de club ✨',
-            "{$user->name} propose la création du club « {$reqItem['name']} » ({$reqItem['genre']}). En attente d'approbation et désignation du Président.",
+            $requestType === 'renewal' ? 'Demande de renouvellement de club 🔄' : 'Demande de création de club ✨',
+            "{$submitterName} a déposé une demande de {$typeLabel} du club « {$reqItem['name']} » (2026/2027). En attente de validation et désignation du Président.",
             'club_creation_request'
         );
 
         return response()->json([
             'success' => true,
-            'message' => 'Demande de création de club envoyée à l’Agent Communication pour approbation et désignation du Président.',
+            'message' => $requestType === 'renewal'
+                ? 'Demande de renouvellement du club transmise à l’Agent Communication !'
+                : 'Demande de création de club envoyée à l’Agent Communication pour approbation et désignation du Président.',
             'data' => $reqItem,
         ], 201);
     }
@@ -3770,49 +3857,82 @@ class ClubCommunicationController extends Controller
                 if ($validated['decision'] === 'approved') {
                     $presEmail = mb_strtolower(trim((string) $validated['president_email']));
                     $presUser = User::whereRaw('LOWER(email) = ?', [$presEmail])->first();
-                    $presName = trim((string) ($validated['president_name'] ?: ($presUser?->name ?: 'Président du Club')));
+                    $presName = trim((string) ($validated['president_name'] ?: ($presUser?->name ?: ($cr['requested_by_name'] ?? 'Président du Club'))));
+                    $isRenewal = ($cr['request_type'] ?? 'creation') === 'renewal';
 
-                    $attrs = [
-                        'institution_id' => $institution->id,
-                        'name' => $cr['name'],
-                        'description' => $cr['description'],
-                    ];
-                    if (Schema::hasColumn('clubs', 'category')) {
-                        $attrs['category'] = $cr['genre'];
+                    $existingClub = null;
+                    if ($isRenewal && ! empty($cr['club_id'])) {
+                        $existingClub = Club::find((int) $cr['club_id']);
                     }
-                    if (Schema::hasColumn('clubs', 'president_name')) {
-                        $attrs['president_name'] = $presName;
-                    }
-                    if (Schema::hasColumn('clubs', 'is_active')) {
-                        $attrs['is_active'] = true;
+                    if ($isRenewal && ! $existingClub) {
+                        $existingClub = Club::where('institution_id', $institution->id)
+                            ->whereRaw('LOWER(name) = ?', [mb_strtolower((string) ($cr['name'] ?? ''))])
+                            ->first();
                     }
 
-                    $createdClub = Club::create($attrs);
+                    if ($existingClub) {
+                        $existingClub->description = $cr['description'] ?: $existingClub->description;
+                        if (Schema::hasColumn('clubs', 'president_name')) {
+                            $existingClub->president_name = $presName;
+                        }
+                        if (Schema::hasColumn('clubs', 'is_active')) {
+                            $existingClub->is_active = true;
+                        }
+                        $existingClub->save();
+                        $createdClub = $existingClub;
+                    } else {
+                        $attrs = [
+                            'institution_id' => $institution->id,
+                            'name' => $cr['name'],
+                            'description' => $cr['description'],
+                        ];
+                        if (Schema::hasColumn('clubs', 'category')) {
+                            $attrs['category'] = $cr['genre'] ?? 'Entrepreneuriat & Finance';
+                        }
+                        if (Schema::hasColumn('clubs', 'president_name')) {
+                            $attrs['president_name'] = $presName;
+                        }
+                        if (Schema::hasColumn('clubs', 'is_active')) {
+                            $attrs['is_active'] = true;
+                        }
+                        $createdClub = Club::create($attrs);
+                    }
+
                     $cr['created_club_id'] = $createdClub->id;
                     $cr['assigned_president_name'] = $presName;
                     $cr['assigned_president_email'] = $presEmail;
 
-                    $store['profiles'][(string) $createdClub->id] = [
-                        'genre' => $cr['genre'],
-                        'slogan' => $cr['slogan'] ?? '',
-                        'description' => $cr['description'],
+                    $existingProfile = is_array($store['profiles'][(string) $createdClub->id] ?? null)
+                        ? $store['profiles'][(string) $createdClub->id]
+                        : [];
+                    $store['profiles'][(string) $createdClub->id] = array_merge($existingProfile, [
+                        'genre' => $cr['genre'] ?? ($existingProfile['genre'] ?? 'Entrepreneuriat & Finance'),
+                        'slogan' => $cr['slogan'] ?? ($existingProfile['slogan'] ?? ''),
+                        'description' => $cr['description'] ?: ($existingProfile['description'] ?? ''),
+                        'domiciled_at_encgf' => (bool) ($cr['domiciled_at_encgf'] ?? true),
+                        'creation_date' => $cr['creation_date'] ?? ($existingProfile['creation_date'] ?? date('Y-m-d')),
                         'president_name' => $presName,
                         'president_email' => $presEmail,
-                        'president_phone' => '',
-                        'vice_president_name' => '',
-                        'vice_president_email' => '',
-                        'bureau' => [],
-                        'founded_year' => date('Y'),
-                        'accent_color' => '#0c2340',
+                        'president_phone' => $cr['phone'] ?? ($existingProfile['president_phone'] ?? ''),
+                        'president_cin' => $cr['cin_number'] ?? ($existingProfile['president_cin'] ?? ''),
+                        'cin_copy_url' => $cr['cin_copy_url'] ?? ($existingProfile['cin_copy_url'] ?? null),
+                        'members_list_url' => $cr['members_list_url'] ?? ($existingProfile['members_list_url'] ?? null),
+                        'renewed_for_year' => $cr['academic_year'] ?? '2026/2027',
+                        'bureau' => is_array($existingProfile['bureau'] ?? null) ? $existingProfile['bureau'] : [],
+                        'founded_year' => ! empty($cr['creation_date']) ? substr((string) $cr['creation_date'], 0, 4) : ($existingProfile['founded_year'] ?? date('Y')),
+                        'accent_color' => $existingProfile['accent_color'] ?? '#0c2340',
                         'is_active' => true,
                         'updated_at' => now()->toIso8601String(),
-                    ];
-                    $store['budgets'][(string) $createdClub->id] = [
-                        'allocated_budget_dh' => round((float) ($validated['allocated_budget_dh'] ?? 15000), 2),
-                        'sponsoring_dh' => 0,
-                        'notes' => 'Dotation initiale à la création du club',
-                        'updated_at' => now()->toIso8601String(),
-                    ];
+                    ]);
+
+                    if (! isset($store['budgets'][(string) $createdClub->id])) {
+                        $store['budgets'][(string) $createdClub->id] = [
+                            'allocated_budget_dh' => round((float) ($validated['allocated_budget_dh'] ?? 15000), 2),
+                            'sponsoring_dh' => 0,
+                            'notes' => $isRenewal ? 'Renouvellement 2026/2027' : 'Dotation initiale à la création du club',
+                            'updated_at' => now()->toIso8601String(),
+                        ];
+                    }
                 }
 
                 $updated = $cr;
@@ -3914,6 +4034,13 @@ class ClubCommunicationController extends Controller
             fn ($r) => (int) ($r['requested_by_user_id'] ?? 0) === (int) $user->id
         ));
 
+        $availableClubsList = array_map(fn ($c) => [
+            'id' => $c['id'],
+            'name' => $c['name'],
+            'category' => $c['category'] ?? '',
+            'founded_year' => $c['founded_year'] ?? '',
+        ], $overview['clubs'] ?? []);
+
         $access = $this->resolveClubBureauAccess($institution, $user);
         if (! $access) {
             return response()->json([
@@ -3922,6 +4049,13 @@ class ClubCommunicationController extends Controller
                     'is_president' => false,
                     'bureau_role' => null,
                     'my_creation_requests' => $myCreationRequests,
+                    'available_clubs' => $availableClubsList,
+                    'student_profile' => [
+                        'name' => $user->name,
+                        'email' => $user->email,
+                        'phone' => $user->phone ?? '',
+                        'cin' => $user->student?->cin ?? '',
+                    ],
                 ],
             ]);
         }
@@ -5731,5 +5865,123 @@ class ClubCommunicationController extends Controller
         }
 
         return $this->sendSatisfactionSurveyEmail($request, $activityId);
+    }
+
+    /**
+     * Attestation Officielle d'Agrément / Renouvellement de Club (PDF avec en-tête 3 logos + QR Code).
+     */
+    public function downloadClubAccreditationPdf(Request $request, int $clubId)
+    {
+        $institution = Institution::find($request->user()->institution_id ?? 1) ?? Institution::first();
+        $overview = $this->buildOverviewData($institution);
+        $club = collect($overview['clubs'])->firstWhere('id', $clubId);
+        abort_if(! $club, 404, 'Club introuvable.');
+
+        $store = $this->getStore($institution);
+        $profile = is_array($store['profiles'][(string) $clubId] ?? null) ? $store['profiles'][(string) $clubId] : [];
+        $clubMerged = array_merge($club, [
+            'domiciled_at_encgf' => $profile['domiciled_at_encgf'] ?? true,
+            'president_cin' => $profile['president_cin'] ?? '',
+            'renewed_for_year' => $profile['renewed_for_year'] ?? '2026/2027',
+        ]);
+
+        $academicYear = (string) ($clubMerged['renewed_for_year'] ?: '2026/2027');
+        $accreditationRef = sprintf('AGR-ENCGF-%s-%03d', str_replace('/', '', $academicYear), $clubId);
+
+        $pdf = app(OfficialPdfFactory::class)->make('pdf.club_accreditation_certificate', [
+            'club' => $clubMerged,
+            'clubLogoBase64' => $this->publicImageToBase64($club['logo_url'] ?? null),
+            'academicYear' => $academicYear,
+            'accreditationRef' => $accreditationRef,
+            'issuedAt' => now()->format('d/m/Y'),
+        ])->setPaper('a4', 'portrait');
+
+        return $pdf->stream('Agrement_Club_'.Str::slug($club['name'] ?? 'club').'_'.str_replace('/', '-', $academicYear).'.pdf');
+    }
+
+    public function studentMyClubAccreditationPdf(Request $request)
+    {
+        $user = $request->user();
+        $institution = Institution::find($user->institution_id ?? 1) ?? Institution::first();
+        $access = $this->resolveClubBureauAccess($institution, $user);
+        abort_if(! $access, 403, 'Accès réservé au bureau du club.');
+
+        return $this->downloadClubAccreditationPdf($request, (int) $access['club_id']);
+    }
+
+    /**
+     * Relancer un Club (Notification temps réel + Email Resend) pour bilan en retard ou complément manquant.
+     */
+    public function remindClubForActivity(Request $request, string $activityId): JsonResponse
+    {
+        $validated = $request->validate([
+            'note' => 'nullable|string|max:500',
+        ]);
+
+        $institution = Institution::find($request->user()->institution_id ?? 1) ?? Institution::first();
+        $store = $this->getStore($institution);
+        $act = collect($store['activities'])->firstWhere('id', $activityId);
+        if (! $act) {
+            return response()->json(['success' => false, 'message' => 'Activité introuvable.'], 404);
+        }
+
+        $clubId = (int) ($act['club_id'] ?? 0);
+        $club = Club::find($clubId);
+        $clubName = $club?->name ?? ($act['club_name'] ?? 'Club ENCG Fès');
+        $profile = is_array($store['profiles'][(string) $clubId] ?? null) ? $store['profiles'][(string) $clubId] : [];
+        $presEmail = mb_strtolower(trim((string) ($profile['president_email'] ?? '')));
+        $presName = trim((string) ($profile['president_name'] ?? 'Président(e) du Club'));
+
+        $status = (string) ($act['status'] ?? 'pending');
+        $reasonLabel = $status === 'changes_requested'
+            ? 'Compléments demandés en attente sur votre dossier'
+            : 'Bilan post-événement, photos & clôture Phase 3 en attente';
+        $customNote = trim((string) ($validated['note'] ?? ''));
+
+        $notifiedInApp = false;
+        if ($presEmail !== '') {
+            $presUser = User::whereRaw('LOWER(email) = ?', [$presEmail])->first();
+            if ($presUser) {
+                $presUser->notify(new ClubCommunicationAgentNotification(
+                    "Relance Service Communication : {$act['title']}",
+                    $reasonLabel.($customNote !== '' ? " — {$customNote}" : ''),
+                    $clubName,
+                    'club_activity_reminder',
+                    '/student/mon-club'
+                ));
+                $notifiedInApp = true;
+            }
+        }
+
+        $emailSent = false;
+        if ($presEmail !== '' && filter_var($presEmail, FILTER_VALIDATE_EMAIL)) {
+            $frontendUrl = rtrim((string) (config('app.frontend_url') ?: 'https://erp.irsale.fr'), '/');
+            try {
+                Mail::to($presEmail)->send(new ClubReminderMail(
+                    $clubName,
+                    $presName,
+                    (string) ($act['title'] ?? 'Activité Club'),
+                    (string) ($act['event_date'] ?? ''),
+                    $reasonLabel,
+                    $customNote,
+                    $frontendUrl.'/student/mon-club'
+                ));
+                $emailSent = true;
+            } catch (\Throwable) {
+                // Non-blocking if mail transport unavailable
+            }
+        }
+
+        if (! $notifiedInApp && ! $emailSent) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Aucune adresse e-mail de Président n’est renseignée pour ce club.',
+            ], 422);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => "Relance envoyée au Président de {$clubName}".($emailSent ? ' (Notification + Email ✓)' : ' (Notification temps réel ✓)').' !',
+        ]);
     }
 }

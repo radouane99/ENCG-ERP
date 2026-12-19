@@ -221,11 +221,33 @@ const AdminParapheurPage = lazy(() => import('@features/hr/pages/AdminParapheurP
 
 const CANDIDATE_ALLOWED_PATHS = ['/dashboard', '/profile', '/notifications', '/admissions/mon-dossier']
 
+const CLUB_COMM_ALLOWED_PATHS = [
+  '/dashboard',
+  '/admin/clubs-communication',
+  '/admin/club-finance',
+  '/admin/clubs-room-requests',
+  '/admin/campus-tv',
+  '/profile',
+  '/notifications',
+]
+
 function isCandidateAllowedPath(pathname: string): boolean {
   return (
     CANDIDATE_ALLOWED_PATHS.includes(pathname) ||
     pathname.startsWith('/admissions/')
   )
+}
+
+function isIsolatedClubCommunicationRole(roles?: string[]): boolean {
+  return (
+    userCanAccessRoles(roles, ['communication-clubs']) &&
+    !userCanAccessRoles(roles, ADMIN_ROLES)
+  )
+}
+
+function isClubCommAllowedPath(pathname: string): boolean {
+  const clean = pathname.replace(/\/+$/, '') || '/'
+  return CLUB_COMM_ALLOWED_PATHS.includes(clean)
 }
 
 // ── Route Guard ────────────────────────────────────────────────
@@ -245,6 +267,12 @@ function RequireAuth({ children }: { children: ReactNode }) {
     user?.admission_pending === true &&
     !userCanAccessRoles(user?.roles, STAFF_ROLES) &&
     !isCandidateAllowedPath(location.pathname)
+  ) {
+    return <Navigate to="/dashboard" replace />
+  }
+  if (
+    isIsolatedClubCommunicationRole(user?.roles) &&
+    !isClubCommAllowedPath(location.pathname)
   ) {
     return <Navigate to="/dashboard" replace />
   }
@@ -269,6 +297,13 @@ function ProtectedRoute({ roles, children }: { roles: string[]; children?: React
     user?.admission_pending === true &&
     !userCanAccessRoles(user?.roles, STAFF_ROLES) &&
     !isCandidateAllowedPath(location.pathname)
+  ) {
+    return <Navigate to="/dashboard" replace />
+  }
+
+  if (
+    isIsolatedClubCommunicationRole(user?.roles) &&
+    !isClubCommAllowedPath(location.pathname)
   ) {
     return <Navigate to="/dashboard" replace />
   }
@@ -343,8 +378,8 @@ export default function RootRouter() {
             <Route path="/cedoc/dashboard" element={<DoctorantDashboard />} />
           </Route>
 
-          {/* Students — staff directory */}
-          <Route element={<ProtectedRoute roles={STAFF_ROLES} />}>
+          {/* Students — scolarité & academic staff only (never communication-clubs / library) */}
+          <Route element={<ProtectedRoute roles={SCOLARITE_ROLES} />}>
             <Route path="/students" element={<StudentsListPage />} />
             <Route path="/students/new" element={<StudentCreatePage />} />
             <Route path="/students/:id" element={<StudentDetailPage />} />

@@ -8,13 +8,23 @@ export interface ClubBureauMember {
 
 export interface ClubCreationRequest {
   id: string;
+  request_type?: 'creation' | 'renewal';
+  club_id?: number | null;
   name: string;
+  domiciled_at_encgf?: boolean;
   genre: string;
   slogan: string;
   description: string;
+  creation_date?: string;
   objectives: string;
   requested_by_name: string;
   requested_by_email: string;
+  cin_number?: string;
+  cin_copy_url?: string | null;
+  phone?: string;
+  academic_email?: string;
+  members_list_url?: string | null;
+  academic_year?: string;
   proposed_president_email: string;
   status: 'pending' | 'approved' | 'rejected';
   admin_note?: string;

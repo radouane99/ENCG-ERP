@@ -1231,10 +1231,14 @@ Route::middleware(['auth:sanctum', 'institution.context', $staffRoles])->group(f
         Route::prefix('v1/admin/roles-permissions')->group(function () {
             Route::get('/data', [AdminRolePermissionController::class, 'getData']);
             Route::post('/users/{user}', [AdminRolePermissionController::class, 'updateUserPermissions']);
+            Route::post('/users/{user}/toggle-active', [AdminRolePermissionController::class, 'toggleUserActive']);
+            Route::post('/users/{user}/revoke-sessions', [AdminRolePermissionController::class, 'revokeUserSessions']);
         });
         Route::prefix('admin/roles-permissions')->group(function () {
             Route::get('/data', [AdminRolePermissionController::class, 'getData']);
             Route::post('/users/{user}', [AdminRolePermissionController::class, 'updateUserPermissions']);
+            Route::post('/users/{user}/toggle-active', [AdminRolePermissionController::class, 'toggleUserActive']);
+            Route::post('/users/{user}/revoke-sessions', [AdminRolePermissionController::class, 'revokeUserSessions']);
         });
     });
     Route::post('/student/ai/analyze-course', [StudentAiController::class, 'analyzeCourse']);
@@ -1366,6 +1370,7 @@ Route::middleware(['auth:sanctum', 'institution.context', 'role:communication-cl
     Route::post('clubs/communication/activities/{activityId}/scan-ticket', [ClubCommunicationController::class, 'scanIndividualTicket']);
     Route::post('clubs/communication/activities/{activityId}/ai-generate', [ClubCommunicationController::class, 'aiGenerateCommunication']);
     Route::post('clubs/communication/activities/{activityId}/send-survey-email', [ClubCommunicationController::class, 'sendSatisfactionSurveyEmail']);
+    Route::post('clubs/communication/activities/{activityId}/remind-club', [ClubCommunicationController::class, 'remindClubForActivity']);
     Route::post('clubs/communication/activities/{activityId}/duplicate', [ClubCommunicationController::class, 'duplicateActivity']);
     Route::patch('clubs/communication/clubs/{clubId}/president', [ClubCommunicationController::class, 'assignClubPresident'])->whereNumber('clubId');
     Route::patch('clubs/communication/clubs/{clubId}/profile', [ClubCommunicationController::class, 'updateClubProfile'])->whereNumber('clubId');
@@ -1398,6 +1403,7 @@ Route::middleware(['auth:sanctum', 'institution.context', 'role:communication-cl
     Route::delete('clubs/communication/clubs/{clubId}/sponsors/{sponsorId}', [ClubCommunicationController::class, 'deleteSponsor'])->whereNumber('clubId');
     Route::get('clubs/communication/clubs/{clubId}/sponsoring-dossier-pdf', [ClubCommunicationController::class, 'downloadSponsoringDossierPdf'])->whereNumber('clubId');
     Route::get('clubs/communication/clubs/{clubId}/passation-pdf', [ClubCommunicationController::class, 'downloadPassationPdf'])->whereNumber('clubId');
+    Route::get('clubs/communication/clubs/{clubId}/accreditation-pdf', [ClubCommunicationController::class, 'downloadClubAccreditationPdf'])->whereNumber('clubId');
     Route::get('clubs/communication/clubs/{clubId}/member-badge-pdf', [ClubCommunicationController::class, 'downloadMemberBadgePdf'])->whereNumber('clubId');
     Route::get('clubs/communication/budgets-excel', [ClubCommunicationController::class, 'exportBudgetsExcel']);
     Route::post('clubs/communication/equipment', [ClubCommunicationController::class, 'storeEquipment']);
