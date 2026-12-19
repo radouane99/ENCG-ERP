@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, useSearchParams } from 'react-router-dom';
 import { Award, Building2, Calendar, CheckCircle2, MapPin, QrCode, ShieldCheck, Star, Ticket, Users } from 'lucide-react';
 import api from '@shared/lib/api';
 
@@ -36,6 +36,8 @@ interface RegisteredTicket {
 
 export const PublicClubEventCheckinPage: React.FC = () => {
   const { token } = useParams();
+  const [searchParams] = useSearchParams();
+  const isDirectSurvey = searchParams.get('survey') === '1';
   const [eventInfo, setEventInfo] = useState<PublicEventInfo | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -45,7 +47,12 @@ export const PublicClubEventCheckinPage: React.FC = () => {
   const [checkedInRef, setCheckedInRef] = useState<string | null>(null);
   const [checkedInName, setCheckedInName] = useState('');
   const [rating, setRating] = useState(5);
+  const [organizationRating, setOrganizationRating] = useState(5);
+  const [contentRating, setContentRating] = useState(5);
+  const [speakersRating, setSpeakersRating] = useState(5);
+  const [welcomeRating, setWelcomeRating] = useState(5);
   const [feedbackComment, setFeedbackComment] = useState('');
+  const [feedbackSending, setFeedbackSending] = useState(false);
   const [feedbackSent, setFeedbackSent] = useState(false);
 
   const [form, setForm] = useState({
@@ -112,6 +119,96 @@ export const PublicClubEventCheckinPage: React.FC = () => {
   const certUrl = token && checkedInRef
     ? `${apiBase}/public/club-events/${token}/certificate-pdf?ref=${encodeURIComponent(checkedInRef)}`
     : null;
+
+  const submitDetailedFeedback = async () => {
+    if (!token) return;
+    setFeedbackSending(true);
+    try {
+      await api.post(`/public/club-events/${token}/feedback`, {
+        rating,
+        organization_rating: organizationRating,
+        content_rating: contentRating,
+        speakers_rating: speakersRating,
+        welcome_rating: welcomeRating,
+        comment: feedbackComment,
+        attendee_ref: checkedInRef || '',
+      });
+      setFeedbackSent(true);
+    } catch {
+      // Non-blocking
+    } finally {
+      setFeedbackSending(false);
+    }
+  };
+
+  const surveyCriteria: Array<{ label: string; value: number; setter: (v: number) => void }> = [
+    { label: 'Qualité de l’organisation', value: organizationRating, setter: setOrganizationRating },
+    { label: 'Pertinence du contenu', value: contentRating, setter: setContentRating },
+    { label: 'Qualité des interventions', value: speakersRating, setter: setSpeakersRating },
+    { label: 'Conditions d’accueil', value: welcomeRating, setter: setWelcomeRating },
+    { label: 'Satisfaction globale', value: rating, setter: setRating },
+  ];
+
+  const renderSurveyBlock = (standalone = false) => (
+    <div className={standalone ? 'space-y-3.5 py-2 text-left' : 'mt-4 pt-4 border-t border-slate-200 dark:border-slate-800 text-left space-y-3'}>
+      {feedbackSent ? (
+        <div className="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-xs font-bold text-center space-y-1">
+          <div className="text-sm font-extrabold">Merci pour votre évaluation ({rating}/5 ★) !</div>
+          <div className="font-normal">Vos retours détaillés aident le club et l’ENCG Fès à améliorer les prochaines éditions.</div>
+        </div>
+      ) : (
+        <>
+          <div className="text-center">
+            <div className="text-sm font-extrabold text-[#0c2340] dark:text-white">
+              {standalone ? 'Questionnaire de Satisfaction' : 'Évaluez cet événement (Optionnel)'}
+            </div>
+            <p className="text-[11px] text-slate-500 mt-0.5">
+              Notez chaque critère de 1 à 5 étoiles et partagez vos suggestions d’amélioration.
+            </p>
+          </div>
+          <div className="space-y-2 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 p-3">
+            {surveyCriteria.map((c) => (
+              <div key={c.label} className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">{c.label}</span>
+                <div className="flex items-center gap-0.5 shrink-0">
+                  {[1, 2, 3, 4, 5].map((n) => (
+                    <button
+                      key={n}
+                      type="button"
+                      onClick={() => c.setter(n)}
+                      className="p-0.5 transition hover:scale-110"
+                      aria-label={`${c.label} : ${n} sur 5`}
+                    >
+                      <Star
+                        className={`w-5 h-5 ${
+                          n <= c.value ? 'fill-amber-400 text-amber-500' : 'text-slate-300 dark:text-slate-600'
+                        }`}
+                      />
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+          <textarea
+            rows={2}
+            value={feedbackComment}
+            onChange={(e) => setFeedbackComment(e.target.value)}
+            placeholder="Suggestions d’amélioration, points forts ou remarques pour les prochaines éditions..."
+            className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs"
+          />
+          <button
+            type="button"
+            disabled={feedbackSending}
+            onClick={() => void submitDetailedFeedback()}
+            className="w-full py-2.5 rounded-xl bg-[#0c2340] hover:bg-[#16365f] text-white text-xs font-extrabold disabled:opacity-50"
+          >
+            {feedbackSending ? 'Envoi en cours...' : `Envoyer mon Évaluation (${rating}/5 ★)`}
+          </button>
+        </>
+      )}
+    </div>
+  );
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex flex-col items-center justify-center p-4">
@@ -218,63 +315,11 @@ export const PublicClubEventCheckinPage: React.FC = () => {
                 </a>
               )}
 
-              {/* Post-Event Satisfaction Survey (1-5 ★) */}
-              <div className="mt-4 pt-4 border-t border-slate-200 dark:border-slate-800 text-left space-y-2.5">
-                {feedbackSent ? (
-                  <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300 text-xs font-bold text-center">
-                    Merci pour votre note ({rating}/5 ★) ! Votre avis aide le club à progresser.
-                  </div>
-                ) : (
-                  <>
-                    <div className="text-xs font-bold text-slate-700 dark:text-slate-200 text-center">
-                      Évaluez cet événement (Optionnel)
-                    </div>
-                    <div className="flex items-center justify-center gap-1.5">
-                      {[1, 2, 3, 4, 5].map((n) => (
-                        <button
-                          key={n}
-                          type="button"
-                          onClick={() => setRating(n)}
-                          className="p-1 transition hover:scale-110"
-                        >
-                          <Star
-                            className={`w-7 h-7 ${
-                              n <= rating ? 'fill-amber-400 text-amber-500' : 'text-slate-300 dark:text-slate-600'
-                            }`}
-                          />
-                        </button>
-                      ))}
-                    </div>
-                    <textarea
-                      rows={2}
-                      value={feedbackComment}
-                      onChange={(e) => setFeedbackComment(e.target.value)}
-                      placeholder="Un mot sur l'organisation ou les intervenants..."
-                      className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs"
-                    />
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        if (!token) return;
-                        try {
-                          await api.post(`/public/club-events/${token}/feedback`, {
-                            rating,
-                            comment: feedbackComment,
-                            attendee_ref: checkedInRef,
-                          });
-                          setFeedbackSent(true);
-                        } catch {
-                          // Non-blocking
-                        }
-                      }}
-                      className="w-full py-2 rounded-xl bg-[#0c2340] hover:bg-[#16365f] text-white text-xs font-bold"
-                    >
-                      Envoyer mon Évaluation ({rating}/5 ★)
-                    </button>
-                  </>
-                )}
-              </div>
+              {/* Post-Event Satisfaction Survey (§7.4 — 5 criteria + suggestions) */}
+              {renderSurveyBlock(false)}
             </div>
+          ) : isDirectSurvey && eventInfo ? (
+            renderSurveyBlock(true)
           ) : eventInfo && eventInfo.is_open ? (
             <form onSubmit={handleSubmit} className="space-y-3.5">
               {/* Double QR Mode Switcher (§4.1 & §4.2) */}

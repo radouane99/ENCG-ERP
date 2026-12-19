@@ -1065,7 +1065,7 @@ class ClubCommunicationController extends Controller
 
         if (! $isManager) {
             $access = $this->resolveClubBureauAccess($institution, $request->user());
-            if (! $access || ! in_array($access['role'], ['president', 'vice_president'], true) || (int) $access['club_id'] !== (int) $validated['club_id']) {
+            if (! $access || ! in_array($access['role'], ['president', 'vice_president'], true) || (int) $access['club_id'] !== (int) ($source['club_id'] ?? 0)) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Accès refusé : seul le Président ou Vice-Président de ce club peut soumettre une activité.',
@@ -2832,7 +2832,9 @@ class ClubCommunicationController extends Controller
         $validated = $request->validate([
             'rating' => 'required|integer|min:1|max:5',
             'organization_rating' => 'nullable|integer|min:1|max:5',
+            'content_rating' => 'nullable|integer|min:1|max:5',
             'speakers_rating' => 'nullable|integer|min:1|max:5',
+            'welcome_rating' => 'nullable|integer|min:1|max:5',
             'comment' => 'nullable|string|max:600',
             'attendee_ref' => 'nullable|string|max:40',
         ]);
@@ -2849,9 +2851,11 @@ class ClubCommunicationController extends Controller
             'id' => 'fb-'.bin2hex(random_bytes(4)),
             'rating' => (int) $validated['rating'],
             'organization_rating' => (int) ($validated['organization_rating'] ?? $validated['rating']),
+            'content_rating' => (int) ($validated['content_rating'] ?? $validated['rating']),
             'speakers_rating' => (int) ($validated['speakers_rating'] ?? $validated['rating']),
-            'comment' => trim((string) ($validated['comment'] ?? '')),
-            'attendee_ref' => trim((string) ($validated['attendee_ref'] ?? '')),
+            'welcome_rating' => (int) ($validated['welcome_rating'] ?? $validated['rating']),
+            'comment' => strip_tags(trim((string) ($validated['comment'] ?? ''))),
+            'attendee_ref' => strip_tags(trim((string) ($validated['attendee_ref'] ?? ''))),
             'submitted_at' => now()->toIso8601String(),
         ];
 
@@ -4977,7 +4981,7 @@ class ClubCommunicationController extends Controller
 
         if (! $isManager) {
             $access = $this->resolveClubBureauAccess($institution, $request->user());
-            if (! $access || ! in_array($access['role'], ['president', 'vice_president'], true) || (int) $access['club_id'] !== (int) $validated['club_id']) {
+            if (! $access || ! in_array($access['role'], ['president', 'vice_president'], true) || (int) $access['club_id'] !== (int) ($source['club_id'] ?? 0)) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Accès refusé : seul le Président ou Vice-Président de ce club peut soumettre une activité.',

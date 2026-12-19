@@ -1979,6 +1979,32 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, mode = 'age
                   </div>
                 </div>
 
+                {/* Répartition par catégorie de participants (§4.3) */}
+                {activity.category_breakdown && Object.values(activity.category_breakdown).some((v) => v > 0) && (
+                  <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 px-3 py-2">
+                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 mr-1">
+                      Répartition :
+                    </span>
+                    {[
+                      { key: 'student', label: 'Étudiants', cls: 'bg-sky-100 text-sky-800 dark:bg-sky-950/60 dark:text-sky-300' },
+                      { key: 'professor', label: 'Enseignants', cls: 'bg-indigo-100 text-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-300' },
+                      { key: 'researcher', label: 'Chercheurs', cls: 'bg-purple-100 text-purple-800 dark:bg-purple-950/60 dark:text-purple-300' },
+                      { key: 'professional', label: 'Professionnels', cls: 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300' },
+                      { key: 'partner', label: 'Partenaires', cls: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300' },
+                      { key: 'other', label: 'Autres', cls: 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200' },
+                    ]
+                      .filter((c) => (activity.category_breakdown?.[c.key] ?? 0) > 0)
+                      .map((c) => (
+                        <span
+                          key={c.key}
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold ${c.cls}`}
+                        >
+                          {c.label} <strong>{activity.category_breakdown?.[c.key] ?? 0}</strong>
+                        </span>
+                      ))}
+                  </div>
+                )}
+
                 {/* Individual QR Ticket Scanner (§4.2.B) */}
                 <form
                   onSubmit={handleScanTicket}
