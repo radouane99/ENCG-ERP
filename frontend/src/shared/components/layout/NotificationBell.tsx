@@ -114,8 +114,10 @@ export function NotificationBell() {
   useEffect(() => {
     fetchNotifications(false);
     const interval = setInterval(() => {
-      fetchNotifications(true);
-    }, 8000);
+      if (document.visibilityState === 'visible') {
+        fetchNotifications(true);
+      }
+    }, 12000);
     return () => clearInterval(interval);
   }, [fetchNotifications]);
 

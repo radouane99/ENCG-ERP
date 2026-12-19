@@ -1166,6 +1166,7 @@ class ClubCommunicationController extends Controller
         $validated = $request->validate([
             'status' => 'sometimes|in:draft,pending,under_review,changes_requested,approved,completed,rejected,cancelled',
             'theme' => 'sometimes|nullable|string|max:250',
+            'description' => 'sometimes|nullable|string|max:2000',
             'objectives' => 'sometimes|nullable|string|max:1500',
             'supervisor_name' => 'sometimes|nullable|string|max:160',
             'target_audience' => 'sometimes|nullable|string|max:200',
@@ -1211,9 +1212,11 @@ class ClubCommunicationController extends Controller
         $institution = Institution::find($request->user()->institution_id ?? 1) ?? Institution::first();
         $store = $this->getStore($institution);
         $updated = null;
+        $reSubmittedByClub = false;
 
         foreach ($store['activities'] as &$act) {
             if ((string) ($act['id'] ?? '') === $activityId) {
+                $wasChangesRequested = ($act['status'] ?? '') === 'changes_requested';
                 foreach ($validated as $k => $v) {
                     if ($k === 'logistics' && is_array($v)) {
                         $act['logistics'] = array_merge($this->defaultLogistics(), is_array($act['logistics'] ?? null) ? $act['logistics'] : [], $v);
@@ -1252,6 +1255,19 @@ class ClubCommunicationController extends Controller
                         'note' => trim((string) ($validated['admin_note'] ?? '')),
                     ];
                     $act['status_history'] = $hist;
+                } elseif (! $isManager && $wasChangesRequested) {
+                    // Retour automatique à l'Agent Communication après dépôt des compléments
+                    $act['status'] = 'pending';
+                    $hist = is_array($act['status_history'] ?? null) ? $act['status_history'] : [];
+                    $hist[] = [
+                        'status' => 'pending',
+                        'label' => 'Compléments déposés par le Club ✓',
+                        'by' => $request->user()?->name ?? 'Président du Club',
+                        'at' => now()->toIso8601String(),
+                        'note' => 'Dossier complété et renvoyé automatiquement pour validation.',
+                    ];
+                    $act['status_history'] = $hist;
+                    $reSubmittedByClub = true;
                 }
                 $act['updated_at'] = now()->toIso8601String();
                 $this->syncActivityRoomBooking($act, $request->user(), (string) ($act['club_name'] ?? 'Club ENCG'));
@@ -1313,9 +1329,20 @@ class ClubCommunicationController extends Controller
             }
         }
 
+        if ($reSubmittedByClub) {
+            $this->notifyCommunicationAgentsEvent(
+                (string) ($updated['club_name'] ?? 'Club ENCG'),
+                "Compléments déposés : {$updated['title']}",
+                "Le bureau de « {$updated['club_name']} » a complété sa fiche pour « {$updated['title']} ». Le dossier est prêt pour re-validation.",
+                'club_activity_resubmitted'
+            );
+        }
+
         return response()->json([
             'success' => true,
-            'message' => 'Activité mise à jour.',
+            'message' => $reSubmittedByClub
+                ? 'Compléments enregistrés ! Votre demande a été renvoyée automatiquement à l’Agent Communication.'
+                : 'Activité mise à jour.',
             'data' => $updated,
         ]);
     }

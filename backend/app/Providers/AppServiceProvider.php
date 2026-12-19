@@ -335,8 +335,9 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('api', function (Request $request) {
             $user = $request->user();
             $identifier = $user?->id ?: $request->ip();
+            $limit = $user ? 240 : 60;
 
-            return Limit::perMinute(60)
+            return Limit::perMinute($limit)
                 ->by($identifier)
                 ->response(function (Request $request, array $headers) {
                     return response()->json([

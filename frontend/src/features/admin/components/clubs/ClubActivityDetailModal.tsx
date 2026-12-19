@@ -28,6 +28,8 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, mode = 'age
 
   // Phase 1 extended fields (Google Form & Cahier des Charges)
   const [theme, setTheme] = useState(activity.theme || '');
+  const [description, setDescription] = useState(activity.description || '');
+  const [sponsors, setSponsors] = useState(activity.sponsors || '');
   const [objectives, setObjectives] = useState(activity.objectives || '');
   const [supervisorName, setSupervisorName] = useState(activity.supervisor_name || '');
   const [targetAudience, setTargetAudience] = useState(activity.target_audience || '');
@@ -110,6 +112,7 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, mode = 'age
   const [kioskMode, setKioskMode] = useState(false);
   const [duplicating, setDuplicating] = useState(false);
   const [showDocsMenu, setShowDocsMenu] = useState(false);
+  const [agentEditingFiche, setAgentEditingFiche] = useState(false);
 
   // Auto-refresh live attendance counters every 5s in Phase 2 (QR & Direct) or Fullscreen Kiosk Mode
   useEffect(() => {
@@ -286,6 +289,9 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, mode = 'age
     try {
       const payload: Record<string, unknown> = {
         theme,
+        description,
+        sponsors,
+        has_sponsors: Boolean(sponsors.trim()),
         objectives,
         supervisor_name: supervisorName,
         target_audience: targetAudience,
@@ -302,8 +308,8 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, mode = 'age
         payload.status = status;
         payload.admin_note = adminNote;
       }
-      await api.patch(`${apiPrefix}/${activity.id}`, payload);
-      toast.success('Fiche Phase 1 (Avant) et intervenants mis à jour.');
+      const res = await api.patch(`${apiPrefix}/${activity.id}`, payload);
+      toast.success(res.data?.message || 'Fiche Phase 1 (Avant) et intervenants mis à jour.');
       await onRefresh();
     } catch {
       toast.error('Erreur lors de la sauvegarde.');
@@ -800,19 +806,31 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, mode = 'age
             <div className={`rounded-2xl border-2 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
               activity.status === 'rejected'
                 ? 'bg-rose-50 dark:bg-rose-950/30 border-rose-300 dark:border-rose-800'
-                : 'bg-amber-50 dark:bg-amber-950/30 border-amber-300 dark:border-amber-700'
+                : activity.status === 'changes_requested'
+                  ? 'bg-orange-50 dark:bg-orange-950/30 border-orange-400 dark:border-orange-700'
+                  : 'bg-amber-50 dark:bg-amber-950/30 border-amber-300 dark:border-amber-700'
             }`}>
-              <div className="space-y-0.5">
+              <div className="space-y-1">
                 <div className="text-xs font-extrabold uppercase tracking-wider flex items-center gap-1.5 text-slate-900 dark:text-white">
-                  <Lock className="w-4 h-4 text-amber-600 shrink-0" />
+                  <Lock className={`w-4 h-4 shrink-0 ${activity.status === 'changes_requested' ? 'text-orange-600' : 'text-amber-600'}`} />
                   {activity.status === 'rejected'
                     ? 'Demande d’activité refusée — Phases 2 & 3 verrouillées'
-                    : 'Étape 1 (Avant) : En attente de validation de l’Agent Communication'}
+                    : activity.status === 'changes_requested'
+                      ? 'Complément demandé par l’Agent Communication — Action requise'
+                      : 'Étape 1 (Avant) : En attente de validation de l’Agent Communication'}
                 </div>
+                {activity.admin_note && (
+                  <div className="rounded-xl bg-white/90 dark:bg-slate-900/80 border border-orange-300 dark:border-orange-700 px-3 py-2 text-xs text-slate-900 dark:text-white">
+                    <span className="font-extrabold text-orange-700 dark:text-orange-300">Message de l’Agent Communication : </span>
+                    « {activity.admin_note} »
+                  </div>
+                )}
                 <p className="text-xs text-slate-600 dark:text-slate-300">
                   {activity.status === 'rejected'
                     ? 'Cet événement n’a pas été autorisé. Aucun QR de pointage ni document officiel ne peut être généré.'
-                    : 'Les étapes Pendant (QR Code, Autorisation PDF, Déroulement) et Après (Clôture, Certificats, Rapport PDF) se débloqueront automatiquement dès l’approbation.'}
+                    : activity.status === 'changes_requested'
+                      ? 'Complétez les éléments manquants ci-dessous (indiqués en ambre) puis cliquez sur « Enregistrer les compléments ».'
+                      : 'Les étapes Pendant (QR Code, Autorisation PDF, Déroulement) et Après (Clôture, Certificats, Rapport PDF) se débloqueront automatiquement dès l’approbation.'}
                 </p>
               </div>
               {isAgent && (
@@ -850,6 +868,289 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, mode = 'age
           {/* TAB 1: BILAN & INTERVENANTS */}
           {tab === 'bilan' && (
             <div className="space-y-4">
+              {isAgent && !agentEditingFiche ? (
+                <>
+                  {/* READ-ONLY DOSSIER VIEW FOR AGENT COMMUNICATION */}
+                  <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 p-4 space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-700 pb-2.5">
+                      <div>
+                        <div className="text-xs font-extrabold uppercase tracking-wider text-[#0c2340] dark:text-amber-300">
+                          Dossier soumis par le Club — Consultation Agent Communication
+                        </div>
+                        <div className="text-[11px] text-slate-500 mt-0.5">
+                          Soumis par <strong>{activity.submitted_by || 'Bureau du Club'}</strong> · Club : <strong>{activity.club_name}</strong>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setAgentEditingFiche(true)}
+                        className="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 text-[11px] font-bold text-slate-700 dark:text-slate-200 transition"
+                      >
+                        ✏️ Corriger la fiche
+                      </button>
+                    </div>
+
+                    {/* Key Metadata Grid */}
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+                      <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-2.5">
+                        <div className="text-[10px] font-bold uppercase text-slate-400">Type d’activité</div>
+                        <div className="font-extrabold text-slate-900 dark:text-white mt-0.5">{activity.type || '—'}</div>
+                      </div>
+                      <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-2.5">
+                        <div className="text-[10px] font-bold uppercase text-slate-400">Date &amp; Durée</div>
+                        <div className="font-extrabold text-slate-900 dark:text-white mt-0.5">
+                          {activity.event_date} {durationLabel ? `· ${durationLabel}` : `(${activity.start_time}–${activity.end_time})`}
+                        </div>
+                      </div>
+                      <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-2.5">
+                        <div className="text-[10px] font-bold uppercase text-slate-400">Lieu / Salle</div>
+                        <div className="font-extrabold text-slate-900 dark:text-white mt-0.5">{activity.location || '—'}</div>
+                      </div>
+                      <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-2.5">
+                        <div className="text-[10px] font-bold uppercase text-slate-400">Budget &amp; Prévision</div>
+                        <div className="font-extrabold text-slate-900 dark:text-white mt-0.5">
+                          {(activity.estimated_budget_dh || 0).toLocaleString('fr-FR')} DH · {activity.expected_participants || 0} pers.
+                        </div>
+                      </div>
+                      <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-2.5">
+                        <div className="text-[10px] font-bold uppercase text-slate-400">Encadrant</div>
+                        <div className="font-bold text-slate-800 dark:text-slate-200 mt-0.5">{supervisorName || 'Non renseigné'}</div>
+                      </div>
+                      <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-2.5">
+                        <div className="text-[10px] font-bold uppercase text-slate-400">Public Cible</div>
+                        <div className="font-bold text-slate-800 dark:text-slate-200 mt-0.5">{targetAudience || 'Non renseigné'}</div>
+                      </div>
+                      <div className="sm:col-span-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-2.5">
+                        <div className="text-[10px] font-bold uppercase text-slate-400">Sponsors / Partenaires</div>
+                        <div className="font-bold text-slate-800 dark:text-slate-200 mt-0.5">
+                          {activity.has_sponsors || activity.sponsors
+                            ? `Oui — ${activity.sponsors || 'Précisés au dossier'}`
+                            : 'Non (Aucun sponsor déclaré)'}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Textual Details */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                      <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-3">
+                        <div className="text-[10px] font-bold uppercase text-slate-400 mb-1">Thème de l’activité</div>
+                        <div className="text-slate-800 dark:text-slate-200 font-semibold">{theme || 'Non renseigné par le club'}</div>
+                      </div>
+                      <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-3">
+                        <div className="text-[10px] font-bold uppercase text-slate-400 mb-1">Objectifs de l’activité</div>
+                        <div className="text-slate-800 dark:text-slate-200">{objectives || 'Non renseigné par le club'}</div>
+                      </div>
+                      <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-3">
+                        <div className="text-[10px] font-bold uppercase text-slate-400 mb-1">Description de l’activité</div>
+                        <div className="text-slate-800 dark:text-slate-200 whitespace-pre-line">{activity.description || 'Non renseignée par le club'}</div>
+                      </div>
+                      <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-3">
+                        <div className="text-[10px] font-bold uppercase text-slate-400 mb-1">Résultats &amp; Impact attendus</div>
+                        <div className="text-slate-800 dark:text-slate-200">{expectedImpact || 'Non renseigné par le club'}</div>
+                      </div>
+                    </div>
+
+                    {/* Attached Poster & Program Documents (read-only quick access for Agent) */}
+                    {(activity.poster_url || (activity.media_docs && activity.media_docs.length > 0)) && (
+                      <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-3 space-y-2">
+                        <div className="text-[10px] font-bold uppercase text-slate-400">
+                          Pièces jointes déposées par le club (Affiche &amp; Programme)
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          {activity.poster_url && (
+                            <button
+                              type="button"
+                              onClick={() => setTab('poster')}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-200 text-xs font-bold hover:bg-amber-100"
+                            >
+                              <ImageIcon className="w-3.5 h-3.5" /> Voir &amp; Valider l’Affiche
+                            </button>
+                          )}
+                          {(activity.media_docs || []).map((doc) => (
+                            <a
+                              key={doc.id}
+                              href={doc.url}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-50 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-800 text-sky-800 dark:text-sky-200 text-xs font-bold hover:bg-sky-100"
+                            >
+                              <FileText className="w-3.5 h-3.5" /> {doc.title} <ExternalLink className="w-3 h-3" />
+                            </a>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Program Schedule (read-only) */}
+                    {programSchedule.length > 0 && (
+                      <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-3 space-y-1.5">
+                        <div className="text-[10px] font-bold uppercase text-slate-400">Programme Prévisionnel ({programSchedule.length} séquences)</div>
+                        {programSchedule.map((seq, i) => (
+                          <div key={i} className="text-xs flex items-center gap-2">
+                            <span className="font-mono font-bold text-[#0c2340] dark:text-amber-300">{seq.time}</span>
+                            <span className="font-semibold text-slate-800 dark:text-slate-200">{seq.title}</span>
+                            {seq.speaker && <span className="text-slate-500">· {seq.speaker}</span>}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {/* Speakers (read-only + Certificat PDF) */}
+                    <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-3 space-y-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="text-[10px] font-bold uppercase text-slate-400">
+                          Intervenants déclarés par le club ({speakers.length})
+                        </div>
+                        {isApprovedOrCompleted && speakers.length > 0 && (
+                          <div className="flex flex-wrap gap-1.5">
+                            <button
+                              type="button"
+                              disabled={sendingEmailScope !== null}
+                              onClick={() => void handleSendEmails('speakers')}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-bold disabled:opacity-50"
+                            >
+                              <Mail className="w-3 h-3" /> Email PDF
+                            </button>
+                            <button
+                              type="button"
+                              disabled={downloadingBatch !== null}
+                              onClick={() => void openAuthPdf(`${apiPrefix}/${activity.id}/certificates-batch-pdf?scope=speakers`, 'Lot Certificats Intervenants', 'speakers')}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#0c2340] text-amber-300 text-[11px] font-bold disabled:opacity-50"
+                            >
+                              <Printer className="w-3 h-3" /> Lot PDF ({speakers.length})
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                      {speakers.length === 0 ? (
+                        <div className="text-xs text-slate-400 italic">Aucun intervenant déclaré dans la demande.</div>
+                      ) : (
+                        <div className="space-y-1.5">
+                          {speakers.map((sp, i) => (
+                            <div key={i} className="flex flex-wrap items-center justify-between gap-2 bg-slate-50 dark:bg-slate-800/60 px-3 py-2 rounded-xl text-xs">
+                              <div>
+                                <span className="font-bold text-slate-900 dark:text-white">{sp.name}</span>
+                                {sp.role && <span className="text-slate-500"> · {sp.role}</span>}
+                                {sp.organization && <span className="text-slate-500"> ({sp.organization})</span>}
+                                {sp.country && <span className="text-slate-500"> · {sp.country}</span>}
+                                {sp.talk_title && <div className="text-[11px] text-indigo-700 dark:text-indigo-300 font-semibold mt-0.5">🎤 {sp.talk_title}</div>}
+                              </div>
+                              {isApprovedOrCompleted && (
+                                <button
+                                  type="button"
+                                  onClick={() => void openAuthPdf(
+                                    `${apiPrefix}/${activity.id}/certificate-pdf?type=speaker&name=${encodeURIComponent(sp.name)}&role=${encodeURIComponent(sp.role || 'Intervenant(e)')}&org=${encodeURIComponent(sp.organization || 'ENCG Fès')}`,
+                                    'Certificat Intervenant'
+                                  )}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold"
+                                >
+                                  <Award className="w-3.5 h-3.5" /> Certificat PDF
+                                </button>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Agent Decision & Note Box */}
+                  <div className="rounded-2xl border border-[#0c2340]/20 dark:border-slate-700 bg-white dark:bg-slate-900 p-4 space-y-3">
+                    <div className="text-xs font-extrabold uppercase tracking-wider text-[#0c2340] dark:text-amber-300">
+                      Décision &amp; Observation — Service Communication
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <div>
+                        <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Statut</label>
+                        <select
+                          value={status}
+                          onChange={(e) => setStatus(e.target.value as ClubActivity['status'])}
+                          className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs font-bold"
+                        >
+                          <option value="draft">Brouillon</option>
+                          <option value="pending">Soumis / En attente validation</option>
+                          <option value="under_review">En cours d’examen</option>
+                          <option value="changes_requested">En attente de complément</option>
+                          <option value="approved">Validé / Autorisé</option>
+                          <option value="completed">Réalisé (Clôturé)</option>
+                          <option value="rejected">Refusé</option>
+                          <option value="cancelled">Annulé</option>
+                        </select>
+                      </div>
+                      <div className="sm:col-span-2">
+                        <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Remarque / Motif (envoyé au Président)</label>
+                        <input
+                          value={adminNote}
+                          onChange={(e) => setAdminNote(e.target.value)}
+                          placeholder="Ex: Dossier complet, autorisation accordée / Merci de préciser les intervenants..."
+                          className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs"
+                        />
+                      </div>
+                    </div>
+                    <div className="flex justify-end">
+                      <button
+                        type="button"
+                        disabled={saving}
+                        onClick={() => void handleSaveBilan()}
+                        className="px-5 py-2 rounded-xl bg-[#0c2340] hover:bg-[#16365f] text-amber-300 text-xs font-extrabold shadow disabled:opacity-50"
+                      >
+                        {saving ? 'Enregistrement...' : 'Enregistrer la Décision'}
+                      </button>
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <>
+              {isAgent && (
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => setAgentEditingFiche(false)}
+                    className="px-3 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold text-slate-600 dark:text-slate-300"
+                  >
+                    ← Retour à la vue Consultation
+                  </button>
+                </div>
+              )}
+              {!isAgent && (
+                /* Checklist de Complétude pour le Président (ce qui est déjà rempli vs ce qui manque) */
+                <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="text-xs font-extrabold uppercase tracking-wider text-[#0c2340] dark:text-amber-300">
+                      État de votre dossier (Déjà saisi vs À compléter)
+                    </div>
+                    <span className="text-[11px] font-bold text-slate-500">
+                      Type : <strong>{activity.type}</strong> · Budget prévu : <strong>{(activity.estimated_budget_dh || 0).toLocaleString('fr-FR')} DH</strong> · Prévus : <strong>{activity.expected_participants || 0} pers.</strong>
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5 text-[11px] font-bold">
+                    {[
+                      { label: 'Thème', ok: Boolean(theme.trim()) },
+                      { label: 'Objectifs', ok: Boolean(objectives.trim()) },
+                      { label: 'Description', ok: Boolean(description.trim()) },
+                      { label: 'Impact attendu', ok: Boolean(expectedImpact.trim()) },
+                      { label: 'Encadrant', ok: Boolean(supervisorName.trim()) },
+                      { label: 'Public cible', ok: Boolean(targetAudience.trim()) },
+                      { label: 'Durée', ok: Boolean(durationLabel.trim()) },
+                      { label: `Intervenants (${speakers.length})`, ok: speakers.length > 0 },
+                      { label: 'Affiche', ok: Boolean(activity.poster_url) },
+                    ].map((item) => (
+                      <span
+                        key={item.label}
+                        className={`px-2.5 py-1 rounded-full border ${
+                          item.ok
+                            ? 'bg-emerald-50 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300'
+                            : 'bg-amber-50 dark:bg-amber-950/30 border-amber-300 dark:border-amber-700 text-amber-800 dark:text-amber-200'
+                        }`}
+                      >
+                        {item.ok ? '✓' : '⚠ À compléter :'} {item.label}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {isApprovedOrCompleted && (
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Statut de l’activité</label>
@@ -890,12 +1191,31 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, mode = 'age
                   />
                 </div>
               </div>
+              )}
 
               {/* Phase 1 Fiche détaillée (Google Form + Cahier des Charges) */}
               <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 p-4 space-y-3">
-                <div className="text-xs font-extrabold uppercase tracking-wider text-[#0c2340] dark:text-amber-300">
-                  Phase 1 — Fiche Descriptive &amp; Pédagogique
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="text-xs font-extrabold uppercase tracking-wider text-[#0c2340] dark:text-amber-300">
+                    Phase 1 — Fiche Descriptive &amp; Pédagogique ({activity.type})
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-bold">
+                    <span className={`px-2 py-0.5 rounded-full ${activity.has_sponsors || activity.sponsors ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'}`}>
+                      Sponsors : {activity.has_sponsors || activity.sponsors ? `Oui (${activity.sponsors || 'précisés'})` : 'Non'}
+                    </span>
+                    {activity.submitted_by && (
+                      <span className="px-2 py-0.5 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300">
+                        Soumis par : {activity.submitted_by}
+                      </span>
+                    )}
+                  </div>
                 </div>
+                {activity.description && (
+                  <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs text-slate-700 dark:text-slate-200">
+                    <span className="font-bold text-slate-500 uppercase text-[10px] block mb-0.5">Description de l’activité</span>
+                    {activity.description}
+                  </div>
+                )}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Thème de l’activité</label>
@@ -952,6 +1272,28 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, mode = 'age
                       value={expectedImpact}
                       onChange={(e) => setExpectedImpact(e.target.value)}
                       placeholder="Impact social, soft-skills, rayonnement ENCG..."
+                      className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Description de l’activité</label>
+                    <textarea
+                      rows={2}
+                      value={description}
+                      onChange={(e) => setDescription(e.target.value)}
+                      placeholder="Déroulement général, ateliers/panels prévus..."
+                      className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Sponsors / Partenaires (laisser vide si aucun)</label>
+                    <input
+                      value={sponsors}
+                      onChange={(e) => setSponsors(e.target.value)}
+                      placeholder="Ex: OCP, Attijariwafa Bank, CDG..."
                       className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs"
                     />
                   </div>
@@ -1086,6 +1428,7 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, mode = 'age
                         <span className="font-bold text-slate-900 dark:text-white">{sp.name}</span>
                         {sp.role && <span className="text-slate-500"> · {sp.role}</span>}
                         {sp.organization && <span className="text-slate-500"> ({sp.organization})</span>}
+                        {sp.country && <span className="text-slate-500"> · {sp.country}</span>}
                         {sp.email && <span className="text-sky-600 dark:text-sky-400"> · {sp.email}</span>}
                         {sp.talk_title && <div className="text-[11px] text-indigo-700 dark:text-indigo-300 font-semibold mt-0.5">🎤 {sp.talk_title}</div>}
                         {sp.bio && <div className="text-[10px] text-slate-500 mt-0.5 line-clamp-2">{sp.bio}</div>}
@@ -1174,15 +1517,70 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, mode = 'age
                   onClick={() => void handleSaveBilan()}
                   className="px-5 py-2.5 rounded-xl bg-[#0c2340] hover:bg-[#16365f] text-white text-xs font-bold disabled:opacity-50"
                 >
-                  {saving ? 'Sauvegarde...' : 'Enregistrer le Bilan'}
+                  {saving ? 'Sauvegarde...' : (!isAgent && activity.status === 'changes_requested' ? 'Enregistrer les compléments' : 'Enregistrer la Fiche')}
                 </button>
               </div>
+                </>
+              )}
             </div>
           )}
 
           {/* TAB 2: LOGISTIQUE & SÉCURITÉ PORTAIL */}
           {tab === 'logistics' && (
             <div className="space-y-4">
+              {/* Quick Summary of Requested Logistics & Communication Needs */}
+              {(() => {
+                const requestedItems: string[] = [];
+                const labels: [keyof ClubLogistics, string][] = [
+                  ['sono', 'Sonorisation complète'],
+                  ['projector', 'Vidéoprojecteur + Écran'],
+                  ['podium', 'Pupitre / Estrade'],
+                  ['banners', 'Banderoles / Roll-up'],
+                  ['coffee_break', 'Pause Café / Traiteur'],
+                  ['visio', 'Visioconférence'],
+                  ['transport_hosting', 'Transport / Hébergement'],
+                  ['photo_video_coverage', 'Couverture Photo / Vidéo'],
+                  ['comm_poster', 'Conception d’affiches'],
+                  ['comm_social_media', 'Réseaux Sociaux'],
+                  ['comm_press_release', 'Communiqué de presse'],
+                  ['comm_invitation', 'Invitation officielle'],
+                  ['comm_media_coverage', 'Couverture médiatique'],
+                ];
+                labels.forEach(([k, lbl]) => {
+                  if (logistics[k]) requestedItems.push(lbl);
+                });
+                if (logistics.micros_count > 0) requestedItems.push(`${logistics.micros_count} Micro(s)`);
+                if (logistics.tables_count > 0) requestedItems.push(`${logistics.tables_count} Table(s)`);
+                if (logistics.chairs_count > 0) requestedItems.push(`${logistics.chairs_count} Chaise(s)`);
+
+                return (
+                  <div className="rounded-2xl border border-emerald-200 dark:border-emerald-900/50 bg-emerald-50/60 dark:bg-emerald-950/20 p-3.5 space-y-2">
+                    <div className="text-xs font-extrabold uppercase tracking-wider text-emerald-900 dark:text-emerald-300">
+                      Résumé des besoins demandés par le club ({requestedItems.length})
+                    </div>
+                    {requestedItems.length === 0 ? (
+                      <div className="text-xs text-slate-500 italic">Aucun besoin logistique ou communication spécifique coché pour le moment.</div>
+                    ) : (
+                      <div className="flex flex-wrap gap-1.5">
+                        {requestedItems.map((it) => (
+                          <span
+                            key={it}
+                            className="px-2.5 py-1 rounded-full bg-white dark:bg-slate-900 border border-emerald-300 dark:border-emerald-700 text-emerald-800 dark:text-emerald-200 text-[11px] font-bold"
+                          >
+                            ✓ {it}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                    {logistics.notes && (
+                      <div className="text-xs text-slate-700 dark:text-slate-300 pt-1">
+                        <strong>Consignes spéciales :</strong> {logistics.notes}
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
+
               <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-4 space-y-3">
                 <div className="font-bold text-xs uppercase text-slate-600 dark:text-slate-300">
                   Checklist Besoins Logistiques &amp; Techniques

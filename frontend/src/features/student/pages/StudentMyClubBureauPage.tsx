@@ -164,17 +164,81 @@ export const StudentMyClubBureauPage: React.FC = () => {
 
   const [actForm, setActForm] = useState({
     title: '',
-    type: 'Conférence / Séminaire',
+    theme: '',
+    type: 'Professionnelle',
+    custom_type: '',
+    objectives: '',
+    description: '',
+    has_sponsors: false,
+    sponsors: '',
+    supervisor_name: '',
     event_date: new Date().toISOString().slice(0, 10),
     start_time: '14:00',
     end_time: '18:00',
+    duration_label: 'Demi-journée (4h)',
+    target_audience: 'Étudiants ENCG Fès',
+    expected_impact: '',
     location: 'Amphithéâtre A',
     external_location: '',
-    description: '',
     expected_participants: 100,
     estimated_budget_dh: 3000,
-    sponsors: '',
   });
+  const [actSpeakers, setActSpeakers] = useState<Array<{ name: string; role: string; country: string; organization: string }>>([]);
+  const [draftSpeaker, setDraftSpeaker] = useState({ name: '', role: '', country: 'Maroc', organization: '' });
+  const [actPosterFile, setActPosterFile] = useState<File | null>(null);
+  const [actProgramFile, setActProgramFile] = useState<File | null>(null);
+  const [actLogistics, setActLogistics] = useState({
+    sono: false,
+    projector: false,
+    podium: false,
+    banners: false,
+    coffee_break: false,
+    visio: false,
+    transport_hosting: false,
+    photo_video_coverage: false,
+    comm_poster: false,
+    comm_social_media: false,
+    comm_press_release: false,
+    comm_invitation: false,
+    comm_media_coverage: false,
+    micros_count: 0,
+    tables_count: 0,
+    chairs_count: 0,
+    notes: '',
+  });
+  const [draftRestored, setDraftRestored] = useState(false);
+
+  // Auto-restore draft from localStorage once on mount
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem('encg_club_new_act_draft_v1');
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (parsed?.actForm && (parsed.actForm.title || parsed.actForm.theme || parsed.actForm.description)) {
+        setActForm((prev) => ({ ...prev, ...parsed.actForm }));
+        if (Array.isArray(parsed.actSpeakers)) setActSpeakers(parsed.actSpeakers);
+        if (parsed.actLogistics) setActLogistics((prev) => ({ ...prev, ...parsed.actLogistics }));
+        setDraftRestored(true);
+      }
+    } catch {
+      // Ignore malformed draft
+    }
+  }, []);
+
+  // Auto-save draft whenever form changes while modal is open
+  useEffect(() => {
+    if (!showNewAct) return;
+    try {
+      if (actForm.title || actForm.theme || actForm.description || actForm.objectives) {
+        localStorage.setItem(
+          'encg_club_new_act_draft_v1',
+          JSON.stringify({ actForm, actSpeakers, actLogistics })
+        );
+      }
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [showNewAct, actForm, actSpeakers, actLogistics]);
 
   const loadMyClub = useCallback(async (silent = false) => {
     try {
@@ -307,16 +371,85 @@ export const StudentMyClubBureauPage: React.FC = () => {
       toast.error('Veuillez préciser le lieu exact de l’événement hors campus.');
       return;
     }
+    const resolvedType = actForm.type === 'Autre'
+      ? (actForm.custom_type.trim() || 'Autre')
+      : actForm.type;
+    const finalSpeakers = [...actSpeakers];
+    if (draftSpeaker.name.trim()) {
+      finalSpeakers.push({
+        name: draftSpeaker.name.trim(),
+        role: draftSpeaker.role.trim(),
+        country: draftSpeaker.country.trim() || 'Maroc',
+        organization: draftSpeaker.organization.trim(),
+      });
+    }
     setSaving(true);
     try {
-      await api.post('/student/clubs/activities', {
+      const createdRes = await api.post('/student/clubs/activities', {
         ...actForm,
+        type: resolvedType,
+        sponsors: actForm.has_sponsors ? actForm.sponsors.trim() : '',
+        speakers: finalSpeakers,
+        logistics: actLogistics,
         location: resolvedLocation,
         club_id: data.club.id,
       });
-      toast.success('Demande transmise à l’Agent Communication !');
+      const newActId = createdRes.data?.data?.id as string | undefined;
+
+      if (newActId && actPosterFile) {
+        try {
+          const pfd = new FormData();
+          pfd.append('poster', actPosterFile);
+          await api.post(`/student/clubs/my-club/activities/${newActId}/poster`, pfd, {
+            headers: { 'Content-Type': 'multipart/form-data' },
+          });
+        } catch {
+          toast.warning('Activité créée, mais l’upload de l’affiche a échoué (vous pouvez la renvoyer dans la fiche).');
+        }
+      }
+
+      if (newActId && actProgramFile) {
+        try {
+          const dfd = new FormData();
+          dfd.append('title', 'Programme Prévisionnel Officiel');
+          dfd.append('kind', 'document');
+          dfd.append('file', actProgramFile);
+          await api.post(`/student/clubs/my-club/activities/${newActId}/media-docs`, dfd, {
+            headers: { 'Content-Type': 'multipart/form-data' },
+          });
+        } catch {
+          toast.warning('Activité créée, mais l’upload du programme a échoué (vous pouvez le joindre dans la fiche).');
+        }
+      }
+
+      toast.success('Demande complète transmise à l’Agent Communication !');
       setShowNewAct(false);
-      setActForm((f) => ({ ...f, title: '', description: '', sponsors: '', external_location: '' }));
+      setActForm((f) => ({
+        ...f,
+        title: '',
+        theme: '',
+        custom_type: '',
+        objectives: '',
+        description: '',
+        has_sponsors: false,
+        sponsors: '',
+        supervisor_name: '',
+        expected_impact: '',
+        external_location: '',
+      }));
+      setActSpeakers([]);
+      setDraftSpeaker({ name: '', role: '', country: 'Maroc', organization: '' });
+      setActPosterFile(null);
+      setActProgramFile(null);
+      setActLogistics({
+        sono: false, projector: false, podium: false, banners: false, coffee_break: false,
+        visio: false, transport_hosting: false, photo_video_coverage: false,
+        comm_poster: false, comm_social_media: false, comm_press_release: false,
+        comm_invitation: false, comm_media_coverage: false,
+        micros_count: 0, tables_count: 0, chairs_count: 0, notes: '',
+      });
+      setDraftRestored(false);
+      try { localStorage.removeItem('encg_club_new_act_draft_v1'); } catch {}
       await loadMyClub();
     } catch {
       toast.error('Impossible d’envoyer la demande.');
@@ -1483,10 +1616,22 @@ export const StudentMyClubBureauPage: React.FC = () => {
 
             {/* Form Body */}
             <div className="p-5 overflow-y-auto space-y-4">
+              {/* Info Club pré-remplie automatiquement (ex-Google Form ENCGF) */}
+              <div className="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                <div>
+                  <span className="font-extrabold text-[#0c2340] dark:text-amber-300">{club.name}</span>
+                  <span className="text-slate-500"> · Président : <strong>{club.president_name}</strong> ({club.president_email || '—'}{club.president_phone ? ` · ${club.president_phone}` : ''})</span>
+                </div>
+                <span className="px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 font-bold text-[10px]">
+                  {draftRestored ? '💾 Brouillon restauré automatiquement ✓' : 'Fiche Club liée automatiquement ✓'}
+                </span>
+              </div>
+
+              {/* 1. Nom, Thème & Type d'activité */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="sm:col-span-2">
                   <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
-                    Intitulé de l’événement <span className="text-rose-500">*</span>
+                    Nom de l’activité <span className="text-rose-500">*</span>
                   </label>
                   <input
                     required
@@ -1498,28 +1643,74 @@ export const StudentMyClubBureauPage: React.FC = () => {
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
-                    Nature / Type <span className="text-rose-500">*</span>
+                    Type d’activité <span className="text-rose-500">*</span>
                   </label>
                   <ClubSelect
                     value={actForm.type}
                     onChange={(val) => setActForm({ ...actForm, type: val })}
                     options={[
+                      { value: 'Culturelle', label: 'Culturelle' },
+                      { value: 'Sportive', label: 'Sportive' },
+                      { value: 'Professionnelle', label: 'Professionnelle' },
+                      { value: 'Humanitaire', label: 'Humanitaire' },
+                      { value: 'Artistique', label: 'Artistique' },
+                      { value: 'Débat', label: 'Débat' },
                       { value: 'Conférence / Séminaire', label: 'Conférence / Séminaire' },
                       { value: 'Forum / Salon', label: 'Forum / Salon' },
                       { value: 'Atelier / Formation', label: 'Atelier / Formation' },
                       { value: 'Compétition / Hackathon', label: 'Compétition / Hackathon' },
-                      { value: 'Table Ronde / Débat', label: 'Table Ronde / Débat' },
-                      { value: 'Action Sociale / Caritative', label: 'Action Sociale / Caritative' },
-                      { value: 'Événement Culturel / Sportif', label: 'Événement Culturel / Sportif' },
+                      { value: 'Autre', label: 'Autre (préciser)...' },
                     ]}
                   />
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
-                <div className="sm:col-span-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
                   <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
-                    Date souhaitée <span className="text-rose-500">*</span>
+                    Thème de l’activité <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    required
+                    value={actForm.theme}
+                    onChange={(e) => setActForm({ ...actForm, theme: e.target.value })}
+                    placeholder="Ex: Intelligence Artificielle & Leadership au Maroc"
+                    className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs"
+                  />
+                </div>
+                {actForm.type === 'Autre' ? (
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
+                      Précisez le type d’activité <span className="text-rose-500">*</span>
+                    </label>
+                    <input
+                      required
+                      value={actForm.custom_type}
+                      onChange={(e) => setActForm({ ...actForm, custom_type: e.target.value })}
+                      placeholder="Ex: Visite d’entreprise, Cérémonie..."
+                      className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs"
+                    />
+                  </div>
+                ) : (
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
+                      Encadrant de l’activité <span className="text-slate-400 font-normal">(Enseignant / Responsable)</span>
+                    </label>
+                    <input
+                      value={actForm.supervisor_name}
+                      onChange={(e) => setActForm({ ...actForm, supervisor_name: e.target.value })}
+                      placeholder="Ex: Pr. Nom Prénom (ENCG Fès)"
+                      className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs"
+                    />
+                  </div>
+                )}
+              </div>
+
+              {/* 2. Date, Horaires & Durée */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
+                    Date d’organisation <span className="text-rose-500">*</span>
                   </label>
                   <input
                     required
@@ -1548,6 +1739,18 @@ export const StudentMyClubBureauPage: React.FC = () => {
                     type="time"
                     value={actForm.end_time}
                     onChange={(e) => setActForm({ ...actForm, end_time: e.target.value })}
+                    className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
+                    Durée de l’activité <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    required
+                    value={actForm.duration_label}
+                    onChange={(e) => setActForm({ ...actForm, duration_label: e.target.value })}
+                    placeholder="Ex: Demi-journée (4h), 1 Jour..."
                     className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs"
                   />
                 </div>
@@ -1601,6 +1804,18 @@ export const StudentMyClubBureauPage: React.FC = () => {
                     />
                   </div>
                 )}
+
+                {(() => {
+                  const selectedRoom = (data?.campus_rooms || []).find((r) => r.name === actForm.location);
+                  if (selectedRoom && selectedRoom.capacity > 0 && actForm.expected_participants > selectedRoom.capacity) {
+                    return (
+                      <div className="rounded-xl border border-orange-300 dark:border-orange-700 bg-orange-50 dark:bg-orange-950/30 px-3 py-2 text-[11px] font-bold text-orange-800 dark:text-orange-200">
+                        ⚠️ Capacité dépassée : <strong>{selectedRoom.name}</strong> contient <strong>{selectedRoom.capacity} places</strong> pour <strong>{actForm.expected_participants} participants prévus</strong>. Privilégiez un Amphithéâtre ou réduisez l’effectif estimé.
+                      </div>
+                    );
+                  }
+                  return null;
+                })()}
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1647,54 +1862,365 @@ export const StudentMyClubBureauPage: React.FC = () => {
                 </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
-                  Sponsors / Partenaires pressentis <span className="text-slate-400 font-normal">(optionnel)</span>
-                </label>
-                <input
-                  value={actForm.sponsors}
-                  onChange={(e) => setActForm({ ...actForm, sponsors: e.target.value })}
-                  placeholder="Ex: Attijariwafa Bank, OCP, CDG, Chambre de Commerce..."
-                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs"
-                />
+              {/* Cible & Sponsors (Oui/Non + Liste) */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
+                    Cible de l’activité <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    required
+                    value={actForm.target_audience}
+                    onChange={(e) => setActForm({ ...actForm, target_audience: e.target.value })}
+                    placeholder="Ex: Étudiants ENCG Fès (S1–S10), Entreprises, Grand public..."
+                    className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
+                    Sponsors de l’activité <span className="text-rose-500">*</span>
+                  </label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setActForm({ ...actForm, has_sponsors: true })}
+                      className={`py-2 rounded-xl text-xs font-bold border transition ${
+                        actForm.has_sponsors
+                          ? 'bg-[#0c2340] text-amber-300 border-[#0c2340]'
+                          : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600'
+                      }`}
+                    >
+                      Oui
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setActForm({ ...actForm, has_sponsors: false, sponsors: '' })}
+                      className={`py-2 rounded-xl text-xs font-bold border transition ${
+                        !actForm.has_sponsors
+                          ? 'bg-[#0c2340] text-amber-300 border-[#0c2340]'
+                          : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600'
+                      }`}
+                    >
+                      Non
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {actForm.has_sponsors && (
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
+                    Liste des sponsors / partenaires <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    required
+                    value={actForm.sponsors}
+                    onChange={(e) => setActForm({ ...actForm, sponsors: e.target.value })}
+                    placeholder="Ex: Attijariwafa Bank, OCP, CDG, Chambre de Commerce..."
+                    className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs"
+                  />
+                </div>
+              )}
+
+              {/* Intervenants internes ou externes (Nom, Statut, Pays d'origine, Établissement) */}
+              <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/40 p-3 space-y-2">
+                <div className="text-xs font-extrabold text-[#0c2340] dark:text-amber-300">
+                  Intervenants internes ou externes ({actSpeakers.length})
+                </div>
+                <p className="text-[11px] text-slate-500">
+                  Fournissez les noms, le statut, le pays d’origine et l’établissement d’appartenance.
+                </p>
+                {actSpeakers.length > 0 && (
+                  <div className="space-y-1.5">
+                    {actSpeakers.map((sp, i) => (
+                      <div key={i} className="flex items-center justify-between gap-2 bg-white dark:bg-slate-900 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs">
+                        <span className="truncate">
+                          <strong>{sp.name}</strong>
+                          {sp.role ? ` · ${sp.role}` : ''}
+                          {sp.organization ? ` (${sp.organization})` : ''}
+                          {sp.country ? ` — ${sp.country}` : ''}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setActSpeakers(actSpeakers.filter((_, idx) => idx !== i))}
+                          className="text-rose-500 text-xs font-bold px-1.5"
+                        >
+                          ✕
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                <div className="grid grid-cols-1 sm:grid-cols-5 gap-2">
+                  <input
+                    value={draftSpeaker.name}
+                    onChange={(e) => setDraftSpeaker({ ...draftSpeaker, name: e.target.value })}
+                    placeholder="Nom & Prénom"
+                    className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs"
+                  />
+                  <input
+                    value={draftSpeaker.role}
+                    onChange={(e) => setDraftSpeaker({ ...draftSpeaker, role: e.target.value })}
+                    placeholder="Statut / Fonction"
+                    className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs"
+                  />
+                  <input
+                    value={draftSpeaker.country}
+                    onChange={(e) => setDraftSpeaker({ ...draftSpeaker, country: e.target.value })}
+                    placeholder="Pays d’origine"
+                    className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs"
+                  />
+                  <input
+                    value={draftSpeaker.organization}
+                    onChange={(e) => setDraftSpeaker({ ...draftSpeaker, organization: e.target.value })}
+                    placeholder="Établissement / Entreprise"
+                    className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!draftSpeaker.name.trim()) return;
+                      setActSpeakers([...actSpeakers, { ...draftSpeaker, name: draftSpeaker.name.trim() }]);
+                      setDraftSpeaker({ name: '', role: '', country: 'Maroc', organization: '' });
+                    }}
+                    className="rounded-xl bg-[#0c2340] hover:bg-[#16365f] text-amber-300 text-xs font-bold py-1.5 px-3"
+                  >
+                    + Ajouter
+                  </button>
+                </div>
+              </div>
+
+              {/* Objectifs, Description & Résultats / Impact */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
+                    Objectifs de l’activité <span className="text-rose-500">*</span>
+                  </label>
+                  <textarea
+                    required
+                    rows={2}
+                    value={actForm.objectives}
+                    onChange={(e) => setActForm({ ...actForm, objectives: e.target.value })}
+                    placeholder="Objectifs pédagogiques, culturels, professionnels ou sociaux..."
+                    className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-2.5 text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
+                    Résultats &amp; Impact attendus <span className="text-rose-500">*</span>
+                  </label>
+                  <textarea
+                    required
+                    rows={2}
+                    value={actForm.expected_impact}
+                    onChange={(e) => setActForm({ ...actForm, expected_impact: e.target.value })}
+                    placeholder="Impact social, Soft-skills, impact marketing, rayonnement ENCGF..."
+                    className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-2.5 text-xs"
+                  />
+                </div>
               </div>
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
-                  Description, programme &amp; objectifs pédagogiques
+                  Description de l’activité <span className="text-rose-500">*</span>
                 </label>
                 <textarea
-                  rows={3}
+                  required
+                  rows={2}
                   value={actForm.description}
                   onChange={(e) => setActForm({ ...actForm, description: e.target.value })}
-                  placeholder="Présentez brièvement le déroulement, les intervenants prévus et l’objectif de l’événement pour faciliter la validation par l’Agent Communication..."
-                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-3 text-xs"
+                  placeholder="Déroulement général, ateliers/panels prévus et informations utiles à l’Agent Communication..."
+                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-2.5 text-xs"
+                />
+              </div>
+
+              {/* Pièces jointes : Affiche Officielle & Programme Prévisionnel (PDF/Word) */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                <div className="rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/40 p-3 space-y-1.5">
+                  <div className="text-xs font-extrabold text-[#0c2340] dark:text-amber-300 flex items-center justify-between">
+                    <span>🖼️ Affiche de l’activité</span>
+                    {actPosterFile && (
+                      <button
+                        type="button"
+                        onClick={() => setActPosterFile(null)}
+                        className="text-[10px] text-rose-500 hover:underline font-bold"
+                      >
+                        Retirer
+                      </button>
+                    )}
+                  </div>
+                  <p className="text-[10px] text-slate-500">JPG, PNG ou WEBP (max 6 Mo) — validation charte graphique.</p>
+                  <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 text-[11px] font-bold cursor-pointer">
+                    <Upload className="w-3.5 h-3.5 text-[#0c2340] dark:text-amber-300" />
+                    <span className="truncate max-w-[200px]">
+                      {actPosterFile ? actPosterFile.name : 'Choisir une affiche...'}
+                    </span>
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      className="hidden"
+                      onChange={(e) => setActPosterFile(e.target.files?.[0] || null)}
+                    />
+                  </label>
+                </div>
+
+                <div className="rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/40 p-3 space-y-1.5">
+                  <div className="text-xs font-extrabold text-[#0c2340] dark:text-amber-300 flex items-center justify-between">
+                    <span>📄 Programme prévisionnel</span>
+                    {actProgramFile && (
+                      <button
+                        type="button"
+                        onClick={() => setActProgramFile(null)}
+                        className="text-[10px] text-rose-500 hover:underline font-bold"
+                      >
+                        Retirer
+                      </button>
+                    )}
+                  </div>
+                  <p className="text-[10px] text-slate-500">Format PDF ou Word (.doc / .docx, max 10 Mo).</p>
+                  <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 text-[11px] font-bold cursor-pointer">
+                    <Upload className="w-3.5 h-3.5 text-sky-600" />
+                    <span className="truncate max-w-[200px]">
+                      {actProgramFile ? actProgramFile.name : 'Joindre le programme...'}
+                    </span>
+                    <input
+                      type="file"
+                      accept=".pdf,.doc,.docx"
+                      className="hidden"
+                      onChange={(e) => setActProgramFile(e.target.files?.[0] || null)}
+                    />
+                  </label>
+                </div>
+              </div>
+
+              {/* Besoins Logistiques, Techniques & Communication */}
+              <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/40 p-3.5 space-y-3">
+                <div className="text-xs font-extrabold text-[#0c2340] dark:text-amber-300">
+                  Besoins Logistiques, Techniques &amp; Communication (optionnel)
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  {([
+                    ['sono', 'Sonorisation complète'],
+                    ['projector', 'Vidéoprojecteur + Écran'],
+                    ['podium', 'Pupitre / Estrade'],
+                    ['banners', 'Banderoles / Roll-up'],
+                    ['coffee_break', 'Pause Café / Traiteur'],
+                    ['visio', 'Visioconférence'],
+                    ['transport_hosting', 'Transport / Hébergement'],
+                    ['photo_video_coverage', 'Couverture Photo / Vidéo'],
+                    ['comm_poster', 'Conception d’affiches'],
+                    ['comm_social_media', 'Réseaux Sociaux'],
+                    ['comm_press_release', 'Communiqué de presse'],
+                    ['comm_invitation', 'Invitation officielle'],
+                    ['comm_media_coverage', 'Couverture médiatique'],
+                  ] as const).map(([k, lbl]) => (
+                    <label
+                      key={k}
+                      className={`flex items-center gap-2 p-2 rounded-xl border text-[11px] font-semibold cursor-pointer transition ${
+                        actLogistics[k]
+                          ? 'bg-amber-50 dark:bg-amber-950/30 border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-200'
+                          : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={actLogistics[k]}
+                        onChange={(e) => setActLogistics({ ...actLogistics, [k]: e.target.checked })}
+                        className="accent-[#0c2340] w-3.5 h-3.5 shrink-0"
+                      />
+                      <span className="leading-tight">{lbl}</span>
+                    </label>
+                  ))}
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  <div>
+                    <label className="block text-[10px] font-bold text-slate-500 mb-0.5">Micros</label>
+                    <input
+                      type="number"
+                      min={0}
+                      value={actLogistics.micros_count}
+                      onChange={(e) => setActLogistics({ ...actLogistics, micros_count: Number(e.target.value) })}
+                      className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-bold text-slate-500 mb-0.5">Tables</label>
+                    <input
+                      type="number"
+                      min={0}
+                      value={actLogistics.tables_count}
+                      onChange={(e) => setActLogistics({ ...actLogistics, tables_count: Number(e.target.value) })}
+                      className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-bold text-slate-500 mb-0.5">Chaises</label>
+                    <input
+                      type="number"
+                      min={0}
+                      value={actLogistics.chairs_count}
+                      onChange={(e) => setActLogistics({ ...actLogistics, chairs_count: Number(e.target.value) })}
+                      className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs"
+                    />
+                  </div>
+                </div>
+                <input
+                  value={actLogistics.notes}
+                  onChange={(e) => setActLogistics({ ...actLogistics, notes: e.target.value })}
+                  placeholder="Consignes logistiques spéciales (ex: ouverture amphi 1h avant, multiprises...)"
+                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs"
                 />
               </div>
             </div>
 
-            {/* Footer */}
-            <div className="px-5 py-3.5 bg-slate-50 dark:bg-slate-950/60 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
-              <span className="text-[11px] text-slate-500">
-                L’Agent Communication recevra une notification instantanée.
-              </span>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setShowNewAct(false)}
-                  className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold hover:bg-slate-100 dark:hover:bg-slate-800"
-                >
-                  Annuler
-                </button>
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="px-5 py-2 rounded-xl bg-[#0c2340] hover:bg-[#16365f] text-amber-300 text-xs font-extrabold shadow disabled:opacity-50"
-                >
-                  {saving ? 'Envoi...' : 'Soumettre à l’Agent Communication'}
-                </button>
-              </div>
-            </div>
+            {/* Footer with Live Required Completeness Guard */}
+            {(() => {
+              const missingRequired: string[] = [];
+              if (!actForm.title.trim()) missingRequired.push('Nom');
+              if (!actForm.theme.trim()) missingRequired.push('Thème');
+              if (actForm.type === 'Autre' && !actForm.custom_type.trim()) missingRequired.push('Type');
+              if (!actForm.event_date) missingRequired.push('Date');
+              if (!actForm.duration_label.trim()) missingRequired.push('Durée');
+              if (actForm.location === '__EXTERNAL__' && !actForm.external_location.trim()) missingRequired.push('Lieu externe');
+              if (!actForm.target_audience.trim()) missingRequired.push('Cible');
+              if (actForm.has_sponsors && !actForm.sponsors.trim()) missingRequired.push('Liste sponsors');
+              if (!actForm.objectives.trim()) missingRequired.push('Objectifs');
+              if (!actForm.expected_impact.trim()) missingRequired.push('Impact');
+              if (!actForm.description.trim()) missingRequired.push('Description');
+              const isComplete = missingRequired.length === 0;
+
+              return (
+                <div className="px-5 py-3.5 bg-slate-50 dark:bg-slate-950/60 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                  <div className="text-[11px]">
+                    {isComplete ? (
+                      <span className="text-emerald-700 dark:text-emerald-400 font-bold">
+                        ✓ Dossier complet — prêt à transmettre à l’Agent Communication.
+                      </span>
+                    ) : (
+                      <span className="text-amber-700 dark:text-amber-300 font-semibold">
+                        ⚠ Champs obligatoires restants ({missingRequired.length}) : {missingRequired.join(', ')}
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setShowNewAct(false)}
+                      className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold hover:bg-slate-100 dark:hover:bg-slate-800"
+                    >
+                      Annuler
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={saving || !isComplete}
+                      className="px-5 py-2 rounded-xl bg-[#0c2340] hover:bg-[#16365f] text-amber-300 text-xs font-extrabold shadow disabled:opacity-40 disabled:cursor-not-allowed"
+                    >
+                      {saving ? 'Envoi...' : 'Soumettre à l’Agent Communication'}
+                    </button>
+                  </div>
+                </div>
+              );
+            })()}
           </form>
         </div>,
         document.body
