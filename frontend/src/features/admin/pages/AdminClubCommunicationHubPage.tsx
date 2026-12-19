@@ -868,21 +868,29 @@ export const AdminClubCommunicationHubPage: React.FC<{ initialTab?: HubTab }> = 
       {/* TAB 3: ACTIVITIES, POSTERS & QR */}
       {activeTab === 'activities' && (
         <div className="space-y-4">
-          <div className="flex flex-wrap items-center gap-2">
-            {['all', 'pending', 'approved', 'completed', 'rejected'].map((st) => (
-              <button
-                key={st}
-                type="button"
-                onClick={() => setStatusFilter(st)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition ${
-                  statusFilter === st
-                    ? 'bg-[#0c2340] text-white'
-                    : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300'
-                }`}
-              >
-                {st === 'all' ? 'Toutes' : STATUS_BADGE[st as ClubActivity['status']].label}
-              </button>
-            ))}
+          <div className="flex flex-wrap items-center gap-1.5 bg-white dark:bg-slate-900 p-2 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
+            {(['all', 'pending', 'changes_requested', 'approved', 'completed', 'rejected'] as const).map((st) => {
+              const cnt = st === 'all' ? (data?.activities.length ?? 0) : (data?.activities || []).filter((a) => a.status === st).length;
+              return (
+                <button
+                  key={st}
+                  type="button"
+                  onClick={() => setStatusFilter(st)}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+                    statusFilter === st
+                      ? 'bg-[#0B1F3F] text-white shadow-xs'
+                      : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                  }`}
+                >
+                  <span>{st === 'all' ? 'Toutes' : STATUS_BADGE[st].label}</span>
+                  <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-extrabold ${
+                    statusFilter === st ? 'bg-amber-400 text-[#0B1F3F]' : 'bg-slate-100 dark:bg-slate-800 text-slate-500'
+                  }`}>
+                    {cnt}
+                  </span>
+                </button>
+              );
+            })}
           </div>
 
           {filteredActivities.length === 0 ? (
@@ -892,31 +900,62 @@ export const AdminClubCommunicationHubPage: React.FC<{ initialTab?: HubTab }> = 
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               {filteredActivities.map((act) => {
-                const st = STATUS_BADGE[act.status];
+                const st = STATUS_BADGE[act.status] || STATUS_BADGE.pending;
                 const pst = POSTER_BADGE[act.poster_status];
                 const hasConflict = conflictActivityIds.has(act.id);
+                const phaseStep = act.status === 'completed' || act.is_archived ? 3 : act.status === 'approved' ? 2 : 1;
+                const topBorder =
+                  act.status === 'completed'
+                    ? 'border-t-4 border-t-emerald-500'
+                    : act.status === 'approved'
+                      ? 'border-t-4 border-t-sky-500'
+                      : act.status === 'rejected'
+                        ? 'border-t-4 border-t-rose-500'
+                        : 'border-t-4 border-t-amber-400';
                 return (
                   <div
                     key={act.id}
-                    className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm flex flex-col gap-3"
+                    className={`bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 ${topBorder} p-5 shadow-sm hover:shadow-md transition flex flex-col gap-3.5`}
                   >
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <div className="flex flex-wrap items-center gap-1.5 mb-1">
-                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${st.cls}`}>{st.label}</span>
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-1.5 mb-1.5">
+                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${st.cls}`}>{st.label}</span>
                           <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${pst.cls}`}>{pst.label}</span>
                           {hasConflict && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-100 text-rose-800">
                               <AlertTriangle className="w-3 h-3" /> Conflit date
                             </span>
                           )}
                         </div>
-                        <h3 className="font-bold text-slate-900 dark:text-white text-sm">{act.title}</h3>
-                        <div className="text-xs text-slate-500 flex flex-wrap items-center gap-2 mt-0.5">
-                          <span className="font-semibold text-[#0c2340] dark:text-amber-300">{act.club_name}</span>
+                        <h3 className="font-extrabold text-slate-900 dark:text-white text-base leading-snug">{act.title}</h3>
+                        <div className="text-xs text-slate-500 flex flex-wrap items-center gap-x-2.5 gap-y-1 mt-1">
+                          <span className="font-bold text-[#0B1F3F] dark:text-amber-300">{act.club_name}</span>
                           <span>· {act.event_date} ({act.start_time})</span>
-                          <span className="inline-flex items-center gap-0.5"><MapPin className="w-3 h-3" /> {act.location}</span>
+                          <span className="inline-flex items-center gap-0.5"><MapPin className="w-3 h-3 text-rose-500" /> {act.location}</span>
                         </div>
+                      </div>
+                      {act.poster_url && (
+                        <img
+                          src={act.poster_url}
+                          alt={act.title}
+                          onClick={() => setSelectedActivityId(act.id)}
+                          className="w-14 h-16 rounded-xl object-cover border border-slate-200 dark:border-slate-700 shrink-0 cursor-pointer hover:opacity-90 shadow-xs"
+                          title="Voir l'affiche"
+                        />
+                      )}
+                    </div>
+
+                    {/* Mini 3-Phase Visual Stepper */}
+                    <div className="grid grid-cols-3 gap-1.5 text-[10px] font-bold">
+                      <div className="px-2 py-1 rounded-lg text-center bg-amber-100 text-amber-900 dark:bg-amber-950/50 dark:text-amber-200">
+                        1. Avant ✓
+                      </div>
+                      <div className={`px-2 py-1 rounded-lg text-center ${phaseStep >= 2 ? 'bg-sky-100 text-sky-900 dark:bg-sky-950/50 dark:text-sky-200' : 'bg-slate-100 dark:bg-slate-800 text-slate-400'}`}>
+                        {phaseStep >= 2 ? '2. Pendant ✓' : '2. Pendant 🔒'}
+                      </div>
+                      <div className={`px-2 py-1 rounded-lg text-center ${phaseStep >= 3 ? 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-200' : 'bg-slate-100 dark:bg-slate-800 text-slate-400'}`}>
+                        {phaseStep >= 3 ? '3. Archivé ✓' : phaseStep >= 2 ? '3. Après' : '3. Après 🔒'}
                       </div>
                     </div>
 

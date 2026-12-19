@@ -1360,6 +1360,8 @@ Route::middleware(['auth:sanctum', 'institution.context', 'role:communication-cl
     Route::post('clubs/communication/passation-requests/{passationId}/review', [ClubCommunicationController::class, 'reviewPassationRequest']);
     Route::post('clubs/communication/annual-programs/{programId}/review', [ClubCommunicationController::class, 'reviewAnnualProgram']);
     Route::get('clubs/communication/activities/{activityId}/post-report-pdf', [ClubCommunicationController::class, 'downloadPostEventReportPdf']);
+    Route::get('clubs/communication/activities/{activityId}/qr-poster-pdf', [ClubCommunicationController::class, 'downloadQrPosterPdf']);
+    Route::post('clubs/communication/activities/{activityId}/duplicate', [ClubCommunicationController::class, 'duplicateActivity']);
     Route::patch('clubs/communication/clubs/{clubId}/president', [ClubCommunicationController::class, 'assignClubPresident'])->whereNumber('clubId');
     Route::patch('clubs/communication/clubs/{clubId}/profile', [ClubCommunicationController::class, 'updateClubProfile'])->whereNumber('clubId');
     Route::post('clubs/communication/clubs/{clubId}/logo', [ClubCommunicationController::class, 'uploadClubLogo'])->whereNumber('clubId')->middleware('throttle:uploads');

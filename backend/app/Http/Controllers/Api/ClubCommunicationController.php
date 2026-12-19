@@ -4766,4 +4766,118 @@ class ClubCommunicationController extends Controller
             'data' => $thread,
         ], 201);
     }
+
+    /**
+     * Affiche QR Code Porte d'Amphi (A4 PDF) prête à imprimer — avec en-tête officiel 3 logos.
+     */
+    public function downloadQrPosterPdf(Request $request, string $activityId)
+    {
+        $institution = Institution::find($request->user()->institution_id ?? 1) ?? Institution::first();
+        $overview = $this->buildOverviewData($institution);
+        $activity = collect($overview['activities'])->firstWhere('id', $activityId);
+        abort_if(! $activity, 404, 'Activité introuvable.');
+        abort_if(! in_array($activity['status'] ?? '', ['approved', 'completed'], true), 403, 'L’activité doit être approuvée avant d’imprimer l’affiche QR.');
+
+        $club = collect($overview['clubs'])->firstWhere('id', (int) ($activity['club_id'] ?? 0));
+        $checkinUrl = $activity['checkin_url'] ?: (rtrim((string) (config('app.frontend_url') ?: 'https://erp.irsale.fr'), '/').'/evenement/presence/'.($activity['checkin_token'] ?? ''));
+
+        $pdf = app(OfficialPdfFactory::class)->make('pdf.club_event_qr_poster', [
+            'activity' => $activity,
+            'club' => $club,
+            'checkinUrl' => $checkinUrl,
+            'qrBase64' => $this->makeQrDataUri($checkinUrl, 260),
+        ])->setPaper('a4', 'portrait');
+
+        return $pdf->stream('Affiche_QR_'.Str::slug($activity['title'] ?? 'evenement').'.pdf');
+    }
+
+    public function studentMyClubQrPosterPdf(Request $request, string $activityId)
+    {
+        $user = $request->user();
+        $institution = Institution::find($user->institution_id ?? 1) ?? Institution::first();
+        $access = $this->resolveClubBureauAccess($institution, $user);
+        $store = $this->getStore($institution);
+        $act = collect($store['activities'])->firstWhere('id', $activityId);
+        abort_if(! $access || ! $act || (int) ($act['club_id'] ?? 0) !== $access['club_id'], 403, 'Accès non autorisé.');
+
+        return $this->downloadQrPosterPdf($request, $activityId);
+    }
+
+    /**
+     * Dupliquer une activité existante pour préparer une nouvelle édition (Phase 1 pré-remplie).
+     */
+    public function duplicateActivity(Request $request, string $activityId): JsonResponse
+    {
+        $institution = Institution::find($request->user()->institution_id ?? 1) ?? Institution::first();
+        $store = $this->getStore($institution);
+        $source = collect($store['activities'])->firstWhere('id', $activityId);
+        if (! $source) {
+            return response()->json(['success' => false, 'message' => 'Activité introuvable.'], 404);
+        }
+
+        $isManager = $request->user()?->hasAnyRole([
+            'communication-clubs', 'super-admin', 'super_admin', 'admin', 'institution-admin', 'director',
+        ]) ?? false;
+
+        $nextDate = now()->addDays(14)->format('Y-m-d');
+        $copy = array_merge($source, [
+            'id' => 'act-'.bin2hex(random_bytes(6)),
+            'checkin_token' => 'evt-'.bin2hex(random_bytes(8)),
+            'title' => trim((string) ($source['title'] ?? 'Activité')).' (Nouvelle Édition)',
+            'event_date' => $nextDate,
+            'participants_count' => 0,
+            'external_guests_count' => 0,
+            'attendees' => [],
+            'expenses' => [],
+            'photos' => [],
+            'media_docs' => [],
+            'feedbacks' => [],
+            'poster_url' => null,
+            'poster_status' => 'none',
+            'poster_feedback' => '',
+            'phase2_checklist' => $this->defaultPhase2Checklist(),
+            'phase2_incidents' => '',
+            'phase3_bilan' => $this->defaultPhase3Bilan(),
+            'is_archived' => false,
+            'reminder_j2_sent' => null,
+            'reminder_j3_sent' => null,
+            'status' => $isManager ? 'approved' : 'pending',
+            'admin_note' => 'Dupliquée depuis « '.($source['title'] ?? '').' »',
+            'status_history' => [
+                [
+                    'status' => $isManager ? 'approved' : 'pending',
+                    'label' => 'Dupliquée pour nouvelle édition',
+                    'by' => $request->user()?->name ?? 'Club ENCG',
+                    'at' => now()->toIso8601String(),
+                    'note' => '',
+                ],
+            ],
+            'submitted_by' => $request->user()?->name ?? 'Club ENCG',
+            'created_at' => now()->toIso8601String(),
+            'updated_at' => now()->toIso8601String(),
+        ]);
+
+        array_unshift($store['activities'], $copy);
+        $this->saveStore($institution, $store);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Activité dupliquée pour une nouvelle édition !',
+            'data' => $copy,
+        ], 201);
+    }
+
+    public function studentMyClubDuplicateActivity(Request $request, string $activityId): JsonResponse
+    {
+        $user = $request->user();
+        $institution = Institution::find($user->institution_id ?? 1) ?? Institution::first();
+        $access = $this->resolveClubBureauAccess($institution, $user);
+        $store = $this->getStore($institution);
+        $act = collect($store['activities'])->firstWhere('id', $activityId);
+        if (! $access || ! in_array($access['role'], ['president', 'vice_president'], true) || ! $act || (int) ($act['club_id'] ?? 0) !== $access['club_id']) {
+            return response()->json(['success' => false, 'message' => 'Accès réservé au bureau du club.'], 403);
+        }
+
+        return $this->duplicateActivity($request, $activityId);
+    }
 }

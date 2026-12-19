@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Award, Camera, CheckCircle2, ClipboardList, Copy, DollarSign, Download,
-  ExternalLink, FileText, Image as ImageIcon, Lock, Mail, Plus, Printer, QrCode, ShieldCheck,
+  ExternalLink, FileText, Image as ImageIcon, Lock, Mail, Maximize2, Plus, Printer, QrCode, Share2, ShieldCheck,
   Trash2, Upload, UserPlus, Users, X, XCircle,
 } from 'lucide-react';
 import api from '@shared/lib/api';
@@ -95,6 +95,48 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, mode = 'age
   const [photoCaption, setPhotoCaption] = useState('');
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [downloadingBatch, setDownloadingBatch] = useState<string | null>(null);
+  const [kioskMode, setKioskMode] = useState(false);
+  const [duplicating, setDuplicating] = useState(false);
+
+  // Auto-refresh attendee counter every 5s when Fullscreen Kiosk Mode ("Mode Accueil Amphi") is open
+  useEffect(() => {
+    if (!kioskMode) return;
+    const t = window.setInterval(() => {
+      void onRefresh();
+    }, 5000);
+    return () => window.clearInterval(t);
+  }, [kioskMode, onRefresh]);
+
+  const handleDuplicateActivity = async () => {
+    setDuplicating(true);
+    try {
+      const res = await api.post(`${apiPrefix}/${activity.id}/duplicate`);
+      toast.success(res.data?.message || 'Activité dupliquée pour une nouvelle édition !');
+      await onRefresh();
+      onClose();
+    } catch {
+      toast.error('Impossible de dupliquer cette activité.');
+    } finally {
+      setDuplicating(false);
+    }
+  };
+
+  const handleDownloadQrPng = async () => {
+    try {
+      const hdUrl = `https://api.qrserver.com/v1/create-qr-code/?size=600x600&format=png&data=${encodeURIComponent(checkinUrl)}`;
+      const res = await fetch(hdUrl);
+      const blob = await res.blob();
+      const objUrl = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = objUrl;
+      a.download = `QR_${activity.title.replace(/[^a-zA-Z0-9_-]+/g, '_')}.png`;
+      a.click();
+      URL.revokeObjectURL(objUrl);
+      toast.success('QR Code HD (PNG) téléchargé !');
+    } catch {
+      window.open(`https://api.qrserver.com/v1/create-qr-code/?size=600x600&format=png&data=${encodeURIComponent(checkinUrl)}`, '_blank');
+    }
+  };
 
   // Media docs (PDF / PPT / Video links — Cahier des Charges §4.4 & §5.3)
   const [docKind, setDocKind] = useState<'document' | 'video_link'>('document');
@@ -522,6 +564,15 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, mode = 'age
                     : 'En attente de validation'}
               </span>
             )}
+            <button
+              type="button"
+              disabled={duplicating}
+              onClick={() => void handleDuplicateActivity()}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold border border-white/20 transition disabled:opacity-50"
+              title="Créer une nouvelle édition pré-remplie à partir de cette activité"
+            >
+              <Copy className="w-3.5 h-3.5 text-amber-300" /> {duplicating ? '...' : 'Dupliquer'}
+            </button>
             <button type="button" onClick={onClose} className="p-1.5 rounded-lg hover:bg-white/15">
               <X className="w-5 h-5" />
             </button>
@@ -1282,6 +1333,41 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, mode = 'age
                     <ExternalLink className="w-3.5 h-3.5" /> Ouvrir
                   </a>
                 </div>
+
+                {/* Practical Terrain Actions: WhatsApp, QR PNG HD, Affiche Porte A4, Mode Accueil Amphi */}
+                <div className="grid grid-cols-1 gap-1.5 w-full pt-2 border-t border-slate-200 dark:border-slate-800">
+                  <a
+                    href={`https://wa.me/?text=${encodeURIComponent(`📍 ${activity.title} (${activity.club_name} — ENCG Fès)\n📅 ${activity.event_date} · ${activity.location}\n\nPointez votre présence et téléchargez votre Attestation officielle PDF ici :\n${checkinUrl}`)}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition"
+                  >
+                    <Share2 className="w-3.5 h-3.5" /> Partager sur WhatsApp
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => void openAuthPdf(`${apiPrefix}/${activity.id}/qr-poster-pdf`, 'Affiche QR Porte Amphi')}
+                    className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-[#0c2340] text-xs font-extrabold transition"
+                  >
+                    <Printer className="w-3.5 h-3.5" /> Affiche Porte Amphi (A4 PDF)
+                  </button>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => void handleDownloadQrPng()}
+                      className="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:bg-slate-100 text-[11px] font-bold"
+                    >
+                      <Download className="w-3.5 h-3.5 text-sky-600" /> QR PNG HD
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setKioskMode(true)}
+                      className="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#0c2340] hover:bg-[#16365f] text-amber-300 text-[11px] font-bold"
+                    >
+                      <Maximize2 className="w-3.5 h-3.5" /> Mode Amphi
+                    </button>
+                  </div>
+                </div>
               </div>
 
               <div className="md:col-span-2 space-y-3">
@@ -1963,6 +2049,83 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, mode = 'age
           )}
         </div>
       </div>
+
+      {/* Fullscreen Kiosk Mode — "Mode Accueil Amphi" (Live Counter + Giant QR + Walk-in) */}
+      {kioskMode && (
+        <div className="fixed inset-0 z-[10000] bg-[#0B1F3F] text-white flex flex-col items-center justify-center p-6 overflow-y-auto">
+          <button
+            type="button"
+            onClick={() => setKioskMode(false)}
+            className="fixed top-5 right-5 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-extrabold border border-white/25"
+          >
+            <X className="w-4 h-4" /> Quitter Mode Amphi
+          </button>
+
+          <div className="max-w-3xl w-full text-center space-y-6">
+            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-400/20 border border-amber-400/40 text-amber-300 text-xs font-extrabold uppercase tracking-wider">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+              {activity.club_name} · Accueil En Direct · {activity.location}
+            </div>
+
+            <h2 className="text-2xl sm:text-4xl font-black leading-tight">{activity.title}</h2>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center bg-white/5 border border-white/15 rounded-3xl p-6 sm:p-8">
+              <div className="flex flex-col items-center space-y-3">
+                <div className="p-4 bg-white rounded-2xl border-4 border-amber-400 shadow-2xl">
+                  <img
+                    src={`https://api.qrserver.com/v1/create-qr-code/?size=320x320&data=${encodeURIComponent(checkinUrl)}`}
+                    alt="QR Code Géant"
+                    className="w-60 h-60 sm:w-72 sm:h-72"
+                  />
+                </div>
+                <p className="text-xs text-slate-300 font-semibold">
+                  Scannez avec votre téléphone pour pointer votre présence &amp; recevoir votre Attestation PDF
+                </p>
+              </div>
+
+              <div className="space-y-5 text-left">
+                <div className="rounded-2xl bg-emerald-500/20 border border-emerald-400/40 p-5 text-center">
+                  <div className="text-xs font-bold uppercase tracking-wider text-emerald-200">Présents Pointés (En Direct)</div>
+                  <div className="text-5xl sm:text-6xl font-black text-white mt-1 tabular-nums">{activity.attendees.length}</div>
+                  <div className="text-[11px] text-emerald-200/80 mt-1">Actualisation automatique toutes les 5 secondes</div>
+                </div>
+
+                <form onSubmit={(e) => void handleAddManualAttendee(e)} className="rounded-2xl bg-white/10 border border-white/15 p-4 space-y-2.5">
+                  <div className="text-xs font-extrabold uppercase text-amber-300">Pointage Rapide (sans téléphone)</div>
+                  <input
+                    required
+                    value={manualAtt.full_name}
+                    onChange={(e) => setManualAtt({ ...manualAtt, full_name: e.target.value })}
+                    placeholder="Nom & Prénom *"
+                    className="w-full rounded-xl bg-white text-slate-900 px-3 py-2 text-xs font-semibold"
+                  />
+                  <div className="grid grid-cols-2 gap-2">
+                    <input
+                      value={manualAtt.cne_or_cin}
+                      onChange={(e) => setManualAtt({ ...manualAtt, cne_or_cin: e.target.value })}
+                      placeholder="CNE / CIN"
+                      className="rounded-xl bg-white text-slate-900 px-3 py-2 text-xs"
+                    />
+                    <input
+                      value={manualAtt.filiere_or_org}
+                      onChange={(e) => setManualAtt({ ...manualAtt, filiere_or_org: e.target.value })}
+                      placeholder="Filière / Org"
+                      className="rounded-xl bg-white text-slate-900 px-3 py-2 text-xs"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={addingManual}
+                    className="w-full py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-[#0B1F3F] text-xs font-extrabold disabled:opacity-50"
+                  >
+                    {addingManual ? 'Enregistrement...' : '+ Enregistrer le Participant'}
+                  </button>
+                </form>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 

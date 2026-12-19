@@ -416,101 +416,281 @@ export const StudentMyClubBureauPage: React.FC = () => {
 
   return (
     <div className="space-y-6 pb-10">
-      {/* Banner */}
-      <div className="rounded-3xl bg-gradient-to-r from-[#0c2340] to-[#163a69] text-white p-6 shadow-lg flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/20 text-amber-300 text-[11px] font-bold uppercase">
-              <Trophy className="w-3.5 h-3.5" /> {data.bureau_role_label || 'Bureau'} · Rang #{club.rank} ({club.activity_score} pts)
-            </span>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-[10px] font-bold">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" /> En direct
-            </span>
+      {/* Executive Club Hero Banner */}
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#0B1F3F] via-[#13325b] to-[#0a1c33] text-white p-5 sm:p-6 shadow-md border border-amber-400/20">
+        <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-amber-400 via-emerald-400 to-amber-500" />
+        <div className="relative flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="flex items-start sm:items-center gap-4 min-w-0">
+            {club.logo_url ? (
+              <img
+                src={club.logo_url}
+                alt={club.name}
+                className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl object-contain bg-white p-1.5 shadow-md shrink-0 border-2 border-amber-400/60"
+              />
+            ) : (
+              <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-amber-400/15 border-2 border-amber-400/50 text-amber-300 flex items-center justify-center font-black text-xl shrink-0">
+                {club.name.slice(0, 2).toUpperCase()}
+              </div>
+            )}
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-400/20 border border-amber-400/35 text-amber-300 text-[10px] font-extrabold uppercase tracking-wider">
+                  <Trophy className="w-3 h-3" /> {data.bureau_role_label || 'Bureau'} · Rang #{club.rank} ({club.activity_score} pts)
+                </span>
+                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-[10px] font-bold">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" /> En direct
+                </span>
+              </div>
+              <h1 className="text-xl sm:text-2xl font-black mt-1.5 tracking-tight truncate">{club.name}</h1>
+              {club.slogan && <p className="text-xs italic text-amber-200/90 mt-0.5 truncate">« {club.slogan} »</p>}
+            </div>
           </div>
-          <h1 className="text-2xl font-extrabold mt-2">{club.name}</h1>
-          {club.slogan && <p className="text-xs italic text-amber-200 mt-0.5">« {club.slogan} »</p>}
-        </div>
-        {canManageOps && (
-          <button
-            type="button"
-            onClick={() => setShowNewAct(true)}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-[#0c2340] text-xs font-extrabold shadow transition"
-          >
-            <Plus className="w-4 h-4" /> Demander une Activité
-          </button>
-        )}
-      </div>
 
-      {/* Quick KPIs */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4">
-          <div className="text-xs text-slate-500 flex items-center justify-between"><span>Budget Restant</span><Wallet className="w-4 h-4 text-emerald-500" /></div>
-          <div className="text-xl font-extrabold mt-1">{club.remaining_budget_dh.toLocaleString('fr-FR')} DH</div>
-        </div>
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4">
-          <div className="text-xs text-slate-500 flex items-center justify-between"><span>Activités</span><Calendar className="w-4 h-4 text-sky-500" /></div>
-          <div className="text-xl font-extrabold mt-1">{activities.length}</div>
-        </div>
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4">
-          <div className="text-xs text-slate-500 flex items-center justify-between"><span>Messages Agent</span><MessageSquare className="w-4 h-4 text-indigo-500" /></div>
-          <div className="text-xl font-extrabold mt-1">{threads.length}</div>
-        </div>
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4">
-          <div className="text-xs text-slate-500 flex items-center justify-between"><span>Matériel Emprunté</span><Package className="w-4 h-4 text-amber-500" /></div>
-          <div className="text-xl font-extrabold mt-1">{equipment.length}</div>
+          {canManageOps && (
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => setTab('annual_program')}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs font-bold transition cursor-pointer"
+              >
+                <ClipboardList className="w-4 h-4 text-amber-300" /> Programme Annuel
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowNewAct(true)}
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-[#0B1F3F] text-xs font-extrabold shadow-md transition cursor-pointer"
+              >
+                <Plus className="w-4 h-4" /> Demander une Activité
+              </button>
+            </div>
+          )}
         </div>
       </div>
 
-      {/* Tabs */}
-      <div className="flex flex-wrap gap-2">
-        {[
-          { id: 'activities' as const, label: `Mes Activités & Affiches (${activities.length})`, icon: Calendar },
-          { id: 'annual_program' as const, label: `Programme Annuel (${(data.annual_programs || []).length})`, icon: ClipboardList },
-          { id: 'messages' as const, label: `Messages & Formulaires Agent (${threads.length})`, icon: MessageSquare },
-          { id: 'bureau' as const, label: `Bureau Exécutif (${bureauList.length})`, icon: Users },
-          { id: 'design' as const, label: 'Design Certificat & Cachet', icon: Palette },
-          { id: 'passation' as const, label: 'Passation (Fin de Mandat)', icon: ArrowRightLeft },
-          { id: 'applications' as const, label: `Candidatures (${applications.length})`, icon: UserPlus },
-        ].map((t) => {
-          const Icon = t.icon;
-          return (
+      {/* 4 Actionable KPI Cards */}
+      {(() => {
+        const budgetPct = club.total_budget_dh > 0
+          ? Math.min(100, Math.round((club.total_spent_dh / club.total_budget_dh) * 100))
+          : 0;
+        const approvedCount = activities.filter((a) => a.status === 'approved' || a.status === 'completed').length;
+        return (
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-xs">
+              <div className="text-xs font-bold text-slate-500 flex items-center justify-between">
+                <span>Budget Restant</span>
+                <Wallet className="w-4 h-4 text-emerald-500" />
+              </div>
+              <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white mt-1 tabular-nums">
+                {club.remaining_budget_dh.toLocaleString('fr-FR')} <span className="text-xs font-bold text-slate-400">DH</span>
+              </div>
+              <div className="mt-1.5 w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                <div className="h-full bg-emerald-500 rounded-full" style={{ width: `${100 - budgetPct}%` }} />
+              </div>
+              <div className="text-[10px] text-slate-500 font-semibold mt-1">
+                {club.total_spent_dh.toLocaleString('fr-FR')} DH dépensés ({budgetPct}%)
+              </div>
+            </div>
+
             <button
-              key={t.id}
               type="button"
-              onClick={() => setTab(t.id)}
-              className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition ${
-                tab === t.id
-                  ? 'bg-[#0c2340] text-white'
-                  : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300'
-              }`}
+              onClick={() => setTab('activities')}
+              className="text-left bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-xs hover:border-sky-300 hover:shadow-md transition cursor-pointer"
             >
-              <Icon className="w-4 h-4" /> {t.label}
+              <div className="text-xs font-bold text-slate-500 flex items-center justify-between">
+                <span>Mes Activités</span>
+                <Calendar className="w-4 h-4 text-sky-500" />
+              </div>
+              <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white mt-1 tabular-nums">
+                {activities.length}
+              </div>
+              <div className="text-[11px] text-sky-600 dark:text-sky-400 font-semibold mt-0.5">
+                {approvedCount} autorisée(s) · {activities.length - approvedCount} en attente
+              </div>
             </button>
-          );
-        })}
-      </div>
+
+            <button
+              type="button"
+              onClick={() => setTab('messages')}
+              className="text-left bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-xs hover:border-indigo-300 hover:shadow-md transition cursor-pointer"
+            >
+              <div className="text-xs font-bold text-slate-500 flex items-center justify-between">
+                <span>Messages Agent</span>
+                <MessageSquare className="w-4 h-4 text-indigo-500" />
+              </div>
+              <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white mt-1 tabular-nums">
+                {threads.length}
+              </div>
+              <div className="text-[11px] text-indigo-600 dark:text-indigo-400 font-semibold mt-0.5">
+                Écrire / Répondre →
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setTab('applications')}
+              className="text-left bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-xs hover:border-amber-300 hover:shadow-md transition cursor-pointer"
+            >
+              <div className="text-xs font-bold text-slate-500 flex items-center justify-between">
+                <span>Candidatures &amp; Matériel</span>
+                <Package className="w-4 h-4 text-amber-500" />
+              </div>
+              <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white mt-1 tabular-nums">
+                {applications.length} <span className="text-xs font-semibold text-slate-400">dem.</span>
+              </div>
+              <div className="text-[11px] text-amber-700 dark:text-amber-300 font-semibold mt-0.5">
+                {equipment.length} matériel(s) emprunté(s)
+              </div>
+            </button>
+          </div>
+        );
+      })()}
+
+      {/* Clean 4-Pillar Navigation (Zero Clutter, Matches Agent Hub) */}
+      {(() => {
+        const pillars = [
+          {
+            id: 'activities_group',
+            label: 'Activités & Programme',
+            icon: Calendar,
+            defaultTab: 'activities' as const,
+            badge: String(activities.length),
+            subs: [
+              { id: 'activities' as const, label: `Mes Activités (${activities.length})`, icon: Calendar },
+              { id: 'annual_program' as const, label: `Programme Annuel (${(data.annual_programs || []).length})`, icon: ClipboardList },
+            ],
+          },
+          {
+            id: 'messages_group',
+            label: 'Messages Agent',
+            icon: MessageSquare,
+            defaultTab: 'messages' as const,
+            badge: threads.length > 0 ? String(threads.length) : null,
+            subs: [{ id: 'messages' as const, label: 'Messages & Formulaires', icon: MessageSquare }],
+          },
+          {
+            id: 'team_group',
+            label: 'Bureau & Membres',
+            icon: Users,
+            defaultTab: 'bureau' as const,
+            badge: applications.length > 0 ? String(applications.length) : null,
+            subs: [
+              { id: 'bureau' as const, label: `Bureau Exécutif (${bureauList.length})`, icon: Users },
+              { id: 'applications' as const, label: `Candidatures (${applications.length})`, icon: UserPlus },
+              { id: 'passation' as const, label: 'Passation (Fin de Mandat)', icon: ArrowRightLeft },
+            ],
+          },
+          {
+            id: 'identity_group',
+            label: 'Certificats & Cachet',
+            icon: Palette,
+            defaultTab: 'design' as const,
+            badge: null,
+            subs: [{ id: 'design' as const, label: 'Design Certificat & Cachet', icon: Palette }],
+          },
+        ];
+        const activePillar = pillars.find((p) => p.subs.some((s) => s.id === tab)) || pillars[0];
+        return (
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-2.5 shadow-sm space-y-2.5">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-1.5">
+              {pillars.map((p) => {
+                const Icon = p.icon;
+                const isActive = activePillar.id === p.id;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => setTab(p.defaultTab)}
+                    className={`flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl text-xs font-extrabold transition cursor-pointer ${
+                      isActive
+                        ? 'bg-[#0B1F3F] text-white shadow-sm ring-2 ring-amber-400/50'
+                        : 'bg-slate-50 dark:bg-slate-800/50 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+                    }`}
+                  >
+                    <span className="inline-flex items-center gap-2 min-w-0">
+                      <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-amber-300' : 'text-slate-500'}`} />
+                      <span className="truncate">{p.label}</span>
+                    </span>
+                    {p.badge && (
+                      <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-extrabold shrink-0 ${
+                        isActive ? 'bg-amber-400 text-[#0B1F3F]' : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200'
+                      }`}>
+                        {p.badge}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+            {activePillar.subs.length > 1 && (
+              <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
+                {activePillar.subs.map((sub) => {
+                  const SubIcon = sub.icon;
+                  const isSub = tab === sub.id;
+                  return (
+                    <button
+                      key={sub.id}
+                      type="button"
+                      onClick={() => setTab(sub.id)}
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
+                        isSub
+                          ? 'bg-amber-100 dark:bg-amber-950/60 text-[#0B1F3F] dark:text-amber-200 border border-amber-300 dark:border-amber-700'
+                          : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                      }`}
+                    >
+                      <SubIcon className="w-3.5 h-3.5" /> {sub.label}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        );
+      })()}
 
       {/* TAB 1: ACTIVITIES */}
       {tab === 'activities' && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {activities.map((act) => {
             const st = ACTIVITY_STATUS_META[act.status] || ACTIVITY_STATUS_META.pending;
+            const phaseStep = act.status === 'completed' || act.is_archived ? 3 : act.status === 'approved' ? 2 : 1;
             return (
-            <div key={act.id} className={`bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 ${st.borderCls} p-4 space-y-3 shadow-sm`}>
-              <div>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wide ${st.badgeCls}`}>
-                    <span className={`w-1.5 h-1.5 rounded-full ${st.dotCls}`} />
-                    {st.label}
-                  </span>
-                  {act.type && (
-                    <span className="text-[10px] font-semibold text-slate-400">{act.type}</span>
-                  )}
+            <div key={act.id} className={`bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 ${st.borderCls} p-5 space-y-3.5 shadow-sm hover:shadow-md transition`}>
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wide ${st.badgeCls}`}>
+                      <span className={`w-1.5 h-1.5 rounded-full ${st.dotCls}`} />
+                      {st.label}
+                    </span>
+                    {act.type && (
+                      <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-[10px] font-bold text-slate-600 dark:text-slate-300">{act.type}</span>
+                    )}
+                  </div>
+                  <h3 className="font-extrabold text-base mt-2 text-slate-900 dark:text-white leading-snug">{act.title}</h3>
+                  <div className="text-xs text-slate-500 flex flex-wrap items-center gap-x-3 gap-y-1 mt-1">
+                    <span className="inline-flex items-center gap-1"><Calendar className="w-3.5 h-3.5 text-amber-500" /> {act.event_date}</span>
+                    <span className="inline-flex items-center gap-1"><MapPin className="w-3.5 h-3.5 text-rose-500" /> {act.location}</span>
+                  </div>
                 </div>
-                <h3 className="font-bold text-sm mt-1.5 text-slate-900 dark:text-white">{act.title}</h3>
-                <div className="text-xs text-slate-500 flex items-center gap-2 mt-0.5">
-                  <span>{act.event_date}</span>
-                  <span className="inline-flex items-center gap-0.5"><MapPin className="w-3 h-3" /> {act.location}</span>
+                {act.poster_url && (
+                  <img
+                    src={act.poster_url}
+                    alt={act.title}
+                    className="w-14 h-16 rounded-xl object-cover border border-slate-200 dark:border-slate-700 shrink-0 shadow-xs"
+                  />
+                )}
+              </div>
+
+              {/* Mini 3-Phase Visual Stepper */}
+              <div className="grid grid-cols-3 gap-1.5 text-[10px] font-bold">
+                <div className={`px-2 py-1 rounded-lg text-center ${phaseStep >= 1 ? 'bg-amber-100 text-amber-900 dark:bg-amber-950/50 dark:text-amber-200' : 'bg-slate-100 text-slate-400'}`}>
+                  1. Avant ✓
+                </div>
+                <div className={`px-2 py-1 rounded-lg text-center ${phaseStep >= 2 ? 'bg-sky-100 text-sky-900 dark:bg-sky-950/50 dark:text-sky-200' : 'bg-slate-100 dark:bg-slate-800 text-slate-400'}`}>
+                  {phaseStep >= 2 ? '2. Pendant ✓' : '2. Pendant 🔒'}
+                </div>
+                <div className={`px-2 py-1 rounded-lg text-center ${phaseStep >= 3 ? 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-200' : 'bg-slate-100 dark:bg-slate-800 text-slate-400'}`}>
+                  {phaseStep >= 3 ? '3. Archivé ✓' : phaseStep >= 2 ? '3. Après' : '3. Après 🔒'}
                 </div>
               </div>
               {act.status === 'pending' && (
