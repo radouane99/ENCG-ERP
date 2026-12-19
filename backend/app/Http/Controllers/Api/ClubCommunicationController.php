@@ -4911,8 +4911,9 @@ class ClubCommunicationController extends Controller
         $pdf = app(OfficialPdfFactory::class)->make('pdf.club_event_qr_poster', [
             'activity' => $activity,
             'club' => $club,
+            'clubLogoBase64' => $this->publicImageToBase64($club['logo_url'] ?? null),
             'checkinUrl' => $checkinUrl,
-            'qrBase64' => $this->makeQrDataUri($checkinUrl, 260),
+            'eventQrBase64' => $this->makeQrDataUri($checkinUrl, 280),
         ])->setPaper('a4', 'portrait');
 
         return $pdf->stream('Affiche_QR_'.Str::slug($activity['title'] ?? 'evenement').'.pdf');

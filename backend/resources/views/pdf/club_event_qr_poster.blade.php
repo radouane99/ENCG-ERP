@@ -4,69 +4,249 @@
   <meta charset="UTF-8">
   <title>Affiche QR Pointage — {{ $activity['title'] ?? 'Événement' }}</title>
   <style>
-    body { font-family: 'DejaVu Sans', sans-serif; color: #0B1F3F; text-align: center; margin: 0; padding: 0; }
-    .frame { border: 3px solid #0B1F3F; border-radius: 14px; padding: 24px 28px; margin-top: 8px; }
-    .club-pill { display: inline-block; background: #FEF3C7; color: #92400E; border: 1.5px solid #DFA642; padding: 6px 18px; border-radius: 20px; font-size: 11pt; font-weight: bold; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px; }
-    .title { font-size: 23pt; font-weight: bold; color: #0B1F3F; margin: 4px 0 8px; line-height: 1.2; }
-    .theme { font-size: 11.5pt; color: #475569; font-style: italic; margin-bottom: 14px; }
-    .meta-bar { background: #0B1F3F; color: #ffffff; border-radius: 10px; padding: 12px 16px; margin: 0 auto 22px; font-size: 11pt; font-weight: bold; border-bottom: 4px solid #DFA642; }
-    .meta-bar span { color: #DFA642; }
-    .qr-wrap { display: inline-block; padding: 18px; background: #ffffff; border: 4px solid #DFA642; border-radius: 16px; margin: 6px auto 18px; }
-    .qr-wrap img { width: 255px; height: 255px; display: block; }
-    .cta { font-size: 16pt; font-weight: bold; color: #0B1F3F; margin: 6px 0 6px; text-transform: uppercase; }
-    .sub { font-size: 11pt; color: #334155; max-width: 440px; margin: 0 auto 14px; line-height: 1.45; }
-    .steps-table { width: 100%; border-collapse: separate; border-spacing: 10px 0; margin-top: 10px; }
-    .step-cell { background: #F8FAFC; border: 1px solid #CBD5E1; border-radius: 8px; padding: 10px 8px; width: 33.3%; font-size: 9.5pt; color: #1E293B; }
-    .step-num { display: inline-block; width: 22px; height: 22px; line-height: 22px; border-radius: 11px; background: #0B1F3F; color: #DFA642; font-weight: bold; font-size: 10pt; margin-bottom: 4px; }
-    .url-box { margin-top: 14px; font-size: 8.5pt; color: #64748B; font-family: monospace; }
+    body { font-family: 'DejaVu Sans', sans-serif; color: #0B1F3F; margin: 0; padding: 0; }
+    .poster-outer {
+      border: 2.5px solid #0B1F3F;
+      border-radius: 14px;
+      padding: 4px;
+      margin-top: 6px;
+      background: #ffffff;
+    }
+    .poster-inner {
+      border: 1px solid #DFA642;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .hero {
+      background: #0B1F3F;
+      color: #ffffff;
+      text-align: center;
+      padding: 18px 22px 16px;
+      border-bottom: 4px solid #DFA642;
+    }
+    .club-badge {
+      display: inline-block;
+      background: #DFA642;
+      color: #0B1F3F;
+      padding: 4px 16px;
+      border-radius: 14px;
+      font-size: 9.5pt;
+      font-weight: bold;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      margin-bottom: 8px;
+    }
+    .event-title {
+      font-size: 21pt;
+      font-weight: bold;
+      color: #ffffff;
+      margin: 4px 0 4px;
+      line-height: 1.2;
+    }
+    .event-theme {
+      font-size: 10pt;
+      color: #E2E8F0;
+      font-style: italic;
+      margin-top: 4px;
+    }
+    .info-table {
+      width: 100%;
+      border-collapse: collapse;
+      background: #F8FAFC;
+      border-bottom: 1.5px solid #E2E8F0;
+    }
+    .info-table td {
+      width: 33.33%;
+      text-align: center;
+      padding: 9px 8px;
+      border-right: 1px solid #E2E8F0;
+      vertical-align: middle;
+    }
+    .info-table td:last-child { border-right: none; }
+    .info-lbl {
+      font-size: 7.2pt;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: #64748B;
+      font-weight: bold;
+    }
+    .info-val {
+      font-size: 10.5pt;
+      font-weight: bold;
+      color: #0B1F3F;
+      margin-top: 2px;
+    }
+    .body-area {
+      padding: 16px 22px 14px;
+      text-align: center;
+    }
+    .qr-card-table {
+      margin: 0 auto 14px;
+      border-collapse: collapse;
+      width: 280px;
+      border: 3px solid #DFA642;
+      border-radius: 12px;
+      background: #ffffff;
+    }
+    .qr-card-header {
+      background: #0B1F3F;
+      color: #DFA642;
+      font-size: 8.5pt;
+      font-weight: bold;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      padding: 7px 10px;
+      text-align: center;
+    }
+    .qr-card-body {
+      padding: 14px;
+      text-align: center;
+      background: #ffffff;
+    }
+    .cta-title {
+      font-size: 14.5pt;
+      font-weight: bold;
+      color: #0B1F3F;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      margin: 2px 0 5px;
+    }
+    .cta-sub {
+      font-size: 9.8pt;
+      color: #334155;
+      line-height: 1.45;
+      margin: 0 auto 14px;
+      width: 88%;
+    }
+    .steps-table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 8px 0;
+      margin: 0 auto 12px;
+    }
+    .step-box {
+      width: 33.33%;
+      background: #F8FAFC;
+      border: 1.5px solid #CBD5E1;
+      border-top: 3px solid #0B1F3F;
+      border-radius: 8px;
+      padding: 9px 8px;
+      text-align: center;
+      vertical-align: top;
+    }
+    .step-badge-table {
+      margin: 0 auto 5px;
+      border-collapse: collapse;
+    }
+    .step-badge-cell {
+      width: 24px;
+      height: 24px;
+      background: #0B1F3F;
+      color: #DFA642;
+      font-weight: bold;
+      font-size: 10pt;
+      text-align: center;
+      vertical-align: middle;
+      border-radius: 12px;
+    }
+    .step-title {
+      font-size: 9.5pt;
+      font-weight: bold;
+      color: #0B1F3F;
+      margin-bottom: 2px;
+    }
+    .step-desc {
+      font-size: 8.2pt;
+      color: #475569;
+    }
+    .url-pill {
+      background: #F1F5F9;
+      border: 1px solid #CBD5E1;
+      border-radius: 6px;
+      padding: 6px 12px;
+      font-size: 8.2pt;
+      font-family: monospace;
+      color: #334155;
+      text-align: center;
+    }
   </style>
 </head>
 <body>
-  <div class="frame">
-    <div class="club-pill">{{ $club['name'] ?? ($activity['club_name'] ?? 'Club ENCG Fès') }}</div>
-    <div class="title">{{ $activity['title'] ?? 'Événement ENCG Fès' }}</div>
-    @if(!empty($activity['theme']))
-      <div class="theme">« {{ $activity['theme'] }} »</div>
-    @endif
+  <div class="poster-outer">
+    <div class="poster-inner">
+      {{-- Navy & Gold Hero --}}
+      <div class="hero">
+        @if(!empty($clubLogoBase64))
+          <div style="margin-bottom: 8px;">
+            <img src="{{ $clubLogoBase64 }}" alt="Logo Club" width="46" height="46" style="background:#ffffff; padding:3px; border-radius:8px; border:1.5px solid #DFA642;" />
+          </div>
+        @endif
+        <div class="club-badge">{{ $club['name'] ?? ($activity['club_name'] ?? 'Club ENCG Fès') }}</div>
+        <div class="event-title">{{ $activity['title'] ?? 'Événement ENCG Fès' }}</div>
+        @if(!empty($activity['theme']))
+          <div class="event-theme">« {{ $activity['theme'] }} »</div>
+        @endif
+      </div>
 
-    <div class="meta-bar">
-      <span>Date :</span> {{ $activity['event_date'] ?? '—' }}
-      &nbsp;&bull;&nbsp;
-      <span>Horaire :</span> {{ $activity['start_time'] ?? '14:00' }} – {{ $activity['end_time'] ?? '18:00' }}
-      &nbsp;&bull;&nbsp;
-      <span>Lieu :</span> {{ $activity['location'] ?? 'ENCG Fès' }}
+      {{-- 3-Column Event Meta Strip --}}
+      <table class="info-table">
+        <tr>
+          <td>
+            <div class="info-lbl">Date</div>
+            <div class="info-val">{{ $activity['event_date'] ?? '—' }}</div>
+          </td>
+          <td>
+            <div class="info-lbl">Horaire</div>
+            <div class="info-val">{{ $activity['start_time'] ?? '14:00' }} – {{ $activity['end_time'] ?? '18:00' }}</div>
+          </td>
+          <td>
+            <div class="info-lbl">Salle / Amphithéâtre</div>
+            <div class="info-val">{{ $activity['location'] ?? 'ENCG Fès' }}</div>
+          </td>
+        </tr>
+      </table>
+
+      {{-- Main QR & Instructions --}}
+      <div class="body-area">
+        <table class="qr-card-table">
+          <tr>
+            <td class="qr-card-header">QR Code Officiel &bull; Pointage &amp; Inscription</td>
+          </tr>
+          <tr>
+            <td class="qr-card-body">
+              <img src="{{ $eventQrBase64 }}" alt="QR Code Pointage" width="235" height="235" style="width:235px; height:235px; display:block; margin:0 auto;" />
+            </td>
+          </tr>
+        </table>
+
+        <div class="cta-title">Scannez à l'entrée avec votre téléphone</div>
+        <div class="cta-sub">
+          Enregistrez votre présence en <strong>10 secondes</strong> (sans créer de compte) et récupérez immédiatement votre <strong>Attestation de Participation officielle PDF</strong>.
+        </div>
+
+        <table class="steps-table">
+          <tr>
+            <td class="step-box">
+              <table class="step-badge-table"><tr><td class="step-badge-cell">1</td></tr></table>
+              <div class="step-title">Scannez le QR</div>
+              <div class="step-desc">Avec l'appareil photo du téléphone</div>
+            </td>
+            <td class="step-box">
+              <table class="step-badge-table"><tr><td class="step-badge-cell">2</td></tr></table>
+              <div class="step-title">Validez votre nom</div>
+              <div class="step-desc">Nom, CNE/CIN &amp; Filière</div>
+            </td>
+            <td class="step-box">
+              <table class="step-badge-table"><tr><td class="step-badge-cell">3</td></tr></table>
+              <div class="step-title">Attestation PDF</div>
+              <div class="step-desc">Téléchargement instantané</div>
+            </td>
+          </tr>
+        </table>
+
+        <div class="url-pill">Lien direct : {{ $checkinUrl }}</div>
+      </div>
     </div>
-
-    <div class="qr-wrap">
-      <img src="{{ $qrBase64 }}" alt="QR Code Pointage" />
-    </div>
-
-    <div class="cta">Scannez à l'entrée avec votre téléphone</div>
-    <div class="sub">
-      Enregistrez votre présence en <strong>10 secondes</strong> (sans créer de compte) et récupérez immédiatement votre <strong>Attestation de Participation officielle PDF</strong>.
-    </div>
-
-    <table class="steps-table">
-      <tr>
-        <td class="step-cell">
-          <div class="step-num">1</div><br>
-          <strong>Scannez le QR</strong><br>
-          Appareil photo du téléphone
-        </td>
-        <td class="step-cell">
-          <div class="step-num">2</div><br>
-          <strong>Validez votre nom</strong><br>
-          Nom, CNE/CIN &amp; Filière
-        </td>
-        <td class="step-cell">
-          <div class="step-num">3</div><br>
-          <strong>Attestation PDF</strong><br>
-          Téléchargement instantané
-        </td>
-      </tr>
-    </table>
-
-    <div class="url-box">{{ $checkinUrl }}</div>
   </div>
 </body>
 </html>
