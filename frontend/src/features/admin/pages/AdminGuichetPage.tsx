@@ -396,7 +396,7 @@ export default function UnifiedGuichetAttestationsPage() {
                 )}
               </div>
               <h1 className="text-white leading-tight text-lg sm:text-2xl md:text-3xl font-bold erp-page-title">
-                Guichet Unique & Demandes
+                Guichet Unique &amp; Demandes Administratives
               </h1>
               <p className="hidden sm:block text-blue-100/85 text-xs sm:text-sm font-medium mt-1.5 max-w-3xl leading-relaxed">
                 Traitement centralisé des demandes, signature cryptographique SHA-256 conforme Loi 53-05, vue Tableau & Kanban temps réel, envoi automatique par email certifié.

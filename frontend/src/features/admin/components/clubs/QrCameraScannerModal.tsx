@@ -1,17 +1,9 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Camera, CheckCircle2, X, XCircle } from 'lucide-react';
 
 interface Props {
   onScan: (code: string) => Promise<{ ok: boolean; duplicate?: boolean; message: string }>;
   onClose: () => void;
-}
-
-declare global {
-  interface Window {
-    BarcodeDetector?: new (opts?: { formats?: string[] }) => {
-      detect: (source: HTMLVideoElement) => Promise<Array<{ rawValue?: string }>>;
-    };
-  }
 }
 
 function playBeep(type: 'ok' | 'warn' | 'err') {
@@ -33,6 +25,8 @@ function playBeep(type: 'ok' | 'warn' | 'err') {
 
 export const QrCameraScannerModal: React.FC<Props> = ({ onScan, onClose }) => {
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const onScanRef = useRef(onScan);
+  onScanRef.current = onScan;
   const lastScannedRef = useRef<{ code: string; at: number }>({ code: '', at: 0 });
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [detectorSupported, setDetectorSupported] = useState(true);
@@ -40,7 +34,7 @@ export const QrCameraScannerModal: React.FC<Props> = ({ onScan, onClose }) => {
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'warn' | 'err'; text: string } | null>(null);
 
-  const handleDetected = async (raw: string) => {
+  const handleDetected = useCallback(async (raw: string) => {
     const code = raw.trim().toUpperCase();
     if (!code) return;
     const now = Date.now();
@@ -50,7 +44,7 @@ export const QrCameraScannerModal: React.FC<Props> = ({ onScan, onClose }) => {
     lastScannedRef.current = { code, at: now };
     setBusy(true);
     try {
-      const res = await onScan(code);
+      const res = await onScanRef.current(code);
       if (res.ok && res.duplicate) {
         playBeep('warn');
         setFeedback({ type: 'warn', text: res.message });
@@ -64,7 +58,7 @@ export const QrCameraScannerModal: React.FC<Props> = ({ onScan, onClose }) => {
     } finally {
       setBusy(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     let stream: MediaStream | null = null;
@@ -120,7 +114,7 @@ export const QrCameraScannerModal: React.FC<Props> = ({ onScan, onClose }) => {
       if (rafId) window.clearTimeout(rafId);
       if (stream) stream.getTracks().forEach((t) => t.stop());
     };
-  }, []);
+  }, [handleDetected]);
 
   return (
     <div className="fixed inset-0 z-[100] bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-4">

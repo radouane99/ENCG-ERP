@@ -1266,7 +1266,7 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, mode = 'age
                       <label
                         key={k}
                         className={`flex items-center gap-2 p-2 rounded-xl border text-[11px] font-semibold cursor-pointer ${
-                          Boolean(logistics[k])
+                          logistics[k]
                             ? 'bg-amber-50 dark:bg-amber-950/30 border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-200'
                             : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
                         }`}
