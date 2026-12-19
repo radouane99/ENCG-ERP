@@ -96,6 +96,8 @@ export interface ActivitySpeaker {
   country?: string;
   affiliation?: string;
   email?: string;
+  bio?: string;
+  talk_title?: string;
 }
 
 export interface ActivityExpense {
@@ -202,6 +204,20 @@ export interface ExternalGuest {
   vehicle_plate?: string;
 }
 
+export interface ActivityRegistration {
+  ticket_code: string;
+  full_name: string;
+  cne_or_cin?: string;
+  institution_or_org?: string;
+  participant_status: 'student' | 'professor' | 'researcher' | 'professional' | 'partner' | 'other';
+  filiere_or_dept?: string;
+  email: string;
+  phone?: string;
+  checked_in: boolean;
+  checked_in_at?: string | null;
+  registered_at: string;
+}
+
 export interface ActivityAttendee {
   ref: string;
   full_name: string;
@@ -255,11 +271,21 @@ export interface ClubActivity {
   poster_feedback: string;
   checkin_token: string;
   checkin_url: string | null;
+  host_token?: string;
+  host_url?: string | null;
+  max_capacity?: number | null;
+  registration_deadline?: string | null;
+  registrations?: ActivityRegistration[];
+  registrations_count?: number;
+  present_count?: number;
+  absent_count?: number;
+  attendance_rate_pct?: number;
+  category_breakdown?: Record<string, number>;
   attendees: ActivityAttendee[];
   checked_in_count: number;
   avg_rating: number;
   feedback_count: number;
-  status: 'pending' | 'changes_requested' | 'approved' | 'completed' | 'rejected';
+  status: 'draft' | 'pending' | 'under_review' | 'changes_requested' | 'approved' | 'completed' | 'rejected' | 'cancelled';
   admin_note?: string;
   expenses: ActivityExpense[];
   total_spent_dh: number;

@@ -54,11 +54,23 @@ const ACTIVITY_STATUS_META: Record<
   ClubActivity['status'],
   { label: string; badgeCls: string; dotCls: string; borderCls: string }
 > = {
+  draft: {
+    label: 'Brouillon',
+    badgeCls: 'bg-slate-100 text-slate-700 border border-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
+    dotCls: 'bg-slate-400',
+    borderCls: 'border-t-4 border-t-slate-400',
+  },
   pending: {
     label: 'En attente de validation',
     badgeCls: 'bg-amber-100 text-amber-900 border border-amber-300 dark:bg-amber-950/60 dark:text-amber-200 dark:border-amber-700',
     dotCls: 'bg-amber-500 animate-pulse',
     borderCls: 'border-t-4 border-t-amber-400',
+  },
+  under_review: {
+    label: 'En cours d’examen',
+    badgeCls: 'bg-indigo-100 text-indigo-900 border border-indigo-300 dark:bg-indigo-950/60 dark:text-indigo-200 dark:border-indigo-700',
+    dotCls: 'bg-indigo-500 animate-pulse',
+    borderCls: 'border-t-4 border-t-indigo-400',
   },
   changes_requested: {
     label: 'Complément demandé',
@@ -78,6 +90,12 @@ const ACTIVITY_STATUS_META: Record<
     dotCls: 'bg-emerald-500',
     borderCls: 'border-t-4 border-t-emerald-500',
   },
+  cancelled: {
+    label: 'Annulée',
+    badgeCls: 'bg-slate-200 text-slate-700 border border-slate-300 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700',
+    dotCls: 'bg-slate-500',
+    borderCls: 'border-t-4 border-t-slate-400',
+  },
   rejected: {
     label: 'Refusée ✕',
     badgeCls: 'bg-rose-100 text-rose-900 border border-rose-300 dark:bg-rose-950/60 dark:text-rose-200 dark:border-rose-700',
@@ -89,6 +107,7 @@ const ACTIVITY_STATUS_META: Record<
 export const StudentMyClubBureauPage: React.FC = () => {
   const [data, setData] = useState<MyClubPayload | null>(null);
   const [loading, setLoading] = useState(true);
+  const [lastSyncAt, setLastSyncAt] = useState<string>('');
   const [tab, setTab] = useState<'activities' | 'annual_program' | 'messages' | 'bureau' | 'design' | 'passation' | 'applications'>('activities');
   const [selectedActivityId, setSelectedActivityId] = useState<string | null>(null);
   const [showNewAct, setShowNewAct] = useState(false);
@@ -162,6 +181,7 @@ export const StudentMyClubBureauPage: React.FC = () => {
       const res = await api.get('/student/clubs/my-club');
       const payload = res.data?.data as MyClubPayload;
       setData(payload);
+      setLastSyncAt(new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
       if (payload?.club?.bureau) {
         setBureauList(payload.club.bureau);
       }
@@ -187,13 +207,15 @@ export const StudentMyClubBureauPage: React.FC = () => {
       void loadMyClub();
     };
     window.addEventListener('encg:club-realtime-update', onRealtime);
+    window.addEventListener('focus', onRealtime);
     const interval = window.setInterval(() => {
       if (document.visibilityState === 'visible') {
         void loadMyClub();
       }
-    }, 12000);
+    }, 6000);
     return () => {
       window.removeEventListener('encg:club-realtime-update', onRealtime);
+      window.removeEventListener('focus', onRealtime);
       window.clearInterval(interval);
     };
   }, [loadMyClub]);
@@ -437,9 +459,15 @@ export const StudentMyClubBureauPage: React.FC = () => {
                 <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-400/20 border border-amber-400/35 text-amber-300 text-[10px] font-extrabold uppercase tracking-wider">
                   <Trophy className="w-3 h-3" /> {data.bureau_role_label || 'Bureau'} · Rang #{club.rank} ({club.activity_score} pts)
                 </span>
-                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-[10px] font-bold">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" /> En direct
-                </span>
+                <button
+                  type="button"
+                  onClick={() => void loadMyClub()}
+                  title="Synchronisation temps réel active — cliquez pour actualiser immédiatement"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 text-[10px] font-bold transition cursor-pointer"
+                >
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                  Temps réel{lastSyncAt ? ` · ${lastSyncAt}` : ''}
+                </button>
               </div>
               <h1 className="text-xl sm:text-2xl font-black mt-1.5 tracking-tight truncate">{club.name}</h1>
               {club.slogan && <p className="text-xs italic text-amber-200/90 mt-0.5 truncate">« {club.slogan} »</p>}

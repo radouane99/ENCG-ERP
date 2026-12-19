@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Mail\ClubActivityDecisionMail;
 use App\Mail\ClubCertificateMail;
 use App\Mail\ClubCommunicationMail;
+use App\Mail\ClubEventSurveyMail;
+use App\Mail\ClubEventTicketMail;
 use App\Models\Announcement;
 use App\Models\Club;
 use App\Models\Institution;
@@ -21,6 +23,7 @@ use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Schema;
@@ -382,10 +385,14 @@ class ClubCommunicationController extends Controller
         $activities = array_values($store['activities']);
         $needsSave = false;
 
-        // Ensure every activity has a checkin_token
+        // Ensure every activity has a checkin_token and a dedicated host_token (Agent d'Accueil)
         foreach ($activities as $idx => $act) {
             if (empty($act['checkin_token'])) {
                 $activities[$idx]['checkin_token'] = 'evt-'.bin2hex(random_bytes(8));
+                $needsSave = true;
+            }
+            if (empty($act['host_token'])) {
+                $activities[$idx]['host_token'] = 'hst-'.bin2hex(random_bytes(10));
                 $needsSave = true;
             }
         }
@@ -407,6 +414,35 @@ class ClubCommunicationController extends Controller
             $totalSpent = array_reduce($expenses, fn (float $sum, $e) => $sum + (float) ($e['amount_dh'] ?? 0), 0.0);
             $photos = is_array($act['photos'] ?? null) ? $act['photos'] : [];
             $attendees = is_array($act['attendees'] ?? null) ? $act['attendees'] : [];
+            $registrations = is_array($act['registrations'] ?? null) ? $act['registrations'] : [];
+            $regCount = count($registrations);
+            $checkedInFromReg = count(array_filter($registrations, fn ($r) => ! empty($r['checked_in'])));
+            $presentCount = count($attendees);
+            $absentCount = max(0, $regCount - $checkedInFromReg);
+            $attendanceRatePct = $regCount > 0 ? round(($checkedInFromReg / $regCount) * 100, 1) : ($presentCount > 0 ? 100.0 : 0.0);
+
+            $categoryBreakdown = [
+                'student' => 0,
+                'professor' => 0,
+                'researcher' => 0,
+                'professional' => 0,
+                'partner' => 0,
+                'other' => 0,
+            ];
+            foreach ($registrations as $r) {
+                $cat = (string) ($r['participant_status'] ?? 'student');
+                if (! array_key_exists($cat, $categoryBreakdown)) {
+                    $cat = 'other';
+                }
+                $categoryBreakdown[$cat]++;
+            }
+            if ($regCount === 0) {
+                foreach ($attendees as $att) {
+                    $cat = ($att['attendee_type'] ?? 'student') === 'student' ? 'student' : 'other';
+                    $categoryBreakdown[$cat]++;
+                }
+            }
+
             $feedbacks = is_array($act['feedbacks'] ?? null) ? $act['feedbacks'] : [];
             $avgRating = count($feedbacks) > 0
                 ? round(array_reduce($feedbacks, fn (float $s, $f) => $s + (float) ($f['rating'] ?? 0), 0.0) / count($feedbacks), 1)
@@ -451,6 +487,16 @@ class ClubCommunicationController extends Controller
                 'poster_feedback' => $act['poster_feedback'] ?? '',
                 'checkin_token' => $token,
                 'checkin_url' => $token ? $frontendUrl.'/evenement/presence/'.$token : null,
+                'host_token' => (string) ($act['host_token'] ?? ''),
+                'host_url' => ! empty($act['host_token']) ? $frontendUrl.'/evenement/accueil/'.$act['host_token'] : null,
+                'max_capacity' => isset($act['max_capacity']) && $act['max_capacity'] !== '' ? (int) $act['max_capacity'] : null,
+                'registration_deadline' => ! empty($act['registration_deadline']) ? (string) $act['registration_deadline'] : null,
+                'registrations' => $registrations,
+                'registrations_count' => $regCount,
+                'present_count' => $presentCount,
+                'absent_count' => $absentCount,
+                'attendance_rate_pct' => $attendanceRatePct,
+                'category_breakdown' => $categoryBreakdown,
                 'attendees' => $attendees,
                 'checked_in_count' => count($attendees),
                 'feedbacks' => $feedbacks,
@@ -987,6 +1033,8 @@ class ClubCommunicationController extends Controller
             'description' => 'nullable|string|max:2000',
             'estimated_budget_dh' => 'nullable|numeric|min:0|max:2000000',
             'expected_participants' => 'nullable|integer|min:0|max:10000',
+            'max_capacity' => 'nullable|integer|min:1|max:10000',
+            'registration_deadline' => 'nullable|date',
             'participants_count' => 'nullable|integer|min:0|max:10000',
             'external_guests_count' => 'nullable|integer|min:0|max:5000',
             'speakers' => 'nullable|array|max:30',
@@ -995,6 +1043,8 @@ class ClubCommunicationController extends Controller
             'speakers.*.organization' => 'nullable|string|max:140',
             'speakers.*.country' => 'nullable|string|max:80',
             'speakers.*.affiliation' => 'nullable|string|max:160',
+            'speakers.*.bio' => 'nullable|string|max:600',
+            'speakers.*.talk_title' => 'nullable|string|max:200',
             'sponsors' => 'nullable|string|max:500',
             'logistics' => 'nullable|array',
             'external_guests' => 'nullable|array|max:100',
@@ -1002,7 +1052,7 @@ class ClubCommunicationController extends Controller
             'external_guests.*.cin' => 'nullable|string|max:30',
             'external_guests.*.organization' => 'nullable|string|max:140',
             'external_guests.*.vehicle_plate' => 'nullable|string|max:40',
-            'status' => 'sometimes|in:pending,changes_requested,approved,completed,rejected',
+            'status' => 'sometimes|in:draft,pending,under_review,changes_requested,approved,completed,rejected,cancelled',
         ]);
 
         $institution = Institution::find($request->user()->institution_id ?? 1) ?? Institution::first();
@@ -1010,12 +1060,23 @@ class ClubCommunicationController extends Controller
         $store = $this->getStore($institution);
 
         $isManager = $request->user()?->hasAnyRole([
-            'communication-clubs', 'super-admin', 'super_admin', 'admin', 'institution-admin', 'director',
+            'communication-clubs', 'super-admin', 'super_admin', 'admin', 'institution-admin', 'institution_admin', 'director',
         ]) ?? false;
+
+        if (! $isManager) {
+            $access = $this->resolveClubBureauAccess($institution, $request->user());
+            if (! $access || ! in_array($access['role'], ['president', 'vice_president'], true) || (int) $access['club_id'] !== (int) $validated['club_id']) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Accès refusé : seul le Président ou Vice-Président de ce club peut soumettre une activité.',
+                ], 403);
+            }
+        }
 
         $activity = [
             'id' => 'act-'.bin2hex(random_bytes(6)),
             'checkin_token' => 'evt-'.bin2hex(random_bytes(8)),
+            'host_token' => 'hst-'.bin2hex(random_bytes(10)),
             'club_id' => $club->id,
             'club_name' => $club->name,
             'title' => trim($validated['title']),
@@ -1035,6 +1096,9 @@ class ClubCommunicationController extends Controller
             'description' => trim((string) ($validated['description'] ?? '')),
             'estimated_budget_dh' => (float) ($validated['estimated_budget_dh'] ?? 0),
             'expected_participants' => (int) ($validated['expected_participants'] ?? 0),
+            'max_capacity' => isset($validated['max_capacity']) ? (int) $validated['max_capacity'] : null,
+            'registration_deadline' => ! empty($validated['registration_deadline']) ? (string) $validated['registration_deadline'] : null,
+            'registrations' => [],
             'participants_count' => (int) ($validated['participants_count'] ?? 0),
             'external_guests_count' => (int) ($validated['external_guests_count'] ?? 0),
             'speakers' => array_values($validated['speakers'] ?? []),
@@ -1046,7 +1110,9 @@ class ClubCommunicationController extends Controller
             'is_archived' => false,
             'status_history' => [
                 [
-                    'status' => $isManager ? ($validated['status'] ?? 'approved') : 'pending',
+                    'status' => $isManager
+                ? ($validated['status'] ?? 'approved')
+                : (($validated['status'] ?? '') === 'draft' ? 'draft' : 'pending'),
                     'label' => $isManager ? 'Créée & Approuvée par Agent Communication' : 'Demande soumise par le Club',
                     'by' => $request->user()?->name ?? 'Club ENCG',
                     'at' => now()->toIso8601String(),
@@ -1059,7 +1125,9 @@ class ClubCommunicationController extends Controller
             'poster_status' => 'none',
             'poster_feedback' => '',
             'attendees' => [],
-            'status' => $isManager ? ($validated['status'] ?? 'approved') : 'pending',
+            'status' => $isManager
+                ? ($validated['status'] ?? 'approved')
+                : (($validated['status'] ?? '') === 'draft' ? 'draft' : 'pending'),
             'admin_note' => '',
             'expenses' => [],
             'photos' => [],
@@ -1089,10 +1157,14 @@ class ClubCommunicationController extends Controller
     /**
      * Update an activity: approve/reject/complete, logistics, security guests, speakers, sponsors.
      */
-    public function updateActivity(Request $request, string $activityId): JsonResponse
+    public function updateActivity(Request $request, string $activityId, bool $allowManagerFields = true): JsonResponse
     {
+        $isManager = $allowManagerFields && ($request->user()?->hasAnyRole([
+            'communication-clubs', 'super-admin', 'super_admin', 'admin', 'institution-admin', 'institution_admin', 'director',
+        ]) ?? false);
+
         $validated = $request->validate([
-            'status' => 'sometimes|in:pending,changes_requested,approved,completed,rejected',
+            'status' => 'sometimes|in:draft,pending,under_review,changes_requested,approved,completed,rejected,cancelled',
             'theme' => 'sometimes|nullable|string|max:250',
             'objectives' => 'sometimes|nullable|string|max:1500',
             'supervisor_name' => 'sometimes|nullable|string|max:160',
@@ -1100,6 +1172,8 @@ class ClubCommunicationController extends Controller
             'duration_label' => 'sometimes|nullable|string|max:80',
             'expected_impact' => 'sometimes|nullable|string|max:1000',
             'has_sponsors' => 'sometimes|boolean',
+            'max_capacity' => 'sometimes|nullable|integer|min:1|max:10000',
+            'registration_deadline' => 'sometimes|nullable|date',
             'program_schedule' => 'sometimes|array|max:30',
             'participants_count' => 'sometimes|integer|min:0|max:10000',
             'external_guests_count' => 'sometimes|integer|min:0|max:5000',
@@ -1110,6 +1184,8 @@ class ClubCommunicationController extends Controller
             'speakers.*.organization' => 'nullable|string|max:140',
             'speakers.*.country' => 'nullable|string|max:80',
             'speakers.*.affiliation' => 'nullable|string|max:160',
+            'speakers.*.bio' => 'nullable|string|max:600',
+            'speakers.*.talk_title' => 'nullable|string|max:200',
             'sponsors' => 'sometimes|nullable|string|max:500',
             'admin_note' => 'sometimes|nullable|string|max:1000',
             'location' => 'sometimes|string|max:160',
@@ -1127,6 +1203,10 @@ class ClubCommunicationController extends Controller
             'external_guests.*.organization' => 'nullable|string|max:140',
             'external_guests.*.vehicle_plate' => 'nullable|string|max:40',
         ]);
+
+        if (! $isManager) {
+            unset($validated['status'], $validated['admin_note'], $validated['is_archived']);
+        }
 
         $institution = Institution::find($request->user()->institution_id ?? 1) ?? Institution::first();
         $store = $this->getStore($institution);
@@ -1155,11 +1235,14 @@ class ClubCommunicationController extends Controller
                     $hist = is_array($act['status_history'] ?? null) ? $act['status_history'] : [];
                     $newSt = (string) ($act['status'] ?? 'pending');
                     $histLabels = [
-                        'pending' => 'Remise en attente',
+                        'draft' => 'Enregistrée en brouillon',
+                        'pending' => 'Soumise pour validation',
+                        'under_review' => 'En cours d’examen',
                         'changes_requested' => 'Complément demandé',
                         'approved' => 'Approuvée & Autorisée ✓',
                         'completed' => ! empty($act['is_archived']) ? 'Clôturée & Archivée ✓' : 'Clôturée (Réalisée)',
                         'rejected' => 'Refusée ✕',
+                        'cancelled' => 'Annulée',
                     ];
                     $hist[] = [
                         'status' => $newSt,
@@ -1186,10 +1269,13 @@ class ClubCommunicationController extends Controller
 
         if (isset($validated['status'])) {
             $statusLabels = [
+                'draft' => 'Brouillon enregistré',
                 'approved' => 'Activité approuvée ✓',
+                'under_review' => 'Activité en cours d’examen',
                 'changes_requested' => 'Complément demandé sur votre activité',
                 'completed' => 'Activité clôturée (Réalisée)',
                 'rejected' => 'Demande d’activité refusée',
+                'cancelled' => 'Activité annulée',
                 'pending' => 'Activité en attente',
             ];
             $labelStr = $statusLabels[$validated['status']] ?? 'Mise à jour activité';
@@ -1784,11 +1870,24 @@ class ClubCommunicationController extends Controller
             ? $store['profiles'][(string) ($act['club_id'] ?? 0)]
             : [];
 
+        $registrations = is_array($act['registrations'] ?? null) ? $act['registrations'] : [];
+        $regCount = count($registrations);
+        $maxCap = isset($act['max_capacity']) && $act['max_capacity'] !== '' ? (int) $act['max_capacity'] : null;
+        $deadline = ! empty($act['registration_deadline']) ? (string) $act['registration_deadline'] : null;
+        $isFull = $maxCap !== null && $regCount >= $maxCap;
+        $isPastDeadline = $deadline !== null && now()->format('Y-m-d') > $deadline;
+        $regClosed = $isFull || $isPastDeadline;
+        $regClosedReason = $isFull
+            ? 'Capacité maximale atteinte ('.$maxCap.' places).'
+            : ($isPastDeadline ? 'Inscriptions clôturées le '.$deadline.'.' : null);
+
         return response()->json([
             'success' => true,
             'data' => [
                 'id' => $act['id'],
                 'title' => $act['title'],
+                'theme' => $act['theme'] ?? '',
+                'description' => $act['description'] ?? '',
                 'type' => $act['type'] ?? 'conference',
                 'event_date' => $act['event_date'],
                 'start_time' => $act['start_time'] ?? '14:00',
@@ -1799,6 +1898,12 @@ class ClubCommunicationController extends Controller
                 'club_slogan' => $prof['slogan'] ?? '',
                 'club_logo_url' => $prof['logo_url'] ?? ($club?->logo_url ?? null),
                 'checked_in_count' => count(is_array($act['attendees'] ?? null) ? $act['attendees'] : []),
+                'registrations_count' => $regCount,
+                'max_capacity' => $maxCap,
+                'spots_remaining' => $maxCap !== null ? max(0, $maxCap - $regCount) : null,
+                'registration_deadline' => $deadline,
+                'registration_closed' => $regClosed,
+                'registration_closed_reason' => $regClosedReason,
                 'is_open' => in_array($act['status'] ?? '', ['approved', 'completed'], true),
             ],
         ]);
@@ -1841,10 +1946,10 @@ class ClubCommunicationController extends Controller
         $ref = 'ATT-'.strtoupper(substr(md5($token.$normId.microtime(true)), 0, 8));
         $entry = [
             'ref' => $ref,
-            'full_name' => trim($validated['full_name']),
-            'cne_or_cin' => $normId,
+            'full_name' => strip_tags(trim($validated['full_name'])),
+            'cne_or_cin' => strip_tags($normId),
             'email' => trim((string) ($validated['email'] ?? '')),
-            'filiere_or_org' => trim((string) ($validated['filiere_or_org'] ?? 'ENCG Fès')),
+            'filiere_or_org' => strip_tags(trim((string) ($validated['filiere_or_org'] ?? 'ENCG Fès'))),
             'attendee_type' => $validated['attendee_type'],
             'checked_in_at' => now()->toIso8601String(),
         ];
@@ -3466,15 +3571,39 @@ class ClubCommunicationController extends Controller
         abort_if(! $activity, 404, 'Activité introuvable.');
         abort_if(! in_array($activity['status'] ?? '', ['approved', 'completed'], true), 403, 'L’activité doit être approuvée par l’Agent Communication avant de générer une autorisation officielle.');
 
-        $lines = ["\xEF\xBB\xBFNom Complet;CNE / CIN;Filiere / Organisme;Type;Reference Attestation;Date Pointage"];
+        $lines = ["\xEF\xBB\xBFNom Complet;CNE / CIN;Filiere / Organisme;Categorie;Statut Presence;Reference / Billet;Date"];
+        $presentEmails = [];
         foreach ($activity['attendees'] ?? [] as $att) {
+            $em = mb_strtolower(trim((string) ($att['email'] ?? '')));
+            if ($em !== '') {
+                $presentEmails[$em] = true;
+            }
             $lines[] = implode(';', [
                 str_replace(';', ',', (string) ($att['full_name'] ?? '')),
                 str_replace(';', ',', (string) ($att['cne_or_cin'] ?? '')),
                 str_replace(';', ',', (string) ($att['filiere_or_org'] ?? '')),
                 ($att['attendee_type'] ?? 'student') === 'student' ? 'Etudiant' : 'Invite',
+                'Present',
                 (string) ($att['ref'] ?? ''),
                 (string) ($att['checked_in_at'] ?? ''),
+            ]);
+        }
+        foreach ($activity['registrations'] ?? [] as $reg) {
+            if (! empty($reg['checked_in'])) {
+                continue;
+            }
+            $em = mb_strtolower(trim((string) ($reg['email'] ?? '')));
+            if ($em !== '' && isset($presentEmails[$em])) {
+                continue;
+            }
+            $lines[] = implode(';', [
+                str_replace(';', ',', (string) ($reg['full_name'] ?? '')),
+                str_replace(';', ',', (string) ($reg['cne_or_cin'] ?? '')),
+                str_replace(';', ',', (string) (($reg['institution_or_org'] ?? '').' '.($reg['filiere_or_dept'] ?? ''))),
+                (string) ($reg['participant_status'] ?? 'student'),
+                'Absent (Pre-inscrit)',
+                (string) ($reg['ticket_code'] ?? ''),
+                (string) ($reg['registered_at'] ?? ''),
             ]);
         }
 
@@ -4104,11 +4233,9 @@ class ClubCommunicationController extends Controller
         if (! $this->assertPresidentOwnsActivity($request, $activityId)) {
             return response()->json(['success' => false, 'message' => 'Accès réservé au Président ou Vice-Président de ce club.'], 403);
         }
-        // President/VP cannot self-approve status or overwrite admin_note
-        $request->request->remove('status');
-        $request->request->remove('admin_note');
 
-        return $this->updateActivity($request, $activityId);
+        // Strict server-side enforcement: President/VP can NEVER self-approve, self-archive, or edit admin_note (even via JSON payload)
+        return $this->updateActivity($request, $activityId, false);
     }
 
     public function studentMyClubAddExpense(Request $request, string $activityId): JsonResponse
@@ -4816,8 +4943,18 @@ class ClubCommunicationController extends Controller
         }
 
         $isManager = $request->user()?->hasAnyRole([
-            'communication-clubs', 'super-admin', 'super_admin', 'admin', 'institution-admin', 'director',
+            'communication-clubs', 'super-admin', 'super_admin', 'admin', 'institution-admin', 'institution_admin', 'director',
         ]) ?? false;
+
+        if (! $isManager) {
+            $access = $this->resolveClubBureauAccess($institution, $request->user());
+            if (! $access || ! in_array($access['role'], ['president', 'vice_president'], true) || (int) $access['club_id'] !== (int) $validated['club_id']) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Accès refusé : seul le Président ou Vice-Président de ce club peut soumettre une activité.',
+                ], 403);
+            }
+        }
 
         $nextDate = now()->addDays(14)->format('Y-m-d');
         $copy = array_merge($source, [
@@ -4879,5 +5016,687 @@ class ClubCommunicationController extends Controller
         }
 
         return $this->duplicateActivity($request, $activityId);
+    }
+
+    /**
+     * Pré-inscription publique avec génération de QR Code individuel de présence & email Resend (Cahier des Charges §4.1 & §4.2).
+     */
+    public function publicEventRegister(Request $request, string $token): JsonResponse
+    {
+        $validated = $request->validate([
+            'full_name' => 'required|string|max:140',
+            'cne_or_cin' => 'nullable|string|max:40',
+            'institution_or_org' => 'nullable|string|max:160',
+            'participant_status' => 'required|in:student,professor,researcher,professional,partner,other',
+            'filiere_or_dept' => 'nullable|string|max:140',
+            'email' => 'required|email|max:140',
+            'phone' => 'nullable|string|max:30',
+            'consent_loi_09_08' => 'accepted',
+        ]);
+
+        $found = $this->findActivityByToken($token);
+        if (! $found) {
+            return response()->json(['success' => false, 'message' => 'Événement introuvable.'], 404);
+        }
+
+        [$institution, $store, $idx, $act] = $found;
+        if (! in_array($act['status'] ?? '', ['approved', 'completed'], true)) {
+            return response()->json(['success' => false, 'message' => 'Les inscriptions ne sont pas encore ouvertes pour cet événement.'], 422);
+        }
+
+        $registrations = is_array($act['registrations'] ?? null) ? $act['registrations'] : [];
+        $normEmail = mb_strtolower(trim($validated['email']));
+
+        foreach ($registrations as $existing) {
+            if (mb_strtolower(trim((string) ($existing['email'] ?? ''))) === $normEmail) {
+                $qrUri = $this->makeQrDataUri((string) $existing['ticket_code'], 180);
+
+                return response()->json([
+                    'success' => true,
+                    'already_registered' => true,
+                    'message' => 'Vous êtes déjà pré-inscrit ! Voici votre QR Billet individuel.',
+                    'data' => array_merge($existing, ['qr_data_uri' => $qrUri]),
+                ]);
+            }
+        }
+
+        $maxCap = isset($act['max_capacity']) && $act['max_capacity'] !== '' ? (int) $act['max_capacity'] : null;
+        if ($maxCap !== null && count($registrations) >= $maxCap) {
+            return response()->json(['success' => false, 'message' => "Capacité maximale atteinte ({$maxCap} places)."], 422);
+        }
+
+        $deadline = ! empty($act['registration_deadline']) ? (string) $act['registration_deadline'] : null;
+        if ($deadline !== null && now()->format('Y-m-d') > $deadline) {
+            return response()->json(['success' => false, 'message' => "Les inscriptions sont clôturées depuis le {$deadline}."], 422);
+        }
+
+        $ticketCode = 'TKT-'.strtoupper(substr(md5($token.$normEmail.microtime(true)), 0, 8));
+        $entry = [
+            'ticket_code' => $ticketCode,
+            'full_name' => strip_tags(trim($validated['full_name'])),
+            'cne_or_cin' => strip_tags(strtoupper(preg_replace('/\s+/', '', trim((string) ($validated['cne_or_cin'] ?? ''))))),
+            'institution_or_org' => strip_tags(trim((string) ($validated['institution_or_org'] ?? 'ENCG Fès'))),
+            'participant_status' => $validated['participant_status'],
+            'filiere_or_dept' => strip_tags(trim((string) ($validated['filiere_or_dept'] ?? ''))),
+            'email' => $normEmail,
+            'phone' => strip_tags(trim((string) ($validated['phone'] ?? ''))),
+            'consent_loi_09_08' => true,
+            'checked_in' => false,
+            'checked_in_at' => null,
+            'registered_at' => now()->toIso8601String(),
+        ];
+
+        $registrations[] = $entry;
+        $act['registrations'] = $registrations;
+        $act['updated_at'] = now()->toIso8601String();
+        $store['activities'][$idx] = $act;
+        $this->saveStore($institution, $store);
+
+        $qrUri = $this->makeQrDataUri($ticketCode, 180);
+        $frontendUrl = rtrim((string) (config('app.frontend_url') ?: 'https://erp.irsale.fr'), '/');
+        try {
+            Mail::to($normEmail)->send(new ClubEventTicketMail(
+                $entry['full_name'],
+                (string) ($act['club_name'] ?? 'Club ENCG Fès'),
+                (string) ($act['title'] ?? 'Événement ENCG Fès'),
+                (string) ($act['event_date'] ?? ''),
+                (string) (($act['start_time'] ?? '14:00').' – '.($act['end_time'] ?? '18:00')),
+                (string) ($act['location'] ?? 'ENCG Fès'),
+                $ticketCode,
+                $qrUri,
+                $frontendUrl.'/evenement/presence/'.$token
+            ));
+        } catch (\Throwable) {
+            // Non-blocking email delivery
+        }
+
+        return response()->json([
+            'success' => true,
+            'already_registered' => false,
+            'message' => 'Pré-inscription confirmée ! Votre QR Code individuel a été envoyé par e-mail.',
+            'data' => array_merge($entry, ['qr_data_uri' => $qrUri]),
+        ], 201);
+    }
+
+    /**
+     * Scan / Validation d'un QR Billet individuel à l'entrée avec détection de doublon (§4.2.B).
+     */
+    public function scanIndividualTicket(Request $request, string $activityId): JsonResponse
+    {
+        $validated = $request->validate([
+            'ticket_code' => 'required|string|max:60',
+        ]);
+
+        $institution = Institution::find($request->user()->institution_id ?? 1) ?? Institution::first();
+        $store = $this->getStore($institution);
+        $code = strtoupper(trim($validated['ticket_code']));
+
+        foreach ($store['activities'] as &$act) {
+            if ((string) ($act['id'] ?? '') !== $activityId) {
+                continue;
+            }
+            if (! in_array($act['status'] ?? '', ['approved', 'completed'], true)) {
+                return response()->json(['success' => false, 'message' => 'L’activité doit être approuvée avant le pointage.'], 403);
+            }
+
+            $regs = is_array($act['registrations'] ?? null) ? $act['registrations'] : [];
+            $foundIdx = null;
+            foreach ($regs as $i => $r) {
+                if (strtoupper(trim((string) ($r['ticket_code'] ?? ''))) === $code) {
+                    $foundIdx = $i;
+                    break;
+                }
+            }
+
+            if ($foundIdx === null) {
+                return response()->json(['success' => false, 'message' => "Billet « {$code} » introuvable pour cet événement."], 404);
+            }
+
+            if (! empty($regs[$foundIdx]['checked_in'])) {
+                return response()->json([
+                    'success' => true,
+                    'duplicate' => true,
+                    'message' => "⚠️ Doublon détecté : {$regs[$foundIdx]['full_name']} a déjà été pointé(e) le {$regs[$foundIdx]['checked_in_at']}.",
+                    'data' => $regs[$foundIdx],
+                ]);
+            }
+
+            $nowIso = now()->toIso8601String();
+            $regs[$foundIdx]['checked_in'] = true;
+            $regs[$foundIdx]['checked_in_at'] = $nowIso;
+            $act['registrations'] = $regs;
+
+            $attendees = is_array($act['attendees'] ?? null) ? $act['attendees'] : [];
+            $ref = 'ATT-'.strtoupper(substr(md5($activityId.$code.microtime(true)), 0, 8));
+            $attEntry = [
+                'ref' => $ref,
+                'ticket_code' => $code,
+                'full_name' => $regs[$foundIdx]['full_name'],
+                'cne_or_cin' => $regs[$foundIdx]['cne_or_cin'] ?: $code,
+                'email' => $regs[$foundIdx]['email'] ?? '',
+                'filiere_or_org' => trim(($regs[$foundIdx]['filiere_or_dept'] ?? '').' '.($regs[$foundIdx]['institution_or_org'] ?? '')),
+                'attendee_type' => ($regs[$foundIdx]['participant_status'] ?? 'student') === 'student' ? 'student' : 'external',
+                'checked_in_at' => $nowIso,
+            ];
+            $attendees[] = $attEntry;
+            $act['attendees'] = $attendees;
+            $act['participants_count'] = max((int) ($act['participants_count'] ?? 0), count($attendees));
+            $act['updated_at'] = $nowIso;
+
+            $this->saveStore($institution, $store);
+
+            return response()->json([
+                'success' => true,
+                'duplicate' => false,
+                'message' => "✓ Présence validée pour {$regs[$foundIdx]['full_name']} ({$code}).",
+                'data' => $regs[$foundIdx],
+            ]);
+        }
+        unset($act);
+
+        return response()->json(['success' => false, 'message' => 'Activité introuvable.'], 404);
+    }
+
+    public function studentMyClubScanTicket(Request $request, string $activityId): JsonResponse
+    {
+        $access = $this->assertPresidentOwnsActivity($request, $activityId);
+        if (! $access) {
+            return response()->json(['success' => false, 'message' => 'Accès réservé au bureau du club.'], 403);
+        }
+
+        return $this->scanIndividualTicket($request, $activityId);
+    }
+
+    /**
+     * Rapport Post-Événement format Word (.doc) éditable (Cahier des Charges §5.2).
+     */
+    public function downloadPostEventReportWord(Request $request, string $activityId)
+    {
+        $institution = Institution::find($request->user()->institution_id ?? 1) ?? Institution::first();
+        $overview = $this->buildOverviewData($institution);
+        $activity = collect($overview['activities'])->firstWhere('id', $activityId);
+        abort_if(! $activity, 404, 'Activité introuvable.');
+        abort_if(! in_array($activity['status'] ?? '', ['approved', 'completed'], true), 403, 'L’activité doit être approuvée avant de générer le rapport Word.');
+
+        $club = collect($overview['clubs'])->firstWhere('id', (int) ($activity['club_id'] ?? 0));
+        $ref = 'RAP-EVT-'.date('Y').'-'.strtoupper(substr(md5($activityId), 0, 6));
+        $bilan = array_merge($this->defaultPhase3Bilan(), is_array($activity['phase3_bilan'] ?? null) ? $activity['phase3_bilan'] : []);
+
+        $html = view('pdf.club_event_post_report_word', [
+            'activity' => $activity,
+            'club' => $club,
+            'bilan' => $bilan,
+            'ref' => $ref,
+            'dateIssued' => now()->format('d/m/Y à H:i'),
+        ])->render();
+
+        $filename = 'Rapport_Post_Evenement_'.Str::slug($activity['title'] ?? 'activite').'.doc';
+
+        return response($html, 200, [
+            'Content-Type' => 'application/msword; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="'.$filename.'"',
+        ]);
+    }
+
+    public function studentMyClubPostEventReportWord(Request $request, string $activityId)
+    {
+        $user = $request->user();
+        $institution = Institution::find($user->institution_id ?? 1) ?? Institution::first();
+        $access = $this->resolveClubBureauAccess($institution, $user);
+        $store = $this->getStore($institution);
+        $act = collect($store['activities'])->firstWhere('id', $activityId);
+        abort_if(! $access || ! $act || (int) ($act['club_id'] ?? 0) !== $access['club_id'], 403, 'Accès non autorisé.');
+
+        return $this->downloadPostEventReportWord($request, $activityId);
+    }
+
+    /**
+     * Fiche Technique, Programme & Besoins Logistiques PDF (Cahier des Charges §3.6).
+     */
+    public function downloadTechnicalSheetPdf(Request $request, string $activityId)
+    {
+        $institution = Institution::find($request->user()->institution_id ?? 1) ?? Institution::first();
+        $overview = $this->buildOverviewData($institution);
+        $activity = collect($overview['activities'])->firstWhere('id', $activityId);
+        abort_if(! $activity, 404, 'Activité introuvable.');
+        abort_if(! in_array($activity['status'] ?? '', ['approved', 'completed'], true), 403, 'L’activité doit être approuvée avant de générer la fiche technique.');
+
+        $club = collect($overview['clubs'])->firstWhere('id', (int) ($activity['club_id'] ?? 0));
+        $ref = 'FT-LOG-'.date('Y').'-'.strtoupper(substr(md5($activityId), 0, 6));
+
+        $pdf = app(OfficialPdfFactory::class)->make('pdf.club_event_technical_sheet', [
+            'activity' => $activity,
+            'club' => $club,
+            'ref' => $ref,
+            'dateIssued' => now()->format('d/m/Y à H:i'),
+        ])->setPaper('a4', 'portrait');
+
+        return $pdf->stream('Fiche_Technique_Logistique_'.Str::slug($activity['title'] ?? 'activite').'.pdf');
+    }
+
+    public function studentMyClubTechnicalSheetPdf(Request $request, string $activityId)
+    {
+        $user = $request->user();
+        $institution = Institution::find($user->institution_id ?? 1) ?? Institution::first();
+        $access = $this->resolveClubBureauAccess($institution, $user);
+        $store = $this->getStore($institution);
+        $act = collect($store['activities'])->firstWhere('id', $activityId);
+        abort_if(! $access || ! $act || (int) ($act['club_id'] ?? 0) !== $access['club_id'], 403, 'Accès non autorisé.');
+
+        return $this->downloadTechnicalSheetPdf($request, $activityId);
+    }
+
+    /**
+     * Assistant IA Communication & Synthèse Institutionnelle (Cahier des Charges §7.5).
+     */
+    public function aiGenerateCommunication(Request $request, string $activityId): JsonResponse
+    {
+        $validated = $request->validate([
+            'mode' => 'required|in:press_release,report_summary,feedback_synthesis,social_post',
+        ]);
+
+        $institution = Institution::find($request->user()->institution_id ?? 1) ?? Institution::first();
+        $overview = $this->buildOverviewData($institution);
+        $act = collect($overview['activities'])->firstWhere('id', $activityId);
+        if (! $act) {
+            return response()->json(['success' => false, 'message' => 'Activité introuvable.'], 404);
+        }
+
+        $mode = $validated['mode'];
+        $title = (string) ($act['title'] ?? 'Événement ENCG Fès');
+        $clubName = (string) ($act['club_name'] ?? 'Club ENCG Fès');
+        $date = (string) ($act['event_date'] ?? date('Y-m-d'));
+        $time = (string) (($act['start_time'] ?? '14:00').' – '.($act['end_time'] ?? '18:00'));
+        $location = (string) ($act['location'] ?? 'ENCG Fès');
+        $theme = (string) ($act['theme'] ?: $title);
+        $objectives = (string) ($act['objectives'] ?: 'valoriser le rayonnement académique et associatif de l\'ENCG Fès');
+        $speakers = array_map(fn ($s) => ($s['name'] ?? '').(! empty($s['organization']) ? ' ('.$s['organization'].')' : ''), is_array($act['speakers'] ?? null) ? $act['speakers'] : []);
+        $speakersList = ! empty($speakers) ? implode(', ', array_filter($speakers)) : 'des intervenants académiques et professionnels de renom';
+        $participants = (int) ($act['checked_in_count'] ?: ($act['participants_count'] ?: ($act['expected_participants'] ?? 0)));
+        $feedbacks = is_array($act['feedbacks'] ?? null) ? $act['feedbacks'] : [];
+        $avgRating = (float) ($act['avg_rating'] ?? 0);
+        $bilan = is_array($act['phase3_bilan'] ?? null) ? $act['phase3_bilan'] : [];
+
+        $geminiKey = trim((string) (config('services.gemini.api_key') ?: env('GEMINI_API_KEY', '')));
+        $aiText = null;
+        $source = 'institutional_engine';
+
+        if ($geminiKey !== '') {
+            $modePrompts = [
+                'press_release' => 'Rédige un communiqué de presse institutionnel officiel en français (200-250 mots) pour le Service Communication de l\'ENCG Fès (USMBA).',
+                'report_summary' => 'Rédige une synthèse structurée de rapport post-événement en français (contexte, déroulé, chiffres clés, impact et perspectives).',
+                'feedback_synthesis' => 'Rédige une synthèse analytique des retours de satisfaction des participants en français (points forts, axes d\'amélioration).',
+                'social_post' => 'Rédige un post LinkedIn/Instagram dynamique et professionnel en français pour l\'ENCG Fès avec 5 hashtags pertinents.',
+            ];
+            $context = "Événement: {$title}\nClub: {$clubName}\nThème: {$theme}\nDate: {$date} ({$time})\nLieu: {$location}\nObjectifs: {$objectives}\nIntervenants: {$speakersList}\nParticipants: {$participants}\nNote moyenne: {$avgRating}/5 (".count($feedbacks)." avis)\nRésultats: ".($bilan['results_obtained'] ?? 'N/A');
+            try {
+                $resp = Http::timeout(10)->post(
+                    'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key='.$geminiKey,
+                    [
+                        'contents' => [['parts' => [['text' => $modePrompts[$mode]."\n\nDonnées:\n".$context]]]],
+                    ]
+                );
+                if ($resp->successful()) {
+                    $candidate = $resp->json('candidates.0.content.parts.0.text');
+                    if (is_string($candidate) && trim($candidate) !== '') {
+                        $aiText = trim($candidate);
+                        $source = 'gemini_ai';
+                    }
+                }
+            } catch (\Throwable) {
+                // Fallback to deterministic institutional generator below
+            }
+        }
+
+        if ($aiText === null) {
+            if ($mode === 'press_release') {
+                $aiText = "COMMUNIQUÉ DE PRESSE — ENCG FÈS (USMBA)\n"
+                    ."Fès, le ".now()->format('d/m/Y')."\n\n"
+                    ."L'ENCG FÈS ACCUEILLE « ".mb_strtoupper($title)." » ORGANISÉ PAR {$clubName}\n\n"
+                    ."Dans le cadre de sa dynamique d'excellence académique et d'ouverture sur son environnement socio-économique, l'École Nationale de Commerce et de Gestion de Fès (Université Sidi Mohamed Ben Abdellah) accueille le {$date} ({$time}) à {$location} l'événement « {$title} », porté par {$clubName}.\n\n"
+                    ."Placé sous le thème « {$theme} », ce rendez-vous a pour ambition de {$objectives}. Il réunira {$speakersList}, devant un public estimé à {$participants} participants.\n\n"
+                    ."Contact Presse : Service Communication & Relations Publiques — ENCG Fès (USMBA).";
+            } elseif ($mode === 'report_summary') {
+                $results = trim((string) ($bilan['results_obtained'] ?? '')) ?: 'Atteinte des objectifs pédagogiques et forte mobilisation estudiantine.';
+                $recs = trim((string) ($bilan['recommendations'] ?? '')) ?: 'Reconduire l\'initiative lors de la prochaine année universitaire avec un élargissement des partenaires.';
+                $aiText = "SYNTHÈSE EXÉCUTIVE DU RAPPORT POST-ÉVÉNEMENT\n"
+                    ."• Intitulé : {$title} ({$clubName})\n"
+                    ."• Date & Lieu : {$date} à {$location}\n"
+                    ."• Participation : {$participants} participants enregistrés"
+                    .($act['registrations_count'] > 0 ? " (Taux de présence : {$act['attendance_rate_pct']}%)" : '')."\n"
+                    ."• Intervenants : {$speakersList}\n"
+                    ."• Résultats clés : {$results}\n"
+                    ."• Perspectives : {$recs}";
+            } elseif ($mode === 'feedback_synthesis') {
+                $comments = array_values(array_filter(array_map(fn ($f) => trim((string) ($f['comment'] ?? '')), $feedbacks)));
+                $sample = ! empty($comments) ? implode(' ; ', array_slice($comments, 0, 5)) : 'Excellente organisation générale et pertinence de la thématique.';
+                $aiText = "SYNTHÈSE DES QUESTIONNAIRES DE SATISFACTION\n"
+                    ."• Événement : {$title}\n"
+                    ."• Nombre de réponses : ".count($feedbacks)." participant(s)\n"
+                    ."• Satisfaction globale moyenne : ".($avgRating > 0 ? "{$avgRating} / 5" : 'En cours de collecte')."\n"
+                    ."• Points marquants relevés : {$sample}\n"
+                    ."• Recommandation : Capitaliser sur la qualité d'accueil et diffuser les supports pédagogiques aux inscrits.";
+            } else {
+                $aiText = "✨ Retour sur « {$title} » à l'ENCG Fès ! 🎓\n\n"
+                    ."Organisé par {$clubName} le {$date} à {$location}, cet événement autour de « {$theme} » a réuni {$participants} participants avec la contribution de {$speakersList}.\n\n"
+                    ."Merci à toutes les équipes, intervenants et partenaires pour cette belle réussite institutionnelle ! 👏\n\n"
+                    ."#ENCGFes #USMBA #VieAssociative #ExcellenceAcademique #Fes";
+            }
+        }
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'mode' => $mode,
+                'source' => $source,
+                'content' => $aiText,
+            ],
+        ]);
+    }
+
+    public function studentMyClubAiGenerate(Request $request, string $activityId): JsonResponse
+    {
+        $access = $this->assertPresidentOwnsActivity($request, $activityId);
+        if (! $access) {
+            return response()->json(['success' => false, 'message' => 'Accès réservé au bureau du club.'], 403);
+        }
+
+        return $this->aiGenerateCommunication($request, $activityId);
+    }
+
+    /**
+     * Trouver une activité par son host_token sécurisé (Agent d'Accueil — §6).
+     */
+    private function findActivityByHostToken(string $hostToken): ?array
+    {
+        $hostToken = trim($hostToken);
+        if ($hostToken === '') {
+            return null;
+        }
+        $institutions = Institution::all();
+        foreach ($institutions as $inst) {
+            $store = $this->getStore($inst);
+            foreach ($store['activities'] as $idx => $act) {
+                if ((string) ($act['host_token'] ?? '') === $hostToken) {
+                    return [$inst, $store, $idx, $act];
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Mode Agent d'Accueil (sans mot de passe admin/président — scan QR & pointage uniquement §6).
+     */
+    public function publicHostEventInfo(string $hostToken): JsonResponse
+    {
+        $found = $this->findActivityByHostToken($hostToken);
+        if (! $found) {
+            return response()->json(['success' => false, 'message' => 'Lien Agent d’Accueil invalide ou expiré.'], 404);
+        }
+        [$institution, $store, , $act] = $found;
+        $club = Club::find((int) ($act['club_id'] ?? 0));
+        $prof = is_array($store['profiles'][(string) ($act['club_id'] ?? 0)] ?? null)
+            ? $store['profiles'][(string) ($act['club_id'] ?? 0)]
+            : [];
+        $regs = is_array($act['registrations'] ?? null) ? $act['registrations'] : [];
+        $attendees = is_array($act['attendees'] ?? null) ? $act['attendees'] : [];
+        $regCount = count($regs);
+        $checkedInReg = count(array_filter($regs, fn ($r) => ! empty($r['checked_in'])));
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'id' => $act['id'],
+                'title' => $act['title'],
+                'club_name' => $club?->name ?? ($act['club_name'] ?? 'Club ENCG Fès'),
+                'club_logo_url' => $prof['logo_url'] ?? ($club?->logo_url ?? null),
+                'event_date' => $act['event_date'],
+                'start_time' => $act['start_time'] ?? '14:00',
+                'end_time' => $act['end_time'] ?? '18:00',
+                'location' => $act['location'],
+                'status' => $act['status'],
+                'is_open' => in_array($act['status'] ?? '', ['approved', 'completed'], true),
+                'registrations_count' => $regCount,
+                'present_count' => count($attendees),
+                'absent_count' => max(0, $regCount - $checkedInReg),
+                'attendance_rate_pct' => $regCount > 0 ? round(($checkedInReg / $regCount) * 100, 1) : (count($attendees) > 0 ? 100 : 0),
+                'recent_attendees' => array_slice(array_reverse($attendees), 0, 25),
+            ],
+        ]);
+    }
+
+    public function publicHostScanTicket(Request $request, string $hostToken): JsonResponse
+    {
+        $validated = $request->validate([
+            'ticket_code' => 'required|string|max:80',
+        ]);
+        $found = $this->findActivityByHostToken($hostToken);
+        if (! $found) {
+            return response()->json(['success' => false, 'message' => 'Lien Agent d’Accueil invalide.'], 404);
+        }
+        [$institution, $store, $idx, $act] = $found;
+        if (! in_array($act['status'] ?? '', ['approved', 'completed'], true)) {
+            return response()->json(['success' => false, 'message' => 'Cet événement n’est pas ouvert au pointage.'], 403);
+        }
+
+        $code = strtoupper(trim($validated['ticket_code']));
+        $regs = is_array($act['registrations'] ?? null) ? $act['registrations'] : [];
+        $foundRegIdx = null;
+        foreach ($regs as $i => $r) {
+            if (strtoupper(trim((string) ($r['ticket_code'] ?? ''))) === $code) {
+                $foundRegIdx = $i;
+                break;
+            }
+        }
+        if ($foundRegIdx === null) {
+            return response()->json(['success' => false, 'message' => "Billet « {$code} » introuvable pour cet événement."], 404);
+        }
+        if (! empty($regs[$foundRegIdx]['checked_in'])) {
+            return response()->json([
+                'success' => true,
+                'duplicate' => true,
+                'message' => "⚠️ Doublon : {$regs[$foundRegIdx]['full_name']} est déjà pointé(e) !",
+                'data' => $regs[$foundRegIdx],
+            ]);
+        }
+
+        $nowIso = now()->toIso8601String();
+        $regs[$foundRegIdx]['checked_in'] = true;
+        $regs[$foundRegIdx]['checked_in_at'] = $nowIso;
+        $act['registrations'] = $regs;
+
+        $attendees = is_array($act['attendees'] ?? null) ? $act['attendees'] : [];
+        $ref = 'ATT-'.strtoupper(substr(md5($act['id'].$code.microtime(true)), 0, 8));
+        $attendees[] = [
+            'ref' => $ref,
+            'ticket_code' => $code,
+            'full_name' => $regs[$foundRegIdx]['full_name'],
+            'cne_or_cin' => $regs[$foundRegIdx]['cne_or_cin'] ?: $code,
+            'email' => $regs[$foundRegIdx]['email'] ?? '',
+            'filiere_or_org' => trim(($regs[$foundRegIdx]['filiere_or_dept'] ?? '').' '.($regs[$foundRegIdx]['institution_or_org'] ?? '')),
+            'attendee_type' => ($regs[$foundRegIdx]['participant_status'] ?? 'student') === 'student' ? 'student' : 'external',
+            'checked_in_at' => $nowIso,
+        ];
+        $act['attendees'] = $attendees;
+        $act['participants_count'] = max((int) ($act['participants_count'] ?? 0), count($attendees));
+        $act['updated_at'] = $nowIso;
+        $store['activities'][$idx] = $act;
+        $this->saveStore($institution, $store);
+
+        return response()->json([
+            'success' => true,
+            'duplicate' => false,
+            'message' => "✓ Entrée validée : {$regs[$foundRegIdx]['full_name']} ({$code})",
+            'data' => $regs[$foundRegIdx],
+        ]);
+    }
+
+    public function publicHostManualCheckin(Request $request, string $hostToken): JsonResponse
+    {
+        $validated = $request->validate([
+            'full_name' => 'required|string|max:140',
+            'cne_or_cin' => 'nullable|string|max:40',
+            'filiere_or_org' => 'nullable|string|max:140',
+        ]);
+        $found = $this->findActivityByHostToken($hostToken);
+        if (! $found) {
+            return response()->json(['success' => false, 'message' => 'Lien Agent d’Accueil invalide.'], 404);
+        }
+        [$institution, $store, $idx, $act] = $found;
+        if (! in_array($act['status'] ?? '', ['approved', 'completed'], true)) {
+            return response()->json(['success' => false, 'message' => 'Cet événement n’est pas ouvert au pointage.'], 403);
+        }
+
+        $nowIso = now()->toIso8601String();
+        $attendees = is_array($act['attendees'] ?? null) ? $act['attendees'] : [];
+        $ref = 'ATT-'.strtoupper(substr(md5($act['id'].$validated['full_name'].microtime(true)), 0, 8));
+        $entry = [
+            'ref' => $ref,
+            'full_name' => strip_tags(trim($validated['full_name'])),
+            'cne_or_cin' => strip_tags(strtoupper(trim((string) ($validated['cne_or_cin'] ?? '')))),
+            'email' => '',
+            'filiere_or_org' => strip_tags(trim((string) ($validated['filiere_or_org'] ?? 'ENCG Fès'))),
+            'attendee_type' => 'student',
+            'checked_in_at' => $nowIso,
+        ];
+        $attendees[] = $entry;
+        $act['attendees'] = $attendees;
+        $act['participants_count'] = max((int) ($act['participants_count'] ?? 0), count($attendees));
+        $act['updated_at'] = $nowIso;
+        $store['activities'][$idx] = $act;
+        $this->saveStore($institution, $store);
+
+        return response()->json([
+            'success' => true,
+            'message' => "✓ Pointage sur place enregistré pour {$entry['full_name']}.",
+            'data' => $entry,
+        ], 201);
+    }
+
+    /**
+     * Portail Public « Agenda des Événements ENCG Fès » (§12 — Évolution 3).
+     */
+    public function publicEventsAgenda(): JsonResponse
+    {
+        $institution = Institution::first();
+        if (! $institution) {
+            return response()->json(['success' => true, 'data' => []]);
+        }
+        $overview = $this->buildOverviewData($institution);
+        $events = [];
+        foreach ($overview['activities'] as $act) {
+            if (! in_array($act['status'] ?? '', ['approved', 'completed'], true)) {
+                continue;
+            }
+            $maxCap = $act['max_capacity'] ?? null;
+            $regCount = (int) ($act['registrations_count'] ?? 0);
+            $deadline = $act['registration_deadline'] ?? null;
+            $isFull = $maxCap !== null && $regCount >= (int) $maxCap;
+            $isPastDeadline = $deadline !== null && now()->format('Y-m-d') > $deadline;
+
+            $events[] = [
+                'id' => $act['id'],
+                'title' => $act['title'],
+                'theme' => $act['theme'] ?? '',
+                'type' => $act['type'] ?? 'Événement',
+                'description' => $act['description'] ?? '',
+                'club_name' => $act['club_name'] ?? 'Club ENCG Fès',
+                'club_logo_url' => $act['club_logo_url'] ?? null,
+                'event_date' => $act['event_date'],
+                'start_time' => $act['start_time'] ?? '14:00',
+                'end_time' => $act['end_time'] ?? '18:00',
+                'location' => $act['location'] ?? 'ENCG Fès',
+                'status' => $act['status'],
+                'poster_url' => ($act['poster_status'] ?? '') === 'approved' ? ($act['poster_url'] ?? null) : null,
+                'registrations_count' => $regCount,
+                'checked_in_count' => (int) ($act['checked_in_count'] ?? 0),
+                'max_capacity' => $maxCap,
+                'spots_remaining' => $maxCap !== null ? max(0, (int) $maxCap - $regCount) : null,
+                'registration_closed' => $isFull || $isPastDeadline,
+                'checkin_token' => $act['checkin_token'] ?? '',
+                'checkin_url' => $act['checkin_url'] ?? null,
+            ];
+        }
+
+        return response()->json([
+            'success' => true,
+            'data' => $events,
+        ]);
+    }
+
+    /**
+     * Envoi en 1 clic du Questionnaire de Satisfaction par Email Resend aux participants (§7.4).
+     */
+    public function sendSatisfactionSurveyEmail(Request $request, string $activityId): JsonResponse
+    {
+        $institution = Institution::find($request->user()->institution_id ?? 1) ?? Institution::first();
+        $overview = $this->buildOverviewData($institution);
+        $act = collect($overview['activities'])->firstWhere('id', $activityId);
+        if (! $act) {
+            return response()->json(['success' => false, 'message' => 'Activité introuvable.'], 404);
+        }
+        if (! in_array($act['status'] ?? '', ['approved', 'completed'], true)) {
+            return response()->json(['success' => false, 'message' => 'L’activité doit être approuvée pour envoyer le questionnaire.'], 403);
+        }
+
+        $frontendUrl = rtrim((string) (config('app.frontend_url') ?: 'https://erp.irsale.fr'), '/');
+        $surveyUrl = $frontendUrl.'/evenement/presence/'.($act['checkin_token'] ?? '').'?survey=1';
+
+        $recipients = [];
+        foreach (is_array($act['attendees'] ?? null) ? $act['attendees'] : [] as $att) {
+            $em = mb_strtolower(trim((string) ($att['email'] ?? '')));
+            if ($em !== '' && filter_var($em, FILTER_VALIDATE_EMAIL)) {
+                $recipients[$em] = (string) ($att['full_name'] ?? 'Participant(e)');
+            }
+        }
+        foreach (is_array($act['registrations'] ?? null) ? $act['registrations'] : [] as $reg) {
+            $em = mb_strtolower(trim((string) ($reg['email'] ?? '')));
+            if ($em !== '' && filter_var($em, FILTER_VALIDATE_EMAIL) && ! isset($recipients[$em])) {
+                $recipients[$em] = (string) ($reg['full_name'] ?? 'Participant(e)');
+            }
+        }
+
+        if (empty($recipients)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Aucun participant avec adresse e-mail renseignée pour cet événement.',
+            ], 422);
+        }
+
+        $sent = 0;
+        foreach ($recipients as $email => $name) {
+            try {
+                Mail::to($email)->send(new ClubEventSurveyMail(
+                    $name,
+                    (string) ($act['club_name'] ?? 'Club ENCG Fès'),
+                    (string) ($act['title'] ?? 'Événement ENCG Fès'),
+                    (string) ($act['event_date'] ?? ''),
+                    $surveyUrl
+                ));
+                $sent++;
+            } catch (\Throwable) {
+                // Continue sending remaining recipients
+            }
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => "Questionnaire de satisfaction envoyé par e-mail à {$sent} participant(s) !",
+            'data' => [
+                'sent_count' => $sent,
+                'total_with_email' => count($recipients),
+            ],
+        ]);
+    }
+
+    public function studentMyClubSendSurveyEmail(Request $request, string $activityId): JsonResponse
+    {
+        if (! $this->assertPresidentOwnsActivity($request, $activityId)) {
+            return response()->json(['success' => false, 'message' => 'Accès réservé au bureau du club.'], 403);
+        }
+
+        return $this->sendSatisfactionSurveyEmail($request, $activityId);
     }
 }

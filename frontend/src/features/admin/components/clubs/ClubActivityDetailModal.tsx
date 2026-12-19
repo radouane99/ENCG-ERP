@@ -1,14 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  Award, Camera, CheckCircle2, ClipboardList, Copy, DollarSign, Download,
+  Award, Camera, CheckCircle2, ChevronDown, ClipboardList, Copy, DollarSign, Download,
   ExternalLink, FileText, Image as ImageIcon, Lock, Mail, Maximize2, Plus, Printer, QrCode, Share2, ShieldCheck,
-  Trash2, Upload, UserPlus, Users, X, XCircle,
+  Sparkles, Ticket, Trash2, Upload, UserPlus, Users, X, XCircle,
 } from 'lucide-react';
 import api from '@shared/lib/api';
 import { toast } from 'sonner';
 import { ClubActivity, ClubLogistics, ExternalGuest, Phase2Checklist, Phase3Bilan } from './ClubTypes';
 import { openPdfBlobSafe } from './openPdfBlobSafe';
+import { QrCameraScannerModal } from './QrCameraScannerModal';
 
 interface Props {
   activity: ClubActivity;
@@ -32,6 +33,8 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, mode = 'age
   const [targetAudience, setTargetAudience] = useState(activity.target_audience || '');
   const [durationLabel, setDurationLabel] = useState(activity.duration_label || '');
   const [expectedImpact, setExpectedImpact] = useState(activity.expected_impact || '');
+  const [maxCapacity, setMaxCapacity] = useState<string>(activity.max_capacity ? String(activity.max_capacity) : '');
+  const [registrationDeadline, setRegistrationDeadline] = useState(activity.registration_deadline || '');
   const [programSchedule, setProgramSchedule] = useState<{ time: string; title: string; speaker?: string }[]>(
     activity.program_schedule || []
   );
@@ -66,7 +69,16 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, mode = 'age
   const [externalGuestsCount, setExternalGuestsCount] = useState(activity.external_guests_count);
   const [adminNote, setAdminNote] = useState(activity.admin_note || '');
   const [speakers, setSpeakers] = useState(activity.speakers || []);
-  const [newSpeaker, setNewSpeaker] = useState({ name: '', role: '', organization: '', email: '' });
+  const [newSpeaker, setNewSpeaker] = useState({ name: '', role: '', organization: '', email: '', talk_title: '', bio: '' });
+
+  // Double QR ticket scanner (§4.2.B) & AI Communication Assistant (§7.5)
+  const [ticketScanCode, setTicketScanCode] = useState('');
+  const [scanningTicket, setScanningTicket] = useState(false);
+  const [showCameraScanner, setShowCameraScanner] = useState(false);
+  const [sendingSurvey, setSendingSurvey] = useState(false);
+  const [aiMode, setAiMode] = useState<'press_release' | 'report_summary' | 'feedback_synthesis' | 'social_post'>('press_release');
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiOutput, setAiOutput] = useState('');
 
   // Manual attendee & CSV import state
   const [manualAtt, setManualAtt] = useState({
@@ -97,15 +109,18 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, mode = 'age
   const [downloadingBatch, setDownloadingBatch] = useState<string | null>(null);
   const [kioskMode, setKioskMode] = useState(false);
   const [duplicating, setDuplicating] = useState(false);
+  const [showDocsMenu, setShowDocsMenu] = useState(false);
 
-  // Auto-refresh attendee counter every 5s when Fullscreen Kiosk Mode ("Mode Accueil Amphi") is open
+  // Auto-refresh live attendance counters every 5s in Phase 2 (QR & Direct) or Fullscreen Kiosk Mode
   useEffect(() => {
-    if (!kioskMode) return;
+    if (!kioskMode && tab !== 'qr') return;
     const t = window.setInterval(() => {
-      void onRefresh();
+      if (document.visibilityState === 'visible') {
+        void onRefresh();
+      }
     }, 5000);
     return () => window.clearInterval(t);
-  }, [kioskMode, onRefresh]);
+  }, [kioskMode, tab, onRefresh]);
 
   const handleDuplicateActivity = async () => {
     setDuplicating(true);
@@ -118,6 +133,78 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, mode = 'age
       toast.error('Impossible de dupliquer cette activité.');
     } finally {
       setDuplicating(false);
+    }
+  };
+
+  const handleDownloadWordReport = async () => {
+    try {
+      const res = await api.get(`${apiPrefix}/${activity.id}/post-report-word`, { responseType: 'blob' });
+      const blob = new Blob([res.data], { type: 'application/msword' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Rapport_Post_Evenement_${activity.id}.doc`;
+      a.click();
+      URL.revokeObjectURL(url);
+      toast.success('Rapport Post-Événement Word (.doc) téléchargé !');
+    } catch {
+      toast.error('Impossible de télécharger le rapport Word.');
+    }
+  };
+
+  const handleScanTicketCode = async (code: string) => {
+    try {
+      const res = await api.post(`${apiPrefix}/${activity.id}/scan-ticket`, { ticket_code: code });
+      const dup = Boolean(res.data?.duplicate);
+      const msg = res.data?.message || (dup ? 'Doublon détecté : billet déjà scanné.' : 'Billet QR validé !');
+      if (dup) toast.warning(msg);
+      else toast.success(msg);
+      await onRefresh();
+      return { ok: true, duplicate: dup, message: msg };
+    } catch (err: unknown) {
+      const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message || 'Billet introuvable ou invalide.';
+      toast.error(msg);
+      return { ok: false, message: msg };
+    }
+  };
+
+  const handleScanTicket = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!ticketScanCode.trim()) return;
+    setScanningTicket(true);
+    try {
+      await handleScanTicketCode(ticketScanCode.trim());
+      setTicketScanCode('');
+    } finally {
+      setScanningTicket(false);
+    }
+  };
+
+  const handleSendSatisfactionSurvey = async () => {
+    setSendingSurvey(true);
+    try {
+      const res = await api.post(`${apiPrefix}/${activity.id}/send-survey-email`);
+      toast.success(res.data?.message || 'Questionnaire de satisfaction envoyé !');
+    } catch (err: unknown) {
+      const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
+      toast.error(msg || 'Impossible d’envoyer le questionnaire.');
+    } finally {
+      setSendingSurvey(false);
+    }
+  };
+
+  const handleAiGenerate = async (selectedMode?: typeof aiMode) => {
+    const m = selectedMode || aiMode;
+    setAiMode(m);
+    setAiLoading(true);
+    try {
+      const res = await api.post(`${apiPrefix}/${activity.id}/ai-generate`, { mode: m });
+      setAiOutput(res.data?.data?.content || '');
+      toast.success('Contenu généré par l’Assistant IA !');
+    } catch {
+      toast.error('Impossible de générer le contenu IA.');
+    } finally {
+      setAiLoading(false);
     }
   };
 
@@ -204,6 +291,8 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, mode = 'age
         target_audience: targetAudience,
         duration_label: durationLabel,
         expected_impact: expectedImpact,
+        max_capacity: maxCapacity ? Number(maxCapacity) : null,
+        registration_deadline: registrationDeadline || null,
         program_schedule: programSchedule,
         participants_count: participantsCount,
         external_guests_count: externalGuestsCount,
@@ -521,35 +610,79 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, mode = 'age
           </div>
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             {isApprovedOrCompleted ? (
-              <>
-                {(speakers.length + activity.attendees.length) > 0 && (
-                  <button
-                    type="button"
-                    disabled={downloadingBatch !== null}
-                    onClick={() => void openAuthPdf(`${apiPrefix}/${activity.id}/certificates-batch-pdf?scope=all`, 'Lot Certificats PDF', 'all')}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white text-xs font-extrabold transition disabled:opacity-50"
-                    title="Réunir tous les certificats (Intervenants + Participants QR) dans un seul PDF prêt à imprimer par lots"
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setShowDocsMenu((v) => !v)}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-[#0c2340] text-xs font-extrabold shadow-sm transition cursor-pointer"
+                >
+                  <FileText className="w-3.5 h-3.5" />
+                  <span>Documents &amp; Exports</span>
+                  <ChevronDown className="w-3.5 h-3.5" />
+                </button>
+                {showDocsMenu && (
+                  <div
+                    className="absolute right-0 mt-2 w-64 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl py-1.5 z-50 text-slate-800 dark:text-slate-100"
+                    onMouseLeave={() => setShowDocsMenu(false)}
                   >
-                    <Printer className="w-3.5 h-3.5" />
-                    {downloadingBatch === 'all' ? 'Génération...' : `Lot PDF (${speakers.length + activity.attendees.length})`}
-                  </button>
+                    <button
+                      type="button"
+                      onClick={() => { setShowDocsMenu(false); void openAuthPdf(`${apiPrefix}/${activity.id}/authorization-pdf`, 'Autorisation'); }}
+                      className="w-full px-3.5 py-2 text-left text-xs font-bold hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2.5"
+                    >
+                      <FileText className="w-4 h-4 text-amber-500 shrink-0" /> Autorisation Officielle (PDF)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => { setShowDocsMenu(false); void openAuthPdf(`${apiPrefix}/${activity.id}/technical-sheet-pdf`, 'Fiche Technique & Logistique'); }}
+                      className="w-full px-3.5 py-2 text-left text-xs font-bold hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2.5"
+                    >
+                      <ClipboardList className="w-4 h-4 text-indigo-500 shrink-0" /> Fiche Logistique &amp; Programme (PDF)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => { setShowDocsMenu(false); void openAuthPdf(`${apiPrefix}/${activity.id}/qr-poster-pdf`, 'Affiche QR Porte Amphi'); }}
+                      className="w-full px-3.5 py-2 text-left text-xs font-bold hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2.5"
+                    >
+                      <QrCode className="w-4 h-4 text-emerald-600 shrink-0" /> Affiche QR Porte Amphi (A4 PDF)
+                    </button>
+                    <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
+                    <button
+                      type="button"
+                      onClick={() => { setShowDocsMenu(false); void openAuthPdf(`${apiPrefix}/${activity.id}/post-report-pdf`, 'Rapport Post-Evenement'); }}
+                      className="w-full px-3.5 py-2 text-left text-xs font-bold hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2.5"
+                    >
+                      <Award className="w-4 h-4 text-sky-500 shrink-0" /> Rapport Post-Événement (PDF)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => { setShowDocsMenu(false); void handleDownloadWordReport(); }}
+                      className="w-full px-3.5 py-2 text-left text-xs font-bold hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2.5"
+                    >
+                      <Download className="w-4 h-4 text-blue-600 shrink-0" /> Rapport Post-Événement (Word .doc)
+                    </button>
+                    {(speakers.length + activity.attendees.length) > 0 && (
+                      <button
+                        type="button"
+                        disabled={downloadingBatch !== null}
+                        onClick={() => { setShowDocsMenu(false); void openAuthPdf(`${apiPrefix}/${activity.id}/certificates-batch-pdf?scope=all`, 'Lot Certificats PDF', 'all'); }}
+                        className="w-full px-3.5 py-2 text-left text-xs font-bold hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2.5 disabled:opacity-50"
+                      >
+                        <Printer className="w-4 h-4 text-emerald-500 shrink-0" /> Lot Certificats PDF ({speakers.length + activity.attendees.length})
+                      </button>
+                    )}
+                    <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
+                    <button
+                      type="button"
+                      disabled={duplicating}
+                      onClick={() => { setShowDocsMenu(false); void handleDuplicateActivity(); }}
+                      className="w-full px-3.5 py-2 text-left text-xs font-bold hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2.5 disabled:opacity-50"
+                    >
+                      <Copy className="w-4 h-4 text-slate-500 shrink-0" /> Dupliquer pour nouvelle édition
+                    </button>
+                  </div>
                 )}
-                <button
-                  type="button"
-                  onClick={() => void openAuthPdf(`${apiPrefix}/${activity.id}/post-report-pdf`, 'Rapport Post-Evenement')}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-white text-xs font-extrabold transition"
-                  title="Générer le Rapport Post-Événement Officiel PDF (9 sections)"
-                >
-                  <Award className="w-3.5 h-3.5" /> Rapport PDF
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void openAuthPdf(`${apiPrefix}/${activity.id}/authorization-pdf`, 'Autorisation')}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-[#0c2340] text-xs font-extrabold transition"
-                >
-                  <FileText className="w-3.5 h-3.5" /> Autorisation PDF
-                </button>
-              </>
+              </div>
             ) : (
               <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold ${
                 activity.status === 'rejected'
@@ -564,15 +697,6 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, mode = 'age
                     : 'En attente de validation'}
               </span>
             )}
-            <button
-              type="button"
-              disabled={duplicating}
-              onClick={() => void handleDuplicateActivity()}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold border border-white/20 transition disabled:opacity-50"
-              title="Créer une nouvelle édition pré-remplie à partir de cette activité"
-            >
-              <Copy className="w-3.5 h-3.5 text-amber-300" /> {duplicating ? '...' : 'Dupliquer'}
-            </button>
             <button type="button" onClick={onClose} className="p-1.5 rounded-lg hover:bg-white/15">
               <X className="w-5 h-5" />
             </button>
@@ -629,34 +753,44 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, mode = 'age
           </button>
         </div>
 
-        {/* Sub-tabs */}
-        <div className="flex overflow-x-auto border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/50 px-3 pt-2 gap-1">
-          {[
-            { id: 'bilan' as ModalTab, label: '1. Fiche & Intervenants', icon: Users, locked: false },
-            { id: 'logistics' as ModalTab, label: '1. Logistique & Com', icon: ClipboardList, locked: false },
-            { id: 'poster' as ModalTab, label: '1. Affiche & Charte', icon: ImageIcon, locked: false },
-            { id: 'qr' as ModalTab, label: `2. QR & Déroulement (${activity.checked_in_count})`, icon: QrCode, locked: !isApprovedOrCompleted },
-            { id: 'cloture' as ModalTab, label: isArchived ? '3. Clôture (Archivé ✓)' : '3. Clôture & Rapport', icon: Award, locked: !isApprovedOrCompleted },
-            { id: 'finance' as ModalTab, label: `3. Dépenses & Photos (${activity.photos_count})`, icon: DollarSign, locked: !isApprovedOrCompleted },
-          ].map((t) => {
-            const Icon = t.icon;
-            return (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => tryOpenTab(t.id)}
-                className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold rounded-t-xl border-b-2 whitespace-nowrap transition ${
-                  t.locked
-                    ? 'border-transparent text-slate-400 opacity-60 cursor-not-allowed'
-                    : tab === t.id
-                      ? 'border-[#0c2340] dark:border-amber-400 bg-white dark:bg-slate-900 text-[#0c2340] dark:text-amber-300'
-                      : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
-                }`}
-              >
-                {t.locked ? <Lock className="w-3 h-3" /> : <Icon className="w-3.5 h-3.5" />} {t.label}
-              </button>
-            );
-          })}
+        {/* Phase-Filtered Sub-tabs (clean & guided: only shows active phase's tabs) */}
+        <div className="flex items-center justify-between overflow-x-auto border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/50 px-4 pt-2 gap-2">
+          <div className="flex items-center gap-1">
+            {([
+              { id: 'bilan' as ModalTab, phase: 1, label: 'Fiche & Intervenants', icon: Users, locked: false },
+              { id: 'logistics' as ModalTab, phase: 1, label: 'Logistique & Com', icon: ClipboardList, locked: false },
+              { id: 'poster' as ModalTab, phase: 1, label: 'Affiche & Charte', icon: ImageIcon, locked: false },
+              { id: 'qr' as ModalTab, phase: 2, label: `QR, Pré-inscriptions & Direct (${activity.checked_in_count})`, icon: QrCode, locked: !isApprovedOrCompleted },
+              { id: 'cloture' as ModalTab, phase: 3, label: isArchived ? 'Clôture, Rapport & IA (Archivé ✓)' : 'Clôture, Rapport & IA', icon: Award, locked: !isApprovedOrCompleted },
+              { id: 'finance' as ModalTab, phase: 3, label: `Dépenses & Photos (${activity.photos_count})`, icon: DollarSign, locked: !isApprovedOrCompleted },
+            ]).filter((t) => {
+              const activePhase = ['bilan', 'logistics', 'poster'].includes(tab) ? 1 : tab === 'qr' ? 2 : 3;
+              return t.phase === activePhase;
+            }).map((t) => {
+              const Icon = t.icon;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => tryOpenTab(t.id)}
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold rounded-t-xl border-b-2 whitespace-nowrap transition ${
+                    t.locked
+                      ? 'border-transparent text-slate-400 opacity-60 cursor-not-allowed'
+                      : tab === t.id
+                        ? 'border-[#0c2340] dark:border-amber-400 bg-white dark:bg-slate-900 text-[#0c2340] dark:text-amber-300'
+                        : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+                  }`}
+                >
+                  {t.locked ? <Lock className="w-3 h-3" /> : <Icon className="w-3.5 h-3.5" />} {t.label}
+                </button>
+              );
+            })}
+          </div>
+          {tab === 'qr' && (
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 mb-1 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 text-[10px] font-extrabold shrink-0">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" /> Sync live 5s
+            </span>
+          )}
         </div>
 
         {/* Content */}
@@ -725,11 +859,14 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, mode = 'age
                     onChange={(e) => setStatus(e.target.value as ClubActivity['status'])}
                     className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm font-semibold disabled:opacity-60"
                   >
-                    <option value="pending">En attente validation</option>
+                    <option value="draft">Brouillon</option>
+                    <option value="pending">Soumis / En attente validation</option>
+                    <option value="under_review">En cours d’examen</option>
                     <option value="changes_requested">En attente de complément</option>
-                    <option value="approved">Approuvée / Autorisée</option>
-                    <option value="completed">Réalisée (Clôturée)</option>
-                    <option value="rejected">Refusée</option>
+                    <option value="approved">Validé / Autorisé</option>
+                    <option value="completed">Réalisé (Clôturé)</option>
+                    <option value="rejected">Refusé</option>
+                    <option value="cancelled">Annulé</option>
                   </select>
                 </div>
                 <div>
@@ -815,6 +952,29 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, mode = 'age
                       value={expectedImpact}
                       onChange={(e) => setExpectedImpact(e.target.value)}
                       placeholder="Impact social, soft-skills, rayonnement ENCG..."
+                      className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Capacité maximale d’inscriptions (optionnel)</label>
+                    <input
+                      type="number"
+                      min={1}
+                      value={maxCapacity}
+                      onChange={(e) => setMaxCapacity(e.target.value)}
+                      placeholder="Ex: 150 places (vide = illimité)"
+                      className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Date de clôture auto des pré-inscriptions</label>
+                    <input
+                      type="date"
+                      value={registrationDeadline}
+                      onChange={(e) => setRegistrationDeadline(e.target.value)}
                       className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs"
                     />
                   </div>
@@ -927,6 +1087,8 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, mode = 'age
                         {sp.role && <span className="text-slate-500"> · {sp.role}</span>}
                         {sp.organization && <span className="text-slate-500"> ({sp.organization})</span>}
                         {sp.email && <span className="text-sky-600 dark:text-sky-400"> · {sp.email}</span>}
+                        {sp.talk_title && <div className="text-[11px] text-indigo-700 dark:text-indigo-300 font-semibold mt-0.5">🎤 {sp.talk_title}</div>}
+                        {sp.bio && <div className="text-[10px] text-slate-500 mt-0.5 line-clamp-2">{sp.bio}</div>}
                       </div>
                       <div className="flex items-center gap-1.5">
                         <button
@@ -982,12 +1144,26 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, mode = 'age
                     onClick={() => {
                       if (!newSpeaker.name.trim()) return;
                       setSpeakers([...speakers, newSpeaker]);
-                      setNewSpeaker({ name: '', role: '', organization: '', email: '' });
+                      setNewSpeaker({ name: '', role: '', organization: '', email: '', talk_title: '', bio: '' });
                     }}
                     className="inline-flex items-center justify-center gap-1 rounded-xl bg-slate-900 dark:bg-slate-700 text-white text-xs font-bold px-3 py-1.5"
                   >
                     <Plus className="w-3.5 h-3.5" /> Ajouter
                   </button>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <input
+                    value={newSpeaker.talk_title}
+                    onChange={(e) => setNewSpeaker({ ...newSpeaker, talk_title: e.target.value })}
+                    placeholder="Titre de l’intervention (optionnel)"
+                    className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-xs"
+                  />
+                  <input
+                    value={newSpeaker.bio}
+                    onChange={(e) => setNewSpeaker({ ...newSpeaker, bio: e.target.value })}
+                    placeholder="Biographie courte (optionnel)"
+                    className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-xs"
+                  />
                 </div>
               </div>
 
@@ -1367,10 +1543,73 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, mode = 'age
                       <Maximize2 className="w-3.5 h-3.5" /> Mode Amphi
                     </button>
                   </div>
+                  {(activity.host_url || activity.host_token) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const url = activity.host_url || `${window.location.origin}/evenement/accueil/${activity.host_token}`;
+                        void navigator.clipboard.writeText(url);
+                        toast.success('Lien Agent d’Accueil copié ! Partagez-le aux bénévoles de la porte (sans mot de passe).');
+                      }}
+                      className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 hover:bg-indigo-100 text-indigo-800 dark:text-indigo-200 border border-indigo-200 dark:border-indigo-800 text-[11px] font-extrabold transition"
+                      title="Lien sécurisé réservé au scan QR à la porte (aucun accès aux budgets ou paramètres)"
+                    >
+                      <ShieldCheck className="w-3.5 h-3.5" /> Copier Lien Agent d’Accueil (Porte)
+                    </button>
+                  )}
                 </div>
               </div>
 
               <div className="md:col-span-2 space-y-3">
+                {/* Real-Time Attendance KPI Strip (§4.3) */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-2.5 text-center">
+                    <div className="text-[10px] font-bold uppercase text-slate-500">Pré-inscrits</div>
+                    <div className="text-lg font-black text-[#0c2340] dark:text-white">{activity.registrations_count ?? 0}</div>
+                  </div>
+                  <div className="rounded-xl border border-emerald-200 dark:border-emerald-900/50 bg-emerald-50/70 dark:bg-emerald-950/20 p-2.5 text-center">
+                    <div className="text-[10px] font-bold uppercase text-emerald-700 dark:text-emerald-400">Présents</div>
+                    <div className="text-lg font-black text-emerald-700 dark:text-emerald-300">{activity.checked_in_count}</div>
+                  </div>
+                  <div className="rounded-xl border border-amber-200 dark:border-amber-900/50 bg-amber-50/70 dark:bg-amber-950/20 p-2.5 text-center">
+                    <div className="text-[10px] font-bold uppercase text-amber-700 dark:text-amber-400">Absents</div>
+                    <div className="text-lg font-black text-amber-700 dark:text-amber-300">{activity.absent_count ?? 0}</div>
+                  </div>
+                  <div className="rounded-xl border border-sky-200 dark:border-sky-900/50 bg-sky-50/70 dark:bg-sky-950/20 p-2.5 text-center">
+                    <div className="text-[10px] font-bold uppercase text-sky-700 dark:text-sky-400">Taux Présence</div>
+                    <div className="text-lg font-black text-sky-700 dark:text-sky-300">{activity.attendance_rate_pct ?? 0}%</div>
+                  </div>
+                </div>
+
+                {/* Individual QR Ticket Scanner (§4.2.B) */}
+                <form
+                  onSubmit={handleScanTicket}
+                  className="flex flex-wrap items-center gap-2 p-2.5 rounded-xl bg-indigo-50/80 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-900"
+                >
+                  <Ticket className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
+                  <input
+                    value={ticketScanCode}
+                    onChange={(e) => setTicketScanCode(e.target.value)}
+                    placeholder="Scanner / saisir un QR Billet individuel (ex: TKT-A1B2C3D4)..."
+                    className="flex-1 min-w-[180px] rounded-lg border border-indigo-200 dark:border-indigo-800 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-mono uppercase"
+                  />
+                  <button
+                    type="submit"
+                    disabled={scanningTicket || !ticketScanCode.trim()}
+                    className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold disabled:opacity-50"
+                  >
+                    {scanningTicket ? 'Validation...' : 'Valider Billet QR'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowCameraScanner(true)}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#0c2340] hover:bg-[#16365f] text-amber-300 text-xs font-extrabold"
+                    title="Ouvrir la caméra du téléphone/PC pour scanner les QR Billets"
+                  >
+                    <Camera className="w-3.5 h-3.5" /> Caméra
+                  </button>
+                </form>
+
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h4 className="font-bold text-xs uppercase text-slate-600 dark:text-slate-300">
                     Participants Pointés par QR ({activity.attendees.length})
@@ -1994,13 +2233,32 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, mode = 'age
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-2.5 pt-2 border-t border-emerald-200/70 dark:border-emerald-900/50">
-                  <button
-                    type="button"
-                    onClick={() => void openAuthPdf(`${apiPrefix}/${activity.id}/post-report-pdf`, 'Rapport Post-Evenement')}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0c2340] hover:bg-[#163366] text-amber-300 text-xs font-extrabold transition"
-                  >
-                    <Download className="w-3.5 h-3.5" /> Télécharger Rapport Post-Événement (PDF)
-                  </button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => void openAuthPdf(`${apiPrefix}/${activity.id}/post-report-pdf`, 'Rapport Post-Evenement')}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0c2340] hover:bg-[#163366] text-amber-300 text-xs font-extrabold transition"
+                    >
+                      <Download className="w-3.5 h-3.5" /> Rapport PDF
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleDownloadWordReport()}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold transition"
+                      title="Exporter le Rapport Post-Événement au format Word éditable (.doc)"
+                    >
+                      <FileText className="w-3.5 h-3.5" /> Rapport Word (.doc)
+                    </button>
+                    <button
+                      type="button"
+                      disabled={sendingSurvey}
+                      onClick={() => void handleSendSatisfactionSurvey()}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-[#0c2340] text-xs font-extrabold transition disabled:opacity-50"
+                      title="Envoyer le questionnaire de satisfaction 5★ par e-mail aux participants"
+                    >
+                      <Mail className="w-3.5 h-3.5" /> {sendingSurvey ? 'Envoi...' : 'Questionnaire Satisfaction'}
+                    </button>
+                  </div>
                   <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
@@ -2020,6 +2278,64 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, mode = 'age
                     </button>
                   </div>
                 </div>
+              </div>
+
+              {/* Assistant IA Communication & Synthèse (Cahier des Charges §7.5) */}
+              <div className="rounded-2xl border border-indigo-200 dark:border-indigo-900/60 bg-gradient-to-br from-indigo-50/70 to-white dark:from-indigo-950/30 dark:to-slate-900 p-4 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div className="text-xs font-extrabold uppercase tracking-wider text-indigo-900 dark:text-indigo-300 flex items-center gap-1.5">
+                      <Sparkles className="w-4 h-4 text-amber-500" /> Assistant IA — Communication &amp; Synthèse (§7.5)
+                    </div>
+                    <p className="text-[11px] text-slate-500 mt-0.5">
+                      Générez en 1 clic un communiqué de presse, une synthèse de rapport, une analyse des feedbacks ou un post réseaux sociaux.
+                    </p>
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {[
+                    { id: 'press_release' as const, label: '📰 Communiqué de Presse' },
+                    { id: 'report_summary' as const, label: '📋 Synthèse Rapport' },
+                    { id: 'feedback_synthesis' as const, label: '⭐ Synthèse Feedbacks' },
+                    { id: 'social_post' as const, label: '📱 Post LinkedIn / Insta' },
+                  ].map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      disabled={aiLoading}
+                      onClick={() => void handleAiGenerate(opt.id)}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-bold transition disabled:opacity-50 ${
+                        aiMode === opt.id && aiOutput
+                          ? 'bg-indigo-600 text-white shadow-xs'
+                          : 'bg-white dark:bg-slate-800 border border-indigo-200 dark:border-indigo-800 text-indigo-900 dark:text-indigo-200 hover:bg-indigo-50'
+                      }`}
+                    >
+                      {aiLoading && aiMode === opt.id ? 'Génération...' : opt.label}
+                    </button>
+                  ))}
+                </div>
+                {aiOutput && (
+                  <div className="space-y-2">
+                    <textarea
+                      rows={6}
+                      value={aiOutput}
+                      onChange={(e) => setAiOutput(e.target.value)}
+                      className="w-full rounded-xl border border-indigo-200 dark:border-indigo-800 bg-white dark:bg-slate-950 p-3 text-xs leading-relaxed"
+                    />
+                    <div className="flex justify-end">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          void navigator.clipboard.writeText(aiOutput);
+                          toast.success('Texte copié dans le presse-papiers !');
+                        }}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0c2340] text-amber-300 text-xs font-bold"
+                      >
+                        <Copy className="w-3.5 h-3.5" /> Copier le texte
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* Decision & Validation Audit Timeline (Cahier des Charges §3.5) */}
@@ -2125,6 +2441,12 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, mode = 'age
             </div>
           </div>
         </div>
+      )}
+      {showCameraScanner && (
+        <QrCameraScannerModal
+          onScan={handleScanTicketCode}
+          onClose={() => setShowCameraScanner(false)}
+        />
       )}
     </div>
   );

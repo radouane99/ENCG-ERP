@@ -22,11 +22,14 @@ import { ClubAnnualProgramsTab } from '../components/clubs/ClubAnnualProgramsTab
 type HubTab = 'ranking' | 'governance' | 'identity' | 'activities' | 'annual_programs' | 'archives' | 'calendar' | 'budgets' | 'growth' | 'messages' | 'equipment';
 
 const STATUS_BADGE: Record<ClubActivity['status'], { label: string; cls: string }> = {
+  draft: { label: 'Brouillon', cls: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300' },
   pending: { label: 'En attente', cls: 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200' },
+  under_review: { label: 'En cours d’examen', cls: 'bg-indigo-100 text-indigo-800 dark:bg-indigo-900/40 dark:text-indigo-200' },
   changes_requested: { label: 'Complément demandé', cls: 'bg-orange-100 text-orange-800 dark:bg-orange-900/40 dark:text-orange-200' },
   approved: { label: 'Approuvée', cls: 'bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-200' },
   completed: { label: 'Réalisée', cls: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200' },
   rejected: { label: 'Refusée', cls: 'bg-rose-100 text-rose-800 dark:bg-rose-900/40 dark:text-rose-200' },
+  cancelled: { label: 'Annulée', cls: 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-400' },
 };
 
 const POSTER_BADGE: Record<ClubActivity['poster_status'], { label: string; cls: string }> = {
@@ -39,6 +42,7 @@ const POSTER_BADGE: Record<ClubActivity['poster_status'], { label: string; cls: 
 export const AdminClubCommunicationHubPage: React.FC<{ initialTab?: HubTab }> = ({ initialTab = 'activities' }) => {
   const [data, setData] = useState<HubOverview | null>(null);
   const [loading, setLoading] = useState(true);
+  const [lastSyncAt, setLastSyncAt] = useState<string>('');
   const [activeTab, setActiveTab] = useState<HubTab>(initialTab);
   const [showExportsMenu, setShowExportsMenu] = useState(false);
   const [statusFilter, setStatusFilter] = useState<string>('all');
@@ -70,6 +74,7 @@ export const AdminClubCommunicationHubPage: React.FC<{ initialTab?: HubTab }> = 
       const res = await api.get(`/clubs/communication/overview${qs}`);
       const payload = res.data?.data as HubOverview;
       setData(payload);
+      setLastSyncAt(new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
       if (payload?.clubs?.length) {
         setActForm((f) => (f.club_id === 0 ? { ...f, club_id: payload.clubs[0].id } : f));
       }
@@ -87,13 +92,15 @@ export const AdminClubCommunicationHubPage: React.FC<{ initialTab?: HubTab }> = 
       void loadOverview();
     };
     window.addEventListener('encg:club-realtime-update', onRealtime);
+    window.addEventListener('focus', onRealtime);
     const interval = window.setInterval(() => {
       if (document.visibilityState === 'visible') {
         void loadOverview();
       }
-    }, 12000);
+    }, 6000);
     return () => {
       window.removeEventListener('encg:club-realtime-update', onRealtime);
+      window.removeEventListener('focus', onRealtime);
       window.clearInterval(interval);
     };
   }, [loadOverview]);
@@ -279,9 +286,20 @@ export const AdminClubCommunicationHubPage: React.FC<{ initialTab?: HubTab }> = 
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" /> En direct
               </span>
             </div>
-            <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight">
-              Gestion des Clubs &amp; Événements
-            </h1>
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight">
+                Gestion des Clubs &amp; Événements
+              </h1>
+              <button
+                type="button"
+                onClick={() => void loadOverview()}
+                title="Synchronisation temps réel active — cliquez pour actualiser immédiatement"
+                className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 text-[10px] font-bold transition cursor-pointer"
+              >
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                Temps réel{lastSyncAt ? ` · ${lastSyncAt}` : ''}
+              </button>
+            </div>
             <p className="text-xs text-slate-300">
               Validez les activités et affiches, suivez les programmes annuels et consultez les archives par club.
             </p>

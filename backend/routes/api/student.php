@@ -132,7 +132,12 @@ $studentPortalRoutes = function () {
         Route::post('/my-club/passation-request', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'studentMyClubSubmitPassation']);
         Route::post('/my-club/annual-program', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'studentMyClubSubmitAnnualProgram']);
         Route::get('/my-club/activities/{activityId}/post-report-pdf', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'studentMyClubPostEventReportPdf']);
+        Route::get('/my-club/activities/{activityId}/post-report-word', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'studentMyClubPostEventReportWord']);
+        Route::get('/my-club/activities/{activityId}/technical-sheet-pdf', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'studentMyClubTechnicalSheetPdf']);
         Route::get('/my-club/activities/{activityId}/qr-poster-pdf', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'studentMyClubQrPosterPdf']);
+        Route::post('/my-club/activities/{activityId}/scan-ticket', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'studentMyClubScanTicket']);
+        Route::post('/my-club/activities/{activityId}/ai-generate', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'studentMyClubAiGenerate']);
+        Route::post('/my-club/activities/{activityId}/send-survey-email', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'studentMyClubSendSurveyEmail']);
         Route::post('/my-club/activities/{activityId}/duplicate', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'studentMyClubDuplicateActivity']);
         Route::post('/my-club/stamp', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'studentMyClubUploadStamp'])->middleware('throttle:uploads');
         Route::put('/my-club/certificate-theme', [\App\Http\Controllers\Api\ClubCommunicationController::class, 'studentMyClubUpdateCertTheme']);

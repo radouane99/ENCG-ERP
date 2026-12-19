@@ -18,6 +18,8 @@ export default function App() {
     window.location.pathname.startsWith('/auth') ||
     window.location.pathname.startsWith('/verifier-certificat') ||
     window.location.pathname.startsWith('/evenement/presence') ||
+    window.location.pathname.startsWith('/evenement/accueil') ||
+    window.location.pathname.startsWith('/evenements') ||
     window.location.pathname.startsWith('/clubs-encg')
   )
 

@@ -115,6 +115,8 @@ const DocumentCenter = lazy(() => import('@features/documents/pages/DocumentCent
 const PublicDocumentVerification = lazy(() => import('@features/documents/pages/PublicDocumentVerification'))
 const PublicConventionAcceptancePage = lazy(() => import('@features/internships/ui/pages/PublicConventionAcceptancePage'))
 const PublicClubEventCheckinPage = lazy(() => import('@features/public/pages/PublicClubEventCheckinPage'))
+const PublicClubHostScannerPage = lazy(() => import('@features/public/pages/PublicClubHostScannerPage'))
+const PublicEventsAgendaPage = lazy(() => import('@features/public/pages/PublicEventsAgendaPage'))
 const PublicClubCertificateVerifyPage = lazy(() => import('@features/public/pages/PublicClubCertificateVerifyPage'))
 const PublicClubsShowcasePage = lazy(() => import('@features/public/pages/PublicClubsShowcasePage'))
 const PublicClubMessageReplyPage = lazy(() => import('@features/public/pages/PublicClubMessageReplyPage'))
@@ -287,6 +289,8 @@ export default function RootRouter() {
         {/* Public Landing Page */}
         <Route path="/" element={<LandingPage />} />
         <Route path="/evenement/presence/:token" element={<PublicClubEventCheckinPage />} />
+        <Route path="/evenement/accueil/:hostToken" element={<PublicClubHostScannerPage />} />
+        <Route path="/evenements" element={<PublicEventsAgendaPage />} />
         <Route path="/verifier-certificat" element={<PublicClubCertificateVerifyPage />} />
         <Route path="/verifier-certificat/:ref" element={<PublicClubCertificateVerifyPage />} />
         <Route path="/clubs-encg" element={<PublicClubsShowcasePage />} />

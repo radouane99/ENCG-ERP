@@ -1360,7 +1360,12 @@ Route::middleware(['auth:sanctum', 'institution.context', 'role:communication-cl
     Route::post('clubs/communication/passation-requests/{passationId}/review', [ClubCommunicationController::class, 'reviewPassationRequest']);
     Route::post('clubs/communication/annual-programs/{programId}/review', [ClubCommunicationController::class, 'reviewAnnualProgram']);
     Route::get('clubs/communication/activities/{activityId}/post-report-pdf', [ClubCommunicationController::class, 'downloadPostEventReportPdf']);
+    Route::get('clubs/communication/activities/{activityId}/post-report-word', [ClubCommunicationController::class, 'downloadPostEventReportWord']);
+    Route::get('clubs/communication/activities/{activityId}/technical-sheet-pdf', [ClubCommunicationController::class, 'downloadTechnicalSheetPdf']);
     Route::get('clubs/communication/activities/{activityId}/qr-poster-pdf', [ClubCommunicationController::class, 'downloadQrPosterPdf']);
+    Route::post('clubs/communication/activities/{activityId}/scan-ticket', [ClubCommunicationController::class, 'scanIndividualTicket']);
+    Route::post('clubs/communication/activities/{activityId}/ai-generate', [ClubCommunicationController::class, 'aiGenerateCommunication']);
+    Route::post('clubs/communication/activities/{activityId}/send-survey-email', [ClubCommunicationController::class, 'sendSatisfactionSurveyEmail']);
     Route::post('clubs/communication/activities/{activityId}/duplicate', [ClubCommunicationController::class, 'duplicateActivity']);
     Route::patch('clubs/communication/clubs/{clubId}/president', [ClubCommunicationController::class, 'assignClubPresident'])->whereNumber('clubId');
     Route::patch('clubs/communication/clubs/{clubId}/profile', [ClubCommunicationController::class, 'updateClubProfile'])->whereNumber('clubId');
@@ -1448,7 +1453,12 @@ Route::middleware('throttle:30,1')->group(function () {
     Route::get('public/campus-tv', [ClubCommunicationController::class, 'publicTvDisplay']);
     Route::get('public/club-messages/{token}', [ClubCommunicationController::class, 'publicThreadInfo']);
     Route::post('public/club-messages/{token}/reply', [ClubCommunicationController::class, 'publicThreadReply']);
+    Route::get('public/events', [ClubCommunicationController::class, 'publicEventsAgenda']);
+    Route::get('public/club-host/{hostToken}', [ClubCommunicationController::class, 'publicHostEventInfo']);
+    Route::post('public/club-host/{hostToken}/scan', [ClubCommunicationController::class, 'publicHostScanTicket']);
+    Route::post('public/club-host/{hostToken}/manual-checkin', [ClubCommunicationController::class, 'publicHostManualCheckin']);
     Route::get('public/club-events/{token}', [ClubCommunicationController::class, 'publicEventInfo']);
+    Route::post('public/club-events/{token}/register', [ClubCommunicationController::class, 'publicEventRegister']);
     Route::post('public/club-events/{token}/checkin', [ClubCommunicationController::class, 'publicEventCheckin']);
     Route::post('public/club-events/{token}/feedback', [ClubCommunicationController::class, 'publicEventFeedback']);
     Route::get('public/club-events/{token}/certificate-pdf', [ClubCommunicationController::class, 'publicCertificatePdf']);

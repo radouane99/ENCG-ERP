@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { Award, Building2, Calendar, CheckCircle2, MapPin, ShieldCheck, Star, Users } from 'lucide-react';
+import { Award, Building2, Calendar, CheckCircle2, MapPin, QrCode, ShieldCheck, Star, Ticket, Users } from 'lucide-react';
 import api from '@shared/lib/api';
 
 interface PublicEventInfo {
   id: string;
   title: string;
+  theme?: string;
+  description?: string;
   type: string;
   event_date: string;
   start_time: string;
@@ -16,7 +18,20 @@ interface PublicEventInfo {
   club_slogan: string;
   club_logo_url: string | null;
   checked_in_count: number;
+  registrations_count?: number;
+  max_capacity?: number | null;
+  spots_remaining?: number | null;
+  registration_deadline?: string | null;
+  registration_closed?: boolean;
+  registration_closed_reason?: string | null;
   is_open: boolean;
+}
+
+interface RegisteredTicket {
+  ticket_code: string;
+  full_name: string;
+  email: string;
+  qr_data_uri: string;
 }
 
 export const PublicClubEventCheckinPage: React.FC = () => {
@@ -25,6 +40,8 @@ export const PublicClubEventCheckinPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [mode, setMode] = useState<'checkin' | 'register'>('register');
+  const [registeredTicket, setRegisteredTicket] = useState<RegisteredTicket | null>(null);
   const [checkedInRef, setCheckedInRef] = useState<string | null>(null);
   const [checkedInName, setCheckedInName] = useState('');
   const [rating, setRating] = useState(5);
@@ -35,8 +52,11 @@ export const PublicClubEventCheckinPage: React.FC = () => {
     full_name: '',
     cne_or_cin: '',
     email: '',
+    phone: '',
+    institution_or_org: 'ENCG Fès',
     filiere_or_org: '',
     attendee_type: 'student' as 'student' | 'external',
+    participant_status: 'student' as 'student' | 'professor' | 'researcher' | 'professional' | 'partner' | 'other',
   });
 
   useEffect(() => {
@@ -54,13 +74,35 @@ export const PublicClubEventCheckinPage: React.FC = () => {
     setSubmitting(true);
     setError(null);
     try {
-      const res = await api.post(`/public/club-events/${token}/checkin`, form);
-      const ref = res.data?.data?.ref;
-      setCheckedInRef(ref);
-      setCheckedInName(res.data?.data?.full_name || form.full_name);
+      if (mode === 'register') {
+        const res = await api.post(`/public/club-events/${token}/register`, {
+          full_name: form.full_name,
+          cne_or_cin: form.cne_or_cin,
+          institution_or_org: form.institution_or_org,
+          participant_status: form.participant_status,
+          filiere_or_dept: form.filiere_or_org,
+          email: form.email,
+          phone: form.phone,
+          consent_loi_09_08: true,
+        });
+        const d = res.data?.data;
+        if (d?.ticket_code) {
+          setRegisteredTicket({
+            ticket_code: d.ticket_code,
+            full_name: d.full_name || form.full_name,
+            email: d.email || form.email,
+            qr_data_uri: d.qr_data_uri || '',
+          });
+        }
+      } else {
+        const res = await api.post(`/public/club-events/${token}/checkin`, form);
+        const ref = res.data?.data?.ref;
+        setCheckedInRef(ref);
+        setCheckedInName(res.data?.data?.full_name || form.full_name);
+      }
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
-      setError(msg || 'Impossible d’enregistrer votre présence. Vérifiez vos informations.');
+      setError(msg || 'Impossible de finaliser votre demande. Vérifiez vos informations.');
     } finally {
       setSubmitting(false);
     }
@@ -114,7 +156,45 @@ export const PublicClubEventCheckinPage: React.FC = () => {
         </div>
 
         <div className="p-6">
-          {checkedInRef ? (
+          {registeredTicket ? (
+            <div className="text-center space-y-4 py-2">
+              <div className="w-14 h-14 rounded-full bg-emerald-100 text-emerald-600 mx-auto flex items-center justify-center">
+                <Ticket className="w-7 h-7" />
+              </div>
+              <div>
+                <h2 className="text-lg font-extrabold text-slate-900 dark:text-white">
+                  Pré-inscription confirmée, {registeredTicket.full_name} !
+                </h2>
+                <p className="text-xs text-slate-500 mt-1">
+                  Présentez ce <strong>QR Code individuel</strong> à l’entrée. Une copie a été envoyée à <strong>{registeredTicket.email}</strong>.
+                </p>
+              </div>
+              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border-2 border-dashed border-slate-300 dark:border-slate-700 inline-block">
+                {registeredTicket.qr_data_uri && (
+                  <img
+                    src={registeredTicket.qr_data_uri}
+                    alt={registeredTicket.ticket_code}
+                    className="w-44 h-44 mx-auto rounded-lg bg-white p-2 shadow-sm"
+                  />
+                )}
+                <div className="mt-2 font-mono text-sm font-black tracking-wider text-[#0c2340] dark:text-amber-300">
+                  {registeredTicket.ticket_code}
+                </div>
+              </div>
+              <div className="flex flex-wrap justify-center gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRegisteredTicket(null);
+                    setMode('checkin');
+                  }}
+                  className="px-4 py-2 rounded-xl bg-[#0c2340] text-white text-xs font-bold hover:bg-[#16365f]"
+                >
+                  Déjà sur place ? Faire le pointage immédiat
+                </button>
+              </div>
+            </div>
+          ) : checkedInRef ? (
             <div className="text-center space-y-4 py-3">
               <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 mx-auto flex items-center justify-center">
                 <CheckCircle2 className="w-9 h-9" />
@@ -197,34 +277,91 @@ export const PublicClubEventCheckinPage: React.FC = () => {
             </div>
           ) : eventInfo && eventInfo.is_open ? (
             <form onSubmit={handleSubmit} className="space-y-3.5">
+              {/* Double QR Mode Switcher (§4.1 & §4.2) */}
+              <div className="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-slate-100 dark:bg-slate-800">
+                <button
+                  type="button"
+                  onClick={() => { setMode('register'); setError(null); }}
+                  className={`inline-flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-extrabold transition ${
+                    mode === 'register'
+                      ? 'bg-white dark:bg-slate-900 text-[#0c2340] dark:text-white shadow-sm'
+                      : 'text-slate-500 hover:text-slate-700'
+                  }`}
+                >
+                  <Ticket className="w-3.5 h-3.5" /> Pré-inscription (QR Billet)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setMode('checkin'); setError(null); }}
+                  className={`inline-flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-extrabold transition ${
+                    mode === 'checkin'
+                      ? 'bg-white dark:bg-slate-900 text-[#0c2340] dark:text-white shadow-sm'
+                      : 'text-slate-500 hover:text-slate-700'
+                  }`}
+                >
+                  <QrCode className="w-3.5 h-3.5" /> Pointage Jour J
+                </button>
+              </div>
+
+              {mode === 'register' && eventInfo.max_capacity && (
+                <div className="flex items-center justify-between text-[11px] px-3 py-2 rounded-xl bg-blue-50 dark:bg-blue-950/30 text-blue-800 dark:text-blue-200 font-semibold">
+                  <span>Inscrits : {eventInfo.registrations_count ?? 0} / {eventInfo.max_capacity}</span>
+                  <span>{eventInfo.spots_remaining ?? 0} place(s) restante(s)</span>
+                </div>
+              )}
+
+              {mode === 'register' && eventInfo.registration_closed && (
+                <div className="p-3 rounded-xl bg-amber-50 text-amber-800 text-xs font-bold border border-amber-200">
+                  {eventInfo.registration_closed_reason || 'Les pré-inscriptions sont clôturées pour cet événement.'}
+                </div>
+              )}
+
               {error && (
                 <div className="p-3 rounded-xl bg-rose-50 text-rose-700 text-xs font-semibold">{error}</div>
               )}
 
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setForm({ ...form, attendee_type: 'student' })}
-                  className={`py-2 rounded-xl text-xs font-bold border transition ${
-                    form.attendee_type === 'student'
-                      ? 'bg-[#0c2340] text-white border-[#0c2340]'
-                      : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
-                  }`}
-                >
-                  Étudiant ENCG Fès
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setForm({ ...form, attendee_type: 'external' })}
-                  className={`py-2 rounded-xl text-xs font-bold border transition ${
-                    form.attendee_type === 'external'
-                      ? 'bg-[#0c2340] text-white border-[#0c2340]'
-                      : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
-                  }`}
-                >
-                  Invité Externe
-                </button>
-              </div>
+              {mode === 'register' ? (
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Statut / Catégorie *</label>
+                  <select
+                    value={form.participant_status}
+                    onChange={(e) => setForm({ ...form, participant_status: e.target.value as typeof form.participant_status })}
+                    className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2.5 text-sm"
+                  >
+                    <option value="student">Étudiant</option>
+                    <option value="professor">Enseignant</option>
+                    <option value="researcher">Chercheur / Doctorant</option>
+                    <option value="professional">Professionnel / Entreprise</option>
+                    <option value="partner">Partenaire Institutionnel</option>
+                    <option value="other">Autre / Grand public</option>
+                  </select>
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setForm({ ...form, attendee_type: 'student' })}
+                    className={`py-2 rounded-xl text-xs font-bold border transition ${
+                      form.attendee_type === 'student'
+                        ? 'bg-[#0c2340] text-white border-[#0c2340]'
+                        : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
+                    }`}
+                  >
+                    Étudiant ENCG Fès
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setForm({ ...form, attendee_type: 'external' })}
+                    className={`py-2 rounded-xl text-xs font-bold border transition ${
+                      form.attendee_type === 'external'
+                        ? 'bg-[#0c2340] text-white border-[#0c2340]'
+                        : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
+                    }`}
+                  >
+                    Invité Externe
+                  </button>
+                </div>
+              )}
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Nom &amp; Prénom *</label>
@@ -237,12 +374,27 @@ export const PublicClubEventCheckinPage: React.FC = () => {
                 />
               </div>
 
+              {mode === 'register' && (
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Établissement / Organisme *</label>
+                  <input
+                    required
+                    value={form.institution_or_org}
+                    onChange={(e) => setForm({ ...form, institution_or_org: e.target.value })}
+                    placeholder="Ex: ENCG Fès / USMBA / Entreprise..."
+                    className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2.5 text-sm"
+                  />
+                </div>
+              )}
+
               <div>
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  {form.attendee_type === 'student' ? 'Code Massar / CNE ou C.I.N *' : 'C.I.N *'}
+                  {mode === 'register'
+                    ? 'CNE / Code Massar ou C.I.N (optionnel)'
+                    : form.attendee_type === 'student' ? 'Code Massar / CNE ou C.I.N *' : 'C.I.N *'}
                 </label>
                 <input
-                  required
+                  required={mode === 'checkin'}
                   value={form.cne_or_cin}
                   onChange={(e) => setForm({ ...form, cne_or_cin: e.target.value })}
                   placeholder={form.attendee_type === 'student' ? 'Ex: N134567890' : 'Ex: CD123456'}
@@ -252,25 +404,41 @@ export const PublicClubEventCheckinPage: React.FC = () => {
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  {form.attendee_type === 'student' ? 'Filière / Niveau' : 'Organisme / Entreprise'}
+                  {mode === 'register' ? 'Filière / Département' : form.attendee_type === 'student' ? 'Filière / Niveau' : 'Organisme / Entreprise'}
                 </label>
                 <input
                   value={form.filiere_or_org}
                   onChange={(e) => setForm({ ...form, filiere_or_org: e.target.value })}
-                  placeholder={form.attendee_type === 'student' ? 'Ex: S6 — Gestion Financière et Comptable' : 'Ex: USMBA / Entreprise...'}
+                  placeholder="Ex: S6 — Gestion Financière et Comptable"
                   className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2.5 text-sm"
                 />
               </div>
 
-              <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Email (optionnel)</label>
-                <input
-                  type="email"
-                  value={form.email}
-                  onChange={(e) => setForm({ ...form, email: e.target.value })}
-                  placeholder="nom@usmba.ac.ma"
-                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2.5 text-sm"
-                />
+              <div className={mode === 'register' ? 'grid grid-cols-1 sm:grid-cols-2 gap-3' : ''}>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    Email {mode === 'register' ? '* (pour recevoir le QR Billet)' : '(optionnel)'}
+                  </label>
+                  <input
+                    type="email"
+                    required={mode === 'register'}
+                    value={form.email}
+                    onChange={(e) => setForm({ ...form, email: e.target.value })}
+                    placeholder="nom@usmba.ac.ma"
+                    className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2.5 text-sm"
+                  />
+                </div>
+                {mode === 'register' && (
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Téléphone (optionnel)</label>
+                    <input
+                      value={form.phone}
+                      onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                      placeholder="06 XX XX XX XX"
+                      className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2.5 text-sm"
+                    />
+                  </div>
+                )}
               </div>
 
               <label className="flex items-start gap-2.5 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-[11px] text-slate-600 dark:text-slate-300 cursor-pointer">
@@ -282,10 +450,14 @@ export const PublicClubEventCheckinPage: React.FC = () => {
 
               <button
                 type="submit"
-                disabled={submitting}
+                disabled={submitting || (mode === 'register' && !!eventInfo.registration_closed)}
                 className="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold shadow-md transition disabled:opacity-50"
               >
-                {submitting ? 'Validation en cours...' : 'Valider ma Présence & Obtenir mon Attestation'}
+                {submitting
+                  ? 'Traitement en cours...'
+                  : mode === 'register'
+                    ? 'Confirmer ma Pré-inscription & Recevoir mon QR Billet'
+                    : 'Valider ma Présence & Obtenir mon Attestation'}
               </button>
 
               <div className="flex items-center justify-center gap-1.5 text-[11px] text-slate-400 pt-1">
