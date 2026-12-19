@@ -176,7 +176,7 @@ export const StudentMyClubBureauPage: React.FC = () => {
     sponsors: '',
   });
 
-  const loadMyClub = useCallback(async () => {
+  const loadMyClub = useCallback(async (silent = false) => {
     try {
       const res = await api.get('/student/clubs/my-club');
       const payload = res.data?.data as MyClubPayload;
@@ -195,24 +195,26 @@ export const StudentMyClubBureauPage: React.FC = () => {
         });
       }
     } catch {
-      toast.error('Impossible de charger votre Espace Bureau de Club.');
+      if (!silent) {
+        toast.error('Impossible de charger votre Espace Bureau de Club.', { id: 'my-club-load-err' });
+      }
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    void loadMyClub();
+    void loadMyClub(false);
     const onRealtime = () => {
-      void loadMyClub();
+      void loadMyClub(true);
     };
     window.addEventListener('encg:club-realtime-update', onRealtime);
     window.addEventListener('focus', onRealtime);
     const interval = window.setInterval(() => {
       if (document.visibilityState === 'visible') {
-        void loadMyClub();
+        void loadMyClub(true);
       }
-    }, 6000);
+    }, 15000);
     return () => {
       window.removeEventListener('encg:club-realtime-update', onRealtime);
       window.removeEventListener('focus', onRealtime);

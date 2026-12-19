@@ -68,7 +68,7 @@ export const AdminClubCommunicationHubPage: React.FC<{ initialTab?: HubTab }> = 
     sponsors: '',
   });
 
-  const loadOverview = useCallback(async () => {
+  const loadOverview = useCallback(async (silent = false) => {
     try {
       const qs = academicYear && academicYear !== 'all' ? `?academic_year=${encodeURIComponent(academicYear)}` : '';
       const res = await api.get(`/clubs/communication/overview${qs}`);
@@ -80,24 +80,26 @@ export const AdminClubCommunicationHubPage: React.FC<{ initialTab?: HubTab }> = 
       }
     } catch (err: any) {
       if (err?.code === 'ERR_CANCELED' || err?.name === 'CanceledError') return;
-      toast.error('Impossible de charger le Hub Communication & Clubs.', { id: 'club-hub-overview-err' });
+      if (!silent) {
+        toast.error('Impossible de charger le Hub Communication & Clubs.', { id: 'club-hub-overview-err' });
+      }
     } finally {
       setLoading(false);
     }
   }, [academicYear]);
 
   useEffect(() => {
-    void loadOverview();
+    void loadOverview(false);
     const onRealtime = () => {
-      void loadOverview();
+      void loadOverview(true);
     };
     window.addEventListener('encg:club-realtime-update', onRealtime);
     window.addEventListener('focus', onRealtime);
     const interval = window.setInterval(() => {
       if (document.visibilityState === 'visible') {
-        void loadOverview();
+        void loadOverview(true);
       }
-    }, 6000);
+    }, 15000);
     return () => {
       window.removeEventListener('encg:club-realtime-update', onRealtime);
       window.removeEventListener('focus', onRealtime);
