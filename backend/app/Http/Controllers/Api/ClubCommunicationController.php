@@ -4912,6 +4912,7 @@ class ClubCommunicationController extends Controller
             'activity' => $activity,
             'club' => $club,
             'clubLogoBase64' => $this->publicImageToBase64($club['logo_url'] ?? null),
+            'posterBase64' => $this->publicImageToBase64($activity['poster_url'] ?? null),
             'checkinUrl' => $checkinUrl,
             'eventQrBase64' => $this->makeQrDataUri($checkinUrl, 280),
         ])->setPaper('a4', 'portrait');

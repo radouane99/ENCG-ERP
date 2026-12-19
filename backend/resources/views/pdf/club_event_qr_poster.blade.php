@@ -206,18 +206,41 @@
         </tr>
       </table>
 
-      {{-- Main QR & Instructions --}}
+      {{-- Main Visual (Event Poster + QR Code) & Instructions --}}
       <div class="body-area">
-        <table class="qr-card-table">
-          <tr>
-            <td class="qr-card-header">QR Code Officiel &bull; Pointage &amp; Inscription</td>
-          </tr>
-          <tr>
-            <td class="qr-card-body">
-              <img src="{{ $eventQrBase64 }}" alt="QR Code Pointage" width="235" height="235" style="width:235px; height:235px; display:block; margin:0 auto;" />
-            </td>
-          </tr>
-        </table>
+        @if(!empty($posterBase64))
+          <table style="width:100%; border-collapse:separate; border-spacing:12px 0; margin:0 auto 12px;">
+            <tr>
+              <td style="width:52%; vertical-align:middle; text-align:center; background:#F8FAFC; border:2px solid #CBD5E1; border-radius:12px; padding:10px;">
+                <div style="font-size:7.5pt; font-weight:bold; text-transform:uppercase; letter-spacing:0.8px; color:#64748B; margin-bottom:6px;">Affiche Officielle de l'Événement</div>
+                <img src="{{ $posterBase64 }}" alt="Affiche Officielle" style="max-width:245px; max-height:270px; width:auto; height:auto; border-radius:8px; border:1px solid #E2E8F0; display:block; margin:0 auto;" />
+              </td>
+              <td style="width:48%; vertical-align:middle; text-align:center;">
+                <table class="qr-card-table" style="width:235px; margin:0 auto;">
+                  <tr>
+                    <td class="qr-card-header">QR Code Officiel &bull; Pointage</td>
+                  </tr>
+                  <tr>
+                    <td class="qr-card-body" style="padding:12px;">
+                      <img src="{{ $eventQrBase64 }}" alt="QR Code Pointage" width="195" height="195" style="width:195px; height:195px; display:block; margin:0 auto;" />
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+          </table>
+        @else
+          <table class="qr-card-table">
+            <tr>
+              <td class="qr-card-header">QR Code Officiel &bull; Pointage &amp; Inscription</td>
+            </tr>
+            <tr>
+              <td class="qr-card-body">
+                <img src="{{ $eventQrBase64 }}" alt="QR Code Pointage" width="235" height="235" style="width:235px; height:235px; display:block; margin:0 auto;" />
+              </td>
+            </tr>
+          </table>
+        @endif
 
         <div class="cta-title">Scannez à l'entrée avec votre téléphone</div>
         <div class="cta-sub">
