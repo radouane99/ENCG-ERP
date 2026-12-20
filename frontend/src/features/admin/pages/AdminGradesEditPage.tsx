@@ -1,5 +1,6 @@
 import { useMemo, useState, FormEvent, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { parsePastedGrades } from '@features/exams/model/gradePasteParser';
 import {
   ArrowLeft,
   Save,
@@ -45,7 +46,7 @@ export default function AdminGradesEditPage() {
   const [viewAllGroups, setViewAllGroups] = useState(!currentGroupId || currentGroupId === 'null' || currentGroupId === 'all');
   const [showAuditLogsDrawer, setShowAuditLogsDrawer] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
-  const [filterMode, setFilterMode] = useState<'all' | 'pending' | 'graded' | 'absent'>('all');
+  const [filterMode, setFilterMode] = useState<'all' | 'pending' | 'graded' | 'absent' | 'failing'>('all');
 
   const [showModalityModal, setShowModalityModal] = useState(false);
   const [modalityAssessments, setModalityAssessments] = useState<{
@@ -150,6 +151,7 @@ export default function AdminGradesEditPage() {
     let absentCount = 0;
     let sumGrades = 0;
     let passedCount = 0;
+    let failingCount = 0;
 
     studentsData.forEach((student: any) => {
       const g = grades[student.student_id];
@@ -160,6 +162,7 @@ export default function AdminGradesEditPage() {
         filledCount++;
         sumGrades += num;
         if (num >= 10) passedCount++;
+        else failingCount++;
       }
     });
 
@@ -167,7 +170,7 @@ export default function AdminGradesEditPage() {
     const passRate = filledCount > 0 ? Math.round((passedCount / filledCount) * 100) : 0;
     const progressPercent = studentsData.length > 0 ? Math.round(((filledCount + absentCount) / studentsData.length) * 100) : 0;
 
-    return { filledCount, absentCount, avg, passRate, progressPercent };
+    return { filledCount, absentCount, failingCount, avg, passRate, progressPercent };
   }, [studentsData, grades]);
 
   // Filtered Students List
@@ -189,6 +192,7 @@ export default function AdminGradesEditPage() {
       if (filterMode === 'absent') return g?.absent;
       if (filterMode === 'pending') return !g?.absent && (!g?.value || g.value.trim() === '');
       if (filterMode === 'graded') return !g?.absent && g?.value && g.value.trim() !== '';
+      if (filterMode === 'failing') return !g?.absent && g?.value && g.value.trim() !== '' && !isNaN(Number(g.value)) && Number(g.value) < 10;
 
       return true;
     });
@@ -218,16 +222,64 @@ export default function AdminGradesEditPage() {
     });
   };
 
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>, index: number) => {
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>, index: number, studentId?: number) => {
+    if (e.altKey && e.key.toLowerCase() === 'a' && studentId) {
+      e.preventDefault();
+      handleInputChange(studentId, 'absent', !(grades[studentId]?.absent ?? false));
+      return;
+    }
     if (e.key === 'Enter' || e.key === 'ArrowDown') {
       e.preventDefault();
-      const nextInput = document.getElementById(`grade-input-${index + 1}`);
-      nextInput?.focus();
+      for (let i = index + 1; i < filteredStudents.length; i++) {
+        const nextInput = document.getElementById(`grade-input-${i}`) as HTMLInputElement | null;
+        if (nextInput && !nextInput.disabled) {
+          nextInput.focus();
+          nextInput.select();
+          break;
+        }
+      }
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
-      const prevInput = document.getElementById(`grade-input-${index - 1}`);
-      prevInput?.focus();
+      for (let i = index - 1; i >= 0; i--) {
+        const prevInput = document.getElementById(`grade-input-${i}`) as HTMLInputElement | null;
+        if (prevInput && !prevInput.disabled) {
+          prevInput.focus();
+          prevInput.select();
+          break;
+        }
+      }
     }
+  };
+
+  const handleExcelPaste = (e: React.ClipboardEvent<HTMLInputElement>, startIndex: number) => {
+    const raw = e.clipboardData.getData('text');
+    if (!raw || (!raw.includes('\n') && !raw.includes('\t'))) {
+      return; // Let normal single-cell paste work natively
+    }
+    e.preventDefault();
+    const { entries, skippedCount } = parsePastedGrades(raw);
+    if (entries.length === 0) {
+      toast.error('Aucune note valide (0–20 ou ABS) détectée dans le presse-papiers.');
+      return;
+    }
+    let applied = 0;
+    setGrades((prev) => {
+      const next = { ...prev };
+      for (let offset = 0; offset < entries.length; offset++) {
+        const targetStudent = filteredStudents[startIndex + offset];
+        if (!targetStudent) break;
+        if (isExamAssessment && targetStudent.is_fraud) continue;
+        next[targetStudent.student_id] = {
+          value: entries[offset].value,
+          absent: entries[offset].absent,
+        };
+        applied++;
+      }
+      return next;
+    });
+    toast.success(
+      `${applied} note(s) collée(s) depuis Excel${skippedCount > 0 ? ` (${skippedCount} ligne(s) ignorée(s))` : ''}. Pensez à enregistrer.`
+    );
   };
 
   const handleExportExcel = async () => {
@@ -896,6 +948,19 @@ export default function AdminGradesEditPage() {
               >
                 Absents ({statsMetrics.absentCount})
               </button>
+              <button
+                type="button"
+                onClick={() => setFilterMode('failing')}
+                className={cn(
+                  "px-3 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer",
+                  filterMode === 'failing' ? "bg-orange-600 text-white" : "bg-muted text-muted-foreground hover:text-foreground"
+                )}
+              >
+                &lt; 10 ({statsMetrics.failingCount})
+              </button>
+              <span className="hidden xl:inline-flex items-center gap-1.5 ml-2 px-2.5 py-1 rounded-lg bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200/60 dark:border-indigo-900 text-[11px] font-semibold text-[#1a3673] dark:text-indigo-300">
+                Entrée/↓/↑ • Ctrl+V Excel
+              </span>
             </div>
           </div>
 
@@ -1261,7 +1326,9 @@ export default function AdminGradesEditPage() {
                                         placeholder="— / 20"
                                         value={(isExamAssessment && isFraud) ? '0' : gradeValue}
                                         disabled={isAssessmentLocked || (isExamAssessment && isFraud) || isAbsent}
-                                        onKeyDown={(e) => handleKeyDown(e, index)}
+                                        onFocus={(e) => e.currentTarget.select()}
+                                        onKeyDown={(e) => handleKeyDown(e, index, student.student_id)}
+                                        onPaste={(e) => handleExcelPaste(e, index)}
                                         onChange={(e) => handleInputChange(student.student_id, 'value', e.target.value)}
                                         className={cn(
                                           "w-32 py-2 px-3 text-center font-mono font-bold text-sm rounded-xl border transition-all focus:outline-hidden focus:ring-2 focus:ring-[#1a3673]",

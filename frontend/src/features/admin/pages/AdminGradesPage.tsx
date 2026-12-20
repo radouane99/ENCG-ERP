@@ -16,6 +16,8 @@ Edit3,
 CalendarDays,
 ChevronDown,
 Check,
+Search,
+Clock,
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -43,26 +45,44 @@ interface CustomSelectProps {
 
 function CustomSelect({ value, onChange, options, placeholder, icon: Icon, disabled = false }: CustomSelectProps) {
   const [isOpen, setIsOpen] = useState(false)
+  const [query, setQuery] = useState('')
   const dropdownRef = useRef<HTMLDivElement>(null)
+  const searchInputRef = useRef<HTMLInputElement>(null)
 
   const selectedOption = options.find(o => String(o.value) === String(value))
+  const filteredOptions = query.trim()
+    ? options.filter((opt) => {
+        const q = query.trim().toLowerCase()
+        return opt.label.toLowerCase().includes(q) || (opt.code || '').toLowerCase().includes(q)
+      })
+    : options
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
         setIsOpen(false)
+        setQuery('')
       }
     }
     document.addEventListener('mousedown', handleClickOutside)
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [])
 
+  useEffect(() => {
+    if (isOpen && options.length > 5) {
+      setTimeout(() => searchInputRef.current?.focus(), 20)
+    }
+  }, [isOpen, options.length])
+
   return (
     <div className={cn("relative w-full", isOpen && "z-50")} ref={dropdownRef}>
       <button
         type="button"
         disabled={disabled}
-        onClick={() => setIsOpen(!isOpen)}
+        onClick={() => {
+          setIsOpen(!isOpen)
+          if (isOpen) setQuery('')
+        }}
         className={cn(
           "w-full px-4 py-3.5 rounded-2xl border text-xs font-bold transition-all cursor-pointer flex items-center justify-between shadow-xs text-left",
           disabled 
@@ -84,13 +104,28 @@ function CustomSelect({ value, onChange, options, placeholder, icon: Icon, disab
       </button>
 
       {isOpen && !disabled && (
-        <div className="absolute z-50 left-0 right-0 mt-2 bg-card border border-border rounded-2xl shadow-sm p-2 space-y-1 max-h-64 overflow-y-auto animate-in fade-in zoom-in-95 duration-150">
-          {options.length === 0 ? (
+        <div className="absolute z-50 left-0 right-0 mt-2 bg-card border border-border rounded-2xl shadow-lg p-2 space-y-1 max-h-72 overflow-y-auto animate-in fade-in zoom-in-95 duration-150">
+          {options.length > 5 && (
+            <div className="sticky top-0 bg-card pb-1.5 z-10">
+              <div className="relative">
+                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  ref={searchInputRef}
+                  type="text"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Rechercher..."
+                  className="w-full pl-8 pr-3 py-2 rounded-xl border border-border bg-muted/40 text-xs font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-[#1a3673]/20 focus:border-[#1a3673]"
+                />
+              </div>
+            </div>
+          )}
+          {filteredOptions.length === 0 ? (
             <div className="p-3 text-center text-xs text-slate-400 font-bold italic">
               Aucune option disponible
             </div>
           ) : (
-            options.map((opt) => {
+            filteredOptions.map((opt) => {
               const isSelected = String(opt.value) === String(value)
               return (
                 <button
@@ -99,6 +134,7 @@ function CustomSelect({ value, onChange, options, placeholder, icon: Icon, disab
                   onClick={() => {
                     onChange(opt.value)
                     setIsOpen(false)
+                    setQuery('')
                   }}
                   className={cn(
                     "w-full px-3 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center justify-between text-left cursor-pointer",
@@ -126,6 +162,37 @@ function CustomSelect({ value, onChange, options, placeholder, icon: Icon, disab
   )
 }
 
+interface RecentGradeShortcut {
+  url: string
+  moduleName: string
+  filiereName: string
+  semester: string
+  groupName?: string
+  updatedAt: number
+}
+
+const RECENT_GRADES_KEY = 'encg_recent_grade_entries_v1'
+
+function loadRecentGradeShortcuts(): RecentGradeShortcut[] {
+  try {
+    const raw = localStorage.getItem(RECENT_GRADES_KEY)
+    if (!raw) return []
+    const parsed = JSON.parse(raw)
+    return Array.isArray(parsed) ? parsed.slice(0, 4) : []
+  } catch {
+    return []
+  }
+}
+
+function saveRecentGradeShortcut(entry: RecentGradeShortcut) {
+  try {
+    const existing = loadRecentGradeShortcuts().filter((item) => item.url !== entry.url)
+    localStorage.setItem(RECENT_GRADES_KEY, JSON.stringify([entry, ...existing].slice(0, 4)))
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
 export default function AdminGradesPage() {
   const navigate = useNavigate()
   const { i18n } = useTranslation(['admin', 'common'])
@@ -138,6 +205,7 @@ export default function AdminGradesPage() {
 
   const [filiere, setFiliere] = useState('')
   const [semestre, setSemestre] = useState('')
+  const [recentShortcuts] = useState<RecentGradeShortcut[]>(() => loadRecentGradeShortcuts())
   const [groupe, setGroupe] = useState('')
   const [module, setModule] = useState('')
   const [selectedSession, setSelectedSession] = useState<'normale' | 'rattrapage'>('normale')
@@ -226,7 +294,19 @@ export default function AdminGradesPage() {
 
   const handleOpenRegistry = () => {
     if (isFormComplete) {
-      navigate(`/admin/grades/edit?filiere_id=${filiere}&semester=${semestre}&module_id=${module}${groupe ? `&group_id=${groupe}` : ''}`)
+      const targetUrl = `/admin/grades/edit?filiere_id=${filiere}&semester=${semestre}&module_id=${module}${groupe ? `&group_id=${groupe}` : ''}`
+      const selF = filieres.find(f => String(f.id) === String(filiere))
+      const selM = modules.find(m => String(m.id) === String(module))
+      const selG = groups.find(g => String(g.id) === String(groupe))
+      saveRecentGradeShortcut({
+        url: targetUrl,
+        moduleName: selM?.name || `Module #${module}`,
+        filiereName: selF?.code || selF?.name || `Filière #${filiere}`,
+        semester: semestre,
+        groupName: selG?.name || undefined,
+        updatedAt: Date.now(),
+      })
+      navigate(targetUrl)
     }
   }
 
@@ -315,6 +395,39 @@ export default function AdminGradesPage() {
           </div>
         </div>
       </div>
+
+      {/* Quick Resume Shortcuts (1-Click Access) */}
+      {recentShortcuts.length > 0 && (
+        <div className="bg-card border border-border rounded-2xl p-4 shadow-xs">
+          <div className="flex items-center justify-between mb-3">
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+              <Clock className="w-4 h-4 text-[#1a3673] dark:text-indigo-400" />
+              Accès Rapide — Dernières grilles ouvertes
+            </div>
+            <span className="text-[11px] text-muted-foreground font-medium">1 clic pour reprendre la saisie</span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            {recentShortcuts.map((item) => (
+              <button
+                key={item.url}
+                type="button"
+                onClick={() => navigate(item.url)}
+                className="group flex items-center justify-between gap-3 p-3 rounded-xl border border-border bg-muted/30 hover:bg-indigo-50/60 dark:hover:bg-indigo-950/30 hover:border-[#1a3673]/40 transition-all text-left cursor-pointer"
+              >
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-foreground truncate group-hover:text-[#1a3673] dark:group-hover:text-indigo-300">
+                    {item.moduleName}
+                  </p>
+                  <p className="text-[11px] text-muted-foreground truncate mt-0.5">
+                    {item.filiereName} • {item.semester}{item.groupName ? ` • ${item.groupName}` : ''}
+                  </p>
+                </div>
+                <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-[#1a3673] group-hover:translate-x-0.5 transition-all shrink-0" />
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Analytics KPI Row (Admin Only) */}
       {!isTeacherOnly && (
