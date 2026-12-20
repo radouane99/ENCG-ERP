@@ -152,9 +152,9 @@
         $seenNames[$key] = true;
         $securityRows[] = [
           'name' => $g['full_name'] ?? '',
-          'cin' => $g['cin'] ?: 'Invité externe',
-          'org' => $g['organization'] ?: '—',
-          'plate' => $g['vehicle_plate'] ?: 'Piéton',
+          'cin' => ($g['cin'] ?? '') ?: 'Invité externe',
+          'org' => ($g['organization'] ?? '') ?: '—',
+          'plate' => ($g['vehicle_plate'] ?? '') ?: 'Piéton',
         ];
       }
     }
@@ -164,8 +164,8 @@
         $seenNames[$key] = true;
         $securityRows[] = [
           'name' => $sp['name'] ?? '',
-          'cin' => 'Intervenant ('.($sp['role'] ?: 'Conférencier').')',
-          'org' => $sp['organization'] ?: '—',
+          'cin' => 'Intervenant ('.(($sp['role'] ?? '') ?: 'Conférencier').')',
+          'org' => ($sp['organization'] ?? $sp['affiliation'] ?? '') ?: '—',
           'plate' => 'Accès VIP Portail',
         ];
       }

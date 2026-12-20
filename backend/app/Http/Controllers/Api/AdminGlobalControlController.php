@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Services\Security\GeoIpResolver;
 use App\Services\System\DatabaseSnapshotBackupService;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -62,22 +63,34 @@ class AdminGlobalControlController extends Controller
         $session = SiteVisitSession::query()->where('session_key', $validated['session_key'])->first();
 
         if (! $session) {
-            SiteVisitSession::query()->create([
-                'session_key' => $validated['session_key'],
-                'user_id' => $user?->id,
-                'ip_address' => $ip,
-                'country_city' => GeoIpResolver::resolve($ip),
-                'user_agent' => $ua,
-                'browser_os' => $browserOs,
-                'device_type' => $deviceType,
-                'current_path' => Str::limit($validated['path'], 250, ''),
-                'last_page_title' => isset($validated['title']) ? Str::limit($validated['title'], 250, '') : null,
-                'page_views' => 1,
-                'duration_seconds' => 0,
-                'started_at' => $now,
-                'last_seen_at' => $now,
-            ]);
-        } else {
+            try {
+                SiteVisitSession::query()->create([
+                    'session_key' => $validated['session_key'],
+                    'user_id' => $user?->id,
+                    'ip_address' => $ip,
+                    'country_city' => GeoIpResolver::resolve($ip),
+                    'user_agent' => $ua,
+                    'browser_os' => $browserOs,
+                    'device_type' => $deviceType,
+                    'current_path' => Str::limit($validated['path'], 250, ''),
+                    'last_page_title' => isset($validated['title']) ? Str::limit($validated['title'], 250, '') : null,
+                    'page_views' => 1,
+                    'duration_seconds' => 0,
+                    'started_at' => $now,
+                    'last_seen_at' => $now,
+                ]);
+
+                return response()->json(['success' => true]);
+            } catch (QueryException $e) {
+                $sqlState = (string) ($e->errorInfo[0] ?? $e->getCode());
+                if (! in_array($sqlState, ['23505', '23000'], true)) {
+                    throw $e;
+                }
+                $session = SiteVisitSession::query()->where('session_key', $validated['session_key'])->first();
+            }
+        }
+
+        if ($session) {
             $elapsed = max(0, (int) $session->started_at->diffInSeconds($now));
             $isNewView = $request->boolean('is_pageview') || $session->current_path !== $validated['path'];
 

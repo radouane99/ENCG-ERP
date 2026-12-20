@@ -77,12 +77,9 @@ class StudentPortalController extends Controller
     public function getDashboardStats(Request $request): JsonResponse
     {
         $studentId = $this->resolveAuthenticatedStudentId($request);
-        $student = $request->user()?->student;
         $data = $this->portalService->getDashboardStats($studentId);
         if (is_array($data)) {
-            $data['section_students_count'] = $student?->group_id
-                ? Student::where('group_id', $student->group_id)->count()
-                : 0;
+            $data['section_students_count'] = $this->resolveSectionStudentsCount($studentId);
         }
 
         return response()->json([
@@ -97,18 +94,41 @@ class StudentPortalController extends Controller
     public function getSchedule(Request $request): JsonResponse
     {
         $studentId = $this->resolveAuthenticatedStudentId($request);
-        $student = $request->user()?->student;
         $data = $this->portalService->getSchedule($studentId);
         if (is_array($data)) {
-            $data['section_students_count'] = $student?->group_id
-                ? Student::where('group_id', $student->group_id)->count()
-                : 0;
+            $data['section_students_count'] = $this->resolveSectionStudentsCount($studentId);
         }
 
         return response()->json([
             'success' => true,
             'data' => $data,
         ]);
+    }
+
+    private function resolveSectionStudentsCount(int $studentId): int
+    {
+        $groupId = DB::table('student_pathways')
+            ->where('student_id', $studentId)
+            ->where('is_current', true)
+            ->value('group_id')
+            ?: DB::table('student_registrations')
+                ->where('student_id', $studentId)
+                ->orderByDesc('id')
+                ->value('group_id');
+
+        if (! $groupId) {
+            return 0;
+        }
+
+        $pathwayIds = DB::table('student_pathways')
+            ->where('group_id', $groupId)
+            ->where('is_current', true)
+            ->pluck('student_id');
+        $regIds = DB::table('student_registrations')
+            ->where('group_id', $groupId)
+            ->pluck('student_id');
+
+        return $pathwayIds->merge($regIds)->unique()->count();
     }
 
     /**
