@@ -2,6 +2,7 @@
 
 namespace App\Services\Documents;
 
+use DomainException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -14,7 +15,7 @@ class DocumentGenerationService
     {
         $student = DB::table('students')->find($studentId);
         if (! $student) {
-            throw new \Exception('Student not found');
+            throw new DomainException('Étudiant introuvable.');
         }
 
         // Generate a unique cryptographic hash
@@ -30,7 +31,7 @@ class DocumentGenerationService
             ->first();
 
         if (! $docRequest) {
-            throw new \Exception('Document request not found for this student and document type');
+            throw new DomainException('Demande de document introuvable pour cet étudiant et ce type de document.');
         }
 
         $docId = DB::table('generated_documents')->insertGetId([

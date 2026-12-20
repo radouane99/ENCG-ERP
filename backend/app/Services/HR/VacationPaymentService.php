@@ -5,7 +5,7 @@ namespace App\Services\HR;
 use App\Models\VacationContract;
 use App\Models\VacationPayment;
 use App\Models\VacationSession;
-use Exception;
+use DomainException;
 
 class VacationPaymentService
 {
@@ -26,7 +26,7 @@ class VacationPaymentService
             ->get();
 
         if ($sessions->isEmpty()) {
-            throw new Exception('Aucune session validée pour ce mois.');
+            throw new DomainException('Aucune session validée pour ce mois.');
         }
 
         $totalHours = $sessions->sum('hours');

@@ -53,6 +53,7 @@ export function NotificationBell() {
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [filter, setFilter] = useState<'all' | 'unread'>('all');
+  const [categoryFilter, setCategoryFilter] = useState<'all' | 'documents' | 'clubs' | 'academic' | 'alerts'>('all');
   const dropdownRef = useRef<HTMLDivElement>(null);
   const prevUnreadCountRef = useRef<number | null>(null);
   const notificationInFlight = useRef(false);
@@ -197,9 +198,20 @@ export function NotificationBell() {
     }
   };
 
-  const filteredNotifications = filter === 'unread'
-    ? notifications.filter(n => n.read_at === null)
-    : notifications;
+  const matchesCategory = (n: Notification): boolean => {
+    if (categoryFilter === 'all') return true;
+    const raw = `${n.data.category || ''} ${n.data.type || ''} ${n.type || ''} ${n.data.title || ''}`.toLowerCase();
+    if (categoryFilter === 'documents') return /document|attestation|releve|guichet|card|carte/.test(raw);
+    if (categoryFilter === 'clubs') return /club|event|événement|activit/.test(raw);
+    if (categoryFilter === 'academic') return /grade|note|exam|rattrapage|stage|pfe|course|academic|schedule|emploi/.test(raw);
+    if (categoryFilter === 'alerts') return /danger|alert|absence|urgent|warn|reject|refus/.test(raw);
+    return true;
+  };
+
+  const filteredNotifications = notifications.filter((n) => {
+    if (filter === 'unread' && n.read_at !== null) return false;
+    return matchesCategory(n);
+  });
 
   return (
     <div className="relative" ref={dropdownRef}>
@@ -260,6 +272,7 @@ export function NotificationBell() {
                 {t('notifications.all', { count: notifications.length })}
               </button>
               <button
+                type="button"
                 onClick={() => setFilter('unread')}
                 className={cn(
                   "px-2.5 py-1 text-xs rounded-lg font-medium transition-all",
@@ -270,6 +283,33 @@ export function NotificationBell() {
               >
                 {t('notifications.unread', { count: unreadCount })}
               </button>
+            </div>
+
+            {/* Category Quick Filters */}
+            <div className="flex items-center gap-1 mt-2 overflow-x-auto pb-0.5">
+              {(
+                [
+                  { id: 'all', label: 'Toutes' },
+                  { id: 'documents', label: 'Documents' },
+                  { id: 'clubs', label: 'Clubs' },
+                  { id: 'academic', label: 'Académique' },
+                  { id: 'alerts', label: 'Alertes' },
+                ] as const
+              ).map((cat) => (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => setCategoryFilter(cat.id)}
+                  className={cn(
+                    'px-2 py-0.5 text-[11px] rounded-md font-semibold whitespace-nowrap transition-colors cursor-pointer',
+                    categoryFilter === cat.id
+                      ? 'bg-[#1a3673] text-white'
+                      : 'bg-muted/60 text-muted-foreground hover:text-foreground'
+                  )}
+                >
+                  {cat.label}
+                </button>
+              ))}
             </div>
           </div>
 

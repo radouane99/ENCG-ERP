@@ -2,7 +2,7 @@
 
 namespace App\Services\Admissions;
 
-use Exception;
+use DomainException;
 use Illuminate\Support\Facades\DB;
 
 class AdmissionEngine
@@ -15,7 +15,7 @@ class AdmissionEngine
     {
         $campaign = DB::table('admission_campaigns')->find($campaignId);
         if (! $campaign) {
-            throw new Exception("Campagne d'admission introuvable.");
+            throw new DomainException("Campagne d'admission introuvable.");
         }
 
         // Fetch all submitted applications
@@ -27,7 +27,7 @@ class AdmissionEngine
             ->get();
 
         if ($applications->isEmpty()) {
-            throw new Exception('Aucune candidature soumise pour cette campagne.');
+            throw new DomainException('Aucune candidature soumise pour cette campagne.');
         }
 
         $rankedApplications = [];
