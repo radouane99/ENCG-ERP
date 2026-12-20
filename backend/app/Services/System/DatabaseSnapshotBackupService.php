@@ -11,14 +11,20 @@ class DatabaseSnapshotBackupService
 {
     /** @var list<string> */
     private const CRITICAL_TABLES = [
+        'institutions',
         'users',
         'students',
+        'student_pathways',
         'professors',
         'filieres',
         'modules',
         'groups',
         'schedules',
+        'exams',
         'grades',
+        'internships',
+        'soutenances',
+        'clubs',
         'document_requests',
         'blocked_ips',
     ];
