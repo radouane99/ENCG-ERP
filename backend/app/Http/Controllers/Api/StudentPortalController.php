@@ -77,10 +77,17 @@ class StudentPortalController extends Controller
     public function getDashboardStats(Request $request): JsonResponse
     {
         $studentId = $this->resolveAuthenticatedStudentId($request);
+        $student = $request->user()?->student;
+        $data = $this->portalService->getDashboardStats($studentId);
+        if (is_array($data)) {
+            $data['section_students_count'] = $student?->group_id
+                ? Student::where('group_id', $student->group_id)->count()
+                : 0;
+        }
 
         return response()->json([
             'success' => true,
-            'data' => $this->portalService->getDashboardStats($studentId),
+            'data' => $data,
         ]);
     }
 
@@ -90,10 +97,17 @@ class StudentPortalController extends Controller
     public function getSchedule(Request $request): JsonResponse
     {
         $studentId = $this->resolveAuthenticatedStudentId($request);
+        $student = $request->user()?->student;
+        $data = $this->portalService->getSchedule($studentId);
+        if (is_array($data)) {
+            $data['section_students_count'] = $student?->group_id
+                ? Student::where('group_id', $student->group_id)->count()
+                : 0;
+        }
 
         return response()->json([
             'success' => true,
-            'data' => $this->portalService->getSchedule($studentId),
+            'data' => $data,
         ]);
     }
 

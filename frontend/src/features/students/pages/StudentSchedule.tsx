@@ -414,7 +414,15 @@ export default function StudentSchedule() {
                 </div>
                 <div className="min-w-0">
                   <div className="text-[10px] font-bold uppercase tracking-wider text-blue-300">Amphithéâtre (CM)</div>
-                  <div className="text-xs font-bold text-white truncate">{studentSection} <span className="text-[10px] font-normal text-amber-300/90">(~100 étud.)</span></div>
+                  <div className="text-xs font-bold text-white truncate">
+                    {studentSection}{' '}
+                    {typeof (scheduleData as { section_students_count?: number } | undefined)?.section_students_count === 'number' &&
+                    ((scheduleData as { section_students_count?: number }).section_students_count ?? 0) > 0 && (
+                      <span className="text-[10px] font-normal text-amber-300/90">
+                        ({(scheduleData as { section_students_count?: number }).section_students_count} étud.)
+                      </span>
+                    )}
+                  </div>
                 </div>
               </div>
 
@@ -491,7 +499,11 @@ export default function StudentSchedule() {
               </span>
             </div>
             <p className="text-[11px] sm:text-[11.5px] text-muted-foreground font-medium leading-relaxed">
-              Dispensés en <strong className="text-foreground">Amphithéâtre</strong> regroupant l'ensemble de la section ({studentSection}, ~100 étudiants).
+              Dispensés en <strong className="text-foreground">Amphithéâtre</strong> regroupant l'ensemble de la section ({studentSection}
+              {typeof (scheduleData as { section_students_count?: number } | undefined)?.section_students_count === 'number' &&
+              ((scheduleData as { section_students_count?: number }).section_students_count ?? 0) > 0
+                ? `, ${(scheduleData as { section_students_count?: number }).section_students_count} étudiants inscrits`
+                : ''}).
             </p>
           </div>
         </div>

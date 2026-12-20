@@ -487,7 +487,9 @@ export default function StudentDashboard() {
             <div className="text-xl font-bold text-foreground tabular-nums">{studentSection}</div>
             <p className="text-[11px] text-muted-foreground mt-0.5">Section réunie en Amphithéâtre</p>
             <div className="mt-2.5 inline-flex items-center px-2 py-0.5 rounded bg-primary/10 text-primary text-[10px] font-semibold uppercase tracking-[0.05em] tabular-nums">
-              ~100 étudiants
+              {typeof statsPayload.section_students_count === 'number' && statsPayload.section_students_count > 0
+                ? `${statsPayload.section_students_count} étudiant${statsPayload.section_students_count > 1 ? 's' : ''} inscrits`
+                : 'Amphithéâtre'}
             </div>
           </div>
 
