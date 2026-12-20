@@ -297,7 +297,7 @@ export default function AdminGradesPage() {
       const targetUrl = `/admin/grades/edit?filiere_id=${filiere}&semester=${semestre}&module_id=${module}${groupe ? `&group_id=${groupe}` : ''}`
       const selF = filieres.find(f => String(f.id) === String(filiere))
       const selM = modules.find(m => String(m.id) === String(module))
-      const selG = groups.find(g => String(g.id) === String(groupe))
+      const selG = groupes.find((g: any) => String(g.id) === String(groupe))
       saveRecentGradeShortcut({
         url: targetUrl,
         moduleName: selM?.name || `Module #${module}`,
