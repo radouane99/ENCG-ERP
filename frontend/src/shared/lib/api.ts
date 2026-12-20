@@ -79,29 +79,34 @@ api.interceptors.response.use(
         return Promise.reject(error)
       }
       if (!(error.config as any)?.suppressToast) {
-        toast.error(message || i18n.t('shared_errors.forbidden', { defaultValue: "Accès Refusé : Vous n'avez pas les permissions nécessaires." }))
+        toast.error(
+          message || i18n.t('shared_errors.forbidden', { defaultValue: "Accès refusé : vous n'avez pas les permissions nécessaires." }),
+          { id: 'forbidden-toast' }
+        )
       }
       return Promise.reject(error)
     }
 
     if (status === 422) {
-      // Validation errors — let the form handle them
+      // Validation errors — let the form handle them, or show real first error via getErrorMessage()
       return Promise.reject(error)
     }
 
     if (status === 429) {
-      toast.error(i18n.t('shared_errors.rate_limit', { defaultValue: 'Trop de tentatives. Veuillez réessayer plus tard.' }), {
-        id: 'rate-limit-toast',
-      })
+      toast.error(
+        message || i18n.t('shared_errors.rate_limit', { defaultValue: 'Trop de tentatives. Veuillez réessayer plus tard.' }),
+        { id: 'rate-limit-toast' }
+      )
       return Promise.reject(error)
     }
 
     if (status >= 500) {
       if (!(error.config as any)?.suppressToast) {
-        toast.error(
-          import.meta.env.DEV ? (message || i18n.t('shared_errors.server_short', { defaultValue: "Erreur serveur." })) : i18n.t('shared_errors.server', { defaultValue: "Erreur serveur. Veuillez réessayer." }),
-          { id: 'server-error-toast' }
-        )
+        const cleanMsg =
+          typeof message === 'string' && message.trim() && !/SQLSTATE|Stack trace|vendor\//i.test(message)
+            ? message.trim()
+            : i18n.t('shared_errors.server', { defaultValue: 'Une erreur technique inattendue est survenue. Veuillez réessayer.' })
+        toast.error(cleanMsg, { id: 'server-error-toast' })
       }
       return Promise.reject(error)
     }
@@ -132,7 +137,14 @@ export function extractValidationErrors(error: unknown): Record<string, string> 
 
 export function getErrorMessage(error: unknown, fallback = i18n.t('shared_errors.generic', { defaultValue: "Une erreur est survenue." })): string {
   if (axios.isAxiosError(error)) {
-    return (error.response?.data as ApiErrorResponse | undefined)?.message ?? fallback
+    const data = error.response?.data as ApiErrorResponse | undefined
+    if (data?.errors) {
+      const firstFieldMsg = Object.values(data.errors).flat().find((m) => typeof m === 'string' && m.trim().length > 0)
+      if (firstFieldMsg) return firstFieldMsg
+    }
+    if (typeof data?.message === 'string' && data.message.trim().length > 0) {
+      return data.message.trim()
+    }
   }
   return fallback
 }

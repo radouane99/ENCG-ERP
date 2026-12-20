@@ -1251,10 +1251,8 @@ Route::middleware(['auth:sanctum', 'institution.context', $staffRoles])->group(f
     Route::post('/admin/students/{id}/recommendation-letter', [AdminAiController::class, 'generateRecommendationLetter']);
 
     // ──────────────────────────────────────────────────────────────────────────────
-    // Lettres de Recommandation (Workflow Étudiant -> Professeur -> Signature & Email)
+    // Lettres de Recommandation (Workflow Professeur -> Signature & Email ; côté étudiant dans student.php)
     // ──────────────────────────────────────────────────────────────────────────────
-    Route::post('/student/recommendations/request', [RecommendationLetterController::class, 'submitRequest']);
-    Route::get('/student/recommendations', [RecommendationLetterController::class, 'getStudentRequests']);
     Route::get('/professor/recommendations', [RecommendationLetterController::class, 'getProfessorRequests']);
     Route::post('/professor/recommendations/{id}/approve', [RecommendationLetterController::class, 'approveRequest']);
 

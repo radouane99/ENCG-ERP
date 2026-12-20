@@ -218,6 +218,7 @@ const AdminGuichetPage = lazy(() => import('@features/admin/pages/AdminGuichetPa
 const DepartmentSubstitutionsPage = lazy(() => import('@features/admin/pages/DepartmentSubstitutionsPage'))
 const AdminRolesPermissionsPage = lazy(() => import('@features/admin/pages/AdminRolesPermissionsPage'))
 const AdminParapheurPage = lazy(() => import('@features/hr/pages/AdminParapheurPage'))
+const NotFoundPage = lazy(() => import('@shared/components/ui/NotFoundPage'))
 
 const CANDIDATE_ALLOWED_PATHS = ['/dashboard', '/profile', '/notifications', '/admissions/mon-dossier']
 
@@ -664,8 +665,8 @@ export default function RootRouter() {
           <Route path="/classroom/show/:classId/:groupId" element={<ClassroomShowPage />} />
         </Route>
 
-        {/* 404 */}
-        <Route path="*" element={<Navigate to="/dashboard" replace />} />
+        {/* 404 — Page Professionnelle ENCG Fès */}
+        <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </Suspense>
   )

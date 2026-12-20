@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\DeliberationController;
 use App\Http\Controllers\Api\Mobile\MobileStudentController;
 use App\Http\Controllers\Api\OrientationAdvisorController;
 use App\Http\Controllers\Api\ReinscriptionController;
+use App\Http\Controllers\Api\RecommendationLetterController;
 use App\Http\Controllers\Api\Student\ClubController;
 use App\Http\Controllers\Api\Student\JobOfferController;
 use App\Http\Controllers\Api\Student\StudentAbsenceController;
@@ -116,6 +117,10 @@ $studentPortalRoutes = function () {
     // Job Offers & Market
     Route::get('/job-offers', [JobOfferController::class, 'index']);
     Route::post('/job-offers/{jobOffer}/apply', [JobOfferController::class, 'apply'])->middleware('throttle:20,1');
+
+    // Lettres de Recommandation (Espace Étudiant)
+    Route::get('/recommendations', [RecommendationLetterController::class, 'getStudentRequests']);
+    Route::post('/recommendations/request', [RecommendationLetterController::class, 'submitRequest']);
 
     // Clubs & Vie associative
     Route::prefix('clubs')->group(function () {

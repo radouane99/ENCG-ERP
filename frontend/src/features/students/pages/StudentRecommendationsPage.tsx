@@ -3,7 +3,7 @@ import {
 FileText,Sparkles,Send,Download,Loader2,CheckCircle2,Clock,ShieldCheck,Plus
 } from 'lucide-react'
 import { useQuery,useMutation,useQueryClient } from '@tanstack/react-query'
-import api from '@shared/lib/api'
+import api, { getErrorMessage } from '@shared/lib/api'
 import { escapeHtml } from '@shared/lib/escapeHtml'
 import { cn } from '@shared/lib/utils'
 import { toast } from 'sonner'
@@ -28,7 +28,7 @@ export default function StudentRecommendationsPage() {
       toast.success(res.data?.message ?? 'Demande soumise au professeur !')
       qc.invalidateQueries({ queryKey: ['student-recommendation-requests'] })
     },
-    onError: () => toast.error('Erreur lors de la soumission de la demande.')
+    onError: (err) => toast.error(getErrorMessage(err, 'Impossible de soumettre la demande de recommandation.'))
   })
 
   const requests: any[] = requestsData ?? []

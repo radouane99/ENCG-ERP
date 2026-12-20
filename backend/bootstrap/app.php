@@ -15,10 +15,14 @@ use App\Http\Middleware\SetLocale;
 use App\Http\Middleware\XssSanitizer;
 use App\Support\AuthCookie;
 use App\Support\SentryReporter;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
@@ -86,19 +90,95 @@ return Application::configure(basePath: dirname(__DIR__))
         });
 
         $exceptions->render(function (Throwable $e, Request $request) {
-            if (! $request->is('api/*') || config('app.debug')) {
+            if (! $request->is('api/*')) {
                 return null;
             }
 
-            if ($e instanceof ValidationException
-                || $e instanceof AuthenticationException
-                || $e instanceof HttpExceptionInterface) {
+            if ($e instanceof ValidationException) {
+                $firstError = collect($e->errors())->flatten()->first();
+
+                return response()->json([
+                    'success' => false,
+                    'message' => is_string($firstError) && $firstError !== '' ? $firstError : 'Certains champs du formulaire sont invalides.',
+                    'errors' => $e->errors(),
+                ], 422);
+            }
+
+            if ($e instanceof AuthenticationException) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Votre session a expiré. Veuillez vous reconnecter.',
+                ], 401);
+            }
+
+            if ($e instanceof AuthorizationException) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $e->getMessage() ?: 'Accès refusé : vous ne disposez pas des droits nécessaires pour cette action.',
+                ], 403);
+            }
+
+            if ($e instanceof ModelNotFoundException) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'L’élément demandé est introuvable ou a été supprimé.',
+                ], 404);
+            }
+
+            if ($e instanceof ThrottleRequestsException) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Trop de requêtes effectuées. Veuillez patienter quelques secondes avant de réessayer.',
+                ], 429);
+            }
+
+            if ($e instanceof \DomainException || $e instanceof \InvalidArgumentException) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $e->getMessage() ?: 'Opération non autorisée par les règles métier.',
+                ], 422);
+            }
+
+            if ($e instanceof QueryException) {
+                $sqlState = (string) ($e->errorInfo[0] ?? $e->getCode());
+                if ($sqlState === '23505' || $sqlState === '23000') {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Doublon détecté : cet enregistrement existe déjà.',
+                    ], 409);
+                }
+                if ($sqlState === '23503') {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Opération impossible : cet élément est encore lié à d’autres données.',
+                    ], 409);
+                }
+            }
+
+            if ($e instanceof HttpExceptionInterface) {
+                $status = $e->getStatusCode();
+                $defaultMsg = match ($status) {
+                    403 => 'Accès refusé : vous n’avez pas l’autorisation requise.',
+                    404 => 'Ressource ou page introuvable.',
+                    405 => 'Méthode HTTP non autorisée sur cette ressource.',
+                    409 => 'Conflit détecté lors de la mise à jour.',
+                    429 => 'Trop de requêtes. Veuillez réessayer dans quelques instants.',
+                    default => 'Impossible de traiter votre demande.',
+                };
+
+                return response()->json([
+                    'success' => false,
+                    'message' => $e->getMessage() ?: $defaultMsg,
+                ], $status);
+            }
+
+            if (config('app.debug')) {
                 return null;
             }
 
             return response()->json([
                 'success' => false,
-                'message' => 'Une erreur interne est survenue.',
+                'message' => 'Une erreur technique inattendue est survenue. Veuillez réessayer ou contacter le support.',
             ], 500);
         });
     })->create();

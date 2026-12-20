@@ -23,6 +23,7 @@ use App\Support\Utf8Text;
 use Carbon\Carbon;
 use Exception;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
@@ -51,7 +52,9 @@ class DocumentRequestService
             ->exists();
 
         if ($hasPending) {
-            throw new Exception('Vous avez déjà une demande en cours pour ce type de document.');
+            throw ValidationException::withMessages([
+                'document_type_id' => 'Vous avez déjà une demande en cours pour ce type de document.',
+            ]);
         }
 
         return true;
