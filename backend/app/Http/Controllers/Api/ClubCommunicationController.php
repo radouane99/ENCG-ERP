@@ -5518,11 +5518,11 @@ class ClubCommunicationController extends Controller
         if ($aiText === null) {
             if ($mode === 'press_release') {
                 $aiText = "COMMUNIQUÉ DE PRESSE — ENCG FÈS (USMBA)\n"
-                    ."Fès, le ".now()->format('d/m/Y')."\n\n"
+                    .'Fès, le '.now()->format('d/m/Y')."\n\n"
                     ."L'ENCG FÈS ACCUEILLE « ".mb_strtoupper($title)." » ORGANISÉ PAR {$clubName}\n\n"
                     ."Dans le cadre de sa dynamique d'excellence académique et d'ouverture sur son environnement socio-économique, l'École Nationale de Commerce et de Gestion de Fès (Université Sidi Mohamed Ben Abdellah) accueille le {$date} ({$time}) à {$location} l'événement « {$title} », porté par {$clubName}.\n\n"
                     ."Placé sous le thème « {$theme} », ce rendez-vous a pour ambition de {$objectives}. Il réunira {$speakersList}, devant un public estimé à {$participants} participants.\n\n"
-                    ."Contact Presse : Service Communication & Relations Publiques — ENCG Fès (USMBA).";
+                    .'Contact Presse : Service Communication & Relations Publiques — ENCG Fès (USMBA).';
             } elseif ($mode === 'report_summary') {
                 $results = trim((string) ($bilan['results_obtained'] ?? '')) ?: 'Atteinte des objectifs pédagogiques et forte mobilisation estudiantine.';
                 $recs = trim((string) ($bilan['recommendations'] ?? '')) ?: 'Reconduire l\'initiative lors de la prochaine année universitaire avec un élargissement des partenaires.';
@@ -5539,15 +5539,15 @@ class ClubCommunicationController extends Controller
                 $sample = ! empty($comments) ? implode(' ; ', array_slice($comments, 0, 5)) : 'Excellente organisation générale et pertinence de la thématique.';
                 $aiText = "SYNTHÈSE DES QUESTIONNAIRES DE SATISFACTION\n"
                     ."• Événement : {$title}\n"
-                    ."• Nombre de réponses : ".count($feedbacks)." participant(s)\n"
-                    ."• Satisfaction globale moyenne : ".($avgRating > 0 ? "{$avgRating} / 5" : 'En cours de collecte')."\n"
+                    .'• Nombre de réponses : '.count($feedbacks)." participant(s)\n"
+                    .'• Satisfaction globale moyenne : '.($avgRating > 0 ? "{$avgRating} / 5" : 'En cours de collecte')."\n"
                     ."• Points marquants relevés : {$sample}\n"
                     ."• Recommandation : Capitaliser sur la qualité d'accueil et diffuser les supports pédagogiques aux inscrits.";
             } else {
                 $aiText = "✨ Retour sur « {$title} » à l'ENCG Fès ! 🎓\n\n"
                     ."Organisé par {$clubName} le {$date} à {$location}, cet événement autour de « {$theme} » a réuni {$participants} participants avec la contribution de {$speakersList}.\n\n"
                     ."Merci à toutes les équipes, intervenants et partenaires pour cette belle réussite institutionnelle ! 👏\n\n"
-                    ."#ENCGFes #USMBA #VieAssociative #ExcellenceAcademique #Fes";
+                    .'#ENCGFes #USMBA #VieAssociative #ExcellenceAcademique #Fes';
             }
         }
 
@@ -5997,7 +5997,7 @@ class ClubCommunicationController extends Controller
 
         $club = collect($overview['clubs'])->firstWhere('id', (int) ($activity['club_id'] ?? 0));
         $tmpPath = storage_path('app/tmp_archive_'.Str::random(10).'.zip');
-        $zip = new \ZipArchive();
+        $zip = new \ZipArchive;
         abort_if($zip->open($tmpPath, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) !== true, 500, 'Impossible de créer l’archive ZIP.');
 
         // 1. Fiche descriptive & métadonnées

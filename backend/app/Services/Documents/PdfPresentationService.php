@@ -15,7 +15,7 @@ class PdfPresentationService
         $html = preg_replace('/font-weight\s*:\s*(?:[6-9]00|1000)\b/i', 'font-weight: bold', $html);
         $css = <<<'CSS'
 <style id="encg-pdf-design">
-@page { margin-top: 78pt; margin-right: 32pt; margin-bottom: 82pt; margin-left: 32pt; }
+@page { margin-top: 72pt; margin-right: 32pt; margin-bottom: 74pt; margin-left: 32pt; }
 * { font-family: 'DejaVu Sans', sans-serif !important; }
 body { color: #17243a; }
 h1, h2, h3 { font-weight: bold; }
@@ -27,9 +27,10 @@ tr { page-break-inside: avoid; }
 </style>
 CSS;
         if ($landscape) {
-            $css = str_replace('margin-top: 78pt', 'margin-top: 50pt', $css);
+            $css = str_replace('margin-top: 72pt', 'margin-top: 48pt', $css);
         }
         if ($view === 'pdf.emploi_du_temps_officiel') {
+            $css = str_replace('margin-bottom: 74pt', 'margin-bottom: 70pt', $css);
             $css = str_replace('</style>', '.foot { display: none; }</style>', $css);
         }
         if ($paper) {
