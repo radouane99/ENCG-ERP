@@ -1114,7 +1114,7 @@ class ClubCommunicationController extends Controller
 
         if (! $isManager) {
             $access = $this->resolveClubBureauAccess($institution, $request->user());
-            if (! $access || ! in_array($access['role'], ['president', 'vice_president'], true) || (int) $access['club_id'] !== (int) ($source['club_id'] ?? 0)) {
+            if (! $access || ! in_array($access['role'], ['president', 'vice_president'], true) || (int) $access['club_id'] !== (int) $validated['club_id']) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Accès refusé : seul le Président ou Vice-Président de ce club peut soumettre une activité.',
@@ -5983,5 +5983,101 @@ class ClubCommunicationController extends Controller
             'success' => true,
             'message' => "Relance envoyée au Président de {$clubName}".($emailSent ? ' (Notification + Email ✓)' : ' (Notification temps réel ✓)').' !',
         ]);
+    }
+
+    /**
+     * Dossier Complet d'Archivage d'un Événement (ZIP — Cahier des Charges §5.4).
+     */
+    public function exportActivityArchiveZip(Request $request, string $activityId)
+    {
+        $institution = Institution::find($request->user()->institution_id ?? 1) ?? Institution::first();
+        $overview = $this->buildOverviewData($institution);
+        $activity = collect($overview['activities'])->firstWhere('id', $activityId);
+        abort_if(! $activity, 404, 'Activité introuvable.');
+
+        $club = collect($overview['clubs'])->firstWhere('id', (int) ($activity['club_id'] ?? 0));
+        $tmpPath = storage_path('app/tmp_archive_'.Str::random(10).'.zip');
+        $zip = new \ZipArchive();
+        abort_if($zip->open($tmpPath, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) !== true, 500, 'Impossible de créer l’archive ZIP.');
+
+        // 1. Fiche descriptive & métadonnées
+        $ficheLines = [
+            'DOSSIER D’ARCHIVAGE NUMÉRIQUE — ENCG FÈS (USMBA)',
+            str_repeat('=', 60),
+            'Événement : '.($activity['title'] ?? ''),
+            'Club : '.($activity['club_name'] ?? ''),
+            'Année Universitaire : '.($activity['academic_year'] ?? '2026/2027'),
+            'Type : '.($activity['type'] ?? ''),
+            'Thème : '.($activity['theme'] ?? '—'),
+            'Date & Horaire : '.($activity['event_date'] ?? '').' ('.($activity['start_time'] ?? '').' - '.($activity['end_time'] ?? '').')',
+            'Lieu : '.($activity['location'] ?? ''),
+            'Encadrant : '.($activity['supervisor_name'] ?? '—'),
+            'Sponsors : '.($activity['sponsors'] ?? 'Aucun'),
+            'Statut : '.($activity['status'] ?? ''),
+            'Participants : '.($activity['participants_count'] ?? $activity['checked_in_count'] ?? 0),
+            'Budget dépensé : '.($activity['total_spent_dh'] ?? 0).' DH',
+            '',
+            'OBJECTIFS :',
+            (string) ($activity['objectives'] ?? '—'),
+            '',
+            'DESCRIPTION :',
+            (string) ($activity['description'] ?? '—'),
+        ];
+        $zip->addFromString('01_Fiche_Descriptive.txt', implode("\r\n", $ficheLines));
+
+        // 2. Rapport Post-Événement Word (.doc)
+        try {
+            $wordHtml = view('pdf.club_event_post_report_word', [
+                'activity' => $activity,
+                'club' => $club,
+                'generatedAt' => now()->format('d/m/Y H:i'),
+            ])->render();
+            $zip->addFromString('02_Rapport_Post_Evenement.doc', "\xEF\xBB\xBF".$wordHtml);
+        } catch (\Throwable) {
+            // Non-blocking
+        }
+
+        // 3. Liste des présences & inscrits CSV
+        $csvRows = ["\xEF\xBB\xBFStatut;Nom et Prénom;CNE/CIN;Filière/Organisme;Email;Horodatage"];
+        foreach ($activity['attendees'] ?? [] as $att) {
+            $csvRows[] = implode(';', [
+                'Présent',
+                '"'.str_replace('"', '""', (string) ($att['full_name'] ?? '')).'"',
+                (string) ($att['cne_or_cin'] ?? ''),
+                '"'.str_replace('"', '""', (string) ($att['filiere_or_org'] ?? '')).'"',
+                (string) ($att['email'] ?? ''),
+                (string) ($att['checked_in_at'] ?? ''),
+            ]);
+        }
+        $zip->addFromString('03_Liste_Participants_Presences.csv', implode("\n", $csvRows));
+
+        // 4. Affiche officielle & Programme si présents sur le disque public
+        $addStorageFile = function (?string $url, string $zipPrefix) use ($zip) {
+            if (! $url || ! str_starts_with($url, '/storage/')) {
+                return;
+            }
+            $rel = ltrim(substr($url, strlen('/storage/')), '/');
+            $full = Storage::disk('public')->path($rel);
+            if (is_file($full)) {
+                $ext = pathinfo($full, PATHINFO_EXTENSION) ?: 'bin';
+                $zip->addFile($full, "{$zipPrefix}.{$ext}");
+            }
+        };
+        $addStorageFile($activity['poster_url'] ?? null, '04_Affiche_Officielle');
+        $addStorageFile($activity['program_file_url'] ?? null, '05_Programme_Previsionnel');
+
+        // 5. Photos & documents médias
+        $pIdx = 1;
+        foreach ($activity['photos'] ?? [] as $ph) {
+            $addStorageFile($ph['url'] ?? null, sprintf('06_Photos/photo_%02d', $pIdx++));
+        }
+
+        $zip->close();
+
+        $filename = 'Archive_Complete_'.Str::slug($activity['title'] ?? 'evenement').'.zip';
+
+        return response()->download($tmpPath, $filename, [
+            'Content-Type' => 'application/zip',
+        ])->deleteFileAfterSend(true);
     }
 }

@@ -1365,6 +1365,7 @@ Route::middleware(['auth:sanctum', 'institution.context', 'role:communication-cl
     Route::post('clubs/communication/annual-programs/{programId}/review', [ClubCommunicationController::class, 'reviewAnnualProgram']);
     Route::get('clubs/communication/activities/{activityId}/post-report-pdf', [ClubCommunicationController::class, 'downloadPostEventReportPdf']);
     Route::get('clubs/communication/activities/{activityId}/post-report-word', [ClubCommunicationController::class, 'downloadPostEventReportWord']);
+    Route::get('clubs/communication/activities/{activityId}/archive-zip', [ClubCommunicationController::class, 'exportActivityArchiveZip']);
     Route::get('clubs/communication/activities/{activityId}/technical-sheet-pdf', [ClubCommunicationController::class, 'downloadTechnicalSheetPdf']);
     Route::get('clubs/communication/activities/{activityId}/qr-poster-pdf', [ClubCommunicationController::class, 'downloadQrPosterPdf']);
     Route::post('clubs/communication/activities/{activityId}/scan-ticket', [ClubCommunicationController::class, 'scanIndividualTicket']);

@@ -277,6 +277,8 @@ export interface ClubActivity {
   media_docs?: { id: string; title: string; kind: 'document' | 'video_link'; url: string; file_name?: string; uploaded_by?: string; uploaded_at?: string }[];
   external_guests: ExternalGuest[];
   poster_url: string | null;
+  program_file_url?: string | null;
+  closure_summary?: string;
   poster_status: 'none' | 'pending_review' | 'approved' | 'changes_requested';
   poster_feedback: string;
   checkin_token: string;
