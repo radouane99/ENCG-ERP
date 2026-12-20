@@ -118,9 +118,10 @@ $studentPortalRoutes = function () {
     Route::get('/job-offers', [JobOfferController::class, 'index']);
     Route::post('/job-offers/{jobOffer}/apply', [JobOfferController::class, 'apply'])->middleware('throttle:20,1');
 
-    // Lettres de Recommandation (Espace Étudiant)
+    // Lettres de Recommandation & Analyse IA Cours (Espace Étudiant)
     Route::get('/recommendations', [RecommendationLetterController::class, 'getStudentRequests']);
     Route::post('/recommendations/request', [RecommendationLetterController::class, 'submitRequest']);
+    Route::post('/ai/analyze-course', [StudentAiController::class, 'analyzeCourse']);
 
     // Clubs & Vie associative
     Route::prefix('clubs')->group(function () {

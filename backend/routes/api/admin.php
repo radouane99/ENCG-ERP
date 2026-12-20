@@ -1241,7 +1241,7 @@ Route::middleware(['auth:sanctum', 'institution.context', $staffRoles])->group(f
             Route::post('/users/{user}/revoke-sessions', [AdminRolePermissionController::class, 'revokeUserSessions']);
         });
     });
-    Route::post('/student/ai/analyze-course', [StudentAiController::class, 'analyzeCourse']);
+    // (POST /student/ai/analyze-course déplacé dans routes/api/student.php pour accès étudiant)
 
     // ──────────────────────────────────────────────────────────────────────────────
     // Nouvelles Fonctionnalités IA Avancées (PFE Matching, Anomalies, Recommandations)

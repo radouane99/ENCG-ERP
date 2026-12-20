@@ -511,7 +511,7 @@ class DocumentRequestService
                     $isValidated = true;
                 } else {
                     $reason = $isFraud ? 'Sanction Disciplinaire pour Fraude' : ($isRedoublement ? 'Redoublement / Ajourné' : 'Moyenne Insuffisante < 10/20');
-                    throw new Exception("Attestation de Réussite non disponible : L'étudiant(e) ".($student->user?->name ?? $student->last_name)." n'a pas validé l'année académique (Décision PV Jury : {$reason} | Moyenne : {$annualAvg}/20).");
+                    throw new \DomainException("Attestation de Réussite non disponible : L'étudiant(e) ".($student->user?->name ?? $student->last_name)." n'a pas validé l'année académique (Décision PV Jury : {$reason} | Moyenne : {$annualAvg}/20).");
                 }
             }
 

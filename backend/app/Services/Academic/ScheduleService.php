@@ -42,7 +42,7 @@ class ScheduleService
             $data['date']
         );
         if (! $exceptions['isValid']) {
-            throw new Exception($exceptions['reason'] ?? 'Créneau refusé (calendrier / salle).');
+            throw new \DomainException($exceptions['reason'] ?? 'Créneau refusé (calendrier / salle).');
         }
 
         return Schedule::create([
@@ -75,7 +75,7 @@ class ScheduleService
             })->exists();
 
         if ($professorConflict) {
-            throw new Exception('Conflit détecté : Ce professeur a déjà un cours prévu sur cette plage horaire.');
+            throw new \DomainException('Conflit détecté : Ce professeur a déjà un cours prévu sur cette plage horaire.');
         }
 
         // 2. Conflit Salle
@@ -89,7 +89,7 @@ class ScheduleService
             })->exists();
 
         if ($roomConflict) {
-            throw new Exception('Conflit détecté : La salle sélectionnée est déjà occupée sur cette plage horaire.');
+            throw new \DomainException('Conflit détecté : La salle sélectionnée est déjà occupée sur cette plage horaire.');
         }
 
         // 3. Conflit Groupe (si un groupe est spécifié)
@@ -104,7 +104,7 @@ class ScheduleService
                 })->exists();
 
             if ($groupConflict) {
-                throw new Exception('Conflit détecté : Ce groupe a déjà un cours prévu sur cette plage horaire.');
+                throw new \DomainException('Conflit détecté : Ce groupe a déjà un cours prévu sur cette plage horaire.');
             }
         }
     }

@@ -38,7 +38,7 @@ class ExamPlanningEngine
             ->values();
 
         if ($studentsA->isEmpty()) {
-            throw new Exception('Aucun étudiant inscrit dans ce groupe principal.');
+            throw new \DomainException('Aucun étudiant inscrit dans ce groupe principal.');
         }
 
         $studentsB = collect();
@@ -87,13 +87,13 @@ class ExamPlanningEngine
         $required = $rooms->sum(fn ($room) => floor($room->capacity / 2) >= 50 ? 2 : 1);
         abort_if(count($professorIds) < $required, 422, 'Pas assez de surveillants pour couvrir toutes les salles.');
         if ($rooms->isEmpty()) {
-            throw new Exception('Aucune salle sélectionnée.');
+            throw new \DomainException('Aucune salle sélectionnée.');
         }
 
         $totalExamCapacity = $rooms->sum(fn ($r) => $r->exam_capacity ?? floor($r->capacity / 2));
 
         if ($students->count() > $totalExamCapacity) {
-            throw new Exception("Capacité insuffisante : {$students->count()} étudiants pour {$totalExamCapacity} places.");
+            throw new \DomainException("Capacité insuffisante : {$students->count()} étudiants pour {$totalExamCapacity} places.");
         }
 
         return DB::transaction(function () use ($examId, $rooms, $students, $professorIds) {
@@ -200,10 +200,10 @@ class ExamPlanningEngine
         $rooms = Room::where('institution_id', $session->institution_id)->where('is_available', true)->where('capacity', '>', 1)->orderBy('capacity')->get();
 
         if ($modules->isEmpty()) {
-            throw new Exception('Aucun module trouvé pour les critères sélectionnés.');
+            throw new \DomainException('Aucun module trouvé pour les critères sélectionnés.');
         }
         if ($rooms->isEmpty()) {
-            throw new Exception('Aucune salle disponible.');
+            throw new \DomainException('Aucune salle disponible.');
         }
 
         $startDate = $customStartDate ? Carbon::parse($customStartDate) : Carbon::parse($session->start_date);

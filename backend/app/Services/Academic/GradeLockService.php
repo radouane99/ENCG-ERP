@@ -21,11 +21,11 @@ class GradeLockService
             ->first();
 
         if (! $period) {
-            throw new Exception("Opération refusée : Aucune période de saisie de notes n'a été définie pour cette session par l'administration.");
+            throw new \DomainException("Opération refusée : Aucune période de saisie de notes n'a été définie pour cette session par l'administration.");
         }
 
         if (! $period->isActive()) {
-            throw new Exception('Opération refusée : La période de saisie de notes pour cette session est fermée.');
+            throw new \DomainException('Opération refusée : La période de saisie de notes pour cette session est fermée.');
         }
     }
 

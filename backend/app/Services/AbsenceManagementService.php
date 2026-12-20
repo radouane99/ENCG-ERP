@@ -50,11 +50,11 @@ class AbsenceManagementService
         app(AcademicWindowGuard::class)->assertJustificationsOpen();
 
         if ($attendance->student_id !== $student->id) {
-            throw new Exception("Cette absence n'appartient pas à l'étudiant.");
+            throw new \DomainException("Cette absence n'appartient pas à l'étudiant.");
         }
 
         if ($attendance->status !== 'absent') {
-            throw new Exception('Seules les absences peuvent être justifiées.');
+            throw new \DomainException('Seules les absences peuvent être justifiées.');
         }
 
         return DB::transaction(function () use ($student, $attendance, $data, $file) {
