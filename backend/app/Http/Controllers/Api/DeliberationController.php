@@ -531,7 +531,10 @@ class DeliberationController extends Controller
         } catch (\Throwable $e) {
             Log::error('exportPvQuery error', ['message' => $e->getMessage(), 'trace' => $e->getTraceAsString()]);
 
-            return response()->json(['message' => 'Erreur génération PDF : '.$e->getMessage()], 500);
+            return response()->json([
+                'success' => false,
+                'message' => 'Impossible de générer le PV PDF pour le moment. Veuillez réessayer ou contacter le support.',
+            ], 500);
         }
     }
 

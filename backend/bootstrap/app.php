@@ -22,8 +22,12 @@ use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Exceptions\PostTooLargeException;
 use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Request;
+use Illuminate\Session\TokenMismatchException;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
@@ -132,7 +136,7 @@ return Application::configure(basePath: dirname(__DIR__))
                 ], 429);
             }
 
-            if ($e instanceof \DomainException || $e instanceof \InvalidArgumentException) {
+            if ($e instanceof DomainException || $e instanceof InvalidArgumentException) {
                 return response()->json([
                     'success' => false,
                     'message' => $e->getMessage() ?: 'Opération non autorisée par les règles métier.',
@@ -155,6 +159,20 @@ return Application::configure(basePath: dirname(__DIR__))
                 }
             }
 
+            if ($e instanceof PostTooLargeException) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Le fichier envoyé est trop volumineux. Veuillez réduire sa taille avant de réessayer.',
+                ], 413);
+            }
+
+            if ($e instanceof TokenMismatchException) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Votre session de sécurité a expiré. Veuillez actualiser la page et réessayer.',
+                ], 419);
+            }
+
             if ($e instanceof HttpExceptionInterface) {
                 $status = $e->getStatusCode();
                 $defaultMsg = match ($status) {
@@ -162,6 +180,8 @@ return Application::configure(basePath: dirname(__DIR__))
                     404 => 'Ressource ou page introuvable.',
                     405 => 'Méthode HTTP non autorisée sur cette ressource.',
                     409 => 'Conflit détecté lors de la mise à jour.',
+                    413 => 'Le fichier envoyé est trop volumineux.',
+                    419 => 'Votre session de sécurité a expiré. Veuillez actualiser la page.',
                     429 => 'Trop de requêtes. Veuillez réessayer dans quelques instants.',
                     default => 'Impossible de traiter votre demande.',
                 };
@@ -172,13 +192,26 @@ return Application::configure(basePath: dirname(__DIR__))
                 ], $status);
             }
 
+            $errorId = 'ERR-'.strtoupper(Str::random(8));
+            Log::error("Unhandled API exception [{$errorId}]", [
+                'error_id' => $errorId,
+                'path' => $request->path(),
+                'method' => $request->method(),
+                'user_id' => $request->user()?->id,
+                'exception' => $e::class,
+                'message' => $e->getMessage(),
+            ]);
+
+            $payload = [
+                'success' => false,
+                'error_id' => $errorId,
+                'message' => "Une erreur technique inattendue est survenue (Réf. {$errorId}). Veuillez réessayer ou contacter le support.",
+            ];
+
             if (config('app.debug')) {
-                return null;
+                $payload['debug_exception'] = $e::class.': '.$e->getMessage();
             }
 
-            return response()->json([
-                'success' => false,
-                'message' => 'Une erreur technique inattendue est survenue. Veuillez réessayer ou contacter le support.',
-            ], 500);
+            return response()->json($payload, 500);
         });
     })->create();

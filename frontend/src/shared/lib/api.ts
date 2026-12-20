@@ -42,8 +42,33 @@ api.interceptors.response.use(
     return response
   },
   (error) => {
+    const suppressToast = Boolean((error.config as any)?.suppressToast)
+
+    // Network offline / timeout (no HTTP response received)
+    if (!error.response) {
+      if (!suppressToast && !axios.isCancel(error)) {
+        if (error.code === 'ECONNABORTED') {
+          toast.error(
+            i18n.t('shared_errors.timeout', {
+              defaultValue: 'Le serveur met trop de temps à répondre. Veuillez réessayer.',
+            }),
+            { id: 'network-timeout-toast' }
+          )
+        } else {
+          toast.error(
+            i18n.t('shared_errors.offline', {
+              defaultValue: 'Connexion au serveur impossible. Vérifiez votre connexion internet.',
+            }),
+            { id: 'network-offline-toast' }
+          )
+        }
+      }
+      return Promise.reject(error)
+    }
+
     const status = error.response?.status
     const message = error.response?.data?.message
+    const errorId = error.response?.data?.error_id
 
     if (status === 401) {
       const url = String(error.config?.url || '')
@@ -87,6 +112,36 @@ api.interceptors.response.use(
       return Promise.reject(error)
     }
 
+    if (status === 409) {
+      if (!suppressToast) {
+        toast.error(
+          message || i18n.t('shared_errors.conflict', { defaultValue: 'Conflit détecté : cet élément a été modifié ou existe déjà.' }),
+          { id: 'conflict-toast' }
+        )
+      }
+      return Promise.reject(error)
+    }
+
+    if (status === 413) {
+      if (!suppressToast) {
+        toast.error(
+          message || i18n.t('shared_errors.payload_too_large', { defaultValue: 'Le fichier envoyé est trop volumineux. Veuillez réduire sa taille.' }),
+          { id: 'payload-too-large-toast' }
+        )
+      }
+      return Promise.reject(error)
+    }
+
+    if (status === 419) {
+      if (!suppressToast) {
+        toast.error(
+          message || i18n.t('shared_errors.csrf_expired', { defaultValue: 'Votre session de sécurité a expiré. Veuillez actualiser la page.' }),
+          { id: 'csrf-expired-toast' }
+        )
+      }
+      return Promise.reject(error)
+    }
+
     if (status === 422) {
       // Validation errors — let the form handle them, or show real first error via getErrorMessage()
       return Promise.reject(error)
@@ -101,11 +156,16 @@ api.interceptors.response.use(
     }
 
     if (status >= 500) {
-      if (!(error.config as any)?.suppressToast) {
-        const cleanMsg =
-          typeof message === 'string' && message.trim() && !/SQLSTATE|Stack trace|vendor\//i.test(message)
-            ? message.trim()
-            : i18n.t('shared_errors.server', { defaultValue: 'Une erreur technique inattendue est survenue. Veuillez réessayer.' })
+      if (!suppressToast) {
+        const isSafeMessage = typeof message === 'string' && message.trim() && !/SQLSTATE|Stack trace|vendor\//i.test(message)
+        const baseFallback = i18n.t('shared_errors.server', {
+          defaultValue: 'Une erreur technique inattendue est survenue. Veuillez réessayer.',
+        })
+        const cleanMsg = isSafeMessage
+          ? message.trim()
+          : errorId
+            ? `${baseFallback} (Réf. ${errorId})`
+            : baseFallback
         toast.error(cleanMsg, { id: 'server-error-toast' })
       }
       return Promise.reject(error)
@@ -119,8 +179,11 @@ export default api
 
 export interface ApiErrorResponse {
   message: string
+  error_id?: string
   errors?: Record<string, string[]>
 }
+
+const TECHNICAL_LEAK_RE = /SQLSTATE|Stack trace|vendor\/|Illuminate\\|PDOException/i
 
 export function extractValidationErrors(error: unknown): Record<string, string> {
   if (!axios.isAxiosError(error)) return {}
@@ -137,13 +200,22 @@ export function extractValidationErrors(error: unknown): Record<string, string> 
 
 export function getErrorMessage(error: unknown, fallback = i18n.t('shared_errors.generic', { defaultValue: "Une erreur est survenue." })): string {
   if (axios.isAxiosError(error)) {
+    if (!error.response) {
+      if (error.code === 'ECONNABORTED') {
+        return i18n.t('shared_errors.timeout', { defaultValue: 'Le serveur met trop de temps à répondre. Veuillez réessayer.' })
+      }
+      return i18n.t('shared_errors.offline', { defaultValue: 'Connexion au serveur impossible. Vérifiez votre connexion internet.' })
+    }
     const data = error.response?.data as ApiErrorResponse | undefined
     if (data?.errors) {
       const firstFieldMsg = Object.values(data.errors).flat().find((m) => typeof m === 'string' && m.trim().length > 0)
       if (firstFieldMsg) return firstFieldMsg
     }
-    if (typeof data?.message === 'string' && data.message.trim().length > 0) {
+    if (typeof data?.message === 'string' && data.message.trim().length > 0 && !TECHNICAL_LEAK_RE.test(data.message)) {
       return data.message.trim()
+    }
+    if (data?.error_id) {
+      return `${fallback} (Réf. ${data.error_id})`
     }
   }
   return fallback

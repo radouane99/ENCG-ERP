@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Spatie\Activitylog\Models\Activity;
 
 class TimelineController extends Controller
@@ -35,7 +36,12 @@ class TimelineController extends Controller
                 'data' => $activities,
             ]);
         } catch (\Exception $e) {
-            return response()->json(['success' => false, 'message' => 'Activity log unavailable: '.$e->getMessage()], 500);
+            Log::error('TimelineController index error', ['message' => $e->getMessage()]);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Impossible de charger le journal d’activité pour le moment.',
+            ], 500);
         }
     }
 }
