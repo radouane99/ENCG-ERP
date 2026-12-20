@@ -1,13 +1,9 @@
-import fs from 'node:fs';
-import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-
-const FRONTEND_SRC = path.resolve(__dirname, '../../..');
-const ROOT_ROUTER_PATH = path.join(FRONTEND_SRC, 'app/routes/RootRouter.tsx');
-const STUDENT_ROUTER_PATH = path.join(FRONTEND_SRC, 'app/routes/StudentRouter.tsx');
-const PROFESSOR_ROUTER_PATH = path.join(FRONTEND_SRC, 'app/routes/ProfessorRouter.tsx');
-const SIDEBAR_PATH = path.join(FRONTEND_SRC, 'shared/components/layout/Sidebar.tsx');
-const MOBILE_NAV_PATH = path.join(FRONTEND_SRC, 'shared/components/layout/MobileBottomNav.tsx');
+import rootRouterSource from '../RootRouter.tsx?raw';
+import studentRouterSource from '../StudentRouter.tsx?raw';
+import professorRouterSource from '../ProfessorRouter.tsx?raw';
+import sidebarSource from '../../../shared/components/layout/Sidebar.tsx?raw';
+import mobileNavSource from '../../../shared/components/layout/MobileBottomNav.tsx?raw';
 
 function extractDeclaredRoutes(routerSource: string, prefix = ''): string[] {
   const routes: string[] = [];
@@ -65,9 +61,9 @@ function extractNavTargets(source: string): string[] {
 
 describe('Anti-404 Route Integrity (Sidebar, MobileNav & Notifications)', () => {
   const declaredRoutes = [
-    ...extractDeclaredRoutes(fs.readFileSync(ROOT_ROUTER_PATH, 'utf8'), ''),
-    ...extractDeclaredRoutes(fs.readFileSync(STUDENT_ROUTER_PATH, 'utf8'), '/student'),
-    ...extractDeclaredRoutes(fs.readFileSync(PROFESSOR_ROUTER_PATH, 'utf8'), '/professor'),
+    ...extractDeclaredRoutes(rootRouterSource, ''),
+    ...extractDeclaredRoutes(studentRouterSource, '/student'),
+    ...extractDeclaredRoutes(professorRouterSource, '/professor'),
   ];
 
   it('registers all critical portal & notification routes across Root/Student/Professor routers', () => {
@@ -94,7 +90,6 @@ describe('Anti-404 Route Integrity (Sidebar, MobileNav & Notifications)', () => 
   });
 
   it('ensures every Sidebar navigation target matches a declared route', () => {
-    const sidebarSource = fs.readFileSync(SIDEBAR_PATH, 'utf8');
     const navTargets = extractNavTargets(sidebarSource);
 
     expect(navTargets.length).toBeGreaterThan(10);
@@ -107,8 +102,7 @@ describe('Anti-404 Route Integrity (Sidebar, MobileNav & Notifications)', () => 
   });
 
   it('ensures every MobileBottomNav target matches a declared route', () => {
-    const mobileSource = fs.readFileSync(MOBILE_NAV_PATH, 'utf8');
-    const navTargets = extractNavTargets(mobileSource);
+    const navTargets = extractNavTargets(mobileNavSource);
 
     const deadLinks = navTargets.filter(
       (target) => !declaredRoutes.some((declared) => routeMatches(declared, target))
