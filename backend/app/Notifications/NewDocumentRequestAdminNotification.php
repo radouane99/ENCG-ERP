@@ -31,7 +31,7 @@ class NewDocumentRequestAdminNotification extends Notification
             'title' => "Nouvelle demande : {$docType}",
             'message' => "{$studentName}".($studentCne ? " ({$studentCne})" : '')." a soumis une demande de \"{$docType}\" nécessitant validation.",
             'type' => 'document_pending',
-            'action_url' => '/admin/document-requests',
+            'action_url' => '/admin/guichet',
             'document_request_id' => $this->documentRequest->id,
             'student_id' => $this->documentRequest->student_id,
         ];

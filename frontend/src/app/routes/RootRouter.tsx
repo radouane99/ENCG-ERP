@@ -592,6 +592,7 @@ export default function RootRouter() {
             <Route path="/admin/today" element={<AdminQuickDeskPage />} />
             <Route path="/admin/guichet" element={<AdminGuichetPage />} />
             <Route path="/admin/requests" element={<AdminGuichetPage />} />
+            <Route path="/admin/document-requests" element={<AdminGuichetPage />} />
             <Route path="/admin/students" element={<AdminStudentsPage />} />
             <Route path="/admin/students/:id" element={<AdminStudentDetailPage />} />
             <Route path="/admin/absences" element={<AdminAbsencesPage />} />
