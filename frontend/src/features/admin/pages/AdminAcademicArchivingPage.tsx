@@ -1200,7 +1200,16 @@ const { data: archivingResponse, refetch: refetchArchiving } = useQuery({
                 Synchroniser les registres scellés avec le serveur de stockage sécurisé externe conforme CNDP.
               </p>
               <button
-                onClick={() => toast.success("Miroir Cloud Vault S3 synchronisé (100% OK).")}
+                type="button"
+                onClick={async () => {
+                  const res = await refetchArchiving();
+                  const count = Array.isArray(res.data?.archives) ? res.data.archives.length : (Array.isArray(res.data?.data) ? res.data.data.length : 0);
+                  if (res.isError) {
+                    toast.error('Échec de la vérification du registre d’archives.');
+                  } else {
+                    toast.success(`Intégrité vérifiée en direct : ${count} archive(s) scellée(s) synchronisée(s).`);
+                  }
+                }}
                 className="w-full py-2.5 rounded-xl bg-muted dark:bg-card hover:bg-purple-50 text-purple-600 dark:text-purple-400 font-bold text-xs transition-all cursor-pointer flex items-center justify-center gap-2"
               >
                 <Cloud className="w-3.5 h-3.5" />

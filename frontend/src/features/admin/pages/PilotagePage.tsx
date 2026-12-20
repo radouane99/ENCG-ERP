@@ -627,7 +627,21 @@ export default function PilotagePage() {
                       <td className="px-5 py-3.5 text-right">
                         <button
                           type="button"
-                          onClick={() => toast.success(`Notification d’avertissement envoyée à ${row.student_name || 'l’étudiant'}.`)}
+                          onClick={async () => {
+                            if (!row.student_id) {
+                              toast.error('Identifiant étudiant introuvable pour cet avertissement.');
+                              return;
+                            }
+                            try {
+                              await api.post(`/admin/reservistes/${row.student_id}/notify-email`, {
+                                subject: `Avertissement d'assiduité — ${cleanUtf8Text(row.module)}`,
+                                message: `Vous cumulez ${row.course_absences} absence(s) en ${cleanUtf8Text(row.module)}. Merci de régulariser votre situation auprès de la scolarité.`,
+                              });
+                              toast.success(`Avertissement officiel envoyé à ${row.student_name || 'l’étudiant'}.`);
+                            } catch (err: any) {
+                              toast.error(err?.response?.data?.message || 'Erreur lors de l’envoi de l’avertissement.');
+                            }
+                          }}
                           className="px-3.5 py-1.5 bg-[#C88A1B]/12 hover:bg-[#C88A1B]/20 text-[#9A670E] dark:text-[#DFA642] border border-[#C88A1B]/30 rounded-lg text-xs font-semibold cursor-pointer transition-colors"
                         >
                           Avertir

@@ -593,11 +593,20 @@ export default function StudentClubsHub() {
                           <Heart className={cn("w-4 h-4", isLiked && "fill-current")} />
                           <span>{isLiked ? 1 : 0}</span>
                         </button>
-                        <button 
-                          onClick={() => toast.info(`Section commentaires ouverte pour "${event.title}".`)}
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const shareUrl = `${window.location.origin}/evenements`;
+                            try {
+                              await navigator.clipboard.writeText(`${event.title} — ${shareUrl}`);
+                              toast.success(`Lien de l'événement "${event.title}" copié !`);
+                            } catch {
+                              toast.info(`Agenda public : ${shareUrl}`);
+                            }
+                          }}
                           className="flex items-center gap-1.5 text-slate-400 hover:text-primary transition-colors text-xs font-bold cursor-pointer"
                         >
-                          <MessageCircle className="w-4 h-4" /> Commenter
+                          <MessageCircle className="w-4 h-4" /> Partager
                         </button>
                       </div>
 

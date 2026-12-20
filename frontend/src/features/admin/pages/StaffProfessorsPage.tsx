@@ -384,7 +384,20 @@ export default function StaffProfessorsPage() {
               <div className="p-4 bg-primary/5 dark:bg-blue-950/40 rounded-2xl border border-primary/20 text-xs font-bold text-primary dark:text-blue-300 flex items-center justify-between">
                 <span>Modèle de fichier CSV standard ENCG Fès</span>
                 <button
-                  onClick={() => toast.success("Téléchargement du gabarit CSV officiel ENCG...")}
+                  type="button"
+                  onClick={() => {
+                    const csv = '\uFEFFnom,email,type,departement\nPr. Karim Idrissi,k.idrissi@encg-fes.ac.ma,permanent,Finance & Comptabilité\nM. Youssef Bennani,y.bennani@encg-fes.ac.ma,vacataire,Management & Marketing\n';
+                    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = 'Modele_Import_Professeurs_ENCGF.csv';
+                    document.body.appendChild(a);
+                    a.click();
+                    a.remove();
+                    URL.revokeObjectURL(url);
+                    toast.success('Gabarit CSV officiel ENCG téléchargé.');
+                  }}
                   className="px-3 py-1 bg-primary text-primary-foreground text-[10px] font-bold rounded-lg uppercase tracking-wider cursor-pointer"
                 >
                   Télécharger
