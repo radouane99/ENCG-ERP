@@ -287,6 +287,19 @@ class DocumentRequestService
         $physPhoto = request()->query('phys_photo', '1') !== '0';
         $physNaissance = request()->query('phys_naissance', request()->query('phys_fiche', '1')) !== '0';
 
+        $resolvedPathway = $student ? ($student->pathways()->with('filiere')->latest()->first() ?? $student->latestPathway) : null;
+        $resolvedGroup = $student && $student->group_id ? $student->group()->with('semester.filiere')->first() : null;
+        $resolvedFiliereName = $resolvedGroup?->semester?->filiere?->name
+            ?? $resolvedPathway?->filiere?->name
+            ?? $student?->filiere?->name
+            ?? $student?->filiere_name
+            ?? 'DEUX ANNÉES PRÉPARATOIRES (TRONC COMMUN)';
+        $resolvedSemesterCode = $resolvedGroup?->semester?->code ?? null;
+        if ($resolvedSemesterCode && ! str_contains(mb_strtoupper($resolvedFiliereName), mb_strtoupper($resolvedSemesterCode))) {
+            $resolvedFiliereName = "{$resolvedSemesterCode} — {$resolvedFiliereName}";
+        }
+        $resolvedGroupName = $resolvedGroup?->name ?? $student?->group_name ?? 'Groupe 01';
+
         $data = [
             'student' => $student,
             'professor' => $student?->user?->professor ?? $student->user ?? $student,
@@ -309,8 +322,8 @@ class DocumentRequestService
             'physNaissance' => $physNaissance,
             'highSchool' => $student?->high_school ?? $appRecord?->high_school ?? 'Lycée Qualifiant Hassan II',
             'academy' => $student?->academy ?? $student?->region ?? $appRecord?->academy ?? 'Fès-Meknès',
-            'filiereName' => $student?->filiere_name ?? 'DEUX ANNÉES PRÉPARATOIRES (TRONC COMMUN)',
-            'groupName' => $student?->group_name ?? 'Groupe 01',
+            'filiereName' => $resolvedFiliereName,
+            'groupName' => $resolvedGroupName,
             'photoPath' => $photoPath,
             'photoBase64' => $photoBase64,
             'documentRequest' => $request,
