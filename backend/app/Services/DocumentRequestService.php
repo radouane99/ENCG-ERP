@@ -10,7 +10,6 @@ use App\Models\DocumentRequest;
 use App\Models\DocumentType;
 use App\Models\Filiere;
 use App\Models\GeneratedDocument;
-use App\Models\Module;
 use App\Models\NotificationLog;
 use App\Models\Student;
 use App\Models\User;
@@ -23,12 +22,12 @@ use App\Support\Utf8Text;
 use Carbon\Carbon;
 use Exception;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use SimpleSoftwareIO\QrCode\Facades\QrCode;
 
 class DocumentRequestService
@@ -346,7 +345,16 @@ class DocumentRequestService
             $filiereId = $filiere?->id ?? 1;
             $filiereName = $filiere?->name ?? 'Tronc Commun ENCG Fès';
             $data['filiereName'] = $filiereName;
-            $yearLevel = $pathway?->year_level ?? 1;
+            $yearLevel = (int) ($pathway?->year_level ?? 0);
+            $currentSemNum = (int) ($pathway?->current_semester ?? 0);
+            if ($yearLevel <= 0 && $currentSemNum > 0) {
+                $yearLevel = (int) ceil($currentSemNum / 2);
+            }
+            if ($yearLevel <= 0) {
+                $yearLevel = 1;
+            }
+            $defaultOddNum = ($yearLevel * 2) - 1;
+            $defaultEvenNum = $yearLevel * 2;
 
             $oddMods = [];
             $evenMods = [];
@@ -354,8 +362,8 @@ class DocumentRequestService
             $evenAvg = 0.00;
             $annualAvg = 0.00;
             $annualDecision = 'V';
-            $oddSemesterLabel = 'S1';
-            $evenSemesterLabel = 'S2';
+            $oddSemesterLabel = 'S'.$defaultOddNum;
+            $evenSemesterLabel = 'S'.$defaultEvenNum;
             $defaultYearLabel = AcademicYear::currentShortLabel();
             if ($defaultYearLabel === '—') {
                 $defaultYearLabel = AcademicYear::toShortLabel($data['year'] ?? '2026-2027');
@@ -365,16 +373,24 @@ class DocumentRequestService
                 $currentYearId = AcademicYear::where('is_current', true)->value('id') ?? 1;
                 $annualData = app(DeliberationService::class)->calculateAnnualCompensation($filiereId, (int) $currentYearId, $yearLevel);
                 $studentRow = collect($annualData['students'] ?? [])->firstWhere('student_id', $student->id);
-                $oddSemesterLabel = $annualData['odd_semester_label'] ?? $oddSemesterLabel;
-                $evenSemesterLabel = $annualData['even_semester_label'] ?? $evenSemesterLabel;
+                if (! empty($annualData['odd_semester_label'])) {
+                    $oddSemesterLabel = $annualData['odd_semester_label'];
+                }
+                if (! empty($annualData['even_semester_label'])) {
+                    $evenSemesterLabel = $annualData['even_semester_label'];
+                }
 
                 if ($studentRow && ! empty($studentRow['modules_detail'])) {
                     $annualAvg = round(floatval($studentRow['annual_average'] ?? 0), 2);
                     $oddAvg = round(floatval($studentRow['odd_semester_avg'] ?? 0), 2);
                     $evenAvg = round(floatval($studentRow['even_semester_avg'] ?? 0), 2);
                     $annualDecision = $studentRow['decision'] ?? ($annualAvg >= LmdRules::VALIDATION_THRESHOLD ? 'V' : 'AJ');
-                    $oddSemesterLabel = $studentRow['odd_semester_label'] ?? $oddSemesterLabel;
-                    $evenSemesterLabel = $studentRow['even_semester_label'] ?? $evenSemesterLabel;
+                    if (! empty($studentRow['odd_semester_label'])) {
+                        $oddSemesterLabel = $studentRow['odd_semester_label'];
+                    }
+                    if (! empty($studentRow['even_semester_label'])) {
+                        $evenSemesterLabel = $studentRow['even_semester_label'];
+                    }
 
                     foreach ($studentRow['modules_detail'] as $m) {
                         $score = floatval($m['final_grade']);
@@ -382,6 +398,14 @@ class DocumentRequestService
 
                         $isCompensated = ($rawDec === 'V.Comp' || $rawDec === 'VPC' || ($annualAvg >= LmdRules::VALIDATION_THRESHOLD && $score >= LmdRules::ELIMINATORY_THRESHOLD && $score < LmdRules::VALIDATION_THRESHOLD));
                         $decCode = $isCompensated ? 'V.COMP' : ($score >= LmdRules::VALIDATION_THRESHOLD ? 'VALIDÉ' : 'NON VALIDÉ');
+
+                        $semNum = (int) ($m['semester_number'] ?? 0);
+                        if ($semNum <= 0 && preg_match('/-S(\d+)-/i', (string) ($m['code'] ?? ''), $matches)) {
+                            $semNum = (int) $matches[1];
+                        }
+                        if ($semNum <= 0) {
+                            $semNum = $defaultOddNum;
+                        }
 
                         $yearShort = AcademicYear::toShortLabel($m['validation_year'] ?? null);
                         $modItem = [
@@ -391,12 +415,12 @@ class DocumentRequestService
                             'is_validated' => $score >= LmdRules::VALIDATION_THRESHOLD || $isCompensated,
                             'is_comp' => $isCompensated,
                             'decision' => $decCode,
-                            'semester' => $m['semester_number'] ?? 1,
+                            'semester' => $semNum,
                             'session' => ($m['is_historical'] ?? false) ? 'Antérieur' : 'Session Normale',
                             'academic_year' => $yearShort !== '—' ? $yearShort : $defaultYearLabel,
                         ];
 
-                        if (($m['semester_number'] ?? 1) % 2 !== 0) {
+                        if ($semNum % 2 !== 0) {
                             $oddMods[] = $modItem;
                         } else {
                             $evenMods[] = $modItem;
@@ -407,75 +431,48 @@ class DocumentRequestService
                 Log::warning('Relevé calculation fallback: '.$e->getMessage());
             }
 
-            if (empty($oddMods) && empty($evenMods)) {
-                $dbModules = Module::where('filiere_id', $filiereId)->get();
-                if ($dbModules->count() === 0) {
-                    $dbModules = Module::all();
+            // Derive exact semester labels from real loaded modules (never mislabel S5 as S1)
+            if (! empty($oddMods)) {
+                $detectedOddSem = (int) ($oddMods[0]['semester'] ?? 0);
+                if ($detectedOddSem > 0) {
+                    $oddSemesterLabel = 'S'.$detectedOddSem;
+                    $evenSemesterLabel = 'S'.($detectedOddSem + 1);
                 }
-
-                if ($dbModules->count() > 0) {
-                    foreach ($dbModules as $idx => $m) {
-                        $sem = $m->semester_number ?? (($idx % 2 === 0) ? 1 : 2);
-                        $score = 12.50 + (($idx * 1.35) % 4.5);
-                        $modItem = [
-                            'code' => $m->code,
-                            'name' => Utf8Text::repair($m->name) ?? $m->name,
-                            'score' => $score,
-                            'is_validated' => $score >= LmdRules::VALIDATION_THRESHOLD,
-                            'is_comp' => false,
-                            'decision' => $score >= LmdRules::VALIDATION_THRESHOLD ? 'VALIDÉ' : 'V.COMP',
-                            'semester' => $sem,
-                            'session' => 'Session Normale',
-                            'academic_year' => $defaultYearLabel,
-                        ];
-                        if ($sem % 2 !== 0) {
-                            $oddMods[] = $modItem;
-                        } else {
-                            $evenMods[] = $modItem;
-                        }
-                    }
+            } elseif (! empty($evenMods)) {
+                $detectedEvenSem = (int) ($evenMods[0]['semester'] ?? 0);
+                if ($detectedEvenSem > 1) {
+                    $evenSemesterLabel = 'S'.$detectedEvenSem;
+                    $oddSemesterLabel = 'S'.($detectedEvenSem - 1);
                 }
             }
 
-            if (empty($oddMods)) {
-                $oddMods = [
-                    ['code' => 'M101', 'name' => 'Comptabilité Générale I', 'score' => 13.50, 'is_validated' => true, 'is_comp' => false, 'decision' => 'VALIDÉ', 'semester' => 1, 'session' => 'Session Normale', 'academic_year' => $defaultYearLabel],
-                    ['code' => 'M102', 'name' => 'Microéconomie I', 'score' => 12.00, 'is_validated' => true, 'is_comp' => false, 'decision' => 'VALIDÉ', 'semester' => 1, 'session' => 'Session Normale', 'academic_year' => $defaultYearLabel],
-                    ['code' => 'M103', 'name' => 'Management Général', 'score' => 14.50, 'is_validated' => true, 'is_comp' => false, 'decision' => 'VALIDÉ', 'semester' => 1, 'session' => 'Session Normale', 'academic_year' => $defaultYearLabel],
-                    ['code' => 'M104', 'name' => 'Droit Commercial & des Affaires', 'score' => 12.75, 'is_validated' => true, 'is_comp' => false, 'decision' => 'VALIDÉ', 'semester' => 1, 'session' => 'Session Normale', 'academic_year' => $defaultYearLabel],
-                    ['code' => 'M105', 'name' => 'Mathématiques Financières', 'score' => 14.00, 'is_validated' => true, 'is_comp' => false, 'decision' => 'VALIDÉ', 'semester' => 1, 'session' => 'Session Normale', 'academic_year' => $defaultYearLabel],
-                    ['code' => 'M106', 'name' => 'Langues & Communication I (Anglais/Français)', 'score' => 15.25, 'is_validated' => true, 'is_comp' => false, 'decision' => 'VALIDÉ', 'semester' => 1, 'session' => 'Session Normale', 'academic_year' => $defaultYearLabel],
-                ];
-            }
-
-            if (empty($evenMods)) {
-                $evenMods = [
-                    ['code' => 'M201', 'name' => 'Comptabilité Générale II', 'score' => 13.00, 'is_validated' => true, 'is_comp' => false, 'decision' => 'VALIDÉ', 'semester' => 2, 'session' => 'Session Normale', 'academic_year' => $defaultYearLabel],
-                    ['code' => 'M202', 'name' => 'Macroéconomie I', 'score' => 12.50, 'is_validated' => true, 'is_comp' => false, 'decision' => 'VALIDÉ', 'semester' => 2, 'session' => 'Session Normale', 'academic_year' => $defaultYearLabel],
-                    ['code' => 'M203', 'name' => 'Marketing Fondamental', 'score' => 14.00, 'is_validated' => true, 'is_comp' => false, 'decision' => 'VALIDÉ', 'semester' => 2, 'session' => 'Session Normale', 'academic_year' => $defaultYearLabel],
-                    ['code' => 'M204', 'name' => 'Statistiques Descriptives & Probabilités', 'score' => 13.25, 'is_validated' => true, 'is_comp' => false, 'decision' => 'VALIDÉ', 'semester' => 2, 'session' => 'Session Normale', 'academic_year' => $defaultYearLabel],
-                    ['code' => 'M205', 'name' => 'Informatique de Gestion & Systèmes d\'Information', 'score' => 14.75, 'is_validated' => true, 'is_comp' => false, 'decision' => 'VALIDÉ', 'semester' => 2, 'session' => 'Session Normale', 'academic_year' => $defaultYearLabel],
-                    ['code' => 'M206', 'name' => 'Langues & Communication II (Business English)', 'score' => 14.50, 'is_validated' => true, 'is_comp' => false, 'decision' => 'VALIDÉ', 'semester' => 2, 'session' => 'Session Normale', 'academic_year' => $defaultYearLabel],
-                ];
-            }
-
+            // Compute exact averages purely from real grades (ZERO fabricated fallback modules)
             if ($oddAvg <= 0 && ! empty($oddMods)) {
-                $oddAvg = round(collect($oddMods)->avg('score'), 2);
+                $oddAvg = round((float) collect($oddMods)->avg('score'), 2);
             }
             if ($evenAvg <= 0 && ! empty($evenMods)) {
-                $evenAvg = round(collect($evenMods)->avg('score'), 2);
-            }
-            if ($annualAvg <= 0) {
-                $annualAvg = round(($oddAvg + $evenAvg) / 2, 2);
+                $evenAvg = round((float) collect($evenMods)->avg('score'), 2);
             }
 
-            $mention = 'Passable';
+            if (! empty($oddMods) && ! empty($evenMods)) {
+                $annualAvg = $annualAvg > 0 ? $annualAvg : round(($oddAvg + $evenAvg) / 2, 2);
+            } elseif (! empty($oddMods)) {
+                $annualAvg = $oddAvg;
+            } elseif (! empty($evenMods)) {
+                $annualAvg = $evenAvg;
+            } else {
+                $annualAvg = 0.00;
+            }
+
+            $mention = 'Ajourné';
             if ($annualAvg >= 16.0) {
                 $mention = 'Très Bien';
             } elseif ($annualAvg >= 14.0) {
                 $mention = 'Bien';
             } elseif ($annualAvg >= 12.0) {
                 $mention = 'Assez Bien';
+            } elseif ($annualAvg >= 10.0) {
+                $mention = 'Passable';
             }
 
             $data['filiereName'] = Utf8Text::repair($filiereName) ?? $filiereName;

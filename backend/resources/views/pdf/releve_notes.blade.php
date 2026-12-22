@@ -236,6 +236,7 @@
     </tr>
 </table>
 
+@if(!empty($evenModules))
 <table class="grades-table" width="100%" cellpadding="0" cellspacing="0">
     <tr class="sem-main-header">
         <td colspan="4" class="sem-title-text">SEMESTRE {{ $evenNum }}</td>
@@ -249,7 +250,7 @@
         <th style="width:11%;">Note</th>
         <th style="width:11%;">Résultat</th>
     </tr>
-    @forelse($evenModules ?? [] as $module)
+    @foreach($evenModules as $module)
     <tr>
         <td class="col-code">{{ $module['code'] ?? '—' }}</td>
         <td class="col-name">{{ $module['name'] ?? 'Module' }}</td>
@@ -266,9 +267,7 @@
             @endif
         </td>
     </tr>
-    @empty
-    <tr><td colspan="6" style="text-align:center;color:#94a3b8;font-style:italic;padding:4px;">Aucun module.</td></tr>
-    @endforelse
+    @endforeach
     <tr class="sem-footer-tr">
         <td colspan="4" style="text-align:right;">Résultat {{ $evenLabel }}</td>
         <td style="text-align:center;font-family:DejaVu Sans Mono,monospace;">{{ number_format($evenAvg ?? 0, 2) }} / 20</td>
@@ -277,15 +276,20 @@
         </td>
     </tr>
 </table>
+@endif
 
 <div class="result-banner">
     <div class="result-main">
-        Résultat annuel — <span class="avg">Moyenne = {{ number_format($avgGrade ?? 0, 2) }} / 20</span>
+        {{ !empty($evenModules) ? 'Résultat annuel' : 'Résultat semestriel ('.$oddLabel.')' }} — <span class="avg">Moyenne = {{ number_format($avgGrade ?? 0, 2) }} / 20</span>
     </div>
     <div class="result-sub">
         Jury :
         <span class="{{ ($avgGrade ?? 0) >= 10 ? 'decision-ok' : 'decision-ko' }}">
-            {{ ($avgGrade ?? 0) >= 10 ? 'ADMIS(E) EN ANNÉE SUPÉRIEURE' : 'NON ADMIS(E) / RATTRAPAGE' }}
+            @if(!empty($evenModules))
+                {{ ($avgGrade ?? 0) >= 10 ? 'ADMIS(E) EN ANNÉE SUPÉRIEURE' : 'NON ADMIS(E) / RATTRAPAGE' }}
+            @else
+                {{ ($avgGrade ?? 0) >= 10 ? 'SEMESTRE VALIDÉ' : 'NON VALIDÉ / RATTRAPAGE' }}
+            @endif
         </span>
         · Mention : <span class="mention">{{ strtoupper($mention ?? '—') }}</span>
     </div>
