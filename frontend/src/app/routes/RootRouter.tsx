@@ -458,6 +458,7 @@ export default function RootRouter() {
             <Route path="/admin/specialty-allocation" element={<AdminSpecialtyAllocationPage />} />
             <Route path="/admin/ai-timetable-scheduler" element={<AdminAiTimetableSchedulerPage />} />
             <Route path="/admin/schedules/engine" element={<AdminAiTimetableSchedulerPage />} />
+            <Route path="/admin/timetable" element={<AdminAiTimetableSchedulerPage />} />
             <Route path="/admin/timetable/engine" element={<AdminAiTimetableSchedulerPage />} />
             <Route path="/admin/timetable/calendar" element={<AdminAiTimetableSchedulerPage />} />
             <Route path="/admin/academic-calendar" element={<AdminAcademicCalendarPage />} />

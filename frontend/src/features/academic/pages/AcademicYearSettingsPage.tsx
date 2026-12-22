@@ -1526,7 +1526,7 @@ const { data: departmentsData } = useQuery({
             </div>
             <button
               type="button"
-              onClick={() => navigate('/admin/timetable')}
+              onClick={() => navigate('/admin/timetable/engine')}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#1a3673] hover:bg-blue-800 text-white text-[11px] font-bold transition-all cursor-pointer shadow-2xs shrink-0"
             >
               <span>Emploi du Temps</span>
