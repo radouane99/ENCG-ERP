@@ -1,7 +1,7 @@
 import { assignmentSuggestions } from '../model/assignmentSuggestions';
 import AssignmentCarryForwardPanel from '../components/AssignmentCarryForwardPanel'
 import React, { useCallback, useState, useEffect, useMemo, useRef } from 'react';
-import { Calendar, Download, Upload, Trash2, Plus, CalendarDays, FileText, X, Sparkles, BookOpen, Users, Layers, Search, GraduationCap, Check, Mail, Printer, Zap, BarChart2, Eye, ChevronDown, Building2, AlertTriangle, RotateCcw, ShieldAlert, RefreshCw, Clock } from 'lucide-react';
+import { Calendar, Download, Upload, Trash2, Plus, CalendarDays, FileText, X, Sparkles, BookOpen, Users, Layers, Search, GraduationCap, Check, Mail, Printer, Zap, BarChart2, Eye, ChevronDown, ChevronUp, Building2, AlertTriangle, RotateCcw, ShieldAlert, RefreshCw, Clock, Landmark, PenLine, Info, UserCheck, Sun, Leaf, CalendarRange, CheckCircle2 } from 'lucide-react';
 import { cn, cleanUtf8Text } from '@shared/lib/utils';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '@shared/lib/api'
@@ -1254,20 +1254,11 @@ const { data: departmentsData } = useQuery({
         {activeTab === 'affectations' && (
           <div className="flex items-center gap-2 justify-end">
             <button
-              onClick={() => setShowUnassignAllModal(true)}
-              className="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-900/60 text-rose-700 dark:text-rose-300 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer border border-rose-200/80 dark:border-rose-800"
-              title="Vider et remettre à zéro toutes les affectations"
-            >
-              <RotateCcw className="w-3.5 h-3.5 text-rose-600" />
-              <span>Remise à Zéro</span>
-            </button>
-
-            <button
               onClick={handleDownloadTemplate}
-              className="px-3 py-1.5 bg-muted hover:bg-slate-200 dark:bg-card dark:hover:bg-slate-700 text-slate-700 dark:text-foreground rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer border border-slate-200/80 dark:border-border"
+              className="px-3.5 py-2 bg-card hover:bg-muted text-slate-700 dark:text-foreground rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer border border-border shadow-2xs"
               title="Télécharger le gabarit CSV standard pour import"
             >
-              <FileText className="w-3.5 h-3.5 text-primary dark:text-blue-400" />
+              <Download className="w-3.5 h-3.5 text-primary dark:text-blue-400" />
               <span>Modèle CSV</span>
             </button>
           </div>
@@ -1411,7 +1402,7 @@ const { data: departmentsData } = useQuery({
                 options={[
                   {
                     value: 'all',
-                    label: '🏛️ Section Entière (Amphithéâtre / Tous les groupes)',
+                    label: 'Section Entière (Amphithéâtre / Tous les groupes)',
                     sublabel: selectedModulesList.length > 0
                       ? `Affectation globale CM (${availableGroups.length} groupe${availableGroups.length > 1 ? 's' : ''} de ${selectedModulesList[0]?.semester ? 'S' + (selectedModulesList[0]?.semester_number || '') : 'la filière'})`
                       : 'Affectation globale CM sans restriction de sous-groupe'
@@ -1457,14 +1448,14 @@ const { data: departmentsData } = useQuery({
                         {selectedProfDetails.count} cours ({selectedProfDetails.estimatedWeekly}h / 18h statutaires)
                       </span>
                       <span className={cn(
-                        "text-[10px] font-bold px-2 py-0.5 rounded-full",
+                        "inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full",
                         selectedProfDetails.isAtLimit
                           ? "bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300"
                           : selectedProfDetails.isNearLimit
                             ? "bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300"
                             : "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300"
                       )}>
-                        {selectedProfDetails.isAtLimit ? '⚠️ Surcharge (>18h)' : selectedProfDetails.isNearLimit ? 'Équilibré (14-18h)' : 'Disponible (<14h)'}
+                        {selectedProfDetails.isAtLimit ? <><AlertTriangle className="w-3 h-3" /> Surcharge (&gt;18h)</> : selectedProfDetails.isNearLimit ? 'Équilibré (14-18h)' : 'Disponible (<14h)'}
                       </span>
                     </div>
                   </div>
@@ -1500,8 +1491,9 @@ const { data: departmentsData } = useQuery({
                         : "text-muted-foreground hover:text-foreground dark:hover:text-white"
                     }`}
                   >
-                    <span>🏛️ Cours (CM)</span>
-                    <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-blue-500/30 text-blue-100 font-mono">36h</span>
+                    <Landmark className="w-3.5 h-3.5" />
+                    <span>Cours (CM)</span>
+                    <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-mono ${assignmentForm.session_type === 'cm' ? 'bg-white/20 text-white' : 'bg-blue-50 dark:bg-blue-950 text-[#1a3673] dark:text-blue-300'}`}>36h</span>
                   </button>
                   <button
                     type="button"
@@ -1512,8 +1504,9 @@ const { data: departmentsData } = useQuery({
                         : "text-muted-foreground hover:text-foreground dark:hover:text-white"
                     }`}
                   >
-                    <span>📝 TD (Travaux Dirigés)</span>
-                    <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-emerald-700/50 text-emerald-100 font-mono">18h</span>
+                    <PenLine className="w-3.5 h-3.5" />
+                    <span>TD (Travaux Dirigés)</span>
+                    <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-mono ${assignmentForm.session_type === 'td' ? 'bg-white/20 text-white' : 'bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300'}`}>18h</span>
                   </button>
                   <button
                     type="button"
@@ -1524,8 +1517,9 @@ const { data: departmentsData } = useQuery({
                         : "text-muted-foreground hover:text-foreground dark:hover:text-white"
                     }`}
                   >
-                    <span>✨ CM + TD (Les deux)</span>
-                    <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-purple-700/50 text-purple-100 font-mono">54h total</span>
+                    <Layers className="w-3.5 h-3.5" />
+                    <span>CM + TD (Les deux)</span>
+                    <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-mono ${assignmentForm.session_type === 'both' ? 'bg-white/20 text-white' : 'bg-purple-50 dark:bg-purple-950 text-purple-700 dark:text-purple-300'}`}>54h</span>
                   </button>
                 </div>
               </div>
@@ -1534,14 +1528,16 @@ const { data: departmentsData } = useQuery({
               <div className="flex items-center gap-2">
                 {assignmentForm.module_ids.length > 0 && assignmentForm.group_ids.length > 0 ? (
                   <span className="inline-flex items-center gap-1.5 bg-primary/5 dark:bg-blue-950/50 text-primary dark:text-blue-300 border border-primary/20 dark:border-primary px-3 py-1 rounded-lg text-xs font-semibold">
-                    <span>⚡ Génération automatique :</span>
-                    <span className="px-1.5 py-0.2 bg-primary text-primary-foreground rounded font-mono font-bold text-[11px]">
+                    <Zap className="w-3.5 h-3.5 text-amber-500" />
+                    <span>Génération automatique :</span>
+                    <span className="px-1.5 py-0.5 bg-primary text-primary-foreground rounded font-mono font-bold text-[11px]">
                       {assignmentForm.module_ids.length * (assignmentForm.group_ids.includes('all') ? 1 : assignmentForm.group_ids.length) * (assignmentForm.session_type === 'both' ? 2 : 1)} affectation(s)
                     </span>
                   </span>
                 ) : (
-                  <span className="text-[11px] text-slate-400 italic">
-                    💡 Astuce : Vous pouvez sélectionner plusieurs modules et groupes pour affecter en 1 clic
+                  <span className="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                    <Info className="w-3.5 h-3.5 text-primary/70 shrink-0" />
+                    <span>Sélectionnez plusieurs modules et groupes pour affecter en 1 clic</span>
                   </span>
                 )}
               </div>
@@ -1552,24 +1548,30 @@ const { data: departmentsData } = useQuery({
               <div className="flex flex-wrap items-center gap-2 text-xs">
                 <span className="font-bold text-muted-foreground uppercase text-[10px] tracking-wider">Simulation :</span>
                 {assignmentForm.professor_id ? (
-                  <span className="px-2 py-0.5 rounded-md bg-card border font-semibold text-foreground dark:text-white">
-                    👤 {selectedProfDetails?.profGroup?.profName?.split(' ')[0] || 'Enseignant'}
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-card border font-semibold text-foreground dark:text-white">
+                    <UserCheck className="w-3.5 h-3.5 text-primary" />
+                    {selectedProfDetails?.profGroup?.profName?.split(' ')[0] || 'Enseignant'}
                   </span>
                 ) : (
                   <span className="text-slate-400 italic text-[11px]">Enseignant non sélectionné</span>
                 )}
-                <span className="text-slate-400">➜</span>
+                <span className="text-slate-400">→</span>
                 {assignmentForm.module_ids.length > 0 ? (
-                  <span className="px-2 py-0.5 rounded-md bg-primary/10 text-[#1a3673] dark:bg-blue-950 dark:text-blue-300 font-bold border border-primary/20">
-                    📚 {assignmentForm.module_ids.length} Module{assignmentForm.module_ids.length > 1 ? 's' : ''}
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-primary/10 text-[#1a3673] dark:bg-blue-950 dark:text-blue-300 font-bold border border-primary/20">
+                    <BookOpen className="w-3.5 h-3.5" />
+                    {assignmentForm.module_ids.length} Module{assignmentForm.module_ids.length > 1 ? 's' : ''}
                   </span>
                 ) : (
                   <span className="text-slate-400 italic text-[11px]">0 module</span>
                 )}
-                <span className="text-slate-400">➜</span>
+                <span className="text-slate-400">→</span>
                 {assignmentForm.group_ids.length > 0 ? (
-                  <span className="px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-bold border border-emerald-200 dark:border-emerald-800">
-                    {assignmentForm.group_ids.includes('all') ? '🏛️ Section Entière (Amphi)' : `👥 ${assignmentForm.group_ids.length} Groupe${assignmentForm.group_ids.length > 1 ? 's' : ''}`}
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-bold border border-emerald-200 dark:border-emerald-800">
+                    {assignmentForm.group_ids.includes('all') ? (
+                      <><Landmark className="w-3.5 h-3.5" /> Section Entière (Amphi)</>
+                    ) : (
+                      <><Users className="w-3.5 h-3.5" /> {assignmentForm.group_ids.length} Groupe{assignmentForm.group_ids.length > 1 ? 's' : ''}</>
+                    )}
                   </span>
                 ) : (
                   <span className="text-slate-400 italic text-[11px]">0 groupe</span>
@@ -1625,23 +1627,23 @@ const { data: departmentsData } = useQuery({
             </div>
           </div>
 
-          {/* ─── 🎓 SEMESTER PERIOD SWITCHER (AUTOMNE / PRINTEMPS / ANNUEL) ─────── */}
-          <div className="bg-gradient-to-r from-blue-50/70 via-indigo-50/40 to-slate-50 dark:from-slate-800/80 dark:to-slate-900/90 p-3 sm:p-3.5 rounded-2xl border border-primary/20 dark:border-border flex flex-col lg:flex-row items-start lg:items-center justify-between gap-3 shadow-xs">
-            <div className="flex items-center gap-2">
-              <div className="w-7 h-7 rounded-lg bg-[#1a3673] text-white flex items-center justify-center font-bold text-xs">
-                S
+          {/* ─── SEMESTER PERIOD SWITCHER (AUTOMNE / PRINTEMPS / ANNUEL) ─────── */}
+          <div className="bg-card p-3.5 sm:px-4 rounded-2xl border border-slate-200/90 dark:border-border flex flex-col lg:flex-row items-start lg:items-center justify-between gap-3 shadow-xs">
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-xl bg-[#1a3673]/10 dark:bg-blue-950 text-[#1a3673] dark:text-blue-300 flex items-center justify-center shrink-0">
+                <CalendarRange className="w-4 h-4" />
               </div>
               <div>
-                <div className="text-xs font-bold text-foreground dark:text-white flex items-center gap-1.5">
+                <div className="text-xs font-bold text-foreground dark:text-white flex items-center gap-1.5 flex-wrap">
                   <span>Période Semestrielle :</span>
-                  <span className="text-primary dark:text-blue-400 font-bold">
-                    {selectedSemesterPeriod === 'odd' ? '🍂 Semestre 1 / Automne (S1, S3, S5, S7, S9)' :
-                     selectedSemesterPeriod === 'even' ? '🌸 Semestre 2 / Printemps (S2, S4, S6, S8, S10)' :
-                     selectedSemesterPeriod === 'all' ? '🎓 Année Complète (Tous les semestres)' :
+                  <span className="text-[#1a3673] dark:text-blue-400 font-extrabold">
+                    {selectedSemesterPeriod === 'odd' ? 'Automne / S1 (S1, S3, S5, S7, S9)' :
+                     selectedSemesterPeriod === 'even' ? 'Printemps / S2 (S2, S4, S6, S8, S10)' :
+                     selectedSemesterPeriod === 'all' ? 'Année Complète (Tous les semestres)' :
                      `Semestre S${selectedSemesterPeriod}`}
                   </span>
                 </div>
-                <div className="text-[10px] text-muted-foreground">
+                <div className="text-[11px] text-muted-foreground">
                   Filtrage strict des affectations et des modules selon la période académique
                 </div>
               </div>
@@ -1653,16 +1655,17 @@ const { data: departmentsData } = useQuery({
                 type="button"
                 onClick={() => setSelectedSemesterPeriod('odd')}
                 className={cn(
-                  "px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-xs",
+                  "px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-2xs",
                   selectedSemesterPeriod === 'odd'
-                    ? "bg-[#1a3673] text-white shadow-blue-900/20"
-                    : "bg-card text-slate-700 dark:text-foreground border border-border hover:bg-muted"
+                    ? "bg-[#1a3673] text-white"
+                    : "bg-slate-50 dark:bg-slate-800/80 text-slate-700 dark:text-foreground border border-border hover:bg-muted"
                 )}
               >
-                <span>🍂 Automne / S1</span>
+                <Leaf className="w-3.5 h-3.5 text-amber-500" />
+                <span>Automne / S1</span>
                 <span className={cn(
-                  "px-1.5 py-0.2 rounded-full text-[9px] font-bold",
-                  selectedSemesterPeriod === 'odd' ? "bg-white/20 text-white" : "bg-primary/10 text-[#1a3673]"
+                  "px-1.5 py-0.5 rounded-md text-[9px] font-bold font-mono",
+                  selectedSemesterPeriod === 'odd' ? "bg-white/20 text-white" : "bg-primary/10 text-[#1a3673] dark:text-blue-300"
                 )}>
                   S1, S3, S5, S7
                 </span>
@@ -1672,16 +1675,17 @@ const { data: departmentsData } = useQuery({
                 type="button"
                 onClick={() => setSelectedSemesterPeriod('even')}
                 className={cn(
-                  "px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-xs",
+                  "px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-2xs",
                   selectedSemesterPeriod === 'even'
-                    ? "bg-[#1a3673] text-white shadow-blue-900/20"
-                    : "bg-card text-slate-700 dark:text-foreground border border-border hover:bg-muted"
+                    ? "bg-[#1a3673] text-white"
+                    : "bg-slate-50 dark:bg-slate-800/80 text-slate-700 dark:text-foreground border border-border hover:bg-muted"
                 )}
               >
-                <span>🌸 Printemps / S2</span>
+                <Sun className="w-3.5 h-3.5 text-emerald-500" />
+                <span>Printemps / S2</span>
                 <span className={cn(
-                  "px-1.5 py-0.2 rounded-full text-[9px] font-bold",
-                  selectedSemesterPeriod === 'even' ? "bg-white/20 text-white" : "bg-purple-100 text-purple-800"
+                  "px-1.5 py-0.5 rounded-md text-[9px] font-bold font-mono",
+                  selectedSemesterPeriod === 'even' ? "bg-white/20 text-white" : "bg-purple-100 dark:bg-purple-950 text-purple-800 dark:text-purple-300"
                 )}>
                   S2, S4, S6, S8
                 </span>
@@ -1691,33 +1695,34 @@ const { data: departmentsData } = useQuery({
                 type="button"
                 onClick={() => setSelectedSemesterPeriod('all')}
                 className={cn(
-                  "px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-xs",
+                  "px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-2xs",
                   selectedSemesterPeriod === 'all'
-                    ? "bg-[#1a3673] text-white shadow-blue-900/20"
-                    : "bg-card text-slate-700 dark:text-foreground border border-border hover:bg-muted"
+                    ? "bg-[#1a3673] text-white"
+                    : "bg-slate-50 dark:bg-slate-800/80 text-slate-700 dark:text-foreground border border-border hover:bg-muted"
                 )}
               >
-                <span>🎓 Année Complète</span>
+                <GraduationCap className="w-3.5 h-3.5" />
+                <span>Année Complète</span>
               </button>
             </div>
           </div>
 
-          {/* ─── 🔍 SEARCH & CUSTOM FILTER TOOLBAR ────────────────────────── */}
-          <div className="bg-card p-3.5 sm:p-4 rounded-2xl border border-slate-200/80 dark:border-border shadow-xs flex flex-col md:flex-row items-center justify-between gap-3">
+          {/* ─── SEARCH & CUSTOM FILTER TOOLBAR ────────────────────────── */}
+          <div className="bg-card p-3.5 sm:p-4 rounded-2xl border border-slate-200/80 dark:border-border shadow-xs flex flex-wrap items-center justify-between gap-3">
             {/* Search Input */}
-            <div className="relative flex-1 w-full">
+            <div className="relative flex-1 min-w-[240px]">
               <Search className="w-4 h-4 absolute left-3.5 top-2.5 text-slate-400" />
               <input
                 type="text"
                 placeholder="Rechercher par enseignant, module ou groupe..."
                 value={assignmentSearch}
                 onChange={(e) => setAssignmentSearch(e.target.value)}
-                className="w-full pl-10 pr-8 py-2 bg-slate-50/90 dark:bg-slate-800/80 border border-border dark:border-slate-700/80 text-xs font-medium text-foreground dark:text-white outline-none focus:border-primary transition-all placeholder:text-slate-400 rounded-[var(--control-radius)]"
+                className="w-full pl-10 pr-8 py-2 bg-slate-50/90 dark:bg-slate-800/80 border border-border dark:border-slate-700/80 text-xs font-medium text-foreground dark:text-white outline-none focus:border-primary transition-all placeholder:text-slate-400 rounded-xl"
               />
               {assignmentSearch && (
                 <button
                   onClick={() => setAssignmentSearch('')}
-                  className="absolute right-3 top-2 text-slate-400 hover:text-muted-foreground dark:hover:text-slate-200 cursor-pointer"
+                  className="absolute right-3 top-2.5 text-slate-400 hover:text-muted-foreground dark:hover:text-slate-200 cursor-pointer"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -1971,7 +1976,11 @@ const { data: departmentsData } = useQuery({
                                   weeklyHours > 0 ? "text-blue-700 bg-blue-100 dark:bg-blue-950/80 dark:text-blue-300 ring-1 ring-blue-400/30" :
                                   "text-slate-600 bg-slate-100 dark:bg-slate-800 dark:text-slate-300 ring-1 ring-slate-300/40"
                                 )}>
-                                  {weeklyHours > 18 ? '⚡ Surcharge' : weeklyHours >= 14 ? '✓ Équilibré' : weeklyHours > 0 ? `${count} cours` : '✨ Dispo'}
+                                  {weeklyHours > 18 ? (
+                                    <span className="inline-flex items-center gap-1"><AlertTriangle className="w-2.5 h-2.5" /> Surcharge</span>
+                                  ) : weeklyHours >= 14 ? (
+                                    <span className="inline-flex items-center gap-1"><CheckCircle2 className="w-2.5 h-2.5" /> Équilibré</span>
+                                  ) : weeklyHours > 0 ? `${count} cours` : 'Dispo'}
                                 </span>
                               </div>
 
@@ -2020,8 +2029,12 @@ const { data: departmentsData } = useQuery({
                                       <span className="font-bold text-[#1a3673] dark:text-blue-400 font-mono text-[10px]">
                                         {cleanUtf8Text(a.module?.split(' ')[0] || 'MOD')}
                                       </span>
-                                      <span className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">
-                                        ({isAmphi ? '🏛️ Amphi' : cleanUtf8Text(a.group)})
+                                      <span className="inline-flex items-center gap-1 text-[10px] text-slate-500 dark:text-slate-400 font-medium">
+                                        {isAmphi ? (
+                                          <><Landmark className="w-3 h-3 text-slate-400" /><span>Amphi</span></>
+                                        ) : (
+                                          <span>{cleanUtf8Text(a.group)}</span>
+                                        )}
                                       </span>
                                       <span className={cn(
                                         "text-[9px] px-1.5 py-0.2 rounded font-black uppercase",
@@ -2071,7 +2084,7 @@ const { data: departmentsData } = useQuery({
                                 <>
                                   <button
                                     onClick={() => setSelectedProfForModal(profGroup)}
-                                    className="p-2 text-slate-500 hover:text-[#1a3673] dark:text-slate-400 dark:hover:text-white bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 rounded-xl transition-all cursor-pointer shadow-2xs"
+                                    className="p-2 text-slate-600 hover:text-[#1a3673] dark:text-slate-300 dark:hover:text-white bg-slate-50 hover:bg-blue-50 dark:bg-slate-800 dark:hover:bg-blue-950/60 border border-slate-200/80 dark:border-slate-700 hover:border-blue-300 rounded-xl transition-all cursor-pointer shadow-2xs"
                                     title="Voir le détail complet des modules et groupes"
                                   >
                                     <Eye className="w-3.5 h-3.5" />
@@ -2079,15 +2092,15 @@ const { data: departmentsData } = useQuery({
 
                                   <button
                                     onClick={() => handlePrintOrdreDeService(profGroup)}
-                                    className="p-2 text-slate-500 hover:text-primary dark:text-slate-400 dark:hover:text-blue-400 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 rounded-xl transition-all cursor-pointer shadow-2xs"
+                                    className="p-2 text-emerald-700 hover:text-emerald-800 dark:text-emerald-400 dark:hover:text-emerald-300 bg-emerald-50/70 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:hover:bg-emerald-950/80 border border-emerald-200/80 dark:border-emerald-800/60 rounded-xl transition-all cursor-pointer shadow-2xs"
                                     title="Télécharger l'Ordre de Service Officiel (PDF)"
                                   >
-                                    <Printer className="w-3.5 h-3.5" />
+                                    <FileText className="w-3.5 h-3.5" />
                                   </button>
 
                                   <button
                                     onClick={() => handleSendNotificationEmail(profGroup)}
-                                    className="p-2 text-slate-500 hover:text-amber-600 dark:text-slate-400 dark:hover:text-amber-400 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 rounded-xl transition-all cursor-pointer shadow-2xs"
+                                    className="p-2 text-amber-700 hover:text-amber-800 dark:text-amber-400 dark:hover:text-amber-300 bg-amber-50/70 hover:bg-amber-100 dark:bg-amber-950/40 dark:hover:bg-amber-950/80 border border-amber-200/80 dark:border-amber-800/60 rounded-xl transition-all cursor-pointer shadow-2xs"
                                     title="Notifier l'enseignant par email officiel (Resend)"
                                   >
                                     <Mail className="w-3.5 h-3.5" />

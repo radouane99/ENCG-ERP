@@ -65,53 +65,47 @@ export default function AssignmentCarryForwardPanel({ years }: { years: { id: st
   const selectedYear = prevYears.find(y => String(y.id) === String(source));
 
   return (
-    <section className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-[#1a3673] via-[#12327a] to-[#0a1d4a] p-6 shadow-2xl shadow-[#1a3673]/30">
-
-      <div className="relative flex flex-col gap-5">
-        <header className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-300 to-amber-500 text-[#1a3673] shadow-lg shadow-amber-500/30">
-              <History className="h-6 w-6" />
-            </div>
-            <div>
-              <h2 className="text-lg font-black tracking-tight text-white">Préparer les affectations du semestre</h2>
-              <p className="text-xs font-medium text-blue-100/70">
-                Reconduisez en un clic les charges d'une année précédente, puis exportez les ordres de service.
-              </p>
-            </div>
+    <section className="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-card shadow-xs overflow-hidden">
+      {/* Slim Practical Header + Inline Controls */}
+      <div className="p-4 sm:px-5 sm:py-4 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+        <div className="flex items-center gap-3.5 min-w-0">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 border border-amber-200/80 dark:border-amber-800/60">
+            <History className="h-5 w-5" />
           </div>
-          <button
-            type="button"
-            onClick={() => setIsExpanded(v => !v)}
-            className="flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-bold text-white transition hover:bg-white/10"
-          >
-            {isExpanded ? 'Réduire' : 'Détails'}
-            {isExpanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-          </button>
-        </header>
-
-        <div className="grid gap-3 sm:grid-cols-3">
-          {[
-            { icon: Calendar, label: 'Année source', value: selectedYear?.label ?? 'Non choisie', tone: 'text-amber-300' },
-            { icon: PackageOpen, label: 'Charges détectées', value: preview ? String(preview.candidates.length) : '—', tone: 'text-emerald-300' },
-            { icon: Clock, label: 'Ignorées', value: preview ? String(preview.skipped.length) : '—', tone: 'text-rose-300' },
-          ].map(stat => (
-            <div key={stat.label} className="rounded-2xl border border-white/10 bg-white/5 p-4 backdrop-blur">
-              <div className={cn('mb-1 flex items-center gap-2 text-[10px] font-black uppercase tracking-widest', stat.tone)}>
-                <stat.icon className="h-3.5 w-3.5" /> {stat.label}
-              </div>
-              <div className="text-xl font-black text-white">{stat.value}</div>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <h2 className="text-sm font-extrabold tracking-tight text-foreground dark:text-white">
+                Reconduction &amp; Export des Ordres de Service
+              </h2>
+              {selectedYear && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200/70 dark:border-amber-800">
+                  <Calendar className="w-3 h-3" /> {selectedYear.label}
+                </span>
+              )}
+              {preview && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800">
+                  <PackageOpen className="w-3 h-3" /> {preview.candidates.length} détectées
+                  {preview.skipped.length > 0 && ` · ${preview.skipped.length} ignorées`}
+                </span>
+              )}
             </div>
-          ))}
+            <p className="text-[11px] text-muted-foreground mt-0.5 truncate">
+              Reconduisez les charges d'une année précédente en un clic ou exportez l'archive ZIP complète.
+            </p>
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="relative min-w-[220px]">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <div className="relative min-w-[175px]">
             <label htmlFor="carry-forward-source" className="sr-only">Année source</label>
-            <select id="carry-forward-source" value={source} disabled={carry.isPending}
+            <select
+              id="carry-forward-source"
+              value={source}
+              disabled={carry.isPending}
               onChange={event => { setSource(event.target.value); setPreview(null); }}
-              className="w-full rounded-xl border border-white/20 bg-[#0a1d4a] px-4 py-3 text-sm font-bold text-white">
-              <option value="">Choisir une année</option>
+              className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2 text-xs font-bold text-foreground dark:text-white outline-none focus:border-primary cursor-pointer"
+            >
+              <option value="">Année source...</option>
               {prevYears.map(year => <option key={year.id} value={year.id}>{year.label}</option>)}
             </select>
           </div>
@@ -120,77 +114,97 @@ export default function AssignmentCarryForwardPanel({ years }: { years: { id: st
             type="button"
             disabled={!source || carry.isPending}
             onClick={() => carry.mutate(false)}
-            className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 px-5 py-3 text-sm font-black text-[#1a3673] shadow-lg shadow-amber-500/30 transition hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-40"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 px-3.5 py-2 text-xs font-bold text-white shadow-xs transition cursor-pointer disabled:cursor-not-allowed disabled:opacity-45"
           >
-            {carry.isPending ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-            Prévisualiser la reconduction
+            {carry.isPending ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
+            <span>Prévisualiser</span>
           </button>
 
           <button
             type="button"
             disabled={!preview || preview.applied || preview.candidates.length === 0 || carry.isPending}
             onClick={() => carry.mutate(true)}
-            className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-emerald-400 to-emerald-500 px-5 py-3 text-sm font-black text-emerald-950 shadow-lg shadow-emerald-500/30 transition hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-40"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-3.5 py-2 text-xs font-bold text-white shadow-xs transition cursor-pointer disabled:cursor-not-allowed disabled:opacity-45"
           >
-            <CheckCircle2 className="h-4 w-4" /> Appliquer les affectations compatibles
+            <CheckCircle2 className="h-3.5 w-3.5" />
+            <span>Appliquer</span>
           </button>
 
           <button
             type="button"
             disabled={download.isPending}
             onClick={() => download.mutate()}
-            className="ml-auto flex items-center gap-2 rounded-xl border border-white/20 bg-white/5 px-4 py-3 text-sm font-bold text-white transition hover:bg-white/10 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 px-3.5 py-2 text-xs font-bold text-[#1a3673] dark:text-blue-300 shadow-2xs transition cursor-pointer disabled:opacity-50"
+            title="Télécharger tous les Ordres de Service en archive ZIP"
           >
-            {download.isPending ? <RefreshCw className="h-4 w-4 animate-spin" /> : <FileArchive className="h-4 w-4" />}
-            Ordres de service (ZIP)
+            {download.isPending ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : <FileArchive className="h-3.5 w-3.5" />}
+            <span>Ordres ZIP</span>
           </button>
-        </div>
 
-        {preview && (
-          <div className="rounded-2xl border border-white/10 bg-black/20 p-4">
-            <div className="mb-3 flex items-center gap-2 text-sm font-bold text-white">
-              <span>{preview.source_year} vers {preview.target_year}</span>
+          {preview && (
+            <button
+              type="button"
+              onClick={() => setIsExpanded(v => !v)}
+              className="inline-flex items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 px-2.5 py-2 text-xs font-bold text-muted-foreground hover:text-foreground transition cursor-pointer"
+            >
+              <span>{isExpanded ? 'Masquer' : 'Détails'}</span>
+              {isExpanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+            </button>
+          )}
+        </div>
+      </div>
+
+      {preview && (
+        <div className="border-t border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50 px-5 py-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-foreground dark:text-white">
+            <div className="flex items-center gap-2">
+              <Clock className="w-3.5 h-3.5 text-primary" />
+              <span>{preview.source_year} → {preview.target_year}</span>
               {preview.applied && (
-                <span className="ml-2 rounded-full bg-emerald-400/20 px-2 py-0.5 text-[10px] font-black uppercase text-emerald-300">
+                <span className="rounded-full bg-emerald-100 dark:bg-emerald-950 px-2.5 py-0.5 text-[10px] font-black uppercase text-emerald-700 dark:text-emerald-300">
                   {preview.created} créées
                 </span>
               )}
             </div>
-
-            {preview.applied && <p role="status" className="mb-3 text-sm text-emerald-200">{preview.created} affectations reconduites. Les affectations existantes sont conservées.</p>}
-            {isExpanded && (
-              <div className="grid gap-4 md:grid-cols-2">
-                <div>
-                  <h3 className="mb-2 flex items-center gap-1.5 text-[11px] font-black uppercase tracking-widest text-emerald-300">
-                    <ArrowDownCircle className="h-3.5 w-3.5" /> À reconduire
-                  </h3>
-                  <ul className="max-h-56 space-y-1.5 overflow-auto pr-1">
-                    {preview.candidates.map((c, i) => (
-                      <li key={i} className="flex items-center justify-between rounded-lg bg-white/5 px-3 py-2 text-xs text-white">
-                        <span className="font-semibold">{c.module} · {c.group}</span>
-                        <span className="text-blue-100/70">{c.session_type} · {c.hours}h</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-                <div>
-                  <h3 className="mb-2 flex items-center gap-1.5 text-[11px] font-black uppercase tracking-widest text-rose-300">
-                    <AlertCircle className="h-3.5 w-3.5" /> Ignorées
-                  </h3>
-                  <ul className="max-h-56 space-y-1.5 overflow-auto pr-1">
-                    {preview.skipped.map((s, i) => (
-                      <li key={i} className="rounded-lg bg-white/5 px-3 py-2 text-xs text-white">
-                        <span className="font-semibold">{s.module} · {s.group}</span>
-                        <span className="block text-rose-200/80">{s.reason}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              </div>
+            {preview.applied && (
+              <p role="status" className="text-xs font-medium text-emerald-700 dark:text-emerald-300">
+                {preview.created} affectations reconduites. Les affectations existantes sont conservées.
+              </p>
             )}
           </div>
-        )}
-      </div>
+
+          {isExpanded && (
+            <div className="mt-3 grid gap-4 md:grid-cols-2">
+              <div>
+                <h3 className="mb-2 flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+                  <ArrowDownCircle className="h-3.5 w-3.5" /> À reconduire ({preview.candidates.length})
+                </h3>
+                <ul className="max-h-52 space-y-1.5 overflow-auto pr-1">
+                  {preview.candidates.map((c, i) => (
+                    <li key={i} className="flex items-center justify-between rounded-xl bg-white dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700 px-3 py-2 text-xs text-foreground">
+                      <span className="font-semibold">{c.module} · {c.group}</span>
+                      <span className="text-muted-foreground font-mono">{c.session_type} · {c.hours}h</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div>
+                <h3 className="mb-2 flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-rose-600 dark:text-rose-400">
+                  <AlertCircle className="h-3.5 w-3.5" /> Ignorées ({preview.skipped.length})
+                </h3>
+                <ul className="max-h-52 space-y-1.5 overflow-auto pr-1">
+                  {preview.skipped.map((s, i) => (
+                    <li key={i} className="rounded-xl bg-white dark:bg-slate-800 border border-rose-200/70 dark:border-rose-900/60 px-3 py-2 text-xs text-foreground">
+                      <span className="font-semibold">{s.module} · {s.group}</span>
+                      <span className="block text-rose-600 dark:text-rose-400 mt-0.5">{s.reason}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
     </section>
   );
 }
