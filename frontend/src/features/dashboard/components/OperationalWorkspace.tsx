@@ -7,9 +7,10 @@ import { useAuthStore } from '@/stores/authStore'
 import {
   Bell, Clock, AlertTriangle, Database, CheckCircle2,
   ChevronDown, RefreshCw, UserCheck, Inbox, FileCheck, ArrowUpRight,
-  AlertCircle, Send, ShieldAlert, Search, X, Sparkles,
+  AlertCircle, Send, ShieldAlert, Search, X, Sparkles, Eye,
 } from 'lucide-react'
 import { cn, cleanUtf8Text } from '@shared/lib/utils'
+import { openAuthenticatedUrl } from '@shared/lib/documentAccess'
 
 const STATUS_LABELS: Record<string, string> = {
   pending: 'En attente',
@@ -109,9 +110,20 @@ interface Workspace {
 
 function FollowupForm({ row, agents }: { row: FollowupRequest; agents: Agent[] }) {
   const client = useQueryClient()
+  const [showSlaOptions, setShowSlaOptions] = useState(false)
   const [agent, setAgent] = useState(String(row.assigned_to || ''))
   const [due, setDue] = useState('')
   const [reason, setReason] = useState('')
+
+  const approve = useMutation({
+    mutationFn: () => api.patch(`/admin/document-requests/${row.id}/status`, { status: 'approved' }),
+    onSuccess: () => {
+      toast.success(`Demande #${row.id} validée & document certifié signé !`)
+      void client.invalidateQueries({ queryKey: ['operational-workspace'] })
+      void client.invalidateQueries({ queryKey: ['admin-document-requests'] })
+    },
+    onError: (error: any) => toast.error(error?.response?.data?.message || 'Validation impossible.'),
+  })
 
   const save = useMutation({
     mutationFn: () => api.patch(`/workspace/requests/${row.id}/followup`, {
@@ -121,131 +133,182 @@ function FollowupForm({ row, agents }: { row: FollowupRequest; agents: Agent[] }
       reason
     }),
     onSuccess: () => {
-      toast.success('Suivi enregistré.')
+      toast.success('Suivi SLA enregistré.')
+      setShowSlaOptions(false)
       void client.invalidateQueries({ queryKey: ['operational-workspace'] })
     },
     onError: (error: any) => toast.error(error?.response?.data?.message || 'Suivi non enregistré.')
   })
 
+  const assignedAgentName = agents.find(a => String(a.id) === String(row.assigned_to))?.name
+
   return (
-    <form
-      onSubmit={event => {
-        event.preventDefault()
-        if (!save.isPending) save.mutate()
-      }}
-      className="grid gap-3.5 rounded-xl border border-border bg-muted/30 p-4 sm:p-5 sm:grid-cols-2 transition-colors hover:border-primary/35"
-    >
-      <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-2 border-b border-border/80 pb-2.5">
-        <div className="flex items-center gap-2">
-          <span className="flex h-6 w-6 items-center justify-center rounded-md bg-primary/10 text-primary text-xs font-mono font-semibold tabular-nums">
+    <div className="rounded-xl border border-border bg-muted/25 hover:border-primary/35 transition-colors overflow-hidden">
+      {/* Compact 1-Line Practical Row */}
+      <div className="p-3 sm:px-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5 min-w-0 flex-1">
+          <span className="flex h-6 px-1.5 items-center justify-center rounded-md bg-primary/10 text-primary text-[11px] font-mono font-bold tabular-nums shrink-0">
             #{row.id}
           </span>
-          <span className="text-sm font-semibold text-foreground">{row.person}</span>
-          <span className="text-xs text-muted-foreground font-medium">· {row.label}</span>
-        </div>
-        <span className={cn(
-          "inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full border",
-          row.overdue
-            ? "bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-400 border-rose-200 dark:border-rose-800"
-            : "bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800"
-        )}>
-          <Clock className="w-3 h-3" />
-          <span>{formatStatusLabel(row.status)}</span>
-          {row.overdue && " · En retard"}
-        </span>
-      </div>
-
-      <p className="sm:col-span-2 text-xs text-slate-500 dark:text-slate-400">
-        Échéance actuelle : <strong className="text-slate-700 dark:text-slate-200">{row.due_at ? new Date(row.due_at).toLocaleString('fr-FR') : 'Non définie'}</strong>
-        {row.overdue ? ' · Dépassée' : ''}. Assignez un agent ou planifiez une échéance en 1 clic.
-      </p>
-
-      <div>
-        <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-          Agent Responsable
-        </label>
-        <select
-          aria-label={`Responsable demande ${row.id}`}
-          value={agent}
-          onChange={event => setAgent(event.target.value)}
-          className="w-full h-9 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-medium text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
-        >
-          <option value="">Non affectée</option>
-          {agents.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
-        </select>
-      </div>
-
-      <div>
-        <div className="flex items-center justify-between mb-1">
-          <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-            Nouvelle Échéance
-          </label>
-          <div className="flex items-center gap-1">
-            {[24, 48, 72].map(h => (
-              <button
-                key={h}
-                type="button"
-                onClick={() => setDue(toLocalDatetimeInput(h))}
-                className="px-1.5 py-0.5 rounded-md bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/50 text-[#1a3673] dark:text-blue-300 text-[10px] font-bold cursor-pointer transition-colors"
-              >
-                +{h}h
-              </button>
-            ))}
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <span className="text-xs sm:text-sm font-bold text-foreground truncate">{cleanUtf8Text(row.person)}</span>
+              <span className="text-xs text-muted-foreground font-medium truncate">· {cleanUtf8Text(row.label)}</span>
+            </div>
+            {(assignedAgentName || row.due_at) && (
+              <div className="text-[10px] text-muted-foreground mt-0.5 flex items-center gap-2 flex-wrap">
+                {assignedAgentName && <span>Agent : <strong>{assignedAgentName}</strong></span>}
+                {row.due_at && <span>Échéance : <strong>{new Date(row.due_at).toLocaleString('fr-FR')}</strong></span>}
+              </div>
+            )}
           </div>
         </div>
-        <input
-          aria-label={`Échéance demande ${row.id}`}
-          type="datetime-local"
-          value={due}
-          onChange={event => setDue(event.target.value)}
-          className="w-full h-9 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-medium text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
-        />
-      </div>
 
-      <div className="sm:col-span-2 space-y-1.5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-            Motif du changement (requis, min. 10 car.)
-          </label>
-          <div className="flex flex-wrap items-center gap-1">
-            {[
-              'Traitement prioritaire scolarité',
-              'Vérification dossier académique',
-              'Réaffectation vers agent disponible',
-            ].map(preset => (
-              <button
-                key={preset}
-                type="button"
-                onClick={() => setReason(preset)}
-                className="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 text-[10px] font-semibold cursor-pointer transition-colors"
-              >
-                {preset}
-              </button>
-            ))}
-          </div>
+        <div className="flex items-center gap-1.5 shrink-0 flex-wrap">
+          <span className={cn(
+            "inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full border",
+            row.overdue
+              ? "bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-400 border-rose-200 dark:border-rose-800"
+              : "bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800"
+          )}>
+            <Clock className="w-3 h-3" />
+            <span>{formatStatusLabel(row.status)}</span>
+            {row.overdue && " · Retard"}
+          </span>
+
+          <button
+            type="button"
+            onClick={() => openAuthenticatedUrl(`/api/v1/admin/document-requests/${row.id}/preview`)}
+            className="inline-flex items-center gap-1 h-7 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-blue-950/50 text-[#1a3673] dark:text-blue-300 text-[11px] font-bold transition cursor-pointer"
+            title="Vérifier l'aperçu PDF officiel avant validation"
+          >
+            <Eye className="w-3.5 h-3.5" />
+            <span>Aperçu</span>
+          </button>
+
+          <button
+            type="button"
+            disabled={approve.isPending}
+            onClick={() => approve.mutate()}
+            className="inline-flex items-center gap-1 h-7 px-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold shadow-2xs transition cursor-pointer disabled:opacity-50"
+            title="Valider et signer le document officiel"
+          >
+            {approve.isPending ? <RefreshCw className="w-3 h-3 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
+            <span>{approve.isPending ? 'Validation…' : 'Valider'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setShowSlaOptions(v => !v)}
+            className={cn(
+              "inline-flex items-center justify-center h-7 w-7 rounded-lg border transition cursor-pointer",
+              showSlaOptions
+                ? "bg-[#1a3673] text-white border-[#1a3673]"
+                : "bg-white dark:bg-slate-800 text-slate-500 hover:text-foreground border-slate-200 dark:border-slate-700"
+            )}
+            title="Options avancées SLA (déléguer à un agent ou fixer une échéance)"
+          >
+            <Clock className="w-3.5 h-3.5" />
+          </button>
         </div>
-        <input
-          aria-label={`Motif demande ${row.id}`}
-          required
-          minLength={10}
-          maxLength={1000}
-          placeholder="Justification administrative du report ou de la réaffectation..."
-          value={reason}
-          onChange={event => setReason(event.target.value)}
-          className="w-full h-9 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-medium text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
-        />
       </div>
 
-      <div className="sm:col-span-2 flex justify-end pt-1">
-        <button
-          disabled={save.isPending || reason.trim().length < 10}
-          className="inline-flex items-center gap-2 h-9 px-4 rounded-lg text-xs font-semibold text-primary-foreground bg-primary hover:bg-secondary transition-colors disabled:opacity-50 cursor-pointer"
+      {/* Optional Collapsible SLA Dispatching Form */}
+      {showSlaOptions && (
+        <form
+          onSubmit={event => {
+            event.preventDefault()
+            if (!save.isPending) save.mutate()
+          }}
+          className="grid gap-3 border-t border-border bg-slate-50/80 dark:bg-slate-900/50 p-3.5 sm:grid-cols-2 animate-in fade-in"
         >
-          {save.isPending ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
-          <span>{save.isPending ? 'Enregistrement…' : 'Enregistrer le suivi'}</span>
-        </button>
-      </div>
-    </form>
+          <div>
+            <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+              Déléguer à un agent (optionnel)
+            </label>
+            <select
+              aria-label={`Responsable demande ${row.id}`}
+              value={agent}
+              onChange={event => setAgent(event.target.value)}
+              className="w-full h-8 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-medium text-slate-800 dark:text-slate-200 outline-none focus:border-primary"
+            >
+              <option value="">Non affectée</option>
+              {agents.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
+            </select>
+          </div>
+
+          <div>
+            <div className="flex items-center justify-between mb-1">
+              <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300">
+                Échéance SLA
+              </label>
+              <div className="flex items-center gap-1">
+                {[24, 48, 72].map(h => (
+                  <button
+                    key={h}
+                    type="button"
+                    onClick={() => setDue(toLocalDatetimeInput(h))}
+                    className="px-1.5 py-0.5 rounded bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/50 text-[#1a3673] dark:text-blue-300 text-[10px] font-bold cursor-pointer"
+                  >
+                    +{h}h
+                  </button>
+                ))}
+              </div>
+            </div>
+            <input
+              aria-label={`Échéance demande ${row.id}`}
+              type="datetime-local"
+              value={due}
+              onChange={event => setDue(event.target.value)}
+              className="w-full h-8 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-medium text-slate-800 dark:text-slate-200 outline-none focus:border-primary"
+            />
+          </div>
+
+          <div className="sm:col-span-2 space-y-1.5">
+            <div className="flex flex-wrap items-center justify-between gap-1.5">
+              <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300">
+                Motif (min. 10 car.)
+              </label>
+              <div className="flex flex-wrap items-center gap-1">
+                {[
+                  'Traitement prioritaire scolarité',
+                  'Vérification dossier académique',
+                  'Réaffectation vers agent disponible',
+                ].map(preset => (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => setReason(preset)}
+                    className="px-2 py-0.5 rounded bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 text-slate-600 dark:text-slate-300 text-[10px] font-semibold cursor-pointer"
+                  >
+                    {preset}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <input
+                aria-label={`Motif demande ${row.id}`}
+                required
+                minLength={10}
+                maxLength={1000}
+                placeholder="Justification administrative..."
+                value={reason}
+                onChange={event => setReason(event.target.value)}
+                className="flex-1 h-8 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-medium text-slate-800 dark:text-slate-200 outline-none focus:border-primary"
+              />
+              <button
+                disabled={save.isPending || reason.trim().length < 10}
+                className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-bold text-primary-foreground bg-primary hover:bg-secondary transition-colors disabled:opacity-50 cursor-pointer shrink-0"
+              >
+                {save.isPending ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+                <span>Enregistrer</span>
+              </button>
+            </div>
+          </div>
+        </form>
+      )}
+    </div>
   )
 }
 
