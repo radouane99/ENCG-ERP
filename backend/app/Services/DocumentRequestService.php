@@ -286,14 +286,14 @@ class DocumentRequestService
         $physPhoto = request()->query('phys_photo', '1') !== '0';
         $physNaissance = request()->query('phys_naissance', request()->query('phys_fiche', '1')) !== '0';
 
-        $resolvedPathway = $student ? ($student->pathways()->with(['filiere', 'group.semester.filiere'])->latest()->first() ?? $student->latestPathway) : null;
+        $resolvedPathway = $student ? ($student->pathways()->with(['filiere', 'group.filiere'])->latest()->first() ?? $student->latestPathway) : null;
         $resolvedGroup = $resolvedPathway?->group ?? null;
-        $resolvedFiliereName = $resolvedGroup?->semester?->filiere?->name
+        $resolvedFiliereName = $resolvedGroup?->filiere?->name
             ?? $resolvedPathway?->filiere?->name
             ?? $student?->filiere?->name
             ?? $student?->filiere_name
             ?? 'Non renseignée';
-        $resolvedSemesterCode = $resolvedGroup?->semester?->code ?? null;
+        $resolvedSemesterCode = $resolvedPathway?->current_semester ? ('S'.$resolvedPathway->current_semester) : null;
         if ($resolvedSemesterCode && ! str_contains(mb_strtoupper($resolvedFiliereName), mb_strtoupper($resolvedSemesterCode))) {
             $resolvedFiliereName = "{$resolvedSemesterCode} — {$resolvedFiliereName}";
         }
