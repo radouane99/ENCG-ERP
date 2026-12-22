@@ -87,8 +87,20 @@ class OperationalWorkspaceService
                 'missing_cne_ids' => (clone $students)->where(fn ($q) => $q->whereNull('cne')->orWhereRaw("TRIM(cne) = ''"))->limit(10)->pluck('id'),
             ];
             $data['agents'] = User::where('institution_id', $user->institution_id)->where('is_active', true)->get()->filter(fn ($agent) => $this->isStaff($agent))->map(fn ($agent) => $agent->only('id', 'name'))->values();
-            $data['notification_activity'] = DB::table('notifications')->where('type', SystemNotification::class)->where('notifiable_type', (new User)->getMorphClass())->whereIn('notifiable_id', User::where('institution_id', $user->institution_id)->select('id'))->latest()->limit(30)->get(['id', 'notifiable_id', 'data', 'read_at', 'created_at'])->map(function ($row) {
+            $rawNotifs = DB::table('notifications')
+                ->where('type', SystemNotification::class)
+                ->where('notifiable_type', (new User)->getMorphClass())
+                ->whereIn('notifiable_id', User::where('institution_id', $user->institution_id)->select('id'))
+                ->latest()
+                ->limit(30)
+                ->get(['id', 'notifiable_id', 'data', 'read_at', 'created_at']);
+
+            $recipientNames = User::whereIn('id', $rawNotifs->pluck('notifiable_id')->unique())
+                ->pluck('name', 'id');
+
+            $data['notification_activity'] = $rawNotifs->map(function ($row) use ($recipientNames) {
                 $row->data = json_decode($row->data, true);
+                $row->recipient_name = $recipientNames->get($row->notifiable_id);
 
                 return $row;
             });

@@ -7,9 +7,28 @@ import { useAuthStore } from '@/stores/authStore'
 import {
   Bell, Clock, AlertTriangle, Database, CheckCircle2,
   ChevronDown, RefreshCw, UserCheck, Inbox, FileCheck, ArrowUpRight,
-  AlertCircle, Send, ShieldAlert,
+  AlertCircle, Send, ShieldAlert, Search, X, Sparkles,
 } from 'lucide-react'
-import { cn } from '@shared/lib/utils'
+import { cn, cleanUtf8Text } from '@shared/lib/utils'
+
+const STATUS_LABELS: Record<string, string> = {
+  pending: 'En attente',
+  processing: 'En cours',
+  ready: 'Prête',
+  approved: 'Approuvée',
+  rejected: 'Rejetée',
+  collected: 'Retirée',
+}
+
+function formatStatusLabel(status: string): string {
+  return STATUS_LABELS[String(status || '').toLowerCase()] || status
+}
+
+function toLocalDatetimeInput(hoursAhead: number): string {
+  const d = new Date(Date.now() + hoursAhead * 3600 * 1000)
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
 
 interface FollowupRequest {
   id: number
@@ -75,8 +94,10 @@ interface Workspace {
   notification_activity?: {
     id: string
     notifiable_id: number
+    recipient_name?: string | null
     data: { title?: string }
     read_at: string | null
+    created_at?: string | null
   }[]
   transport_logs?: {
     id: number
@@ -126,17 +147,17 @@ function FollowupForm({ row, agents }: { row: FollowupRequest; agents: Agent[] }
           "inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full border",
           row.overdue
             ? "bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-400 border-rose-200 dark:border-rose-800"
-            : "bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-400 border-blue-200 dark:border-blue-800"
+            : "bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800"
         )}>
           <Clock className="w-3 h-3" />
-          <span>{row.status}</span>
+          <span>{formatStatusLabel(row.status)}</span>
           {row.overdue && " · En retard"}
         </span>
       </div>
 
       <p className="sm:col-span-2 text-xs text-slate-500 dark:text-slate-400">
         Échéance actuelle : <strong className="text-slate-700 dark:text-slate-200">{row.due_at ? new Date(row.due_at).toLocaleString('fr-FR') : 'Non définie'}</strong>
-        {row.overdue ? ' · Dépassée' : ''}. Vous pouvez assigner un responsable ou définir une nouvelle échéance.
+        {row.overdue ? ' · Dépassée' : ''}. Assignez un agent ou planifiez une échéance en 1 clic.
       </p>
 
       <div>
@@ -155,9 +176,23 @@ function FollowupForm({ row, agents }: { row: FollowupRequest; agents: Agent[] }
       </div>
 
       <div>
-        <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-          Nouvelle Échéance
-        </label>
+        <div className="flex items-center justify-between mb-1">
+          <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+            Nouvelle Échéance
+          </label>
+          <div className="flex items-center gap-1">
+            {[24, 48, 72].map(h => (
+              <button
+                key={h}
+                type="button"
+                onClick={() => setDue(toLocalDatetimeInput(h))}
+                className="px-1.5 py-0.5 rounded-md bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/50 text-[#1a3673] dark:text-blue-300 text-[10px] font-bold cursor-pointer transition-colors"
+              >
+                +{h}h
+              </button>
+            ))}
+          </div>
+        </div>
         <input
           aria-label={`Échéance demande ${row.id}`}
           type="datetime-local"
@@ -167,10 +202,28 @@ function FollowupForm({ row, agents }: { row: FollowupRequest; agents: Agent[] }
         />
       </div>
 
-      <div className="sm:col-span-2">
-        <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-          Motif du changement (requis, min. 10 car.)
-        </label>
+      <div className="sm:col-span-2 space-y-1.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+            Motif du changement (requis, min. 10 car.)
+          </label>
+          <div className="flex flex-wrap items-center gap-1">
+            {[
+              'Traitement prioritaire scolarité',
+              'Vérification dossier académique',
+              'Réaffectation vers agent disponible',
+            ].map(preset => (
+              <button
+                key={preset}
+                type="button"
+                onClick={() => setReason(preset)}
+                className="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 text-[10px] font-semibold cursor-pointer transition-colors"
+              >
+                {preset}
+              </button>
+            ))}
+          </div>
+        </div>
         <input
           aria-label={`Motif demande ${row.id}`}
           required
@@ -204,6 +257,10 @@ export default function OperationalWorkspace() {
     backup: false,
     notifications: false,
   })
+  const [requestSearch, setRequestSearch] = useState('')
+  const [requestFilter, setRequestFilter] = useState<'all' | 'pending' | 'overdue' | 'unassigned'>('all')
+  const [notifFilter, setNotifFilter] = useState<'all' | 'unread' | 'read'>('all')
+  const [notifSearch, setNotifSearch] = useState('')
 
   const toggleSection = (key: string) => {
     setOpenSections(prev => ({ ...prev, [key]: !prev[key] }))
@@ -372,9 +429,75 @@ export default function OperationalWorkspace() {
                   <ChevronDown className={cn("w-4 h-4 text-slate-400 transition-transform duration-200", openSections.requests && "rotate-180")} />
                 </button>
 
-                {openSections.requests && (
-                  <div className="p-4.5 pt-1 border-t border-slate-100 dark:border-slate-800/80 space-y-3">
-                    {data.requests.map(row => (
+                {openSections.requests && (() => {
+                  const rq = requestSearch.trim().toLowerCase()
+                  const filteredReqs = data.requests.filter(row => {
+                    if (requestFilter === 'pending' && !['pending', 'processing'].includes(row.status)) return false
+                    if (requestFilter === 'overdue' && !row.overdue) return false
+                    if (requestFilter === 'unassigned' && row.assigned_to) return false
+                    if (rq) {
+                      const hay = `${row.id} ${row.person} ${row.label} ${row.status}`.toLowerCase()
+                      if (!hay.includes(rq)) return false
+                    }
+                    return true
+                  })
+                  return (
+                  <div className="p-4 pt-3 border-t border-slate-100 dark:border-slate-800/80 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {[
+                          { key: 'all', label: `Toutes (${data.requests.length})` },
+                          { key: 'pending', label: `En attente (${data.requests.filter(r => ['pending', 'processing'].includes(r.status)).length})` },
+                          { key: 'unassigned', label: `Non affectées (${data.requests.filter(r => !r.assigned_to).length})` },
+                          { key: 'overdue', label: `En retard (${data.requests.filter(r => r.overdue).length})` },
+                        ].map(pill => (
+                          <button
+                            key={pill.key}
+                            type="button"
+                            onClick={() => setRequestFilter(pill.key as any)}
+                            className={cn(
+                              "px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer",
+                              requestFilter === pill.key
+                                ? "bg-[#1a3673] text-white shadow-2xs"
+                                : "bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
+                            )}
+                          >
+                            {pill.label}
+                          </button>
+                        ))}
+                      </div>
+                      <div className="flex items-center gap-2 flex-1 sm:flex-initial justify-end">
+                        <div className="relative flex-1 sm:w-52">
+                          <Search className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-slate-400" />
+                          <input
+                            type="text"
+                            placeholder="Filtrer étudiant, doc..."
+                            value={requestSearch}
+                            onChange={e => setRequestSearch(e.target.value)}
+                            className="w-full h-8 pl-8 pr-7 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs outline-none focus:border-primary"
+                          />
+                          {requestSearch && (
+                            <button type="button" onClick={() => setRequestSearch('')} className="absolute right-2 top-2 text-slate-400 cursor-pointer">
+                              <X className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
+                        <Link
+                          to="/admin/guichet"
+                          className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/60 text-[#1a3673] dark:text-blue-300 text-[11px] font-bold whitespace-nowrap"
+                        >
+                          <span>Guichet</span>
+                          <ArrowUpRight className="w-3.5 h-3.5" />
+                        </Link>
+                      </div>
+                    </div>
+
+                    <div className="max-h-[460px] overflow-y-auto space-y-3 pr-1">
+                    {filteredReqs.length === 0 ? (
+                      <div className="py-6 text-center text-xs text-muted-foreground border border-dashed border-border rounded-xl">
+                        Aucune demande ne correspond à ce filtre.
+                      </div>
+                    ) : filteredReqs.map(row => (
                       data.staff && ['pending', 'processing'].includes(row.status) ? (
                         <FollowupForm key={`${row.id}:${row.revision}`} row={row} agents={data.agents || []} />
                       ) : (
@@ -384,11 +507,12 @@ export default function OperationalWorkspace() {
                         >
                           <div className="flex items-center gap-2">
                             <span className="font-bold text-slate-900 dark:text-white">#{row.id}</span>
+                            <span className="text-slate-700 dark:text-slate-200 font-semibold">{row.person}</span>
                             <span className="text-slate-500">· {row.label}</span>
                           </div>
                           <div className="flex items-center gap-2">
-                            <span className="px-2 py-0.5 rounded-full bg-slate-200/60 dark:bg-slate-700 text-slate-700 dark:text-slate-300 text-[10px] font-bold uppercase">
-                              {row.status}
+                            <span className="px-2 py-0.5 rounded-full bg-slate-200/60 dark:bg-slate-700 text-slate-700 dark:text-slate-300 text-[10px] font-bold">
+                              {formatStatusLabel(row.status)}
                             </span>
                             {row.due_at && (
                               <span className="text-slate-500 text-[11px]">
@@ -404,22 +528,42 @@ export default function OperationalWorkspace() {
                         </div>
                       )
                     ))}
+                    </div>
                   </div>
-                )}
+                  )
+                })()}
               </div>
             )}
 
             {/* Section 2: Qualité des données */}
-            {data.quality && (
+            {data.quality && (() => {
+              const qualityIssuesTotal =
+                (data.quality.duplicate_cne_groups || 0) +
+                (data.quality.missing_cne || 0) +
+                (data.quality.registrations_without_group || 0) +
+                (data.quality.modules_without_assignment || 0)
+              const allClean = qualityIssuesTotal === 0
+              const qualityItems = [
+                { count: data.quality.duplicate_cne_groups, label: 'groupes de CNE potentiellement dupliqués' },
+                { count: data.quality.missing_cne, label: 'profils sans CNE' },
+                { count: data.quality.registrations_without_group, label: 'inscriptions validées sans groupe' },
+                { count: data.quality.modules_without_assignment, label: 'modules sans affectation annuelle' },
+              ]
+              return (
               <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-2xs">
                 <button
                   type="button"
                   onClick={() => toggleSection('quality')}
                   className="w-full flex items-center justify-between p-4.5 text-left hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors cursor-pointer"
                 >
-                  <div className="flex items-center gap-2.5">
-                    <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-50 dark:bg-amber-950 text-amber-600 dark:text-amber-400">
-                      <ShieldAlert className="w-4 h-4" />
+                  <div className="flex items-center gap-2.5 flex-wrap">
+                    <div className={cn(
+                      "flex h-7 w-7 items-center justify-center rounded-lg",
+                      allClean
+                        ? "bg-emerald-50 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400"
+                        : "bg-amber-50 dark:bg-amber-950 text-amber-600 dark:text-amber-400"
+                    )}>
+                      {allClean ? <CheckCircle2 className="w-4 h-4" /> : <ShieldAlert className="w-4 h-4" />}
                     </div>
                     <span className="text-sm font-bold text-slate-900 dark:text-white">
                       Qualité des données
@@ -427,29 +571,45 @@ export default function OperationalWorkspace() {
                     <span className="text-xs text-slate-500 font-medium">
                       · {data.quality.academic_year || 'Aucune année courante'}
                     </span>
+                    {allClean ? (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300">
+                        <Sparkles className="w-2.5 h-2.5" /> 100% Conforme
+                      </span>
+                    ) : (
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300">
+                        {qualityIssuesTotal} à vérifier
+                      </span>
+                    )}
                   </div>
                   <ChevronDown className={cn("w-4 h-4 text-slate-400 transition-transform duration-200", openSections.quality && "rotate-180")} />
                 </button>
 
                 {openSections.quality && (
                   <div className="p-4.5 pt-2 border-t border-slate-100 dark:border-slate-800/80 space-y-3.5">
-                    <div className="grid gap-2 sm:grid-cols-2 text-xs font-medium text-slate-700 dark:text-slate-300">
-                      <div className="flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/60 dark:border-slate-800">
-                        <span className="w-2 h-2 rounded-full bg-amber-500" />
-                        <span><strong>{data.quality.duplicate_cne_groups}</strong> groupes de CNE potentiellement dupliqués</span>
-                      </div>
-                      <div className="flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/60 dark:border-slate-800">
-                        <span className="w-2 h-2 rounded-full bg-amber-500" />
-                        <span><strong>{data.quality.missing_cne}</strong> profils sans CNE</span>
-                      </div>
-                      <div className="flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/60 dark:border-slate-800">
-                        <span className="w-2 h-2 rounded-full bg-blue-500" />
-                        <span><strong>{data.quality.registrations_without_group ?? 'Non calculable'}</strong> inscriptions validées sans groupe</span>
-                      </div>
-                      <div className="flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/60 dark:border-slate-800">
-                        <span className="w-2 h-2 rounded-full bg-blue-500" />
-                        <span><strong>{data.quality.modules_without_assignment ?? 'Non calculable'}</strong> modules sans affectation annuelle</span>
-                      </div>
+                    <div className="grid gap-2.5 sm:grid-cols-2 text-xs font-medium">
+                      {qualityItems.map((item, idx) => {
+                        const isOk = item.count === 0
+                        return (
+                          <div
+                            key={idx}
+                            className={cn(
+                              "flex items-center gap-2.5 p-3 rounded-xl border",
+                              isOk
+                                ? "bg-emerald-50/50 dark:bg-emerald-950/20 border-emerald-200/70 dark:border-emerald-900/50 text-emerald-900 dark:text-emerald-200"
+                                : "bg-amber-50/60 dark:bg-amber-950/20 border-amber-200/80 dark:border-amber-900/50 text-amber-900 dark:text-amber-200"
+                            )}
+                          >
+                            {isOk ? (
+                              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                            ) : (
+                              <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+                            )}
+                            <span>
+                              <strong className="font-mono">{item.count ?? 'Non calculable'}</strong> {item.label}
+                            </span>
+                          </div>
+                        )
+                      })}
                     </div>
 
                     {Boolean(data.quality.missing_cne_ids?.length) && (
@@ -483,7 +643,8 @@ export default function OperationalWorkspace() {
                   </div>
                 )}
               </div>
-            )}
+              )
+            })()}
 
             {/* Section 3: Sauvegarde et restauration */}
             {data.staff && (
@@ -545,26 +706,90 @@ export default function OperationalWorkspace() {
                   <ChevronDown className={cn("w-4 h-4 text-slate-400 transition-transform duration-200", openSections.notifications && "rotate-180")} />
                 </button>
 
-                {openSections.notifications && (
-                  <div className="p-4.5 pt-2 border-t border-slate-100 dark:border-slate-800/80 space-y-3">
-                    <p className="text-xs text-slate-500">
-                      30 dernières notifications système de l'établissement. « Lu » concerne la consultation sur le portail.
-                    </p>
+                {openSections.notifications && (() => {
+                  const allNotifs = data.notification_activity || []
+                  const nq = notifSearch.trim().toLowerCase()
+                  const filteredNotifs = allNotifs.filter(row => {
+                    if (notifFilter === 'unread' && row.read_at) return false
+                    if (notifFilter === 'read' && !row.read_at) return false
+                    if (nq) {
+                      const hay = `${row.recipient_name || ''} ${row.notifiable_id} ${row.data?.title || ''}`.toLowerCase()
+                      if (!hay.includes(nq)) return false
+                    }
+                    return true
+                  })
+                  return (
+                  <div className="p-4 pt-3 border-t border-slate-100 dark:border-slate-800/80 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5">
+                        {[
+                          { key: 'all', label: `Toutes (${allNotifs.length})` },
+                          { key: 'unread', label: `Non lues (${allNotifs.filter(n => !n.read_at).length})` },
+                          { key: 'read', label: `Lues (${allNotifs.filter(n => n.read_at).length})` },
+                        ].map(pill => (
+                          <button
+                            key={pill.key}
+                            type="button"
+                            onClick={() => setNotifFilter(pill.key as any)}
+                            className={cn(
+                              "px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer",
+                              notifFilter === pill.key
+                                ? "bg-[#1a3673] text-white shadow-2xs"
+                                : "bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
+                            )}
+                          >
+                            {pill.label}
+                          </button>
+                        ))}
+                      </div>
+                      <div className="relative flex-1 sm:flex-initial sm:w-56">
+                        <Search className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-slate-400" />
+                        <input
+                          type="text"
+                          placeholder="Rechercher destinataire, sujet..."
+                          value={notifSearch}
+                          onChange={e => setNotifSearch(e.target.value)}
+                          className="w-full h-8 pl-8 pr-7 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs outline-none focus:border-primary"
+                        />
+                        {notifSearch && (
+                          <button type="button" onClick={() => setNotifSearch('')} className="absolute right-2 top-2 text-slate-400 cursor-pointer">
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
 
-                    <div className="max-h-56 overflow-y-auto space-y-2 pr-1">
-                      {data.notification_activity?.map(row => (
+                    <div className="max-h-64 overflow-y-auto space-y-1.5 pr-1">
+                      {filteredNotifs.length === 0 ? (
+                        <div className="py-6 text-center text-xs text-muted-foreground border border-dashed border-border rounded-xl">
+                          Aucune notification correspondante.
+                        </div>
+                      ) : filteredNotifs.map(row => (
                         <div
                           key={row.id}
-                          className="flex items-center justify-between p-2.5 rounded-xl border border-slate-200/60 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 text-xs"
+                          className="flex items-center justify-between gap-3 p-2.5 rounded-xl border border-slate-200/70 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 text-xs hover:border-indigo-300 dark:hover:border-indigo-800 transition-colors"
                         >
-                          <span className="font-medium text-slate-700 dark:text-slate-200">
-                            Compte #{row.notifiable_id} · {row.data.title || 'Notification'}
-                          </span>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span className="font-bold text-slate-900 dark:text-white">
+                                {row.recipient_name ? cleanUtf8Text(row.recipient_name) : `Compte #${row.notifiable_id}`}
+                              </span>
+                              <span className="text-slate-400">·</span>
+                              <span className="text-slate-600 dark:text-slate-300 truncate">
+                                {cleanUtf8Text(row.data?.title || 'Notification système')}
+                              </span>
+                            </div>
+                            {row.created_at && (
+                              <span className="text-[10px] text-slate-400 font-mono">
+                                {new Date(row.created_at).toLocaleString('fr-FR')}
+                              </span>
+                            )}
+                          </div>
                           <span className={cn(
-                            "px-2 py-0.5 rounded-full text-[10px] font-bold",
+                            "px-2.5 py-0.5 rounded-full text-[10px] font-bold shrink-0",
                             row.read_at
-                              ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                              : "bg-slate-100 text-slate-600 border border-slate-200"
+                              ? "bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800"
+                              : "bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800"
                           )}>
                             {row.read_at ? 'Lu' : 'Non lu'}
                           </span>
@@ -580,17 +805,19 @@ export default function OperationalWorkspace() {
                       </div>
                     )}
 
-                    <div className="pt-2">
+                    <div className="pt-1 flex items-center justify-between flex-wrap gap-2">
                       <Link
                         to="/admin/guichet"
-                        className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline"
+                        className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1a3673] dark:text-blue-400 hover:underline"
                       >
                         <FileCheck className="w-3.5 h-3.5" />
                         <span>Traiter les demandes et leurs envois au Guichet Unique</span>
                       </Link>
+                      <span className="text-[11px] text-slate-400">30 dernières notifications portail</span>
                     </div>
                   </div>
-                )}
+                  )
+                })()}
               </div>
             )}
           </div>
