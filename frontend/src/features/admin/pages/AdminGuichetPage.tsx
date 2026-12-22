@@ -98,22 +98,47 @@ export default function UnifiedGuichetAttestationsPage() {
   const [quickTarget, setQuickTarget] = useState<'student' | 'professor'>('student')
   const [quickStudentCne, setQuickStudentCne] = useState('')
   const [quickDocType, setQuickDocType] = useState('Attestation de Scolarité')
+  const [docTypeFilter, setDocTypeFilter] = useState<'all' | 'attestation' | 'releve' | 'professor'>('all')
+  const [selectedIds, setSelectedIds] = useState<string[]>([])
+  const [isBulkApproving, setIsBulkApproving] = useState(false)
 
-  // Fetch real document requests (100% Real SQL)
-  const { data: fetchRes, isLoading } = useQuery({
+  // Fetch real document requests (100% Real SQL + 15s Live Auto-Sync)
+  const { data: fetchRes, isLoading, dataUpdatedAt } = useQuery({
     queryKey: ['admin-document-requests', filter, search],
     queryFn: async () => {
       try {
         const params = new URLSearchParams()
         if (filter !== 'all') params.append('status', filter)
         if (search) params.append('search', search)
-        const res = await api.get(`/admin/document-requests?${params.toString()}`)
+        const res = await api.get(`/admin/document-requests?${params.toString()}`, { suppressToast: true } as any)
         return res.data
       } catch {
         return null
       }
-    }
+    },
+    refetchInterval: 15_000,
+    refetchIntervalInBackground: false,
+    refetchOnWindowFocus: true,
   })
+
+  // Instant refresh when a real-time notification arrives or tab regains focus
+  useEffect(() => {
+    const syncNow = () => {
+      if (document.visibilityState === 'visible') {
+        void queryClient.invalidateQueries({ queryKey: ['admin-document-requests'] })
+      }
+    }
+    window.addEventListener('encg:club-realtime-update', syncNow)
+    document.addEventListener('visibilitychange', syncNow)
+    return () => {
+      window.removeEventListener('encg:club-realtime-update', syncNow)
+      document.removeEventListener('visibilitychange', syncNow)
+    }
+  }, [queryClient])
+
+  const lastSyncTime = dataUpdatedAt
+    ? new Date(dataUpdatedAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+    : '—'
 
   const updateStatusMutation = useMutation({
     mutationFn: async ({ id, status, reason, isProfessor, realId }: { id: any; status: string; reason?: string; isProfessor?: boolean; realId?: number }) => {
@@ -173,14 +198,57 @@ export default function UnifiedGuichetAttestationsPage() {
 
     const matchesSla = !slaOnly || (req.status === 'pending' && (getPendingAgeHours(req) ?? 0) >= 48)
 
+    const lowerType = String(req.type || '').toLowerCase()
+    const matchesDocType =
+      docTypeFilter === 'all' ||
+      (docTypeFilter === 'attestation' && lowerType.includes('attestation')) ||
+      (docTypeFilter === 'releve' && (lowerType.includes('relev') || lowerType.includes('note'))) ||
+      (docTypeFilter === 'professor' && Boolean(req.is_professor))
+
     const matchesSearch =
       (req.person && req.person.toLowerCase().includes(search.toLowerCase())) ||
       (req.type && req.type.toLowerCase().includes(search.toLowerCase())) ||
       (req.student_cne && req.student_cne.toLowerCase().includes(search.toLowerCase())) ||
       (req.motif && req.motif.toLowerCase().includes(search.toLowerCase()))
 
-    return matchesAudience && matchesFilter && matchesSla && matchesSearch
+    return matchesAudience && matchesFilter && matchesSla && matchesDocType && matchesSearch
   })
+
+  const handleToggleSelect = (id: string) => {
+    setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))
+  }
+
+  const handleBulkApprove = async () => {
+    if (selectedIds.length === 0 || isBulkApproving) return
+    setIsBulkApproving(true)
+    const tid = toast.loading(`Validation de ${selectedIds.length} demande(s) en cours...`)
+    let successCount = 0
+    let failCount = 0
+    try {
+      const targets = filteredRequests.filter((r: any) => selectedIds.includes(String(r.id)) && r.status === 'pending')
+      for (const req of targets) {
+        try {
+          const endpoint = req.is_professor
+            ? `/admin/professor-document-requests/${req.real_id || req.id}/status`
+            : `/admin/document-requests/${req.id}/status`
+          await api.patch(endpoint, { status: 'approved' }, { suppressToast: true } as any)
+          successCount++
+        } catch {
+          failCount++
+        }
+      }
+      setSelectedIds([])
+      void queryClient.invalidateQueries({ queryKey: ['admin-document-requests'] })
+      void queryClient.invalidateQueries({ queryKey: ['admin-dashboard-stats'] })
+      if (failCount === 0) {
+        toast.success(`${successCount} demande(s) validée(s) et signée(s) avec succès !`, { id: tid })
+      } else {
+        toast.warning(`${successCount} validée(s), ${failCount} en erreur.`, { id: tid })
+      }
+    } finally {
+      setIsBulkApproving(false)
+    }
+  }
 
   // Independent dataset for Kanban
   const kanbanRequests = rawRequests.filter((req: any) => {
@@ -708,6 +776,70 @@ export default function UnifiedGuichetAttestationsPage() {
 
         </div>
 
+        {/* ── Quick Document Type Filter Pills + Live Sync Indicator ── */}
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <div className="flex items-center gap-1.5 flex-wrap">
+            {(
+              [
+                { id: 'all', label: 'Tous les types' },
+                { id: 'attestation', label: 'Attestations' },
+                { id: 'releve', label: 'Relevés de Notes' },
+                { id: 'professor', label: 'Documents Profs' },
+              ] as const
+            ).map((pill) => (
+              <button
+                key={pill.id}
+                type="button"
+                onClick={() => {
+                  setDocTypeFilter(pill.id)
+                  setSelectedIds([])
+                }}
+                className={cn(
+                  'px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer border',
+                  docTypeFilter === pill.id
+                    ? 'bg-[#1a3673] text-white border-[#1a3673] shadow-xs'
+                    : 'bg-card hover:bg-muted text-muted-foreground border-border'
+                )}
+              >
+                {pill.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+            <span>En direct · {lastSyncTime}</span>
+          </div>
+        </div>
+
+        {/* ── Bulk Validation Action Bar ── */}
+        {selectedIds.length > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 animate-in fade-in">
+            <div className="flex items-center gap-2 text-xs font-bold text-emerald-800 dark:text-emerald-200">
+              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+              <span>{selectedIds.length} demande(s) sélectionnée(s)</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setSelectedIds([])}
+                className="px-3 py-1.5 rounded-xl text-xs font-bold text-muted-foreground hover:bg-card border border-border cursor-pointer"
+              >
+                Annuler
+              </button>
+              <button
+                type="button"
+                disabled={isBulkApproving}
+                onClick={() => void handleBulkApprove()}
+                className="px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm cursor-pointer"
+              >
+                {isBulkApproving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
+                <span>Valider & Signer la sélection ({selectedIds.length})</span>
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* ── Content View: Spacious Table View or Kanban View ── */}
         {isLoading ? (
           <div className="flex justify-center py-24">
@@ -1167,17 +1299,34 @@ export default function UnifiedGuichetAttestationsPage() {
               <table className="w-full text-left border-collapse min-w-[980px]">
               <thead>
                 <tr className="border-b border-border text-[11px] font-bold uppercase text-muted-foreground tracking-wider bg-muted/20">
-                  <th className="py-4 px-5 rounded-l-2xl">Demandeur / Rôle</th>
+                  <th className="py-4 pl-5 pr-2 rounded-l-2xl w-10">
+                    {(() => {
+                      const pagePendingIds = paginatedRequests.filter((r: any) => r.status === 'pending').map((r: any) => String(r.id))
+                      const allChecked = pagePendingIds.length > 0 && pagePendingIds.every((id: string) => selectedIds.includes(id))
+                      return pagePendingIds.length > 0 ? (
+                        <input
+                          type="checkbox"
+                          checked={allChecked}
+                          onChange={() =>
+                            setSelectedIds(allChecked ? selectedIds.filter((id) => !pagePendingIds.includes(id)) : Array.from(new Set([...selectedIds, ...pagePendingIds])))
+                          }
+                          title="Sélectionner toutes les demandes en attente sur cette page"
+                          className="w-4 h-4 rounded border-border accent-[#1a3673] cursor-pointer"
+                        />
+                      ) : null
+                    })()}
+                  </th>
+                  <th className="py-4 px-4">Demandeur / Rôle</th>
                   <th className="py-4 px-5">Document & Objet</th>
                   <th className="py-4 px-5">Réf & Empreinte SHA-256</th>
                   <th className="py-4 px-5">Statut SLA</th>
-                  <th className="py-4 px-5 text-right rounded-r-2xl min-w-[240px]">Actions & Impression</th>
+                  <th className="py-4 px-5 text-right rounded-r-2xl min-w-[260px]">Actions & Impression</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/60">
                 {filteredRequests.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="py-24 text-center text-muted-foreground font-bold text-sm">
+                    <td colSpan={6} className="py-24 text-center text-muted-foreground font-bold text-sm">
                       Aucune demande trouvée pour cette sélection.
                     </td>
                   </tr>
@@ -1186,12 +1335,23 @@ export default function UnifiedGuichetAttestationsPage() {
                     const isPending = req.status === 'pending'
                     const isApproved = req.status === 'approved' || req.status === 'ready' || req.status === 'processed'
                     const isRejected = req.status === 'rejected'
+                    const isChecked = selectedIds.includes(String(req.id))
 
                     return (
-                      <tr key={req.id} className="hover:bg-muted/40 transition-colors group">
+                      <tr key={req.id} className={cn("hover:bg-muted/40 transition-colors group", isChecked && "bg-emerald-50/50 dark:bg-emerald-950/20")}>
+                        <td className="py-4 pl-5 pr-2">
+                          {isPending && (
+                            <input
+                              type="checkbox"
+                              checked={isChecked}
+                              onChange={() => handleToggleSelect(String(req.id))}
+                              className="w-4 h-4 rounded border-border accent-[#1a3673] cursor-pointer"
+                            />
+                          )}
+                        </td>
                         
                         {/* 1. Demandeur */}
-                        <td className="py-4 px-5">
+                        <td className="py-4 px-4">
                           <div className="flex items-center gap-3.5">
                             <div className={cn(
                               "w-11 h-11 rounded-2xl flex items-center justify-center font-bold text-sm shrink-0 shadow-sm border",
