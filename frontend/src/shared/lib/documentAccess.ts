@@ -193,35 +193,67 @@ function extractFilenameFromHeaders(headers: any, fallbackUrl: string): string {
 }
 
 export function openAuthenticatedUrl(url: string): void {
-  if (isNativeMobileApp() && url) {
-    const toastId = toast.loading('Téléchargement du document PDF...')
-    const normalizedPath = url.startsWith('/api/')
-      ? url.slice(4)
-      : url.startsWith('/api')
-        ? url.slice(4)
-        : url
+  if (!url) return
 
+  const isApiUrl = url.startsWith('/api/') || url.startsWith('/api')
+  if (isApiUrl) {
+    const normalizedPath = url.slice(4) || '/'
+
+    if (isNativeMobileApp()) {
+      const toastId = toast.loading('Téléchargement du document PDF...')
+      void api
+        .get(normalizedPath, {
+          responseType: 'blob',
+          headers: { Accept: 'application/pdf, application/octet-stream, */*' },
+        })
+        .then(async (response) => {
+          const mime = String(response.headers?.['content-type'] || response.data?.type || 'application/pdf')
+          const blob = response.data instanceof Blob ? response.data : new Blob([response.data], { type: mime })
+          const filename = extractFilenameFromHeaders(response.headers, url)
+          const ok = await saveAndOpenBlobInNativeApk(blob, filename)
+          toast.dismiss(toastId)
+          if (!ok) {
+            toast.error('Impossible d’enregistrer le document sur l’appareil.')
+          }
+        })
+        .catch(() => {
+          toast.dismiss(toastId)
+          toast.error('Impossible de télécharger le PDF. Vérifiez votre connexion.')
+        })
+      return
+    }
+
+    const targetWindow = createPendingPdfWindow()
     void api
       .get(normalizedPath, {
         responseType: 'blob',
         headers: { Accept: 'application/pdf, application/octet-stream, */*' },
       })
-      .then(async (response) => {
-        const mime = String(response.headers?.['content-type'] || response.data?.type || 'application/pdf')
-        const blob = response.data instanceof Blob ? response.data : new Blob([response.data], { type: mime })
+      .then((response) => {
         const filename = extractFilenameFromHeaders(response.headers, url)
-        const ok = await saveAndOpenBlobInNativeApk(blob, filename)
-        toast.dismiss(toastId)
-        if (!ok) {
-          toast.error('Impossible d’enregistrer le document sur l’appareil.')
-        }
+        presentPdfBlob(response.data, targetWindow, filename)
       })
-      .catch(() => {
-        toast.dismiss(toastId)
-        toast.error('Impossible de télécharger le PDF. Vérifiez votre connexion.')
+      .catch(async (err: any) => {
+        if (targetWindow && !targetWindow.closed) {
+          targetWindow.close()
+        }
+        let message = 'Impossible d’ouvrir le document PDF.'
+        try {
+          if (err?.response?.data instanceof Blob) {
+            const text = await err.response.data.text()
+            const parsed = JSON.parse(text)
+            if (parsed?.message) message = parsed.message
+          } else if (err?.response?.data?.message) {
+            message = err.response.data.message
+          }
+        } catch {
+          // keep default message
+        }
+        toast.error(message)
       })
     return
   }
+
   window.open(url, '_blank', 'noopener,noreferrer')
 }
 

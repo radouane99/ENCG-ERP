@@ -56,6 +56,8 @@ export default defineConfig({
         enabled: true
       },
       workbox: {
+        // Never hijack backend API, storage, or Sanctum navigation URLs with the SPA shell
+        navigateFallbackDenylist: [/^\/api\//, /^\/storage\//, /^\/sanctum\//, /^\/up$/],
         // Precache the application shell; fetch feature bundles only when visited.
         manifestTransforms: [async (entries) => {
           const html = readFileSync(path.resolve(import.meta.dirname, 'dist/index.html'), 'utf8')
