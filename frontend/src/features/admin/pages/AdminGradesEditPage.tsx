@@ -55,6 +55,7 @@ export default function AdminGradesEditPage() {
     weight: number;
   }[]>([]);
   const [rattrapageCap, setRattrapageCap] = useState<number>(12);
+  const [rattrapageIncludesCc, setRattrapageIncludesCc] = useState<boolean>(true);
 
   // Query audit logs
   const { data: auditLogs, isLoading: isLoadingLogs } = useQuery({
@@ -70,12 +71,16 @@ export default function AdminGradesEditPage() {
     enabled: !!moduleId,
   });
 
-  // Fetch assessments for the given module
-  const { data: assessmentsData, isLoading: isLoadingAssessments } = useQuery({
+  // Fetch assessments + rattrapage config for the given module
+  const { data: assessmentsPayload, isLoading: isLoadingAssessments } = useQuery({
     queryKey: ['assessments', moduleId],
-    queryFn: () => api.get(`/modules/${moduleId}/assessments`).then(res => (Array.isArray(res.data?.data) ? res.data.data : (Array.isArray(res.data) ? res.data : []))),
+    queryFn: () => api.get(`/modules/${moduleId}/assessments`).then(res => res.data),
     enabled: !!moduleId,
   });
+  const assessmentsData = useMemo(
+    () => (Array.isArray(assessmentsPayload?.data) ? assessmentsPayload.data : (Array.isArray(assessmentsPayload) ? assessmentsPayload : [])),
+    [assessmentsPayload]
+  );
 
   // Fetch students & grades for the selected assessment
   const { data: gradesResponse, isLoading: isLoadingStudents } = useQuery({
@@ -106,7 +111,15 @@ export default function AdminGradesEditPage() {
         }))
       );
     }
-  }, [assessmentsData, showModalityModal]);
+    if (assessmentsPayload && typeof assessmentsPayload === 'object' && !Array.isArray(assessmentsPayload)) {
+      if (assessmentsPayload.rattrapage_cap !== undefined && assessmentsPayload.rattrapage_cap !== null) {
+        setRattrapageCap(Number(assessmentsPayload.rattrapage_cap));
+      }
+      if (assessmentsPayload.rattrapage_includes_cc !== undefined && assessmentsPayload.rattrapage_includes_cc !== null) {
+        setRattrapageIncludesCc(Boolean(assessmentsPayload.rattrapage_includes_cc));
+      }
+    }
+  }, [assessmentsData, assessmentsPayload, showModalityModal]);
 
   // Select the appropriate assessment by default if available
   useEffect(() => {
@@ -432,6 +445,36 @@ export default function AdminGradesEditPage() {
     setModalityAssessments(prev => prev.map((item, i) => i === index ? { ...item, [field]: value } : item));
   };
 
+  const applyModalityPreset = (preset: 'standard_40_60' | 'double_cc_25_25_50' | 'exam_100') => {
+    const existingByType = new Map(
+      modalityAssessments.map((a) => [a.type.toLowerCase(), a.id])
+    );
+    const keepId = (t: string) => existingByType.get(t.toLowerCase()) ?? null;
+
+    if (preset === 'standard_40_60') {
+      setModalityAssessments([
+        { id: keepId('CC'), type: 'CC', weight: 40 },
+        { id: keepId('Exam'), type: 'Exam', weight: 60 },
+        { id: keepId('Rattrapage'), type: 'Rattrapage', weight: 50 },
+      ]);
+      setRattrapageIncludesCc(true);
+    } else if (preset === 'double_cc_25_25_50') {
+      setModalityAssessments([
+        { id: keepId('CC1'), type: 'CC1', weight: 25 },
+        { id: keepId('CC2'), type: 'CC2', weight: 25 },
+        { id: keepId('Exam'), type: 'Exam', weight: 50 },
+        { id: keepId('Rattrapage'), type: 'Rattrapage', weight: 50 },
+      ]);
+      setRattrapageIncludesCc(true);
+    } else {
+      setModalityAssessments([
+        { id: keepId('Exam'), type: 'Exam', weight: 100 },
+        { id: keepId('Rattrapage'), type: 'Rattrapage', weight: 100 },
+      ]);
+      setRattrapageIncludesCc(false);
+    }
+  };
+
   const handleSaveModality = async () => {
     const ordinaryAssessments = modalityAssessments.filter(a => a.type !== 'Rattrapage');
     const sum = ordinaryAssessments.reduce((acc, curr) => acc + curr.weight, 0);
@@ -447,7 +490,9 @@ export default function AdminGradesEditPage() {
 
     try {
       const response = await api.post(`/modules/${moduleId}/assessments`, {
-        assessments: modalityAssessments
+        assessments: modalityAssessments,
+        rattrapage_cap: rattrapageCap,
+        rattrapage_includes_cc: rattrapageIncludesCc,
       });
       toast.success(isRtl ? 'تم حفظ نظام التقييم بنجاح' : 'Modalités d\'évaluation enregistrées avec succès');
       queryClient.invalidateQueries({ queryKey: ['assessments', moduleId] });
@@ -1462,7 +1507,40 @@ export default function AdminGradesEditPage() {
               </button>
             </div>
 
-            <div className="space-y-2.5 max-h-[42dvh] overflow-y-auto pr-0.5">
+            {/* 1-Click ENCG LMD Modality Presets */}
+            <div className="space-y-2">
+              <div className="text-[10px] font-extrabold uppercase tracking-wider text-muted-foreground">
+                Modèles rapides ENCG Fès (1 clic) :
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <button
+                  type="button"
+                  onClick={() => applyModalityPreset('standard_40_60')}
+                  className="p-2.5 rounded-xl border border-blue-200/80 dark:border-blue-800/70 bg-blue-50/60 dark:bg-blue-950/30 hover:bg-blue-100/70 dark:hover:bg-blue-950/60 text-left transition cursor-pointer"
+                >
+                  <div className="text-xs font-extrabold text-[#1a3673] dark:text-blue-300">Standard 40 / 60</div>
+                  <div className="text-[10px] text-muted-foreground mt-0.5">40% CC · 60% Exam · Rat. 50%</div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => applyModalityPreset('double_cc_25_25_50')}
+                  className="p-2.5 rounded-xl border border-emerald-200/80 dark:border-emerald-800/70 bg-emerald-50/60 dark:bg-emerald-950/30 hover:bg-emerald-100/70 dark:hover:bg-emerald-950/60 text-left transition cursor-pointer"
+                >
+                  <div className="text-xs font-extrabold text-emerald-800 dark:text-emerald-300">Double CC 25 / 25 / 50</div>
+                  <div className="text-[10px] text-muted-foreground mt-0.5">25% CC1 · 25% CC2 · 50% Exam</div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => applyModalityPreset('exam_100')}
+                  className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 hover:bg-slate-100 dark:hover:bg-slate-800 text-left transition cursor-pointer"
+                >
+                  <div className="text-xs font-extrabold text-foreground">100% Examen / PFE</div>
+                  <div className="text-[10px] text-muted-foreground mt-0.5">Épreuve unique · Rat. 100%</div>
+                </button>
+              </div>
+            </div>
+
+            <div className="space-y-2.5 max-h-[36dvh] overflow-y-auto pr-0.5">
               {modalityAssessments.map((a, index) => (
                 <div key={index} className="flex items-end gap-2 sm:gap-3 p-3 rounded-xl bg-muted/40 border border-border">
                   <div className="flex-1 min-w-0 space-y-1">
@@ -1529,22 +1607,44 @@ export default function AdminGradesEditPage() {
               );
             })()}
 
-            {/* Plafond Rattrapage */}
-            <div className="p-3.5 rounded-xl bg-muted/40 border border-border flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-              <div className="min-w-0">
-                <h4 className="text-xs font-bold text-foreground">Plafond de Note en Rattrapage</h4>
-                <p className="text-[11px] text-muted-foreground mt-0.5">Note maximale après délibération de rattrapage (Article CNPN)</p>
+            {/* Règle de Calcul + Plafond Rattrapage */}
+            <div className="p-3.5 rounded-xl bg-muted/40 border border-border space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <h4 className="text-xs font-bold text-foreground">Calcul de la Session de Rattrapage</h4>
+                  <p className="text-[11px] text-muted-foreground mt-0.5">
+                    {rattrapageIncludesCc
+                      ? 'Conserve le Contrôle Continu (ex: 50% CC + 50% Rattrapage) puis applique le plafond'
+                      : 'Remplace la note par 100% de la note de Rattrapage puis applique le plafond'}
+                  </p>
+                </div>
+                <label className="inline-flex items-center gap-2 text-xs font-bold text-foreground cursor-pointer shrink-0">
+                  <input
+                    type="checkbox"
+                    checked={rattrapageIncludesCc}
+                    onChange={(e) => setRattrapageIncludesCc(e.target.checked)}
+                    className="w-4 h-4 rounded border-slate-300 text-primary focus:ring-ring"
+                  />
+                  <span>Inclure le CC</span>
+                </label>
               </div>
-              <select
-                value={rattrapageCap}
-                onChange={(e) => setRattrapageCap(Number(e.target.value))}
-                className="w-full sm:w-auto max-w-full py-2 px-3 rounded-lg text-xs font-bold bg-background border border-border text-foreground sm:shrink-0"
-              >
-                <option value={10}>10.00 / 20</option>
-                <option value={12}>12.00 / 20 (Règle LMD ENCG Fès)</option>
-                <option value={14}>14.00 / 20</option>
-                <option value={20}>Sans Plafond (20/20)</option>
-              </select>
+
+              <div className="pt-2.5 border-t border-border/70 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                <div className="min-w-0">
+                  <h4 className="text-xs font-bold text-foreground">Plafond de Note en Rattrapage</h4>
+                  <p className="text-[11px] text-muted-foreground mt-0.5">Note maximale après délibération de rattrapage (Article CNPN)</p>
+                </div>
+                <select
+                  value={rattrapageCap}
+                  onChange={(e) => setRattrapageCap(Number(e.target.value))}
+                  className="w-full sm:w-auto max-w-full py-2 px-3 rounded-lg text-xs font-bold bg-background border border-border text-foreground sm:shrink-0"
+                >
+                  <option value={10}>10.00 / 20 (Plafond strict)</option>
+                  <option value={12}>12.00 / 20 (Règle LMD ENCG Fès)</option>
+                  <option value={14}>14.00 / 20</option>
+                  <option value={20}>Sans Plafond (20/20)</option>
+                </select>
+              </div>
             </div>
 
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-3 border-t border-border">

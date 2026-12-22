@@ -88,8 +88,9 @@ function inferDefaultWeight(type: string | null | undefined, currentWeight: any)
     return String(currentWeight);
   }
   const t = String(type || '').toLowerCase();
+  if (t === 'cc1' || t === 'cc2') return '25';
   if (t.includes('cc') || t.includes('contrôle') || t.includes('tp') || t.includes('td')) return '40';
-  if (t.includes('rattrap')) return '100';
+  if (t.includes('rattrap')) return '50';
   return '60';
 }
 

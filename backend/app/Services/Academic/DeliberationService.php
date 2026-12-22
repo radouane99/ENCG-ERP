@@ -542,7 +542,35 @@ class DeliberationService
                         $rGrade = $rattrapageAssessment ? $studentGrades->firstWhere('assessment_id', $rattrapageAssessment->id) : null;
                         if ($rGrade && ! $rGrade->absent && $rGrade->value !== null) {
                             $rVal = floatval($rGrade->value);
-                            $finalNote = max($moyNormale, min(12.00, $rVal));
+                            $moduleCap = (float) ($mod->rattrapage_cap ?? 12.00);
+                            $includesCc = (bool) ($mod->rattrapage_includes_cc ?? true);
+                            $rWeight = (float) ($rattrapageAssessment->weight ?? 100);
+
+                            $rattrapageScore = $rVal;
+                            if ($includesCc && $rWeight > 0 && $rWeight < 100) {
+                                $ccWeighted = 0.0;
+                                $ccTotalWeight = 0.0;
+                                foreach ($normaleAssessments as $a) {
+                                    $t = strtolower(trim((string) $a->type));
+                                    if (str_contains($t, 'exam') || $t === 'ef' || $t === 'eo') {
+                                        continue;
+                                    }
+                                    $g = $studentGrades->firstWhere('assessment_id', $a->id);
+                                    if ($g) {
+                                        $val = $g->absent ? 0.0 : ($g->value !== null ? floatval($g->value) : null);
+                                        if ($val !== null) {
+                                            $ccWeighted += $val * ($a->weight / 100);
+                                            $ccTotalWeight += $a->weight;
+                                        }
+                                    }
+                                }
+                                if ($ccTotalWeight > 0) {
+                                    $ccAvg = $ccWeighted * (100 / $ccTotalWeight);
+                                    $rattrapageScore = round(($ccAvg * ((100 - $rWeight) / 100)) + ($rVal * ($rWeight / 100)), 2);
+                                }
+                            }
+
+                            $finalNote = max($moyNormale, min($moduleCap, $rattrapageScore));
                         }
 
                         $modDecision = $finalNote >= LmdRules::VALIDATION_THRESHOLD
