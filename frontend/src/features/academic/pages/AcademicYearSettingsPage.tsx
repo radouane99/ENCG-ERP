@@ -1,7 +1,8 @@
 import { assignmentSuggestions } from '../model/assignmentSuggestions';
 import AssignmentCarryForwardPanel from '../components/AssignmentCarryForwardPanel'
 import React, { useCallback, useState, useEffect, useMemo, useRef } from 'react';
-import { Calendar, Download, Upload, Trash2, Plus, CalendarDays, FileText, X, Sparkles, BookOpen, Users, Layers, Search, GraduationCap, Check, Mail, Printer, Zap, BarChart2, Eye, ChevronDown, ChevronUp, Building2, AlertTriangle, RotateCcw, ShieldAlert, RefreshCw, Clock, Landmark, PenLine, Info, UserCheck, Sun, Leaf, CalendarRange, CheckCircle2 } from 'lucide-react';
+import { Calendar, Download, Upload, Trash2, Plus, CalendarDays, FileText, X, Sparkles, BookOpen, Users, Layers, Search, GraduationCap, Check, Mail, Printer, Zap, BarChart2, Eye, ChevronDown, ChevronUp, Building2, AlertTriangle, RotateCcw, ShieldAlert, RefreshCw, Clock, Landmark, PenLine, Info, UserCheck, Sun, Leaf, CalendarRange, CheckCircle2, Send, ArrowRight, ShieldCheck } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { cn, cleanUtf8Text } from '@shared/lib/utils';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '@shared/lib/api'
@@ -488,7 +489,10 @@ function FilterDropdown({ label, value, onChange, options, icon, searchable = fa
 
 export default function AcademicYearSettingsPage() {
   const queryClient = useQueryClient()
+  const navigate = useNavigate()
   const [activeTab, setActiveTab] = useState<'affectations' | 'sessions' | 'annees'>('affectations');
+  const [sessionYearFilter, setSessionYearFilter] = useState<string>('all');
+  const [bulkNotifyProgress, setBulkNotifyProgress] = useState<{ sent: number; total: number } | null>(null);
   const [showImportModal, setShowImportModal] = useState(false);
   const [assignmentSearch, setAssignmentSearch] = useState('');
   const [selectedDeptFilter, setSelectedDeptFilter] = useState('all');
@@ -952,6 +956,10 @@ const { data: departmentsData } = useQuery({
       toast.error('Veuillez remplir les champs obligatoires (Nom, Type, Année, Semestre)')
       return
     }
+    if (newSessionForm.start_date && newSessionForm.end_date && newSessionForm.end_date < newSessionForm.start_date) {
+      toast.error('La date de fin doit être postérieure ou égale à la date de début.')
+      return
+    }
     createSessionMutation.mutate(newSessionForm, {
       onSuccess: () => {
         setShowNewSessionForm(false)
@@ -968,12 +976,18 @@ const { data: departmentsData } = useQuery({
   }
 
   const handleSaveSessions = async () => {
+    for (const [, dates] of Object.entries(sessionDates)) {
+      if (dates.start_date && dates.end_date && dates.end_date < dates.start_date) {
+        toast.error(`Plage de dates invalide pour « ${dates.name || 'Session'} » : la date de fin précède la date de début.`)
+        return
+      }
+    }
     try {
       const promises = Object.entries(sessionDates).map(([id, dates]) =>
         updateSessionMutation.mutateAsync({ id: Number(id), ...dates })
       )
       await Promise.all(promises)
-      toast.success('💾 Périodes d\'examens enregistrées avec succès')
+      toast.success('Périodes d\'examens enregistrées avec succès.')
     } catch {
       toast.error('Erreur lors de l\'enregistrement des périodes')
     }
@@ -994,32 +1008,67 @@ const { data: departmentsData } = useQuery({
   }
 
   const handleCreateYear = () => {
-    if (!newYearLabel) {
-      toast.error('Veuillez entrer une année (ex: 2026/2027)')
+    const trimmed = newYearLabel.trim()
+    if (!trimmed) {
+      toast.error('Veuillez entrer une année (ex: 2027-2028)')
       return
     }
-    const match = newYearLabel.match(/^(\d{4})\/(\d{4})$/)
+    const match = trimmed.match(/^(\d{4})[-\/](\d{4})$/)
     if (!match) {
-      toast.error('Le format doit être YYYY/YYYY (ex: 2026/2027)')
+      toast.error('Le format doit être AAAA-AAAA (ex: 2027-2028)')
       return
     }
 
-    const startYear = parseInt(match[1])
-    const endYear = parseInt(match[2])
+    const startYear = parseInt(match[1], 10)
+    const endYear = parseInt(match[2], 10)
 
     if (endYear <= startYear) {
-      toast.error(`⚠️ L'année de fin (${endYear}) doit être strictement supérieure à l'année de début (${startYear}). Exemple valide : ${startYear}/${startYear + 1}`)
+      toast.error(`L'année de fin (${endYear}) doit être strictement supérieure à l'année de début (${startYear}). Exemple valide : ${startYear}-${startYear + 1}`)
       return
     }
 
+    const canonicalLabel = `${startYear}-${endYear}`
     createYearMutation.mutate({
-      label: newYearLabel,
+      label: canonicalLabel,
       start_year: startYear,
       end_year: endYear,
       start_date: `${startYear}-09-01`,
       end_date: `${endYear}-07-31`,
       is_current: newYearIsCurrent
     })
+  }
+
+  const handleBulkNotifyProfessors = async () => {
+    const targets = groupedProfessors.filter((p: any) => p.assignmentsList.length > 0 && p.profEmail)
+    if (targets.length === 0) {
+      toast.error('Aucun enseignant affecté avec adresse email dans la vue actuelle.')
+      return
+    }
+    if (!confirm(`Envoyer l'avis officiel d'affectation par email (Resend) à ${targets.length} enseignant(s) ?`)) {
+      return
+    }
+    setBulkNotifyProgress({ sent: 0, total: targets.length })
+    let okCount = 0
+    let failCount = 0
+    for (let i = 0; i < targets.length; i++) {
+      const p = targets[i]
+      try {
+        await api.post('/admin/professor-assignments/notify-email', {
+          prof_name: p.profName,
+          email: p.profEmail,
+        })
+        okCount++
+      } catch {
+        failCount++
+      }
+      setBulkNotifyProgress({ sent: i + 1, total: targets.length })
+    }
+    setBulkNotifyProgress(null)
+    if (failCount === 0) {
+      toast.success(`${okCount} avis d'affectation envoyés avec succès par email officiel.`)
+    } else {
+      toast.warning(`${okCount} envoyé(s), ${failCount} échec(s). Vérifiez les adresses email.`)
+    }
   }
 
   const handleSendNotificationEmail = async (profGroup: any) => {
@@ -1371,6 +1420,26 @@ const { data: departmentsData } = useQuery({
 
             <button
               type="button"
+              onClick={handleBulkNotifyProfessors}
+              disabled={bulkNotifyProgress !== null}
+              className="px-3 py-2 bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/40 dark:hover:bg-amber-950/70 text-amber-800 dark:text-amber-300 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer border border-amber-200/80 dark:border-amber-800 shadow-2xs disabled:opacity-60"
+              title="Envoyer l'avis officiel d'affectation à tous les enseignants affectés de la liste"
+            >
+              {bulkNotifyProgress ? (
+                <>
+                  <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                  <span>Envoi {bulkNotifyProgress.sent}/{bulkNotifyProgress.total}...</span>
+                </>
+              ) : (
+                <>
+                  <Send className="w-3.5 h-3.5 text-amber-600" />
+                  <span>Notifier tous ({groupedProfessors.filter((p: any) => p.assignmentsList.length > 0).length})</span>
+                </>
+              )}
+            </button>
+
+            <button
+              type="button"
               onClick={handleExportFilteredCsv}
               className="px-3 py-2 bg-card hover:bg-muted text-slate-700 dark:text-foreground rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer border border-border shadow-2xs"
               title="Exporter le tableau filtré au format Excel / CSV"
@@ -1391,6 +1460,70 @@ const { data: departmentsData } = useQuery({
           </div>
         )}
       </div>
+
+      {/* ─── PRE-RENTRÉE QUALITY CHECKLIST BAR ────────────────────────────── */}
+      {(() => {
+        const overloadedCount = Object.values(groupedAssignmentsMap).filter((p: any) => (p.assignmentsList.length * 4) > 18).length
+        const hasCurrentYear = years.some((y: any) => y.is_current)
+        const hasSessions = examSessions.length > 0
+        const checks = [
+          {
+            ok: unassignedModules.length === 0,
+            label: unassignedModules.length === 0 ? '100% modules couverts' : `${unassignedModules.length} module(s) sans prof`,
+            onClick: () => { setActiveTab('affectations'); setShowUnassignedModules(true) },
+          },
+          {
+            ok: overloadedCount === 0,
+            label: overloadedCount === 0 ? '0 surcharge (>18h)' : `${overloadedCount} prof(s) en surcharge`,
+            onClick: () => { setActiveTab('affectations'); setWorkloadFilter('overloaded') },
+          },
+          {
+            ok: hasCurrentYear,
+            label: hasCurrentYear ? `Année active (${years.find((y: any) => y.is_current)?.label})` : 'Aucune année active',
+            onClick: () => setActiveTab('annees'),
+          },
+          {
+            ok: hasSessions,
+            label: hasSessions ? `${examSessions.length} session(s) d'examens` : 'Aucune session planifiée',
+            onClick: () => setActiveTab('sessions'),
+          },
+        ]
+        const readyCount = checks.filter(c => c.ok).length
+        return (
+          <div className="bg-card border border-slate-200/90 dark:border-border rounded-2xl px-4 py-3 shadow-2xs flex flex-wrap items-center justify-between gap-3 print:hidden">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#1a3673] dark:text-blue-300 mr-1">
+                <ShieldCheck className="w-4 h-4 text-emerald-600" />
+                <span>Pré-Rentrée ({readyCount}/4) :</span>
+              </span>
+              {checks.map((chk, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={chk.onClick}
+                  className={cn(
+                    "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer border",
+                    chk.ok
+                      ? "bg-emerald-50/70 hover:bg-emerald-100/80 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-300 border-emerald-200/80 dark:border-emerald-800/60"
+                      : "bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800"
+                  )}
+                >
+                  {chk.ok ? <CheckCircle2 className="w-3 h-3 text-emerald-600" /> : <AlertTriangle className="w-3 h-3 text-amber-600" />}
+                  <span>{chk.label}</span>
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={() => navigate('/admin/timetable')}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#1a3673] hover:bg-blue-800 text-white text-[11px] font-bold transition-all cursor-pointer shadow-2xs shrink-0"
+            >
+              <span>Emploi du Temps</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )
+      })()}
 
       {/* ─── TAB 1: AFFECTATIONS DES PROFESSEURS ──────────────────────────── */}
       {activeTab === 'affectations' && (
@@ -2325,33 +2458,59 @@ const { data: departmentsData } = useQuery({
       )}
 
       {/* ─── TAB 2: SESSIONS & EXAMENS ────────────────────────────────────── */}
-      {activeTab === 'sessions' && (
+      {activeTab === 'sessions' && (() => {
+        const filteredSessions = examSessions.filter((s: any) =>
+          sessionYearFilter === 'all' || String(s.academic_year_id) === String(sessionYearFilter)
+        )
+        const todayStr = new Date().toISOString().slice(0, 10)
+        return (
         <div className="space-y-6 print:hidden">
-          <div className="bg-card border border-slate-200/80 dark:border-border rounded-2xl p-6 shadow-xs space-y-6">
+          <div className="bg-card border border-slate-200/90 dark:border-border rounded-2xl p-5 sm:p-6 shadow-xs space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border pb-4">
-              <div>
-                <h3 className="text-sm font-bold text-foreground dark:text-white uppercase tracking-wider">
-                  Périodes & Dates des Sessions d'Examens
-                </h3>
-                <p className="text-xs text-muted-foreground font-medium mt-0.5">
-                  Définition des plages de dates pour la Session Ordinaire (Normale) et la Session de Rattrapage.
-                </p>
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 border border-amber-200/80 dark:border-amber-800/60 flex items-center justify-center shrink-0">
+                  <CalendarDays className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-extrabold text-foreground dark:text-white tracking-tight">
+                    Périodes &amp; Dates des Sessions d'Examens
+                  </h3>
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    Planification officielle de la Session Ordinaire (Normale) et de la Session de Rattrapage.
+                  </p>
+                </div>
               </div>
 
-              <button
-                onClick={() => setShowNewSessionForm(!showNewSessionForm)}
-                className="px-4 py-2 bg-[#1a3673] text-white rounded-xl text-xs font-bold transition-all shadow-xs flex items-center gap-2 hover:bg-[#1a3a8a] cursor-pointer"
-              >
-                {showNewSessionForm ? <X className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
-                <span>Nouvelle Session</span>
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  value={sessionYearFilter}
+                  onChange={(e) => setSessionYearFilter(e.target.value)}
+                  className="px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-border rounded-xl text-xs font-bold text-foreground dark:text-white outline-none focus:border-primary cursor-pointer"
+                >
+                  <option value="all">Toutes les années ({examSessions.length})</option>
+                  {years.map((y: any) => (
+                    <option key={y.id} value={String(y.id)}>{y.label}</option>
+                  ))}
+                </select>
+
+                <button
+                  onClick={() => setShowNewSessionForm(!showNewSessionForm)}
+                  className="px-4 py-2 bg-[#1a3673] text-white rounded-xl text-xs font-bold transition-all shadow-xs flex items-center gap-1.5 hover:bg-[#1a3a8a] cursor-pointer"
+                >
+                  {showNewSessionForm ? <X className="w-4 h-4" /> : <Plus className="w-4 h-4 text-emerald-400" />}
+                  <span>{showNewSessionForm ? 'Fermer' : 'Nouvelle Session'}</span>
+                </button>
+              </div>
             </div>
 
             {showNewSessionForm && (
-              <div className="p-5 bg-muted/50 dark:bg-slate-800/50 border border-border rounded-xl space-y-4 animate-in zoom-in-95">
-                <h4 className="font-bold text-foreground dark:text-white text-xs uppercase tracking-wider">
-                  Création d'une Session d'Examens
-                </h4>
+              <div className="p-5 bg-slate-50/80 dark:bg-slate-900/50 border border-slate-200/90 dark:border-border rounded-2xl space-y-4 animate-in fade-in">
+                <div className="flex items-center gap-2">
+                  <Plus className="w-4 h-4 text-[#1a3673] dark:text-blue-400" />
+                  <h4 className="font-extrabold text-foreground dark:text-white text-xs uppercase tracking-wider">
+                    Création d'une Session d'Examens
+                  </h4>
+                </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                   <div>
@@ -2360,26 +2519,28 @@ const { data: departmentsData } = useQuery({
                       type="text"
                       value={newSessionForm.name}
                       onChange={(e) => setNewSessionForm({...newSessionForm, name: e.target.value})}
-                      className="w-full px-3.5 py-2 bg-card border border-border text-xs font-semibold text-foreground dark:text-white outline-none rounded-[var(--control-radius)]"
-                      placeholder="ex: Session Ordinaire Automne S1"
+                      className="w-full px-3.5 py-2 bg-card border border-border text-xs font-semibold text-foreground dark:text-white outline-none focus:border-primary rounded-xl"
+                      placeholder="Ex: Session Ordinaire Automne S1"
                     />
                   </div>
                   <div>
                     <label className="block text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-1">Type de session</label>
-                    <input
-                      type="text"
+                    <select
                       value={newSessionForm.type}
                       onChange={(e) => setNewSessionForm({...newSessionForm, type: e.target.value})}
-                      className="w-full px-3.5 py-2 bg-card border border-border text-xs font-semibold text-foreground dark:text-white outline-none rounded-[var(--control-radius)]"
-                      placeholder="ex: normale / rattrapage"
-                    />
+                      className="w-full px-3.5 py-2 bg-card border border-border text-xs font-semibold text-foreground dark:text-white outline-none focus:border-primary rounded-xl"
+                    >
+                      <option value="">Sélectionner le type</option>
+                      <option value="normale">Session Ordinaire (Normale)</option>
+                      <option value="rattrapage">Session de Rattrapage</option>
+                    </select>
                   </div>
                   <div>
                     <label className="block text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-1">Année Universitaire</label>
                     <select
                       value={newSessionForm.academic_year_id}
                       onChange={(e) => setNewSessionForm({...newSessionForm, academic_year_id: e.target.value})}
-                      className="w-full px-3.5 py-2 bg-card border border-border text-xs font-semibold text-foreground dark:text-white outline-none rounded-[var(--control-radius)]"
+                      className="w-full px-3.5 py-2 bg-card border border-border text-xs font-semibold text-foreground dark:text-white outline-none focus:border-primary rounded-xl"
                     >
                       <option value="">Sélectionner</option>
                       {years.map((y: any) => <option key={y.id} value={y.id}>{y.label}</option>)}
@@ -2390,7 +2551,7 @@ const { data: departmentsData } = useQuery({
                     <select
                       value={newSessionForm.semester_id}
                       onChange={(e) => setNewSessionForm({...newSessionForm, semester_id: e.target.value})}
-                      className="w-full px-3.5 py-2 bg-card border border-border text-xs font-semibold text-foreground dark:text-white outline-none rounded-[var(--control-radius)]"
+                      className="w-full px-3.5 py-2 bg-card border border-border text-xs font-semibold text-foreground dark:text-white outline-none focus:border-primary rounded-xl"
                     >
                       <option value="">Sélectionner</option>
                       {semesters.map((s: any) => <option key={s.id} value={s.id}>{s.name}</option>)}
@@ -2402,7 +2563,7 @@ const { data: departmentsData } = useQuery({
                       type="date"
                       value={newSessionForm.start_date}
                       onChange={(e) => setNewSessionForm({...newSessionForm, start_date: e.target.value})}
-                      className="w-full px-3.5 py-2 bg-card border border-border text-xs font-semibold text-foreground dark:text-white outline-none rounded-[var(--control-radius)]"
+                      className="w-full px-3.5 py-2 bg-card border border-border text-xs font-semibold text-foreground dark:text-white outline-none focus:border-primary rounded-xl"
                     />
                   </div>
                   <div>
@@ -2411,7 +2572,7 @@ const { data: departmentsData } = useQuery({
                       type="date"
                       value={newSessionForm.end_date}
                       onChange={(e) => setNewSessionForm({...newSessionForm, end_date: e.target.value})}
-                      className="w-full px-3.5 py-2 bg-card border border-border text-xs font-semibold text-foreground dark:text-white outline-none rounded-[var(--control-radius)]"
+                      className="w-full px-3.5 py-2 bg-card border border-border text-xs font-semibold text-foreground dark:text-white outline-none focus:border-primary rounded-xl"
                     />
                   </div>
                 </div>
@@ -2420,81 +2581,134 @@ const { data: departmentsData } = useQuery({
                   <button
                     onClick={handleCreateSession}
                     disabled={createSessionMutation.isPending}
-                    className="px-5 py-2 bg-[#1a3673] text-white font-bold rounded-xl text-xs uppercase tracking-wider shadow-xs hover:bg-[#1a3a8a] transition-all cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-5 py-2 bg-[#1a3673] text-white font-bold rounded-xl text-xs shadow-xs hover:bg-[#1a3a8a] transition-all cursor-pointer disabled:opacity-50"
                   >
-                    {createSessionMutation.isPending ? 'Création...' : 'Valider la Session'}
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+                    <span>{createSessionMutation.isPending ? 'Création...' : 'Valider la Session'}</span>
                   </button>
                 </div>
               </div>
             )}
 
             {/* Sessions Cards Grid */}
+            {filteredSessions.length === 0 ? (
+              <div className="py-10 text-center text-xs text-muted-foreground border border-dashed border-border rounded-2xl">
+                Aucune session d'examens trouvée pour cette année.
+              </div>
+            ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {examSessions.map((session: any) => (
-                <div key={session.id} className="p-5 border border-border rounded-2xl bg-slate-50/70 dark:bg-slate-800/40 relative group space-y-4 shadow-xs">
-                  <button
-                    onClick={() => handleDeleteSession(session.id)}
-                    className="absolute top-4 right-4 p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg transition-all opacity-0 group-hover:opacity-100 cursor-pointer"
-                    title="Supprimer la session"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+              {filteredSessions.map((session: any) => {
+                const startVal = sessionDates[session.id]?.start_date || ''
+                const endVal = sessionDates[session.id]?.end_date || ''
+                const isInvalidRange = Boolean(startVal && endVal && endVal < startVal)
+                const durationDays = startVal && endVal && !isInvalidRange
+                  ? Math.max(1, Math.round((new Date(endVal).getTime() - new Date(startVal).getTime()) / 86400000) + 1)
+                  : null
+                const statusBadge = !startVal || !endVal
+                  ? { label: 'Dates à définir', cls: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300' }
+                  : todayStr < startVal
+                    ? { label: 'À venir', cls: 'bg-blue-50 text-[#1a3673] dark:bg-blue-950/60 dark:text-blue-300' }
+                    : todayStr > endVal
+                      ? { label: 'Clôturée', cls: 'bg-slate-200/80 text-slate-600 dark:bg-slate-700 dark:text-slate-300' }
+                      : { label: 'En cours', cls: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300' }
+                const isRattrapage = String(session.type || '').toLowerCase().includes('rattrap')
 
-                  <div className="flex items-center gap-2">
-                    <span className="w-2.5 h-2.5 rounded-full bg-primary"></span>
-                    <span className="text-xs font-bold uppercase text-[#1a3673] dark:text-blue-400 tracking-wider">
-                      {session.type || 'Session Officielle'}
-                    </span>
+                return (
+                <div key={session.id} className={cn(
+                  "p-5 border rounded-2xl bg-slate-50/70 dark:bg-slate-800/40 relative group space-y-4 shadow-2xs transition-all",
+                  isInvalidRange ? "border-rose-400 dark:border-rose-700" : "border-border hover:border-primary/30"
+                )}>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className={cn(
+                        "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg text-[10px] font-black uppercase tracking-wider",
+                        isRattrapage
+                          ? "bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300"
+                          : "bg-[#1a3673] text-white"
+                      )}>
+                        <Calendar className="w-3 h-3" />
+                        {session.type || 'Session Officielle'}
+                      </span>
+                      <span className={cn("px-2 py-0.5 rounded-full text-[10px] font-bold", statusBadge.cls)}>
+                        {statusBadge.label}
+                      </span>
+                      {durationDays !== null && (
+                        <span className="inline-flex items-center gap-1 text-[10px] font-mono font-bold text-muted-foreground">
+                          <Clock className="w-3 h-3" /> {durationDays} j
+                        </span>
+                      )}
+                    </div>
+
+                    <button
+                      onClick={() => handleDeleteSession(session.id)}
+                      className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg transition-all opacity-60 group-hover:opacity-100 cursor-pointer"
+                      title="Supprimer la session"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div className="sm:col-span-2">
-                      <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Intitulé de la Session</label>
+                      <label className="block text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-1">Intitulé de la Session</label>
                       <input
                         type="text"
                         value={sessionDates[session.id]?.name ?? session.name}
                         onChange={(e) => setSessionDates({...sessionDates, [session.id]: {...sessionDates[session.id], name: e.target.value}})}
-                        className="w-full px-3.5 py-2 bg-card border border-border text-xs font-semibold text-foreground dark:text-white outline-none rounded-[var(--control-radius)]"
+                        className="w-full px-3.5 py-2 bg-card border border-border text-xs font-bold text-foreground dark:text-white outline-none focus:border-primary rounded-xl"
                       />
                     </div>
                     <div>
-                      <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Date Début</label>
+                      <label className="block text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-1">Date Début</label>
                       <input
                         type="date"
-                        value={sessionDates[session.id]?.start_date || ''}
+                        value={startVal}
                         onChange={(e) => setSessionDates({...sessionDates, [session.id]: {...sessionDates[session.id], start_date: e.target.value}})}
-                        className="w-full px-3.5 py-2 bg-card border border-border text-xs font-semibold text-foreground dark:text-white outline-none rounded-[var(--control-radius)]"
+                        className="w-full px-3.5 py-2 bg-card border border-border text-xs font-semibold text-foreground dark:text-white outline-none focus:border-primary rounded-xl"
                       />
                     </div>
                     <div>
-                      <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Date Fin</label>
+                      <label className="block text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-1">Date Fin</label>
                       <input
                         type="date"
-                        value={sessionDates[session.id]?.end_date || ''}
+                        value={endVal}
                         onChange={(e) => setSessionDates({...sessionDates, [session.id]: {...sessionDates[session.id], end_date: e.target.value}})}
-                        className="w-full px-3.5 py-2 bg-card border border-border text-xs font-semibold text-foreground dark:text-white outline-none rounded-[var(--control-radius)]"
+                        className={cn(
+                          "w-full px-3.5 py-2 bg-card border text-xs font-semibold text-foreground dark:text-white outline-none rounded-xl",
+                          isInvalidRange ? "border-rose-500 text-rose-600" : "border-border focus:border-primary"
+                        )}
                       />
                     </div>
                   </div>
+                  {isInvalidRange && (
+                    <p className="text-[11px] font-semibold text-rose-600 flex items-center gap-1">
+                      <AlertTriangle className="w-3.5 h-3.5" /> La date de fin doit être postérieure à la date de début.
+                    </p>
+                  )}
                 </div>
-              ))}
+                )
+              })}
             </div>
+            )}
 
-            <div className="flex items-center justify-between pt-4 border-t border-border">
-              <p className="text-xs text-slate-400 italic">
-                N'oubliez pas d'enregistrer vos modifications après avoir ajusté les plages de dates.
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-border">
+              <p className="text-xs text-muted-foreground flex items-center gap-1.5">
+                <Info className="w-3.5 h-3.5 text-primary/70 shrink-0" />
+                <span>Enregistrez vos modifications après avoir ajusté les plages de dates.</span>
               </p>
               <button
                 onClick={handleSaveSessions}
                 disabled={updateSessionMutation.isPending}
-                className="px-5 py-2.5 bg-[#1a3673] text-white font-bold rounded-xl hover:bg-[#1a3a8a] transition-colors text-xs uppercase tracking-wider shadow-xs cursor-pointer disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-[#1a3673] text-white font-bold rounded-xl hover:bg-[#1a3a8a] transition-colors text-xs shadow-xs cursor-pointer disabled:opacity-50"
               >
-                {updateSessionMutation.isPending ? 'Enregistrement...' : 'Enregistrer les Périodes'}
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+                <span>{updateSessionMutation.isPending ? 'Enregistrement...' : 'Enregistrer les Périodes'}</span>
               </button>
             </div>
           </div>
         </div>
-      )}
+        )
+      })()}
 
       {/* ─── TAB 3: ANNEES & SEMESTRES ────────────────────────────────────── */}
       {activeTab === 'annees' && (
