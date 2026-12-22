@@ -923,6 +923,24 @@ const { data: departmentsData } = useQuery({
     onError: () => toast.error('Erreur lors de la suppression')
   })
 
+  const setCurrentYearMutation = useMutation({
+    mutationFn: (id: number) => api.put(`/academic-years/${id}`, { is_current: true }),
+    onSuccess: () => {
+      toast.success('Année académique courante mise à jour.')
+      queryClient.invalidateQueries({ queryKey: ['academic-years'] })
+    },
+    onError: (err: any) => toast.error(err.response?.data?.message || 'Impossible de modifier l\'année courante.'),
+  })
+
+  const deleteYearMutation = useMutation({
+    mutationFn: (id: number) => api.delete(`/academic-years/${id}`),
+    onSuccess: () => {
+      toast.success('Année académique supprimée.')
+      queryClient.invalidateQueries({ queryKey: ['academic-years'] })
+    },
+    onError: (err: any) => toast.error(err.response?.data?.message || 'Impossible de supprimer cette année.'),
+  })
+
   const handleDeleteSession = (id: number) => {
     if (confirm('Voulez-vous vraiment supprimer cette session d\'examens ?')) {
       deleteSessionMutation.mutate(id)
@@ -2482,20 +2500,38 @@ const { data: departmentsData } = useQuery({
       {activeTab === 'annees' && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 print:hidden">
           {/* Années Universitaires Card */}
-          <div className="bg-card border border-slate-200/80 dark:border-border rounded-2xl p-6 shadow-xs space-y-5">
-            <h3 className="text-sm font-bold text-foreground dark:text-white uppercase tracking-wider">
-              Gestion des Années Académiques
-            </h3>
+          <div className="bg-card border border-slate-200/90 dark:border-border rounded-2xl p-5 sm:p-6 shadow-xs space-y-5">
+            <div className="flex items-center justify-between gap-3 border-b border-border pb-4">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-[#1a3673]/10 dark:bg-blue-950 text-[#1a3673] dark:text-blue-300 flex items-center justify-center shrink-0">
+                  <CalendarRange className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-extrabold text-foreground dark:text-white tracking-tight">
+                    Gestion des Années Académiques
+                  </h3>
+                  <p className="text-[11px] text-muted-foreground">
+                    Format canonique unique <span className="font-mono font-bold text-[#1a3673] dark:text-blue-300">AAAA-AAAA</span> (anti-doublon actif)
+                  </p>
+                </div>
+              </div>
+              <span className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-[11px] font-bold font-mono text-muted-foreground">
+                {years.length} année{years.length > 1 ? 's' : ''}
+              </span>
+            </div>
 
-            <div className="flex flex-col sm:flex-row items-center gap-3">
-              <input
-                type="text"
-                placeholder="Ex: 2026/2027"
-                value={newYearLabel}
-                onChange={(e) => setNewYearLabel(e.target.value)}
-                className="flex-1 w-full px-3.5 py-2 bg-muted/50 dark:bg-card border border-border text-xs font-semibold text-foreground dark:text-white outline-none rounded-[var(--control-radius)]"
-              />
-              <label className="flex items-center gap-2 text-xs font-semibold text-muted-foreground dark:text-foreground cursor-pointer whitespace-nowrap">
+            <div className="p-3.5 rounded-xl bg-slate-50/80 dark:bg-slate-900/50 border border-slate-200/80 dark:border-border flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+              <div className="relative flex-1">
+                <Calendar className="w-4 h-4 absolute left-3 top-2.5 text-slate-400" />
+                <input
+                  type="text"
+                  placeholder="Ex: 2027-2028"
+                  value={newYearLabel}
+                  onChange={(e) => setNewYearLabel(e.target.value.replace('/', '-'))}
+                  className="w-full pl-9 pr-3 py-2 bg-card border border-border text-xs font-bold text-foreground dark:text-white outline-none focus:border-primary rounded-xl font-mono"
+                />
+              </div>
+              <label className="flex items-center gap-2 text-xs font-semibold text-muted-foreground dark:text-foreground cursor-pointer whitespace-nowrap px-1">
                 <input
                   type="checkbox"
                   checked={newYearIsCurrent}
@@ -2506,59 +2542,151 @@ const { data: departmentsData } = useQuery({
               </label>
               <button
                 onClick={handleCreateYear}
-                disabled={createYearMutation.isPending}
-                className="w-full sm:w-auto px-5 py-2 bg-[#1a3673] text-white font-bold rounded-xl text-xs uppercase tracking-wider hover:bg-[#1a3a8a] transition-all shadow-xs cursor-pointer disabled:opacity-50"
+                disabled={createYearMutation.isPending || !newYearLabel.trim()}
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-[#1a3673] text-white font-bold rounded-xl text-xs hover:bg-[#1a3a8a] transition-all shadow-xs cursor-pointer disabled:opacity-50"
               >
-                {createYearMutation.isPending ? 'En cours...' : 'Créer'}
+                <Plus className="w-3.5 h-3.5 text-emerald-400" />
+                <span>{createYearMutation.isPending ? 'Création...' : 'Créer'}</span>
               </button>
             </div>
 
-            <div className="space-y-2 pt-2">
+            <div className="space-y-2.5">
               {years.map((y: any) => (
-                <div key={y.id} className="flex items-center justify-between p-3.5 border border-border rounded-xl bg-slate-50/70 dark:bg-slate-800/40">
-                  <div className="flex items-center gap-3">
-                    <Calendar className="w-4 h-4 text-primary dark:text-blue-400" />
-                    <span className="font-bold text-foreground text-sm">{y.label}</span>
-                    {y.is_current && (
-                      <span className="px-2 py-0.5 bg-[#1a3673] text-white text-[9px] font-bold rounded-md tracking-wider uppercase">
-                        COURANTE
-                      </span>
+                <div
+                  key={y.id}
+                  className={cn(
+                    "flex items-center justify-between gap-3 p-3.5 rounded-xl border transition-all",
+                    y.is_current
+                      ? "bg-blue-50/60 dark:bg-blue-950/30 border-[#1a3673]/30 dark:border-blue-800 shadow-2xs"
+                      : "bg-slate-50/60 dark:bg-slate-800/40 border-border hover:bg-slate-100/70 dark:hover:bg-slate-800/70"
+                  )}
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className={cn(
+                      "w-9 h-9 rounded-xl flex items-center justify-center shrink-0",
+                      y.is_current
+                        ? "bg-[#1a3673] text-white"
+                        : "bg-white dark:bg-slate-900 text-slate-500 border border-slate-200 dark:border-slate-700"
+                    )}>
+                      <Calendar className="w-4 h-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-extrabold text-foreground dark:text-white text-sm font-mono">{y.label}</span>
+                        {y.is_current ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-emerald-600 text-white text-[9px] font-black rounded-full tracking-wider uppercase">
+                            <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
+                            Courante
+                          </span>
+                        ) : (
+                          <span className="px-2 py-0.5 bg-slate-200/80 dark:bg-slate-700 text-slate-600 dark:text-slate-300 text-[9px] font-bold rounded-full uppercase tracking-wider">
+                            Archive
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-[11px] text-muted-foreground font-mono mt-0.5">
+                        {y.start_date && y.end_date ? `${y.start_date} → ${y.end_date}` : `Année universitaire ${y.label}`}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {!y.is_current && (
+                      <button
+                        type="button"
+                        onClick={() => setCurrentYearMutation.mutate(y.id)}
+                        disabled={setCurrentYearMutation.isPending}
+                        className="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 hover:bg-blue-50 dark:hover:bg-blue-950/60 text-[#1a3673] dark:text-blue-300 border border-slate-200 dark:border-slate-700 text-[11px] font-bold transition-all cursor-pointer"
+                        title="Définir comme année universitaire active"
+                      >
+                        Activer
+                      </button>
+                    )}
+                    {!y.is_current && !y.is_locked && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (confirm(`Supprimer l'année académique ${y.label} ?`)) {
+                            deleteYearMutation.mutate(y.id)
+                          }
+                        }}
+                        disabled={deleteYearMutation.isPending}
+                        className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-all cursor-pointer"
+                        title="Supprimer cette année académique"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
                     )}
                   </div>
-                  <span className="text-[11px] font-semibold text-slate-400 font-mono">ID: #{y.id}</span>
                 </div>
               ))}
             </div>
           </div>
 
-          {/* Semestres Readonly Card */}
-          <div className="bg-card border border-slate-200/80 dark:border-border rounded-2xl p-6 shadow-xs space-y-5">
-            <h3 className="text-sm font-bold text-foreground dark:text-white uppercase tracking-wider">
-              Semestres Académiques (S1 à S10)
-            </h3>
+          {/* Semestres LMD Architecture Card (S1 à S10) */}
+          <div className="bg-card border border-slate-200/90 dark:border-border rounded-2xl p-5 sm:p-6 shadow-xs space-y-5">
+            <div className="flex items-center justify-between gap-3 border-b border-border pb-4">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-purple-50 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0">
+                  <Layers className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-extrabold text-foreground dark:text-white tracking-tight">
+                    Architecture des Semestres (S1 à S10)
+                  </h3>
+                  <p className="text-[11px] text-muted-foreground">
+                    Cycle Diplôme ENCG Bac+5 — Tronc Commun (S1–S4) &amp; Spécialités (S5–S10)
+                  </p>
+                </div>
+              </div>
+              <span className="px-2.5 py-1 rounded-lg bg-purple-50 dark:bg-purple-950/50 text-purple-700 dark:text-purple-300 text-[10px] font-bold font-mono">
+                300 ECTS
+              </span>
+            </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-2.5">
               {[
-                { s: 'S1', nv: 'Niveau 1 (S1)', type: 'Automne' },
-                { s: 'S2', nv: 'Niveau 1 (S2)', type: 'Printemps' },
-                { s: 'S3', nv: 'Niveau 2 (S3)', type: 'Automne' },
-                { s: 'S4', nv: 'Niveau 2 (S4)', type: 'Printemps' },
-                { s: 'S5', nv: 'Niveau 3 (S5)', type: 'Automne' },
-                { s: 'S6', nv: 'Niveau 3 (S6)', type: 'Printemps' },
-              ].map((item, i) => (
-                <div key={i} className="p-3 bg-muted/50 dark:bg-slate-800/60 rounded-xl flex items-center justify-between border border-slate-200/80 dark:border-border">
-                  <span className="font-bold text-[#1a3673] dark:text-blue-400 text-sm">{item.s}</span>
-                  <div className="text-right">
-                    <span className="text-[10px] font-bold text-slate-700 dark:text-foreground block">{item.nv}</span>
-                    <span className="text-[9px] text-slate-400 font-medium">{item.type}</span>
+                { s: 'S1', nv: '1ère année · TC', type: 'Automne', odd: true },
+                { s: 'S2', nv: '1ère année · TC', type: 'Printemps', odd: false },
+                { s: 'S3', nv: '2ème année · TC', type: 'Automne', odd: true },
+                { s: 'S4', nv: '2ème année · TC', type: 'Printemps', odd: false },
+                { s: 'S5', nv: '3ème année · Spé.', type: 'Automne', odd: true },
+                { s: 'S6', nv: '3ème année · Spé.', type: 'Printemps', odd: false },
+                { s: 'S7', nv: '4ème année · Spé.', type: 'Automne', odd: true },
+                { s: 'S8', nv: '4ème année · Spé.', type: 'Printemps', odd: false },
+                { s: 'S9', nv: '5ème année · Spé.', type: 'Automne', odd: true },
+                { s: 'S10', nv: '5ème année · PFE', type: 'Printemps', odd: false },
+              ].map((item) => (
+                <div
+                  key={item.s}
+                  className="p-3 bg-slate-50/70 dark:bg-slate-800/50 rounded-xl flex items-center justify-between border border-slate-200/80 dark:border-border hover:border-primary/30 transition-colors"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <span className={cn(
+                      "w-8 h-8 rounded-lg flex items-center justify-center font-black font-mono text-xs text-white shadow-2xs",
+                      item.odd ? "bg-[#1a3673]" : "bg-purple-700"
+                    )}>
+                      {item.s}
+                    </span>
+                    <div>
+                      <span className="text-[11px] font-bold text-foreground dark:text-white block leading-tight">{item.nv}</span>
+                      <span className="inline-flex items-center gap-1 text-[10px] text-muted-foreground font-medium mt-0.5">
+                        {item.odd ? <Leaf className="w-2.5 h-2.5 text-amber-500" /> : <Sun className="w-2.5 h-2.5 text-emerald-500" />}
+                        {item.type}
+                      </span>
+                    </div>
                   </div>
+                  <span className="text-[10px] font-mono font-bold text-slate-400">30 ECTS</span>
                 </div>
               ))}
             </div>
 
-            <p className="text-xs text-slate-400 italic">
-              💡 Les semestres et maquettes sont configurés conformément au cahier des normes pédagogiques de l'ENCG Fès.
-            </p>
+            <div className="flex items-start gap-2 p-3 rounded-xl bg-blue-50/50 dark:bg-blue-950/20 border border-blue-200/60 dark:border-blue-900/40 text-[11px] text-muted-foreground">
+              <Info className="w-4 h-4 text-[#1a3673] dark:text-blue-400 shrink-0 mt-0.5" />
+              <span>
+                Les semestres et maquettes sont configurés conformément au Cahier des Normes Pédagogiques Nationales (CNPN) de l'ENCG Fès.
+              </span>
+            </div>
           </div>
         </div>
       )}

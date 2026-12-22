@@ -57,16 +57,38 @@ class AcademicYearController extends Controller
     {
         $validated = $request->validated();
 
+        // Normalize YYYY/YYYY -> YYYY-YYYY to guarantee a single canonical format
+        $normalizedLabel = preg_replace('/\s*\/\s*/', '-', trim((string) $validated['label']));
+        $validated['label'] = $normalizedLabel;
+
+        $alreadyExists = AcademicYear::query()
+            ->where(function ($q) use ($validated) {
+                $q->where('label', $validated['label'])
+                    ->orWhere('label', str_replace('-', '/', $validated['label']))
+                    ->orWhere(function ($sub) use ($validated) {
+                        $sub->where('start_year', $validated['start_year'])
+                            ->where('end_year', $validated['end_year']);
+                    });
+            })
+            ->exists();
+
+        if ($alreadyExists) {
+            return response()->json([
+                'success' => false,
+                'message' => "L'année académique {$validated['label']} existe déjà (format canonique AAAA-AAAA).",
+            ], 422);
+        }
+
         if (! empty($validated['is_current'])) {
             AcademicYear::where('is_current', true)->update(['is_current' => false]);
         }
 
-        $validated['institution_id'] = 1;
+        $validated['institution_id'] = $request->user()?->institution_id ?? 1;
         $year = AcademicYear::create($validated);
 
         return response()->json([
             'success' => true,
-            'message' => 'Année académique créée.',
+            'message' => "Année académique {$year->label} créée.",
             'data' => $year,
         ], 201);
     }
