@@ -798,6 +798,15 @@ export default function UnifiedGuichetAttestationsPage() {
 
                       <div className="flex items-center gap-2 pt-2 border-t border-border">
                         <button
+                          type="button"
+                          onClick={() => handlePrintCertificate(req.person, req.type, req.student_cne || '', req.id, req.is_professor, req.real_id)}
+                          className="px-3 py-2 bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/40 dark:hover:bg-indigo-950/70 text-[#1a3673] dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-800 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                          title="Prévisualiser le document PDF avant validation"
+                        >
+                          <Eye className="w-3.5 h-3.5" /> Aperçu
+                        </button>
+                        <button
+                          type="button"
                           onClick={() => {
                             updateStatusMutation.mutate({
                               id: req.id,
@@ -1099,6 +1108,15 @@ export default function UnifiedGuichetAttestationsPage() {
                         {isPending ? (
                           <>
                             <button
+                              type="button"
+                              onClick={() => handlePrintCertificate(req.person, req.type, req.student_cne || '', req.id, req.is_professor, req.real_id)}
+                              className="px-3.5 py-2.5 bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/40 dark:hover:bg-indigo-950/70 text-[#1a3673] dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-800 rounded-xl transition-all cursor-pointer flex items-center justify-center gap-1.5 text-xs font-bold active:scale-95"
+                              title="Prévisualiser le document PDF avant validation"
+                            >
+                              <Eye className="w-4 h-4" /> Aperçu
+                            </button>
+                            <button
+                              type="button"
                               onClick={() => {
                                 updateStatusMutation.mutate({
                                   id: req.id,
@@ -1280,6 +1298,16 @@ export default function UnifiedGuichetAttestationsPage() {
                             {isPending && (
                               <>
                                 <button
+                                  type="button"
+                                  onClick={() => handlePrintCertificate(req.person, req.type, req.student_cne || '', req.id, req.is_professor, req.real_id)}
+                                  className="px-3.5 py-2 bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/40 dark:hover:bg-indigo-950/70 text-[#1a3673] dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-800 rounded-xl transition-all cursor-pointer flex items-center gap-1.5 text-xs font-bold active:scale-95"
+                                  title="Vérifier l'aperçu PDF du document avant de valider"
+                                >
+                                  <Eye className="w-4 h-4" /> Aperçu
+                                </button>
+
+                                <button
+                                  type="button"
                                   onClick={() => {
                                     updateStatusMutation.mutate({ 
                                       id: req.id, 
