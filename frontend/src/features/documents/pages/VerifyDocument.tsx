@@ -143,9 +143,11 @@ function LegacyVerifyDocument() {
                     <p className="font-semibold text-foreground">
                       {cleanUtf8Text(doc.student_name || doc.beneficiary || 'Bénéficiaire')}
                     </p>
-                    <p className="text-muted-foreground text-xs mt-0.5">
-                      {cleanUtf8Text(doc.filiere || 'Tronc Commun')} {doc.semester ? `• Semestre ${doc.semester}` : ''}
-                    </p>
+                    {(doc.filiere || doc.semester) && (
+                      <p className="text-muted-foreground text-xs mt-0.5">
+                        {doc.filiere ? cleanUtf8Text(doc.filiere) : ''} {doc.filiere && doc.semester ? '• ' : ''}{doc.semester ? `Semestre ${doc.semester}` : ''}
+                      </p>
+                    )}
                   </div>
                 </div>
 

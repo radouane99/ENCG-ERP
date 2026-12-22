@@ -340,6 +340,8 @@ export default function RootRouter() {
         {/* Public Verification Routes */}
         <Route path="/verify" element={<PublicQrVerifyPage />} />
         <Route path="/verify/:code" element={<PublicQrVerifyPage />} />
+        <Route path="/verify/doc/:code" element={<PublicQrVerifyPage />} />
+        <Route path="/verify/transcript/:code" element={<PublicQrVerifyPage />} />
         <Route path="/carte-pro/demande" element={<StaffCardSelfServicePage />} />
         <Route path="/carte-pro/demande/:token" element={<StaffCardSelfServicePage />} />
         <Route path="/verify-document/:token" element={<PublicDocumentVerification />} />

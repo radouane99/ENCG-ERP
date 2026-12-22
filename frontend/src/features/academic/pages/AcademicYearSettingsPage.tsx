@@ -1,7 +1,7 @@
 import { assignmentSuggestions } from '../model/assignmentSuggestions';
 import AssignmentCarryForwardPanel from '../components/AssignmentCarryForwardPanel'
 import React, { useCallback, useState, useEffect, useMemo, useRef } from 'react';
-import { Calendar, Download, Upload, Trash2, Plus, CalendarDays, FileText, X, Sparkles, BookOpen, Users, Layers, Search, GraduationCap, Check, Mail, Printer, Zap, BarChart2, Eye, ChevronDown, ChevronUp, Building2, AlertTriangle, RotateCcw, ShieldAlert, RefreshCw, Clock, Landmark, PenLine, Info, UserCheck, Sun, Leaf, CalendarRange, CheckCircle2, Send, ArrowRight, ShieldCheck } from 'lucide-react';
+import { Calendar, Download, Upload, Trash2, Plus, CalendarDays, FileText, X, Sparkles, BookOpen, Users, Layers, Search, GraduationCap, Check, Mail, Printer, Zap, BarChart2, Eye, ChevronDown, ChevronUp, Building2, AlertTriangle, RotateCcw, ShieldAlert, RefreshCw, Clock, Landmark, PenLine, Info, UserCheck, Sun, Leaf, CalendarRange, CheckCircle2, Send, ArrowRight, ShieldCheck, Lock, Unlock } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { cn, cleanUtf8Text } from '@shared/lib/utils';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -491,6 +491,7 @@ export default function AcademicYearSettingsPage() {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const [activeTab, setActiveTab] = useState<'affectations' | 'sessions' | 'annees'>('affectations');
+  const [assignmentViewMode, setAssignmentViewMode] = useState<'professors' | 'modules'>('professors');
   const [sessionYearFilter, setSessionYearFilter] = useState<string>('all');
   const [bulkNotifyProgress, setBulkNotifyProgress] = useState<{ sent: number; total: number } | null>(null);
   const [showImportModal, setShowImportModal] = useState(false);
@@ -934,6 +935,16 @@ const { data: departmentsData } = useQuery({
       queryClient.invalidateQueries({ queryKey: ['academic-years'] })
     },
     onError: (err: any) => toast.error(err.response?.data?.message || 'Impossible de modifier l\'année courante.'),
+  })
+
+  const toggleLockYearMutation = useMutation({
+    mutationFn: ({ id, is_locked }: { id: number; is_locked: boolean }) =>
+      api.put(`/academic-years/${id}`, { is_locked }),
+    onSuccess: (_res, vars) => {
+      toast.success(vars.is_locked ? 'Année académique verrouillée (lecture seule).' : 'Année académique déverrouillée.')
+      queryClient.invalidateQueries({ queryKey: ['academic-years'] })
+    },
+    onError: (err: any) => toast.error(err.response?.data?.message || 'Impossible de modifier le verrouillage.'),
   })
 
   const deleteYearMutation = useMutation({
@@ -2045,8 +2056,44 @@ const { data: departmentsData } = useQuery({
 
           {/* ─── SEARCH & CUSTOM FILTER TOOLBAR ────────────────────────── */}
           <div className="bg-card p-3.5 sm:p-4 rounded-2xl border border-slate-200/80 dark:border-border shadow-xs flex flex-wrap items-center justify-between gap-3">
+            {/* View Mode Toggle: Par Enseignant vs Par Module */}
+            <div className="inline-flex p-1 bg-slate-100 dark:bg-slate-800/80 rounded-xl border border-slate-200/80 dark:border-slate-700 shrink-0">
+              <button
+                type="button"
+                onClick={() => setAssignmentViewMode('professors')}
+                className={cn(
+                  "px-3 py-1.5 rounded-lg text-[11px] font-bold transition-all flex items-center gap-1.5 cursor-pointer",
+                  assignmentViewMode === 'professors'
+                    ? "bg-[#1a3673] text-white shadow-2xs"
+                    : "text-muted-foreground hover:text-foreground"
+                )}
+              >
+                <Users className="w-3.5 h-3.5" />
+                <span>Par Enseignant</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setAssignmentViewMode('modules')}
+                className={cn(
+                  "px-3 py-1.5 rounded-lg text-[11px] font-bold transition-all flex items-center gap-1.5 cursor-pointer",
+                  assignmentViewMode === 'modules'
+                    ? "bg-[#1a3673] text-white shadow-2xs"
+                    : "text-muted-foreground hover:text-foreground"
+                )}
+              >
+                <BookOpen className="w-3.5 h-3.5" />
+                <span>Par Module</span>
+                <span className={cn(
+                  "px-1.5 py-0.2 rounded-full text-[9px] font-mono font-black",
+                  assignmentViewMode === 'modules' ? "bg-white/20 text-white" : "bg-slate-200 dark:bg-slate-700 text-foreground"
+                )}>
+                  {modules.length}
+                </span>
+              </button>
+            </div>
+
             {/* Search Input */}
-            <div className="relative flex-1 min-w-[240px]">
+            <div className="relative flex-1 min-w-[220px]">
               <Search className="w-4 h-4 absolute left-3.5 top-2.5 text-slate-400" />
               <input
                 type="text"
@@ -2175,7 +2222,120 @@ const { data: departmentsData } = useQuery({
             </div>
           </div>
 
-          {/* ─── PROFESSORS & ASSIGNMENTS TABLE ──────────────────────────── */}
+          {/* ─── PROFESSORS OR MODULES ASSIGNMENTS TABLE ─────────────────── */}
+          {assignmentViewMode === 'modules' ? (() => {
+            const q = assignmentSearch.trim().toLowerCase()
+            const moduleRows = modules
+              .filter((m: any) => {
+                const semNum = Number(m.semester_number || m.semester || 0)
+                if (selectedSemesterPeriod === 'odd' && semNum > 0 && semNum % 2 === 0) return false
+                if (selectedSemesterPeriod === 'even' && semNum > 0 && semNum % 2 === 1) return false
+                if (q) {
+                  const hay = `${m.code || ''} ${m.name || ''} ${m.filiere?.name || ''}`.toLowerCase()
+                  if (!hay.includes(q)) return false
+                }
+                return true
+              })
+              .map((m: any) => {
+                const modAssigns = assignments.filter((a: any) =>
+                  String(a.module_id || '') === String(m.id) ||
+                  (m.code && String(a.module || '').toUpperCase().startsWith(String(m.code).toUpperCase()))
+                )
+                return { module: m, modAssigns }
+              })
+              .sort((a: any, b: any) => a.modAssigns.length - b.modAssigns.length)
+
+            return (
+              <div className="bg-card border border-slate-200/80 dark:border-border rounded-2xl overflow-hidden shadow-xs">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs text-left border-collapse">
+                    <thead>
+                      <tr className="bg-gradient-to-r from-slate-100/90 via-slate-50/70 to-slate-100/90 dark:from-slate-800/90 dark:via-slate-900/70 dark:to-slate-800/90 text-slate-700 dark:text-slate-200 uppercase tracking-wider font-extrabold text-[10px] border-b border-border/80">
+                        <th className="py-3.5 px-4">Module &amp; Semestre</th>
+                        <th className="py-3.5 px-4">Filière</th>
+                        <th className="py-3.5 px-4">Couverture</th>
+                        <th className="py-3.5 px-4">Enseignant(s) Affecté(s)</th>
+                        <th className="py-3.5 px-4 text-right">Action</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 font-medium">
+                      {moduleRows.length === 0 ? (
+                        <tr>
+                          <td colSpan={5} className="py-12 text-center text-muted-foreground">
+                            Aucun module ne correspond à votre filtre.
+                          </td>
+                        </tr>
+                      ) : moduleRows.map(({ module: m, modAssigns }: any) => {
+                        const semNum = Number(m.semester_number || m.semester || 0)
+                        const isCovered = modAssigns.length > 0
+                        return (
+                          <tr key={m.id} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors">
+                            <td className="py-3 px-4">
+                              <div className="flex items-center gap-2.5">
+                                {semNum > 0 && (
+                                  <span className={cn(
+                                    "px-2 py-0.5 rounded-md text-[10px] font-black font-mono text-white shrink-0",
+                                    semNum % 2 === 1 ? "bg-[#1a3673]" : "bg-purple-700"
+                                  )}>
+                                    S{semNum}
+                                  </span>
+                                )}
+                                <div className="min-w-0">
+                                  <div className="font-extrabold text-foreground dark:text-white truncate">{cleanUtf8Text(m.name)}</div>
+                                  {m.code && <div className="text-[10px] font-mono text-muted-foreground">{m.code}</div>}
+                                </div>
+                              </div>
+                            </td>
+                            <td className="py-3 px-4 text-muted-foreground font-semibold">
+                              {cleanUtf8Text(m.filiere?.name || 'Tronc Commun')}
+                            </td>
+                            <td className="py-3 px-4">
+                              {isCovered ? (
+                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300">
+                                  <CheckCircle2 className="w-3 h-3" /> Couvert ({modAssigns.length})
+                                </span>
+                              ) : (
+                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300">
+                                  <AlertTriangle className="w-3 h-3" /> Sans enseignant
+                                </span>
+                              )}
+                            </td>
+                            <td className="py-3 px-4">
+                              {isCovered ? (
+                                <div className="flex flex-wrap gap-1.5">
+                                  {modAssigns.map((a: any) => (
+                                    <span key={a.id} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 text-[11px] font-semibold">
+                                      <UserCheck className="w-3 h-3 text-[#1a3673] dark:text-blue-400" />
+                                      <span>{cleanUtf8Text(a.professor || 'Enseignant')}</span>
+                                      <span className="text-[9px] font-black uppercase px-1.5 py-0.2 rounded bg-blue-100 dark:bg-blue-950 text-blue-900 dark:text-blue-200">
+                                        {a.session_type || 'CM'}
+                                      </span>
+                                    </span>
+                                  ))}
+                                </div>
+                              ) : (
+                                <span className="text-[11px] text-muted-foreground italic">En attente d'attribution</span>
+                              )}
+                            </td>
+                            <td className="py-3 px-4 text-right">
+                              <button
+                                type="button"
+                                onClick={() => openStudioForModule(m)}
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#1a3673] hover:bg-blue-800 text-white text-[11px] font-bold transition-all cursor-pointer shadow-2xs"
+                              >
+                                <Plus className="w-3.5 h-3.5 text-emerald-400" />
+                                <span>{isCovered ? 'Ajouter' : 'Affecter'}</span>
+                              </button>
+                            </td>
+                          </tr>
+                        )
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )
+          })() : (
           <div className="bg-card border border-slate-200/80 dark:border-border rounded-2xl overflow-hidden shadow-xs">
             {assignmentsLoading ? (
               <div className="py-20 text-center text-slate-400">
@@ -2454,6 +2614,7 @@ const { data: departmentsData } = useQuery({
               </div>
             )}
           </div>
+          )}
         </div>
       )}
 
@@ -2797,6 +2958,12 @@ const { data: departmentsData } = useQuery({
                             Archive
                           </span>
                         )}
+                        {y.is_locked && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 text-[9px] font-black rounded-full tracking-wider uppercase">
+                            <Lock className="w-2.5 h-2.5" />
+                            Verrouillée
+                          </span>
+                        )}
                       </div>
                       <div className="text-[11px] text-muted-foreground font-mono mt-0.5">
                         {y.start_date && y.end_date ? `${y.start_date} → ${y.end_date}` : `Année universitaire ${y.label}`}
@@ -2805,7 +2972,7 @@ const { data: departmentsData } = useQuery({
                   </div>
 
                   <div className="flex items-center gap-1.5 shrink-0">
-                    {!y.is_current && (
+                    {!y.is_current && !y.is_locked && (
                       <button
                         type="button"
                         onClick={() => setCurrentYearMutation.mutate(y.id)}
@@ -2814,6 +2981,23 @@ const { data: departmentsData } = useQuery({
                         title="Définir comme année universitaire active"
                       >
                         Activer
+                      </button>
+                    )}
+                    {!y.is_current && (
+                      <button
+                        type="button"
+                        onClick={() => toggleLockYearMutation.mutate({ id: y.id, is_locked: !y.is_locked })}
+                        disabled={toggleLockYearMutation.isPending}
+                        className={cn(
+                          "inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-[11px] font-bold transition-all cursor-pointer",
+                          y.is_locked
+                            ? "bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800"
+                            : "bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700"
+                        )}
+                        title={y.is_locked ? "Déverrouiller cette année académique" : "Verrouiller cette année archivée contre toute modification"}
+                      >
+                        {y.is_locked ? <Unlock className="w-3 h-3" /> : <Lock className="w-3 h-3" />}
+                        <span>{y.is_locked ? 'Déverrouiller' : 'Verrouiller'}</span>
                       </button>
                     )}
                     {!y.is_current && !y.is_locked && (
