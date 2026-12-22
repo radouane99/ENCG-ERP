@@ -28,13 +28,13 @@
                                 <tr style="border-bottom: 1px solid #f1f5f9;">
                                     <td width="40%" style="font-weight: bold; color: #475569;">Nom &amp; Prénom :</td>
                                     <td width="60%" style="font-weight: 900; color: #1a3673; font-size: 10.5pt; text-transform: uppercase;">
-                                        {{ strtoupper($studentName ?? 'ENMILI FATIMA-ZAHRA') }}
+                                        {{ strtoupper($studentName ?? '—') }}
                                     </td>
                                 </tr>
                                 <tr style="border-bottom: 1px solid #f1f5f9;">
                                     <td style="font-weight: bold; color: #475569;">Date &amp; Lieu de Naissance :</td>
                                     <td style="font-weight: bold; color: #1e293b;">
-                                        {{ $birthDate ?? '25/07/2008' }} &nbsp;à&nbsp; <strong style="color: #1a3673;">{{ strtoupper($birthCity ?? 'OUJDA') }}</strong>
+                                        {{ $birthDate ?? 'Non renseignée' }} &nbsp;à&nbsp; <strong style="color: #1a3673;">{{ strtoupper($birthCity ?? 'Non renseigné') }}</strong>
                                     </td>
                                 </tr>
                                 <tr style="border-bottom: 1px solid #f1f5f9;">

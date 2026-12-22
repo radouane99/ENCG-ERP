@@ -192,20 +192,9 @@
         </thead>
         <tbody>
             @php
-                $semestersData = $semestersSummary ?? [
-                    ['sem' => 'Semestre 1', 'focus' => 'Tronc Commun : Économie, Comptabilité, Droit, Méthodes Quantitatives', 'ects' => 30, 'avg' => 14.80, 'status' => 'Bien'],
-                    ['sem' => 'Semestre 2', 'focus' => 'Tronc Commun : Analyse Financière, Statistiques, Marketing, Langues', 'ects' => 30, 'avg' => 14.25, 'status' => 'Bien'],
-                    ['sem' => 'Semestre 3', 'focus' => 'Management Général, Contrôle de Gestion, Économie Monétaire', 'ects' => 30, 'avg' => 15.10, 'status' => 'Bien'],
-                    ['sem' => 'Semestre 4', 'focus' => 'Droit des Affaires, Fiscalité, Recherche Opérationnelle, Stage Initiation', 'ects' => 30, 'avg' => 14.65, 'status' => 'Bien'],
-                    ['sem' => 'Semestre 5', 'focus' => 'Finance d\'Entreprise, Audit Interne, Commerce International', 'ects' => 30, 'avg' => 15.40, 'status' => 'Très Bien'],
-                    ['sem' => 'Semestre 6', 'focus' => 'Consolidation des Comptes, IFRS, Ingénierie Financière, Stage Application', 'ects' => 30, 'avg' => 15.80, 'status' => 'Très Bien'],
-                    ['sem' => 'Semestre 7', 'focus' => 'Évaluation d\'Entreprise, Marchés des Capitaux, Fiscalité Approfondie', 'ects' => 30, 'avg' => 16.10, 'status' => 'Très Bien'],
-                    ['sem' => 'Semestre 8', 'focus' => 'Audit Légal, Stratégie Financière, Gouvernance &amp; Éthique des Affaires', 'ects' => 30, 'avg' => 15.90, 'status' => 'Très Bien'],
-                    ['sem' => 'Semestre 9', 'focus' => 'Gestion de Portefeuille, Risk Management, Séminaires Professionnels', 'ects' => 30, 'avg' => 16.30, 'status' => 'Très Bien'],
-                    ['sem' => 'Semestre 10', 'focus' => 'Stage de Fin d\'Études (PFE) en Milieu Professionnel &amp; Mémoire', 'ects' => 30, 'avg' => 17.50, 'status' => 'Très Bien'],
-                ];
+                $semestersData = $semestersSummary ?? [];
             @endphp
-            @foreach($semestersData as $row)
+            @forelse($semestersData as $row)
                 <tr>
                     <td style="font-weight: bold;">{{ $row['sem'] }}</td>
                     <td>{{ $row['focus'] }}</td>
@@ -213,7 +202,13 @@
                     <td style="text-align: center; font-family: monospace; font-weight: bold;">{{ number_format($row['avg'], 2) }}/20</td>
                     <td style="text-align: center; font-weight: bold; color: #1a3673;">{{ $row['status'] }}</td>
                 </tr>
-            @endforeach
+            @empty
+                <tr>
+                    <td colspan="5" style="text-align: center; color: #64748b; padding: 10px;">
+                        Aucun semestre délibéré enregistré pour le moment.
+                    </td>
+                </tr>
+            @endforelse
         </tbody>
     </table>
 
@@ -221,7 +216,7 @@
     <table class="info-table" style="margin-top: 4px;">
         <tr>
             <td class="label-col">Projet de Fin d'Études (PFE) :</td>
-            <td class="val-col"><strong>« {{ $pfeTitle ?? 'Optimisation de la Structure Financière et Digitalisation du Contrôle de Gestion' }} »</strong> (Mention : <strong>Très Bien avec Félicitations du Jury</strong>)</td>
+            <td class="val-col"><strong>« {{ $pfeTitle ?? 'Non enregistré' }} »</strong> (Mention : <strong>{{ $pfeMention ?? '—' }}</strong>)</td>
         </tr>
         <tr>
             <td class="label-col">Stages Professionnels Validés :</td>

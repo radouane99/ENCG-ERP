@@ -645,11 +645,13 @@ class PdfExportController extends Controller
 
         $hashSignature = strtoupper(hash('sha256', "DIPLOMA|ENCG_FES|{$student->cne}|{$student->id}|".date('Y')));
 
+        $currentYearLabel = AcademicYear::where('is_current', true)->first()?->displayLabel() ?? (now()->year.'-'.(now()->year + 1));
+
         $pdf = $this->getPdfInstance('pdf.diplome_officiel_encg', [
             'student' => $student,
-            'filiereName' => $student->latestPathway?->filiere?->name ?? 'Gestion Financière et Comptable',
-            'academicYear' => '2025-2026',
-            'mention' => $request->query('mention', 'TRÈS BIEN'),
+            'filiereName' => $student->latestPathway?->filiere?->name ?? 'Non renseignée',
+            'academicYear' => $currentYearLabel,
+            'mention' => $request->query('mention', '—'),
             'deliberationDate' => date('d/m/Y'),
             'verifyUrl' => $verifyUrl,
             'qrBase64' => $qrBase64,
@@ -2508,11 +2510,11 @@ class PdfExportController extends Controller
         $user = $student?->user;
         $application = Application::where('cne', $cne ?: $student?->cne)->latest('id')->first();
 
-        $lastName = strtoupper($user?->last_name ?? $student?->last_name ?? $application?->last_name ?? 'ENMILI');
-        $firstName = strtoupper($user?->first_name ?? $student?->first_name ?? $application?->first_name ?? 'FATIMA-ZAHRA');
-        $studentName = trim($lastName.' '.$firstName);
-        $studentCne = $cne ?: $student?->cne ?: $application?->cne ?: 'H148073298';
-        $studentCin = $user?->cin ?: $student?->cin ?: $application?->cin ?: 'ZG195334';
+        $lastName = strtoupper($user?->last_name ?? $student?->last_name ?? $application?->last_name ?? '');
+        $firstName = strtoupper($user?->first_name ?? $student?->first_name ?? $application?->first_name ?? '');
+        $studentName = trim($lastName.' '.$firstName) ?: '—';
+        $studentCne = $cne ?: $student?->cne ?: $application?->cne ?: 'Non renseigné';
+        $studentCin = $user?->cin ?: $student?->cin ?: $application?->cin ?: 'Non renseigné';
 
         $pathway = $student?->pathways->sortByDesc('id')->first();
         $filiere = $pathway?->filiere;
@@ -2546,59 +2548,54 @@ class PdfExportController extends Controller
         $logoBase64 = file_exists($logoPath) ? 'data:image/png;base64,'.base64_encode(file_get_contents($logoPath)) : '';
         $photoBase64 = $this->resolveStudentPhotoBase64($student, $studentCne);
 
-        $fatherName = trim($student?->father_name ?? $application?->father_name ?? '');
-        if (empty($fatherName)) {
-            $fatherName = $lastName.' JAWAD';
-        }
-
-        $motherName = trim($student?->mother_name ?? $application?->mother_name ?? '');
-        if (empty($motherName)) {
-            $motherName = 'taib AMINA';
-        }
+        $fatherName = trim((string) ($student?->father_name ?? $application?->father_name ?? '')) ?: 'Non renseigné';
+        $motherName = trim((string) ($student?->mother_name ?? $application?->mother_name ?? '')) ?: 'Non renseignée';
 
         $data = [
             'student' => $student,
             'user' => $user,
             'application' => $application,
             'studentName' => $studentName,
-            'lastName' => $lastName,
-            'firstName' => $firstName,
+            'lastName' => $lastName ?: '—',
+            'firstName' => $firstName ?: '—',
             'cne' => $studentCne,
             'cin' => $studentCin,
             'filiere' => $filiereName,
             'filiereName' => $filiereName,
-            'academicYear' => $academicYear?->label ?? '2026-2027',
+            'academicYear' => $academicYear?->label ?? AcademicYear::where('is_current', true)->first()?->displayLabel() ?? (now()->year.'-'.(now()->year + 1)),
             'semester' => $semester,
             'semesterLabel' => $semesterLabel,
             'logoBase64' => $logoBase64,
             'photoBase64' => $photoBase64,
-            'birthDate' => $student?->birth_date ? Carbon::parse($student->birth_date)->format('d / m / Y') : '25 / 07 / 2008',
-            'birthCity' => $student?->birth_city ?? $application?->birth_city ?? 'OUJDA',
-            'phone' => $user?->phone ?? $student?->phone ?? '0660606060',
-            'email' => $user?->email ?? $student?->email ?? 'etudiant@encg-fes.ac.ma',
-            'address' => $student?->address ?? 'DOUAR OULED SALAH HOUARA GUERCIF',
+            'birthDate' => $student?->birth_date ? Carbon::parse($student->birth_date)->format('d / m / Y') : 'Non renseignée',
+            'birthCity' => $student?->birth_city ?? $application?->birth_city ?? 'Non renseigné',
+            'phone' => $user?->phone ?? $student?->phone ?? 'Non renseigné',
+            'email' => $user?->email ?? $student?->email ?? 'Non renseigné',
+            'address' => $student?->address ?? 'Non renseignée',
             'nationality' => $student?->nationality ?? 'Marocaine',
-            'blood_type' => $student?->blood_type ?? 'H148073298 | ZG195334',
-            'allergies' => $student?->allergies ?? 'Aucune',
+            'blood_type' => $student?->blood_type ?? 'Non renseigné',
+            'allergies' => $student?->allergies ?? 'Aucune déclarée',
             'allergyType' => 'Aucune',
             'hasFollowUp' => false,
             'medication' => 'Aucun',
-            'doctorInfo' => 'Médecin Généraliste',
+            'doctorInfo' => 'Non renseigné',
             'fatherName' => $fatherName,
             'motherName' => $motherName,
-            'parentPhone' => '0606060606',
-            'emergencyName' => 'Père / Tuteur',
-            'emergencyPhone' => '0606060606',
+            'parentPhone' => $student?->parent_phone ?? 'Non renseigné',
+            'emergencyName' => $student?->emergency_contact_name ?? 'Non renseigné',
+            'emergencyPhone' => $student?->emergency_contact_phone ?? 'Non renseigné',
             'currentDate' => now()->format('d / m / Y'),
             'digitalHash' => $digitalHash,
             'generationTimestamp' => $timestamp,
             'verifyUrl' => $verifyUrl,
             'qrBase64' => $qrBase64,
-            'bacSerie' => $application?->bac_serie ?? 'Sciences Économiques',
-            'bacMention' => $application?->bac_mention ?? 'Bien',
-            'bacNationalNote' => '15.80 / 20',
-            'bacRegionalNote' => '14.90 / 20',
-            'bacGeneralNote' => '15.41 / 20',
+            'bacSerie' => $student?->bac_serie ?? $application?->bac_serie ?? '—',
+            'bacMention' => $student?->bac_mention ?? $application?->bac_mention ?? '—',
+            'bacNationalNote' => $student?->bac_national_note ?? $application?->bac_national_note ?? '—',
+            'bacRegionalNote' => $student?->bac_regional_note ?? $application?->bac_regional_note ?? '—',
+            'bacGeneralNote' => $student?->bac_general_note ?? $application?->bac_note ?? '—',
+            'highSchool' => $student?->high_school ?? $application?->high_school ?? '—',
+            'academy' => $student?->academy ?? $application?->academy ?? '—',
         ];
 
         if ($request->boolean('async')) {
@@ -2645,11 +2642,11 @@ class PdfExportController extends Controller
         $user = $student?->user;
         $application = Application::where('cne', $cne ?: $student?->cne)->latest('id')->first();
 
-        $lastName = strtoupper($user?->last_name ?? $student?->last_name ?? $application?->last_name ?? 'ENMILI');
-        $firstName = strtoupper($user?->first_name ?? $student?->first_name ?? $application?->first_name ?? 'FATIMA-ZAHRA');
-        $studentName = trim($lastName.' '.$firstName);
-        $studentCne = $cne ?: $student?->cne ?: $application?->cne ?: 'H148073298';
-        $studentCin = $user?->cin ?: $student?->cin ?: $application?->cin ?: 'ZG195334';
+        $lastName = strtoupper($user?->last_name ?? $student?->last_name ?? $application?->last_name ?? '');
+        $firstName = strtoupper($user?->first_name ?? $student?->first_name ?? $application?->first_name ?? '');
+        $studentName = trim($lastName.' '.$firstName) ?: '—';
+        $studentCne = $cne ?: $student?->cne ?: $application?->cne ?: 'Non renseigné';
+        $studentCin = $user?->cin ?: $student?->cin ?: $application?->cin ?: 'Non renseigné';
         $filiereName = $student?->pathways->first()?->filiere?->name ?? $application?->reference_number ?? 'Deux Années Préparatoires (TC)';
 
         $attestationUrl = $student?->id

@@ -28,7 +28,7 @@
                                 <tr style="border-bottom: 1px solid #f1f5f9;">
                                     <td width="38%" style="font-weight: bold; color: #475569;">Nom &amp; Prénom :</td>
                                     <td width="62%" style="font-weight: 900; color: #1a3673; font-size: 10.5pt; text-transform: uppercase;">
-                                        {{ strtoupper($lastName ?? 'ENMILI') }} {{ strtoupper($firstName ?? 'FATIMA-ZAHRA') }}
+                                        {{ strtoupper($lastName ?? '') }} {{ strtoupper($firstName ?? '') }}
                                     </td>
                                 </tr>
                                 <tr style="border-bottom: 1px solid #f1f5f9;">

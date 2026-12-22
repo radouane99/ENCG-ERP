@@ -11,7 +11,7 @@
                 ATTESTATION D'INSCRIPTION &amp; RÉCÉPISSÉ DE DÉPÔT
             </h2>
             <div style="font-size: 8pt; font-weight: bold; color: #93c5fd; margin-top: 2px; text-transform: uppercase; letter-spacing: 0.8px;">
-                DOCUMENT OFFICIEL CERTIFIÉ ET HORODATÉ ÉLECTRONIQUEMENT — ANNÉE UNIVERSITAIRE 2026-2027
+                DOCUMENT OFFICIEL CERTIFIÉ ET HORODATÉ ÉLECTRONIQUEMENT — ANNÉE UNIVERSITAIRE {{ $academicYear ?? $year ?? '—' }}
             </div>
         </div>
 
@@ -29,7 +29,7 @@
                             <tr style="border-bottom: 1px solid #e2e8f0;">
                                 <td width="38%" style="font-weight: bold; color: #475569; background-color: #f8fafc;">Nom et Prénom :</td>
                                 <td width="62%" style="font-weight: 900; color: #1a3673; font-size: 11pt; text-transform: uppercase;">
-                                    {{ $studentName ?? 'ENMILI FATIMA-ZAHRA' }}
+                                    {{ $studentName ?? '—' }}
                                 </td>
                             </tr>
                             <tr style="border-bottom: 1px solid #e2e8f0;">
@@ -47,7 +47,7 @@
                             <tr style="border-bottom: 1px solid #e2e8f0;">
                                 <td style="font-weight: bold; color: #475569; background-color: #f8fafc;">Né(e) le &amp; Lieu :</td>
                                 <td style="color: #1e293b;">
-                                    <strong>{{ $birthDate ?? '25/07/2008' }}</strong> &nbsp;à&nbsp; <strong style="color: #1a3673;">{{ strtoupper($birthCity ?? 'OUJDA') }}</strong>
+                                    <strong>{{ $birthDate ?? 'Non renseignée' }}</strong> &nbsp;à&nbsp; <strong style="color: #1a3673;">{{ strtoupper($birthCity ?? 'Non renseigné') }}</strong>
                                 </td>
                             </tr>
                             <tr>
@@ -87,21 +87,21 @@
                     <tr>
                         <td width="32%" style="font-weight: bold; color: #475569;">Série du Bac &amp; Mention :</td>
                         <td width="68%" style="font-weight: bold; color: #1e293b;">
-                            Série <strong style="color: #1a3673;">{{ $bacSerie ?? 'Sciences Économiques' }}</strong> &nbsp;·&nbsp; Mention <strong style="color: #059669;">{{ $bacMention ?? 'Bien' }}</strong>
+                            Série <strong style="color: #1a3673;">{{ $bacSerie ?? '—' }}</strong> &nbsp;·&nbsp; Mention <strong style="color: #059669;">{{ $bacMention ?? '—' }}</strong>
                         </td>
                     </tr>
                     <tr>
                         <td style="font-weight: bold; color: #475569;">Notes des Examens :</td>
                         <td style="color: #1e293b; font-size: 8.5pt;">
-                            <span style="white-space: nowrap;">National : <strong style="color: #059669;">{{ $bacNationalNote ?? '15.80 / 20' }}</strong></span> &nbsp;·&nbsp; 
-                            <span style="white-space: nowrap;">Régional : <strong style="color: #1a3673;">{{ $bacRegionalNote ?? '14.90 / 20' }}</strong></span> &nbsp;·&nbsp; 
-                            <span style="white-space: nowrap;">Moyenne Général : <strong style="color: #d97706;">{{ $bacGeneralNote ?? '15.41 / 20' }}</strong></span>
+                            <span style="white-space: nowrap;">National : <strong style="color: #059669;">{{ $bacNationalNote ?? '—' }}</strong></span> &nbsp;·&nbsp; 
+                            <span style="white-space: nowrap;">Régional : <strong style="color: #1a3673;">{{ $bacRegionalNote ?? '—' }}</strong></span> &nbsp;·&nbsp; 
+                            <span style="white-space: nowrap;">Moyenne Général : <strong style="color: #d97706;">{{ $bacGeneralNote ?? '—' }}</strong></span>
                         </td>
                     </tr>
                     <tr>
                         <td style="font-weight: bold; color: #475569;">Établissement &amp; Région :</td>
                         <td style="color: #1e293b;">
-                            {{ $highSchool ?? 'Lycée Qualifiant Hassan II' }} &nbsp;·&nbsp; Académie <strong>{{ $academy ?? 'Fès-Meknès' }}</strong>
+                            {{ $highSchool ?? '—' }} &nbsp;·&nbsp; Académie <strong>{{ $academy ?? '—' }}</strong>
                         </td>
                     </tr>
                 </table>

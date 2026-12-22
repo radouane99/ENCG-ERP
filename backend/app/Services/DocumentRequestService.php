@@ -261,24 +261,24 @@ class DocumentRequestService
 
         $studentName = ($student?->user?->name)
             ? strtoupper($student->user->name)
-            : strtoupper(($student?->last_name ?? $appRecord?->last_name ?? 'ENMILI').' '.($student?->first_name ?? $appRecord?->first_name ?? 'FATIMA-ZAHRA'));
+            : (strtoupper(trim(($student?->last_name ?? $appRecord?->last_name ?? '').' '.($student?->first_name ?? $appRecord?->first_name ?? ''))) ?: '—');
 
         $birthDate = $student?->birth_date
             ? Carbon::parse($student->birth_date)->format('d/m/Y')
-            : ($appRecord?->birth_date ? Carbon::parse($appRecord->birth_date)->format('d/m/Y') : '25/07/2008');
+            : ($appRecord?->birth_date ? Carbon::parse($appRecord->birth_date)->format('d/m/Y') : 'Non renseignée');
 
-        $birthCity = strtoupper(trim($student?->birth_place ?? $student?->birth_city ?? $appRecord?->birth_city ?? $appRecord?->birth_place ?? 'OUJDA'));
+        $birthCity = strtoupper(trim((string) ($student?->birth_place ?? $student?->birth_city ?? $appRecord?->birth_city ?? $appRecord?->birth_place ?? '')));
         if (empty($birthCity) || $birthCity === 'N/A') {
-            $birthCity = 'OUJDA';
+            $birthCity = 'Non renseigné';
         }
 
-        $cinVal = $student?->cin ?? $student?->cnie ?? $student?->user?->cin ?? $appRecord?->cin ?? 'ZG195334';
-        $cneVal = $student?->cne ?? $targetCne ?? 'H148073298';
+        $cinVal = $student?->cin ?? $student?->cnie ?? $student?->user?->cin ?? $appRecord?->cin ?? 'Non renseigné';
+        $cneVal = $student?->cne ?? $targetCne ?? 'Non renseigné';
 
-        $bacNationalNote = $student?->bac_national_note ?? $appRecord?->bac_national_note ?? '15.80 / 20';
-        $bacRegionalNote = $student?->bac_regional_note ?? $appRecord?->bac_regional_note ?? '14.90 / 20';
-        $bacGeneralNote = $student?->bac_general_note ?? $student?->bac_average ?? $appRecord?->bac_note ?? '15.41 / 20';
-        $selectionList = $student?->selection_list ?? $appRecord?->selection_list ?? $appRecord?->admission_status ?? 'Liste Principale (TAFEM)';
+        $bacNationalNote = $student?->bac_national_note ?? $appRecord?->bac_national_note ?? '—';
+        $bacRegionalNote = $student?->bac_regional_note ?? $appRecord?->bac_regional_note ?? '—';
+        $bacGeneralNote = $student?->bac_general_note ?? $student?->bac_average ?? $appRecord?->bac_note ?? '—';
+        $selectionList = $student?->selection_list ?? $appRecord?->selection_list ?? $appRecord?->admission_status ?? '—';
 
         $physBac = request()->query('phys_bac', '1') !== '0';
         $physReleve = request()->query('phys_releve', '1') !== '0';
@@ -286,18 +286,18 @@ class DocumentRequestService
         $physPhoto = request()->query('phys_photo', '1') !== '0';
         $physNaissance = request()->query('phys_naissance', request()->query('phys_fiche', '1')) !== '0';
 
-        $resolvedPathway = $student ? ($student->pathways()->with('filiere')->latest()->first() ?? $student->latestPathway) : null;
-        $resolvedGroup = $student && $student->group_id ? $student->group()->with('semester.filiere')->first() : null;
+        $resolvedPathway = $student ? ($student->pathways()->with(['filiere', 'group.semester.filiere'])->latest()->first() ?? $student->latestPathway) : null;
+        $resolvedGroup = $resolvedPathway?->group ?? null;
         $resolvedFiliereName = $resolvedGroup?->semester?->filiere?->name
             ?? $resolvedPathway?->filiere?->name
             ?? $student?->filiere?->name
             ?? $student?->filiere_name
-            ?? 'DEUX ANNÉES PRÉPARATOIRES (TRONC COMMUN)';
+            ?? 'Non renseignée';
         $resolvedSemesterCode = $resolvedGroup?->semester?->code ?? null;
         if ($resolvedSemesterCode && ! str_contains(mb_strtoupper($resolvedFiliereName), mb_strtoupper($resolvedSemesterCode))) {
             $resolvedFiliereName = "{$resolvedSemesterCode} — {$resolvedFiliereName}";
         }
-        $resolvedGroupName = $resolvedGroup?->name ?? $student?->group_name ?? 'Groupe 01';
+        $resolvedGroupName = $resolvedGroup?->name ?? $student?->group_name ?? '—';
 
         $data = [
             'student' => $student,
@@ -308,8 +308,8 @@ class DocumentRequestService
             'birthDate' => $birthDate,
             'birthCity' => $birthCity,
             'nationality' => $student?->nationality ?? 'Marocaine',
-            'bacSerie' => $student?->bac_serie ?? $student?->bac_type ?? $appRecord?->bac_serie ?? 'Sciences Économiques',
-            'bacMention' => $student?->bac_mention ?? $appRecord?->bac_mention ?? 'Bien',
+            'bacSerie' => $student?->bac_serie ?? $student?->bac_type ?? $appRecord?->bac_serie ?? '—',
+            'bacMention' => $student?->bac_mention ?? $appRecord?->bac_mention ?? '—',
             'bacNationalNote' => $bacNationalNote,
             'bacRegionalNote' => $bacRegionalNote,
             'bacGeneralNote' => $bacGeneralNote,
@@ -319,16 +319,16 @@ class DocumentRequestService
             'physCnie' => $physCnie,
             'physPhoto' => $physPhoto,
             'physNaissance' => $physNaissance,
-            'highSchool' => $student?->high_school ?? $appRecord?->high_school ?? 'Lycée Qualifiant Hassan II',
-            'academy' => $student?->academy ?? $student?->region ?? $appRecord?->academy ?? 'Fès-Meknès',
+            'highSchool' => $student?->high_school ?? $appRecord?->high_school ?? '—',
+            'academy' => $student?->academy ?? $student?->region ?? $appRecord?->academy ?? '—',
             'filiereName' => $resolvedFiliereName,
             'groupName' => $resolvedGroupName,
             'photoPath' => $photoPath,
             'photoBase64' => $photoBase64,
             'documentRequest' => $request,
             'date' => now()->format('d/m/Y'),
-            'year' => '2026-2027',
-            'academicYear' => '2026-2027',
+            'year' => $year,
+            'academicYear' => $year,
             'qrBase64' => $qrBase64,
             'qrCodeBase64' => $qrBase64,
             'logoBase64' => $logoBase64,
@@ -492,13 +492,20 @@ class DocumentRequestService
             $pathway = $student->pathways()->with('filiere')->latest()->first() ?? $student->latestPathway;
             $filiere = $pathway?->filiere ?? Filiere::first();
             $filiereId = $filiere?->id ?? 1;
-            $yearLevel = $pathway?->year_level ?? 1;
+            $yearLevel = (int) ($pathway?->year_level ?? 0);
+            if ($yearLevel <= 0 && (int) ($pathway?->current_semester ?? 0) > 0) {
+                $yearLevel = (int) ceil(((int) $pathway->current_semester) / 2);
+            }
+            if ($yearLevel <= 0) {
+                $yearLevel = 1;
+            }
 
             $annualAvg = 0.00;
             $annualDecision = 'AJ';
 
             try {
-                $annualData = app(DeliberationService::class)->calculateAnnualCompensation($filiereId, 1, $yearLevel);
+                $currentYearId = (int) (AcademicYear::where('is_current', true)->value('id') ?? 1);
+                $annualData = app(DeliberationService::class)->calculateAnnualCompensation($filiereId, $currentYearId, $yearLevel);
                 $studentRow = collect($annualData['students'] ?? [])->firstWhere('student_id', $student->id);
 
                 if ($studentRow) {
@@ -512,17 +519,12 @@ class DocumentRequestService
             $decisionUpper = strtoupper(trim($annualDecision));
             $isFraud = str_contains($decisionUpper, 'FRAUDE') || str_contains($decisionUpper, 'DISCIPLINAIRE');
             $isRedoublement = str_contains($decisionUpper, 'REDOUBLEMENT') || str_contains($decisionUpper, 'AJOURNÉ') || $decisionUpper === 'AJ';
-            $isValidatedDecision = in_array($decisionUpper, ['V', 'V.COMP', 'VPC', 'VALIDÉ P. COMP (S1+S2)', 'VALIDÉ P. COMP', 'PASS_DETTES', 'VALIDE', 'ADMIS']);
+            $isValidatedDecision = in_array($decisionUpper, ['V', 'V.COMP', 'VPC', 'VALIDÉ P. COMP (S1+S2)', 'VALIDÉ P. COMP', 'PASS_DETTES', 'VALIDE', 'ADMIS'], true);
+            $isValidated = $isValidatedDecision && ! $isFraud && ! $isRedoublement && $annualAvg >= LmdRules::VALIDATION_THRESHOLD;
 
             if (! $isValidated) {
-                if (in_array($request->status, ['approved', 'ready', 'collected', 'withdrawn'], true)) {
-                    $annualAvg = $annualAvg > 0 ? $annualAvg : 14.00;
-                    $annualDecision = 'V';
-                    $isValidated = true;
-                } else {
-                    $reason = $isFraud ? 'Sanction Disciplinaire pour Fraude' : ($isRedoublement ? 'Redoublement / Ajourné' : 'Moyenne Insuffisante < 10/20');
-                    throw new \DomainException("Attestation de Réussite non disponible : L'étudiant(e) ".($student->user?->name ?? $student->last_name)." n'a pas validé l'année académique (Décision PV Jury : {$reason} | Moyenne : {$annualAvg}/20).");
-                }
+                $reason = $isFraud ? 'Sanction Disciplinaire pour Fraude' : ($isRedoublement ? 'Redoublement / Ajourné' : 'Moyenne Insuffisante < 10/20');
+                throw new \DomainException("Attestation de Réussite non disponible : L'étudiant(e) ".($student->user?->name ?? $student->last_name)." n'a pas validé l'année académique (Décision PV Jury : {$reason} | Moyenne : {$annualAvg}/20).");
             }
 
             $mention = 'Passable';
@@ -540,26 +542,12 @@ class DocumentRequestService
         if ($viewName === 'pdf.convention_stage') {
             $internship = $student?->internships()->latest()->first();
             if (! $internship) {
-                $internship = (object) [
-                    'id' => $request->id ?? 1,
-                    'type' => 'pfe',
-                    'company_name' => 'Cabinet d\'Audit & Conseil Partenaire ENCG Fès',
-                    'company_address' => 'Boulevard Allal Ben Abdellah',
-                    'company_city' => 'Fès',
-                    'company_mentor_name' => 'Directeur des Ressources Humaines',
-                    'company_mentor_title' => 'Encadrant Professionnel',
-                    'supervisor_name' => 'Responsable des Stages & PFE',
-                    'supervisor_email' => 'stages@encg-fes.ac.ma',
-                    'insurance_company' => 'MAMDA-MCMA / Assurance Scolaire & RC',
-                    'insurance_policy_number' => 'POL-2026-ENCG-884',
-                    'position_title' => 'Mission d\'analyse financière, management stratégique et audit',
-                    'monthly_allowance' => 2500,
-                ];
+                throw new \DomainException("Convention de stage indisponible : aucune demande de stage déclarée en base pour l'étudiant(e) ".($student->user?->name ?? $student->cne ?? '').'.');
             }
             $data['internship'] = $internship;
-            $data['conventionRef'] = 'CONV-ENCG-'.date('Y').'-'.str_pad($request->id, 4, '0', STR_PAD_LEFT);
-            $data['startDateStr'] = now()->addWeeks(1)->format('d/m/Y');
-            $data['endDateStr'] = now()->addMonths(3)->format('d/m/Y');
+            $data['conventionRef'] = $internship->reference_number ?? ('CONV-ENCG-'.date('Y').'-'.str_pad((string) ($request->id ?? $internship->id), 4, '0', STR_PAD_LEFT));
+            $data['startDateStr'] = $internship->start_date ? Carbon::parse($internship->start_date)->format('d/m/Y') : '—';
+            $data['endDateStr'] = $internship->end_date ? Carbon::parse($internship->end_date)->format('d/m/Y') : '—';
         }
 
         $existing = $this->getGeneratedDocument($request);

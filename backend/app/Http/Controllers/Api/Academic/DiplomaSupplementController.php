@@ -28,29 +28,53 @@ class DiplomaSupplementController extends Controller
                 ->firstOrFail();
         }
 
-        // 1. Gather semester performance & 300 ECTS breakdown
-        $grades = Grade::where('student_id', $student->id)->get();
-        $overallAvg = $grades->isNotEmpty() ? round($grades->avg('grade'), 2) : 15.35;
+        // 1. Gather REAL semester performance from PostgreSQL grades (zero fabricated scores)
+        $grades = Grade::with(['assessment.module.semester'])
+            ->where('student_id', $student->id)
+            ->whereNotNull('value')
+            ->get();
 
-        $semestersData = [
-            ['sem' => 'Semestre 1', 'focus' => 'Tronc Commun : Économie, Comptabilité, Droit, Méthodes Quantitatives', 'ects' => 30, 'avg' => round($overallAvg - 0.5, 2), 'status' => 'Bien'],
-            ['sem' => 'Semestre 2', 'focus' => 'Tronc Commun : Analyse Financière, Statistiques, Marketing, Langues', 'ects' => 30, 'avg' => round($overallAvg - 0.7, 2), 'status' => 'Bien'],
-            ['sem' => 'Semestre 3', 'focus' => 'Management Général, Contrôle de Gestion, Économie Monétaire', 'ects' => 30, 'avg' => round($overallAvg - 0.2, 2), 'status' => 'Bien'],
-            ['sem' => 'Semestre 4', 'focus' => 'Droit des Affaires, Fiscalité, Recherche Opérationnelle, Stage Initiation', 'ects' => 30, 'avg' => round($overallAvg - 0.3, 2), 'status' => 'Bien'],
-            ['sem' => 'Semestre 5', 'focus' => 'Finance d\'Entreprise, Audit Interne, Commerce International', 'ects' => 30, 'avg' => round($overallAvg + 0.1, 2), 'status' => 'Très Bien'],
-            ['sem' => 'Semestre 6', 'focus' => 'Consolidation des Comptes, IFRS, Ingénierie Financière, Stage Application', 'ects' => 30, 'avg' => round($overallAvg + 0.4, 2), 'status' => 'Très Bien'],
-            ['sem' => 'Semestre 7', 'focus' => 'Évaluation d\'Entreprise, Marchés des Capitaux, Fiscalité Approfondie', 'ects' => 30, 'avg' => round($overallAvg + 0.6, 2), 'status' => 'Très Bien'],
-            ['sem' => 'Semestre 8', 'focus' => 'Audit Légal, Stratégie Financière, Gouvernance & Éthique des Affaires', 'ects' => 30, 'avg' => round($overallAvg + 0.5, 2), 'status' => 'Très Bien'],
-            ['sem' => 'Semestre 9', 'focus' => 'Gestion de Portefeuille, Risk Management, Séminaires Professionnels', 'ects' => 30, 'avg' => round($overallAvg + 0.9, 2), 'status' => 'Très Bien'],
-            ['sem' => 'Semestre 10', 'focus' => 'Stage de Fin d\'Études (PFE) en Milieu Professionnel & Mémoire', 'ects' => 30, 'avg' => round($overallAvg + 1.8, 2), 'status' => 'Très Bien'],
-        ];
+        $groupedBySem = [];
+        foreach ($grades as $g) {
+            $mod = $g->assessment?->module;
+            if (! $mod) {
+                continue;
+            }
+            $semNum = (int) ($mod->semester?->number ?? 0);
+            if ($semNum <= 0 && preg_match('/-S(\d+)-/i', (string) ($mod->code ?? ''), $m)) {
+                $semNum = (int) $m[1];
+            }
+            if ($semNum <= 0) {
+                continue;
+            }
+            $groupedBySem[$semNum]['scores'][] = (float) $g->value;
+            $groupedBySem[$semNum]['modules'][] = $mod->name;
+        }
+        ksort($groupedBySem);
 
-        // 2. Retrieve PFE topic if available
-        $pfe = FinalProject::where('student_id', $student->id)->first();
-        $pfeTitle = $pfe?->title ?? 'Optimisation de la Structure Financière et Digitalisation du Contrôle de Gestion';
+        $semestersData = [];
+        foreach ($groupedBySem as $semNum => $info) {
+            $avg = round((float) collect($info['scores'])->avg(), 2);
+            $mention = $avg >= 16 ? 'Très Bien' : ($avg >= 14 ? 'Bien' : ($avg >= 12 ? 'Assez Bien' : ($avg >= 10 ? 'Passable' : 'Ajourné')));
+            $uniqueModules = array_slice(array_values(array_unique($info['modules'])), 0, 4);
+            $semestersData[] = [
+                'sem' => 'Semestre '.$semNum,
+                'focus' => implode(', ', $uniqueModules),
+                'ects' => $avg >= 10 ? 30 : 0,
+                'avg' => $avg,
+                'status' => $mention,
+            ];
+        }
+
+        // 2. Retrieve real PFE topic & jury mention if available
+        $pfe = FinalProject::where('student_id', $student->id)->latest('id')->first();
+        $pfeTitle = $pfe?->title ?? 'Aucun Projet de Fin d\'Études enregistré';
+        $pfeMention = $pfe?->mention ?? ($pfe?->final_grade !== null
+            ? ($pfe->final_grade >= 16 ? 'Très Bien' : ($pfe->final_grade >= 14 ? 'Bien' : ($pfe->final_grade >= 12 ? 'Assez Bien' : 'Passable')))
+            : 'En attente de soutenance');
 
         // 3. Verification & Digital Seal
-        $trackingCode = 'DS-ENCG-'.date('Y').'-'.str_pad($student->id, 5, '0', STR_PAD_LEFT);
+        $trackingCode = 'DS-ENCG-'.date('Y').'-'.str_pad((string) $student->id, 5, '0', STR_PAD_LEFT);
         $verifyUrl = config('app.frontend_url', 'http://localhost:5173')."/verify/{$trackingCode}";
 
         $qrBase64 = '';
@@ -65,9 +89,10 @@ class DiplomaSupplementController extends Controller
 
         $pdf = Pdf::loadView('pdf.diploma_supplement', [
             'student' => $student,
-            'filiereName' => $student->filiere?->name ?? 'Gestion Financière et Comptable (GFC)',
+            'filiereName' => $student->latestPathway?->filiere?->name ?? $student->filiere?->name ?? 'Non renseignée',
             'semestersSummary' => $semestersData,
             'pfeTitle' => $pfeTitle,
+            'pfeMention' => $pfeMention,
             'trackingCode' => $trackingCode,
             'qrBase64' => $qrBase64,
         ]);

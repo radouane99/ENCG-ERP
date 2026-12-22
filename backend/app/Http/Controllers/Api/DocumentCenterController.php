@@ -3,10 +3,12 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\AcademicYear;
 use App\Models\Professor;
 use App\Models\Student;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
+use SimpleSoftwareIO\QrCode\Facades\QrCode;
 use Symfony\Component\HttpFoundation\Response;
 
 class DocumentCenterController extends Controller
@@ -21,10 +23,11 @@ class DocumentCenterController extends Controller
             abort(400, 'Token de téléchargement manquant.');
         }
 
-        $qrBase64 = 'https://api.qrserver.com/v1/create-qr-code/?size=150x150&data='.urlencode(config('app.url')."/verify/doc/{$token}");
+        $verifyUrl = config('app.url')."/verify/doc/{$token}";
+        $qrBase64 = 'data:image/svg+xml;base64,'.base64_encode(QrCode::size(120)->margin(0)->generate($verifyUrl));
         $logoPath = public_path('logo-encg.png');
         $logoBase64 = file_exists($logoPath) ? 'data:image/png;base64,'.base64_encode(file_get_contents($logoPath)) : '';
-        $year = '2025/2026';
+        $year = AcademicYear::where('is_current', true)->first()?->displayLabel() ?? (now()->year.'-'.(now()->year + 1));
         $date = now()->format('d/m/Y');
         $institutionId = $request->user()->institution_id;
 
@@ -109,15 +112,18 @@ class DocumentCenterController extends Controller
     {
         $student = Student::with(['user', 'latestPathway.filiere'])->where('institution_id', $institutionId)->findOrFail($id);
 
+        $internship = $student->internships()->latest()->first();
+
         $data = array_merge($commonData, [
             'student' => (object) [
-                'first_name' => $student->user->first_name ?? $student->first_name ?? 'N/A',
-                'last_name' => $student->user->last_name ?? $student->last_name ?? 'N/A',
-                'cne' => $student->cne ?? $student->student_number ?? 'N/A',
+                'first_name' => $student->user->first_name ?? $student->first_name ?? '—',
+                'last_name' => $student->user->last_name ?? $student->last_name ?? '—',
+                'cne' => $student->cne ?? $student->student_number ?? '—',
                 'student_number' => $student->student_number,
                 'latestPathway' => $student->latestPathway,
             ],
-            'company' => 'Entreprise Partenaire ENCG',
+            'internship' => $internship,
+            'company' => $internship?->company_name ?? '—',
         ]);
 
         $pdf = Pdf::loadView('pdf.convention_stage', $data)->setPaper('a4', 'portrait')->setOptions(['isRemoteEnabled' => true]);
