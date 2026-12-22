@@ -250,103 +250,141 @@ export default function AdminDashboard() {
           <ZelligeFrieze height={5} className="relative z-20" />
           <ZelligeCornerWatermark side="end" inverted />
 
-          <div className="relative z-10 p-6 sm:p-8 lg:p-10">
-            <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-8">
+          <div className="relative z-10 p-6 sm:p-8">
+            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
 
-              {/* Left: Identity */}
-              <div className="space-y-4 flex-1">
-                {/* Status row */}
-                <div className="flex items-center gap-3 flex-wrap">
-                  <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-[11px] font-bold uppercase tracking-widest text-[#DFA642] bg-white/8 border border-white/12">
+              {/* Left: Institutional Identity & Greeting */}
+              <div className="space-y-3 flex-1 min-w-0">
+                <div className="flex items-center gap-2.5 flex-wrap">
+                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-widest text-[#F3C86A] bg-white/10 border border-[#DFA642]/30 backdrop-blur-sm">
                     <KhatamStar className="w-3.5 h-3.5 shrink-0" />
-                    <span>ENCG Fès — USMBA · Tableau Exécutif</span>
+                    <span>ENCG Fès — USMBA · Pilotage Exécutif</span>
                   </div>
-                  <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-bold text-emerald-300 bg-emerald-500/15 border border-emerald-400/25">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold text-emerald-200 bg-emerald-500/15 border border-emerald-400/30">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
                     <span>{t.liveSystem}</span>
                   </div>
                 </div>
 
-                {/* Greeting */}
                 <div>
-                  <h1 className="text-white leading-[1.1] erp-page-title">
+                  <h1 className="text-white text-2xl sm:text-3xl font-bold tracking-tight leading-tight erp-page-title">
                     Bonjour, {userName}
                   </h1>
-                  <p className="mt-2 text-sm text-blue-100/80 font-medium">
-                    {t.subtitle(activeAcademicYear)}
+                  <p className="mt-1.5 text-sm text-blue-100/85 font-medium">
+                    {t.subtitle(activeAcademicYear).replace('Année Académique', 'Année Universitaire')}
                   </p>
-                </div>
-
-                {/* Mini KPI strip */}
-                <div className="flex items-center gap-4 flex-wrap pt-1">
-                  <div className="flex items-center gap-2 text-slate-300">
-                    <Users size={14} className="text-indigo-400" />
-                    <span className="text-sm font-bold">{studentsCount.toLocaleString()}</span>
-                    <span className="text-xs text-muted-foreground">inscrits</span>
-                    {pendingStudentsCount > 0 && (
-                      <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 font-medium">
-                        +{pendingStudentsCount} préinscrits
-                      </span>
-                    )}
-                  </div>
-                  <div className="w-px h-4 bg-slate-700" />
-                  <div className="flex items-center gap-2 text-slate-300">
-                    <GraduationCap size={14} className="text-emerald-400" />
-                    <span className="text-sm font-bold">{professorsCount}</span>
-                    <span className="text-xs text-muted-foreground">enseignants</span>
-                  </div>
-                  <div className="w-px h-4 bg-slate-700" />
-                  <div className="flex items-center gap-2 text-slate-300">
-                    <Activity size={14} className="text-cyan-400" />
-                    <span className="text-sm font-bold">{attendanceRate}%</span>
-                    <span className="text-xs text-muted-foreground">présence</span>
-                  </div>
-                  {atRiskCount > 0 && (
-                    <>
-                      <div className="w-px h-4 bg-slate-700" />
-                      <div className="flex items-center gap-2 text-amber-400">
-                        <ShieldAlert size={14} />
-                        <span className="text-sm font-bold">{atRiskCount}</span>
-                        <span className="text-xs text-muted-foreground">à risque</span>
-                      </div>
-                    </>
-                  )}
                 </div>
               </div>
 
-              {/* Right: Controls */}
+              {/* Right: Clean Action Hierarchy */}
               <div className="flex flex-col gap-2.5 items-start lg:items-end shrink-0">
-                <div className="flex flex-wrap items-center justify-start lg:justify-end gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <Link
                     to="/admin/today"
-                    className="flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-bold text-[#0B1F3F] bg-[#DFA642] hover:bg-[#e5b359] transition-colors shadow-sm"
+                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold text-[#0B1F3F] bg-gradient-to-r from-[#DFA642] to-[#ecc06b] hover:brightness-105 transition-all shadow-md"
                   >
                     <Activity className="w-3.5 h-3.5" />
                     <span>Bureau Rapide</span>
                   </Link>
+
+                  {alertsCount > 0 && (
+                    <Link
+                      to="/admin/guichet"
+                      className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold text-amber-100 bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 backdrop-blur-sm transition-all cursor-pointer"
+                    >
+                      <span className="w-2 h-2 rounded-full bg-[#DFA642] animate-pulse" />
+                      <Bell className="w-3.5 h-3.5 text-[#F3C86A]" />
+                      <span>{alertsCount} {alertsCount > 1 ? 'dossiers en attente' : 'dossier en attente'}</span>
+                      <ArrowUpRight className="w-3.5 h-3.5 text-[#F3C86A]" />
+                    </Link>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
                   <AdmissionsPortalVisibilityToggle variant="banner" />
                   <button
+                    type="button"
                     onClick={() => void handleForceRefresh(false)}
                     disabled={isAiRunning || isFetching}
-                    className="flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold text-white bg-white/12 hover:bg-white/20 border border-white/20 transition-colors cursor-pointer disabled:opacity-60"
+                    className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold text-blue-50 bg-white/10 hover:bg-white/18 border border-white/15 transition-colors cursor-pointer disabled:opacity-60"
                   >
                     <RefreshCcw className={cn("w-3.5 h-3.5 text-[#DFA642]", (isLoading || isFetching || isAiRunning) && "animate-spin")} />
                     <span>{t.refreshBtn}</span>
                   </button>
                 </div>
-
-                {alertsCount > 0 && (
-                  <Link
-                    to="/admin/guichet"
-                    className="flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold text-[#0B1F3F] bg-[#DFA642] hover:bg-[#e5b359] transition-colors cursor-pointer"
-                  >
-                    <Bell className="w-3.5 h-3.5" />
-                    <span>{alertsCount} dossiers en attente</span>
-                    <ArrowUpRight className="w-3.5 h-3.5" />
-                  </Link>
-                )}
               </div>
+            </div>
 
+            {/* Bottom Full-Width High-Contrast KPI Bar */}
+            <div className={cn(
+              "grid gap-3 pt-5 mt-6 border-t border-white/12",
+              atRiskCount > 0 ? "grid-cols-2 lg:grid-cols-4" : "grid-cols-1 sm:grid-cols-3"
+            )}>
+              <Link
+                to="/admin/students"
+                className="flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-white/8 hover:bg-white/12 border border-white/12 transition-colors"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-9 h-9 rounded-lg bg-indigo-400/20 border border-indigo-300/25 flex items-center justify-center text-indigo-200 shrink-0">
+                    <Users className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="text-lg font-bold text-white tabular-nums leading-none">{studentsCount.toLocaleString()}</span>
+                      {pendingStudentsCount > 0 && (
+                        <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-400/20 text-amber-200 border border-amber-300/35 font-semibold whitespace-nowrap">
+                          +{pendingStudentsCount} {pendingStudentsCount > 1 ? 'préinscrits' : 'préinscrit'}
+                        </span>
+                      )}
+                    </div>
+                    <span className="text-xs text-blue-100/80 font-medium block mt-1">Étudiants inscrits</span>
+                  </div>
+                </div>
+              </Link>
+
+              <Link
+                to="/admin/professors"
+                className="flex items-center gap-3 px-4 py-3 rounded-xl bg-white/8 hover:bg-white/12 border border-white/12 transition-colors"
+              >
+                <div className="w-9 h-9 rounded-lg bg-emerald-400/20 border border-emerald-300/25 flex items-center justify-center text-emerald-200 shrink-0">
+                  <GraduationCap className="w-4 h-4" />
+                </div>
+                <div className="min-w-0">
+                  <span className="text-lg font-bold text-white tabular-nums leading-none block">{professorsCount}</span>
+                  <span className="text-xs text-blue-100/80 font-medium block mt-1">Enseignants actifs</span>
+                </div>
+              </Link>
+
+              <Link
+                to="/admin/absences"
+                className="flex items-center gap-3 px-4 py-3 rounded-xl bg-white/8 hover:bg-white/12 border border-white/12 transition-colors"
+              >
+                <div className="w-9 h-9 rounded-lg bg-cyan-400/20 border border-cyan-300/25 flex items-center justify-center text-cyan-200 shrink-0">
+                  <Activity className="w-4 h-4" />
+                </div>
+                <div className="min-w-0">
+                  <span className="text-lg font-bold text-white tabular-nums leading-none block">{attendanceRate}%</span>
+                  <span className="text-xs text-blue-100/80 font-medium block mt-1">Taux d'assiduité</span>
+                </div>
+              </Link>
+
+              {atRiskCount > 0 && (
+                <Link
+                  to="/admin/students-risk"
+                  className="flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-amber-500/14 hover:bg-amber-500/22 border border-amber-400/35 transition-colors"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-9 h-9 rounded-lg bg-amber-400/25 border border-amber-300/35 flex items-center justify-center text-amber-200 shrink-0">
+                      <ShieldAlert className="w-4 h-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <span className="text-lg font-bold text-amber-200 tabular-nums leading-none block">{atRiskCount}</span>
+                      <span className="text-xs text-amber-100/90 font-medium block mt-1">Étudiants à risque</span>
+                    </div>
+                  </div>
+                  <ArrowUpRight className="w-4 h-4 text-amber-300 shrink-0" />
+                </Link>
+              )}
             </div>
           </div>
         </div>
@@ -359,12 +397,12 @@ export default function AdminDashboard() {
             <Link
               key={action.path}
               to={action.path}
-              className="group flex flex-col items-center justify-center gap-2.5 p-4 erp-surface hover:border-primary/40 transition-colors"
+              className="group flex flex-col items-center justify-center gap-2.5 p-4 rounded-2xl bg-card erp-surface border border-border hover:border-primary/40 hover:-translate-y-0.5 hover:shadow-md transition-all duration-200"
             >
-              <div className={cn("w-10 h-10 rounded-lg border border-border/60 flex items-center justify-center", action.iconBg)}>
+              <div className={cn("w-10 h-10 rounded-xl border border-border/60 flex items-center justify-center group-hover:scale-105 transition-transform duration-200", action.iconBg)}>
                 <action.icon size={19} />
               </div>
-              <span className="text-xs font-semibold text-foreground text-center leading-snug">{action.label}</span>
+              <span className="text-xs font-semibold text-foreground group-hover:text-primary text-center leading-snug transition-colors">{action.label}</span>
             </Link>
           ))}
         </div>
@@ -372,16 +410,23 @@ export default function AdminDashboard() {
         {/* ══════════════════════════════════════════════════════════════
             FILTERS BAR
         ══════════════════════════════════════════════════════════════ */}
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-card border border-slate-200/80 dark:border-border">
-          <div className="flex items-center gap-2 text-xs font-bold text-muted-foreground">
-            <Filter className="w-3.5 h-3.5 text-primary" />
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-card border border-border shadow-xs">
+          <div className="flex items-center gap-2 text-xs font-bold text-foreground">
+            <div className="w-7 h-7 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
+              <Filter className="w-3.5 h-3.5" />
+            </div>
             <span>{t.filterLabel}</span>
+            {(selectedFiliere !== 'all' || selectedSemester !== 'all') && (
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-primary/10 text-primary">
+                Filtre actif
+              </span>
+            )}
           </div>
           <div className="flex items-center gap-2 w-full sm:w-auto flex-wrap">
             <select
               value={selectedFiliere}
               onChange={(e) => setSelectedFiliere(e.target.value)}
-              className="px-3 py-1.5 text-xs font-bold bg-muted/50 dark:bg-card border border-border text-foreground outline-none focus:ring-2 focus:ring-ring cursor-pointer rounded-[var(--control-radius)]"
+              className="px-3.5 py-2 text-xs font-semibold bg-muted/40 dark:bg-card border border-border text-foreground outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary cursor-pointer rounded-xl transition-colors"
             >
               <option value="all">{t.allFilieres}</option>
               {filiereDist.map((f: any) => (
@@ -391,7 +436,7 @@ export default function AdminDashboard() {
             <select
               value={selectedSemester}
               onChange={(e) => setSelectedSemester(e.target.value)}
-              className="px-3 py-1.5 text-xs font-bold bg-muted/50 dark:bg-card border border-border text-foreground outline-none focus:ring-2 focus:ring-ring cursor-pointer rounded-[var(--control-radius)]"
+              className="px-3.5 py-2 text-xs font-semibold bg-muted/40 dark:bg-card border border-border text-foreground outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary cursor-pointer rounded-xl transition-colors"
             >
               <option value="all">{t.allSemesters}</option>
               {['S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8', 'S9', 'S10'].map(s => (
@@ -400,8 +445,9 @@ export default function AdminDashboard() {
             </select>
             {(selectedFiliere !== 'all' || selectedSemester !== 'all') && (
               <button
+                type="button"
                 onClick={() => { setSelectedFiliere('all'); setSelectedSemester('all'); }}
-                className="px-2.5 py-1.5 text-[11px] font-bold text-primary dark:text-indigo-400 hover:underline cursor-pointer"
+                className="px-3 py-2 rounded-xl text-xs font-bold text-primary bg-primary/8 hover:bg-primary/15 transition-colors cursor-pointer"
               >
                 {t.resetFilters}
               </button>
@@ -410,27 +456,29 @@ export default function AdminDashboard() {
         </div>
 
         {/* ══════════════════════════════════════════════════════════════
-            KPI CARDS — 4-Column Institutional Grid
+            KPI CARDS — 4-Column Institutional Grid (Clickable)
         ══════════════════════════════════════════════════════════════ */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <KPICard
+            to="/admin/students"
             value={studentsCount.toLocaleString()}
             label={t.studentsTitle}
             sublabel={pendingStudentsCount > 0 ? `${studentsCount} actifs certifiés · ${pendingStudentsCount} en préinscription` : t.studentsSub}
             icon={<Users size={19} />}
-            trend={pendingStudentsCount > 0 ? `+${pendingStudentsCount} en attente validation` : "+4.2%"}
+            trend={pendingStudentsCount > 0 ? `+${pendingStudentsCount} en attente` : `${filiereDist.length} filières actives`}
             trendUp
             accent="#133A72"
             iconBg="bg-primary/10 text-primary"
-            badge={pendingStudentsCount > 0 ? `${pendingStudentsCount} Préinscriptions` : "Certifié DB"}
+            badge={pendingStudentsCount > 0 ? `${pendingStudentsCount} Préinscrit${pendingStudentsCount > 1 ? 's' : ''}` : "Certifié DB"}
             badgeColor={pendingStudentsCount > 0 ? "bg-[#C88A1B]/12 text-[#9A670E] dark:text-[#DFA642] border border-[#C88A1B]/25" : "bg-primary/10 text-primary border border-primary/20"}
           />
           <KPICard
+            to="/admin/professors"
             value={String(professorsCount)}
             label={t.professorsTitle}
             sublabel={t.professorsSub(permanentsCount, vacatairesCount)}
             icon={<GraduationCap size={19} />}
-            trend={`${permanentsCount} perm.`}
+            trend={`${permanentsCount} permanents`}
             trendUp
             accent="#2A7B76"
             iconBg="bg-[#2A7B76]/12 text-[#1F615D] dark:text-[#66C7C1]"
@@ -438,6 +486,7 @@ export default function AdminDashboard() {
             badgeColor="bg-[#2A7B76]/12 text-[#1F615D] dark:text-[#66C7C1] border border-[#2A7B76]/25"
           />
           <KPICard
+            to="/admin/absences"
             value={`${attendanceRate}%`}
             label={t.attendanceTitle}
             sublabel={t.attendanceSub}
@@ -451,11 +500,12 @@ export default function AdminDashboard() {
             progress={attendanceRate}
           />
           <KPICard
+            to="/admin/students-risk"
             value={String(atRiskCount)}
             label={t.riskTitle}
             sublabel={t.riskSub}
             icon={<ShieldAlert size={19} />}
-            trend={atRiskCount > 5 ? "Surveillance" : "Stable"}
+            trend={atRiskCount > 5 ? "Surveillance active" : "Stable"}
             trendUp={atRiskCount <= 5}
             accent="#A31F24"
             iconBg="bg-[#A31F24]/10 text-[#A31F24] dark:text-[#E57376]"
@@ -564,6 +614,9 @@ export default function AdminDashboard() {
                       </div>
                       <div className="flex items-center gap-1.5 shrink-0">
                         <button
+                          type="button"
+                          title="Approuver la demande"
+                          aria-label="Approuver la demande"
                           onClick={() => approveMutation.mutate({ id: req.id, targetType: req.target_type })}
                           disabled={approveMutation.isPending}
                           className="w-8 h-8 rounded-lg flex items-center justify-center bg-[#2A7B76] hover:bg-[#1F615D] text-white transition-colors cursor-pointer disabled:opacity-50"
@@ -571,6 +624,9 @@ export default function AdminDashboard() {
                           <Check size={14} />
                         </button>
                         <button
+                          type="button"
+                          title="Refuser la demande"
+                          aria-label="Refuser la demande"
                           onClick={() => rejectMutation.mutate({ id: req.id, targetType: req.target_type })}
                           disabled={rejectMutation.isPending}
                           className="w-8 h-8 rounded-lg flex items-center justify-center bg-[#A31F24] hover:bg-[#84181C] text-white transition-colors cursor-pointer disabled:opacity-50"
@@ -699,11 +755,11 @@ export default function AdminDashboard() {
                 {enrollmentData.map((d: any) => <span key={d.month}>{d.month}</span>)}
               </div>
               <AreaChartSVG data={enrollmentData} />
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 {[
-                  { label: 'Inscrits Validés', value: studentsCount, color: 'text-foreground', sub: pendingStudentsCount > 0 ? `+${pendingStudentsCount} préinscrits` : undefined },
-                  { label: 'Taux de Rétention', value: '98.4%', color: 'text-[#1F615D] dark:text-[#66C7C1]', sub: undefined },
-                  { label: 'Croissance', value: '+4.2%', color: 'text-primary', sub: undefined },
+                  { label: 'Inscrits Validés', value: studentsCount.toLocaleString(), color: 'text-foreground', sub: pendingStudentsCount > 0 ? `+${pendingStudentsCount} préinscrit${pendingStudentsCount > 1 ? 's' : ''}` : undefined },
+                  { label: 'Modules Actifs', value: String(activeModulesCount), color: 'text-[#1F615D] dark:text-[#66C7C1]', sub: `${filiereDist.length} filières` },
+                  { label: 'Moyenne Générale', value: `${avgGrade}/20`, color: 'text-primary', sub: 'Base ENCG Fès' },
                 ].map(({ label, value, color, sub }) => (
                   <div key={label} className="p-3.5 rounded-xl bg-muted/40 border border-border text-center">
                     <p className="text-[10.5px] font-semibold text-muted-foreground uppercase tracking-[0.06em]">{label}</p>
@@ -856,8 +912,9 @@ export default function AdminDashboard() {
 
 // ── KPI Card Component ──────────────────────────────────────────────────
 function KPICard({
-  value, label, sublabel, icon, trend, trendUp, accent, iconBg, badge, badgeColor, progress
+  to, value, label, sublabel, icon, trend, trendUp, accent, iconBg, badge, badgeColor, progress
 }: {
+  to?: string;
   value: string;
   label: string;
   sublabel: string;
@@ -870,21 +927,21 @@ function KPICard({
   badgeColor: string;
   progress?: number;
 }) {
-  return (
+  const cardContent = (
     <div
-      className="relative overflow-hidden rounded-xl p-5 bg-card erp-surface border border-border transition-colors"
+      className="group relative overflow-hidden rounded-2xl p-5 bg-card erp-surface border border-border hover:border-primary/35 hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 h-full"
       style={{ borderTopWidth: '3px', borderTopColor: accent }}
     >
       <div className="flex items-start justify-between gap-2">
-        <div className={cn("w-9 h-9 rounded-lg flex items-center justify-center shrink-0", iconBg)}>
+        <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform duration-200", iconBg)}>
           {icon}
         </div>
-        <span className={cn("px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-[0.04em] tabular-nums", badgeColor)}>{badge}</span>
+        <span className={cn("px-2.5 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-[0.04em] tabular-nums", badgeColor)}>{badge}</span>
       </div>
 
-      <div className="mt-3.5 space-y-0.5">
-        <div className="text-2xl sm:text-[26px] font-bold tracking-tight text-foreground tabular-nums leading-tight">{value}</div>
-        <div className="text-xs font-semibold text-foreground">{label}</div>
+      <div className="mt-4 space-y-0.5">
+        <div className="text-2xl sm:text-[28px] font-bold tracking-tight text-foreground tabular-nums leading-tight">{value}</div>
+        <div className="text-xs font-bold text-foreground">{label}</div>
         <p className="text-[11px] text-muted-foreground truncate">{sublabel}</p>
       </div>
 
@@ -894,12 +951,17 @@ function KPICard({
         </div>
       )}
 
-      <div className={cn("mt-2.5 flex items-center gap-1 text-[11px] font-semibold tabular-nums", trendUp ? 'text-[#1F615D] dark:text-[#66C7C1]' : 'text-[#A31F24] dark:text-[#E57376]')}>
-        {trendUp ? <TrendingUp size={12} /> : <TrendingDown size={12} />}
-        <span>{trend}</span>
+      <div className="mt-3 pt-2.5 border-t border-border/60 flex items-center justify-between gap-2">
+        <div className={cn("flex items-center gap-1 text-[11px] font-semibold tabular-nums", trendUp ? 'text-[#1F615D] dark:text-[#66C7C1]' : 'text-[#A31F24] dark:text-[#E57376]')}>
+          {trendUp ? <TrendingUp size={12} /> : <TrendingDown size={12} />}
+          <span>{trend}</span>
+        </div>
+        {to && <ArrowUpRight className="w-3.5 h-3.5 text-muted-foreground group-hover:text-primary group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />}
       </div>
     </div>
   );
+
+  return to ? <Link to={to} className="block h-full">{cardContent}</Link> : cardContent;
 }
 
 // ── SVG Visualizations ───────────────────────────────────────────────────
