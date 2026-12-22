@@ -1,6 +1,6 @@
 import { AcademicIntegrityPanel } from '../../admin/components/AcademicIntegrityPanel';
 import OperationalWorkspace from '../components/OperationalWorkspace';
-import React,{ useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useQuery,useMutation,useQueryClient } from '@tanstack/react-query';
 import api from '@shared/lib/api';
 import { KhatamStar, ZelligeCornerWatermark, ZelligeFrieze } from '@shared/components/layout/FassiZelligeMotifs';
@@ -136,6 +136,7 @@ export default function AdminDashboard() {
   const [selectedSemester, setSelectedSemester] = useState('all');
   const [chartTab, setChartTab] = useState<'enrollment' | 'attendance' | 'filiere'>('enrollment');
   const [isAiRunning, setIsAiRunning] = useState(false);
+  const [isLive, setIsLive] = useState(true);
 
   const isRTL = lang === 'ar';
   const t = DICT[lang];
@@ -152,17 +153,42 @@ export default function AdminDashboard() {
 
   const activeAcademicYear = settingsData?.academic_year?.label || '2026-2027';
 
-  const { data: statsData, isLoading, isFetching } = useQuery({
+  const { data: statsData, isLoading, isFetching, dataUpdatedAt } = useQuery({
     queryKey: ['admin-dashboard-stats', selectedFiliere, selectedSemester],
     queryFn: async () => {
       const res = await api.get('/dashboard/stats', {
-        params: { filiere: selectedFiliere, semester: selectedSemester }
-      });
+        params: { filiere: selectedFiliere, semester: selectedSemester, refresh: 1 },
+        suppressToast: true,
+      } as any);
       return res.data.data;
     },
-    refetchInterval: 60_000,
+    refetchInterval: isLive ? 15_000 : false,
     refetchIntervalInBackground: false,
+    refetchOnWindowFocus: true,
+    staleTime: 5_000,
   });
+
+  // Real-time event listener: refresh dashboard immediately whenever a notification arrives or tab regains focus
+  useEffect(() => {
+    if (!isLive) return;
+    const triggerInstantSync = () => {
+      if (document.visibilityState === 'visible') {
+        void queryClient.invalidateQueries({ queryKey: ['admin-dashboard-stats'] });
+        void queryClient.invalidateQueries({ queryKey: ['operational-workspace'] });
+        void queryClient.invalidateQueries({ queryKey: ['academic-integrity'] });
+      }
+    };
+    window.addEventListener('encg:club-realtime-update', triggerInstantSync);
+    document.addEventListener('visibilitychange', triggerInstantSync);
+    return () => {
+      window.removeEventListener('encg:club-realtime-update', triggerInstantSync);
+      document.removeEventListener('visibilitychange', triggerInstantSync);
+    };
+  }, [isLive, queryClient]);
+
+  const lastSyncLabel = dataUpdatedAt
+    ? new Date(dataUpdatedAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+    : '—';
 
   const handleForceRefresh = async (silent = false) => {
     setIsAiRunning(true);
@@ -260,10 +286,20 @@ export default function AdminDashboard() {
                     <KhatamStar className="w-3.5 h-3.5 shrink-0" />
                     <span>ENCG Fès — USMBA · Pilotage Exécutif</span>
                   </div>
-                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold text-emerald-200 bg-emerald-500/15 border border-emerald-400/30">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                    <span>{t.liveSystem}</span>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setIsLive((prev) => !prev)}
+                    title={isLive ? 'Cliquez pour mettre en pause la synchronisation temps réel (15s)' : 'Cliquez pour réactiver la synchronisation temps réel'}
+                    className={cn(
+                      "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold border transition-colors cursor-pointer",
+                      isLive
+                        ? "text-emerald-200 bg-emerald-500/15 hover:bg-emerald-500/25 border-emerald-400/30"
+                        : "text-amber-200 bg-amber-500/15 hover:bg-amber-500/25 border-amber-400/30"
+                    )}
+                  >
+                    <span className={cn("w-1.5 h-1.5 rounded-full", isLive ? "bg-emerald-400 animate-pulse" : "bg-amber-400")} />
+                    <span>{isLive ? `En direct · ${lastSyncLabel}` : 'Sync en pause'}</span>
+                  </button>
                 </div>
 
                 <div>
