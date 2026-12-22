@@ -46,11 +46,68 @@ class AcademicIntegrityController extends Controller
     public function index(Request $request)
     {
         abort_unless($request->user()->hasAnyRole(['super-admin', 'institution-admin', 'director', 'admin']), 403);
+        $institutionId = $request->user()->institution_id;
         $query = DB::table('data_integrity_issues')->whereNull('resolved_at');
+        $paginated = $query->orderBy('id')->paginate(50);
 
-        return response()->json(['success' => true, 'count' => (clone $query)->count(), 'data' => $query->orderBy('id')->paginate(50),
-            'assessments' => Assessment::withoutGlobalScopes()->where('needs_review', true)->whereHas('module', fn ($q) => $q->where('institution_id', $request->user()->institution_id))->get(['id', 'module_id', 'type', 'date', 'academic_year_id']),
-            'years' => AcademicYear::where('institution_id', $request->user()->institution_id)->get(['id', 'label'])]);
+        // Enrich student integrity issues with real student name & CNE
+        $studentIds = collect($paginated->items())
+            ->where('entity', 'students')
+            ->pluck('entity_id')
+            ->filter()
+            ->unique()
+            ->values();
+
+        $studentsMap = $studentIds->isNotEmpty()
+            ? Student::with('user:id,name,first_name,last_name')
+                ->whereIn('id', $studentIds)
+                ->where('institution_id', $institutionId)
+                ->get()
+                ->keyBy('id')
+            : collect();
+
+        $paginated->getCollection()->transform(function ($issue) use ($studentsMap) {
+            if ($issue->entity === 'students') {
+                $stu = $studentsMap->get($issue->entity_id);
+                if ($stu) {
+                    $issue->student_name = $stu->user?->name
+                        ?? trim(($stu->first_name ?? '').' '.($stu->last_name ?? ''))
+                        ?: null;
+                    $issue->student_cne = $stu->cne;
+                    $issue->student_cin = $stu->cin;
+                    $issue->student_birth_date = $stu->birth_date?->format('Y-m-d');
+                }
+            }
+
+            return $issue;
+        });
+
+        $assessments = Assessment::withoutGlobalScopes()
+            ->with('module:id,code,name')
+            ->where('needs_review', true)
+            ->whereHas('module', fn ($q) => $q->where('institution_id', $institutionId))
+            ->orderByDesc('date')
+            ->get(['id', 'module_id', 'type', 'weight', 'date', 'academic_year_id'])
+            ->map(fn ($a) => [
+                'id' => $a->id,
+                'module_id' => $a->module_id,
+                'module_code' => $a->module?->code,
+                'module_name' => $a->module?->name,
+                'type' => $a->type,
+                'weight' => $a->weight,
+                'date' => $a->date,
+                'academic_year_id' => $a->academic_year_id,
+            ]);
+
+        return response()->json([
+            'success' => true,
+            'count' => (clone $query)->count(),
+            'data' => $paginated,
+            'assessments' => $assessments,
+            'years' => AcademicYear::where('institution_id', $institutionId)
+                ->orderByDesc('start_year')
+                ->get(['id', 'label', 'start_year', 'end_year']),
+        ]);
     }
 
     public function resolve(Request $request, int $id)
