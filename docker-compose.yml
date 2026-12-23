@@ -239,6 +239,38 @@ services:
       - encgnet
     restart: unless-stopped
 
+  # ──────────────────────────────────────────────────────────
+  # Ops UI (optional: `docker compose --profile ops up -d`)
+  # Strictly bound to 127.0.0.1 — never exposed publicly
+  # ──────────────────────────────────────────────────────────
+  dockge:
+    profiles: [ops]
+    image: louislam/dockge:1
+    container_name: encg_dockge
+    ports:
+      - '127.0.0.1:5001:5001'   # Web UI → http://localhost:5001
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - dockge_data:/app/data
+      - ./:/opt/stacks/encg-erp:ro
+    environment:
+      DOCKGE_STACKS_DIR: /opt/stacks
+    networks:
+      - encgnet
+    restart: unless-stopped
+
+  uptime-kuma:
+    profiles: [ops]
+    image: louislam/uptime-kuma:1
+    container_name: encg_uptime_kuma
+    ports:
+      - '127.0.0.1:3001:3001'   # Web UI → http://localhost:3001
+    volumes:
+      - uptime_kuma_data:/app/data
+    networks:
+      - encgnet
+    restart: unless-stopped
+
 # ──────────────────────────────────────────────────────────
 # Networks
 # ──────────────────────────────────────────────────────────
@@ -253,3 +285,5 @@ volumes:
   postgres_data:
   redis_data:
   pgadmin_data:
+  dockge_data:
+  uptime_kuma_data:
