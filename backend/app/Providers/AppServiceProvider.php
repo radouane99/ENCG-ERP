@@ -106,6 +106,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $dompdfFontCache = (string) config('dompdf.options.font_cache', '');
+        if ($dompdfFontCache !== '' && ! is_dir($dompdfFontCache)) {
+            @mkdir($dompdfFontCache, 0775, true);
+        }
+
         // 1. Configuration de Gate (Permissions)
         $this->bootGate();
 

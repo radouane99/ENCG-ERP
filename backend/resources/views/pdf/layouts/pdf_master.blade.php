@@ -13,7 +13,7 @@
             box-sizing: border-box; 
         }
         body {
-            font-family: 'DejaVu Sans', 'Helvetica Neue', 'Helvetica', 'Arial', sans-serif;
+            font-family: Helvetica, Arial, sans-serif;
             margin: 0;
             padding: 0;
             color: #1e293b;
@@ -184,7 +184,7 @@
     <!-- Dompdf Dynamic Native Page Counter (Page 1/2, Page 2/2) -->
     <script type="text/php">
         if (isset($pdf)) {
-            $font = $fontMetrics->get_font("DejaVu Sans, Helvetica, Arial", "bold");
+            $font = $fontMetrics->get_font("Helvetica", "bold");
             $pdf->page_text(520, 824, "Page {PAGE_NUM} / {PAGE_COUNT}", $font, 7.5, array(0.06, 0.16, 0.39));
         }
     </script>

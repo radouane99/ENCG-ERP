@@ -1,15 +1,20 @@
 @php
+    static $cachedEncgLogoDataUri = null;
     $resolvedLogoSrc = null;
 
     if (! empty($logoBase64)) {
         $resolvedLogoSrc = $logoBase64;
     } elseif (! empty($pdfLogoBase64)) {
         $resolvedLogoSrc = $pdfLogoBase64;
+    } elseif ($cachedEncgLogoDataUri !== null) {
+        $resolvedLogoSrc = $cachedEncgLogoDataUri;
     } else {
         foreach (['logo-encg.png', 'images/encg_logo.png', 'images/logo-encg.png', 'images/logo.png'] as $candidate) {
             $fullPath = public_path($candidate);
             if (file_exists($fullPath)) {
-                $resolvedLogoSrc = $fullPath;
+                $mime = str_ends_with($fullPath, '.png') ? 'image/png' : 'image/jpeg';
+                $cachedEncgLogoDataUri = "data:{$mime};base64," . base64_encode((string) file_get_contents($fullPath));
+                $resolvedLogoSrc = $cachedEncgLogoDataUri;
                 break;
             }
         }
@@ -40,7 +45,7 @@
             @endif
         </td>
         <td style="width:42%;vertical-align:middle;text-align:right;padding:0;">
-            <div style="font-family:'DejaVu Sans',Arial,Helvetica,sans-serif;font-size:{{ !empty($compact) ? '5.6pt' : '6.8pt' }};line-height:{{ !empty($compact) ? '1.15' : '1.5' }};color:#4a6b8a;">
+            <div style="font-family:Helvetica,Arial,sans-serif;font-size:{{ !empty($compact) ? '5.6pt' : '6.8pt' }};line-height:{{ !empty($compact) ? '1.15' : '1.5' }};color:#4a6b8a;">
                 <strong style="color:#1a3673;font-size:{{ !empty($compact) ? '6.0pt' : '7.2pt' }};">Royaume du Maroc</strong><br>
                 Ministère de l'Enseignement Supérieur<br>
                 Université Sidi Mohamed Ben Abdellah<br>
