@@ -34,6 +34,7 @@ use App\Services\Academic\ExamWorkflowGuard;
 use App\Services\Academic\GradeService;
 use App\Services\Document\WorkflowDocumentExportService;
 use App\Services\Documents\OfficialPdfFactory;
+use App\Services\Documents\PdfDiskCacheService;
 use App\Services\Security\ProfessorAccessService;
 use App\Support\AdmissionAccess;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -136,11 +137,11 @@ class PdfExportController extends Controller
             app(ExamWorkflowGuard::class)->viewExam($seating->exam);
         }
 
-        $pdf = $this->generateSingleConvocationPdf($seating);
         $user = $seating->student?->user;
         $name = trim(($user?->last_name ?? 'Etudiant').'_'.($user?->first_name ?? ''));
+        $filename = "Convocation_{$name}.pdf";
 
-        return $pdf->download("Convocation_{$name}.pdf");
+        return $this->cachedStudentConvocationResponse($seating, $filename, false);
     }
 
     public function studentConvocationPreview(int $id)
@@ -155,9 +156,39 @@ class PdfExportController extends Controller
             abort(404, 'Convocation introuvable.');
         }
 
-        $pdf = $this->generateSingleConvocationPdf($seating);
+        return $this->cachedStudentConvocationResponse($seating, 'convocation_preview.pdf', true);
+    }
 
-        return $pdf->stream('convocation_preview.pdf', ['Attachment' => false]);
+    private function cachedStudentConvocationResponse(ExamSeating $seating, string $filename, bool $inline)
+    {
+        $cacheSeed = implode('|', [
+            'student_convocation',
+            $seating->id,
+            $seating->student_id,
+            $seating->exam_id,
+            $seating->room_id,
+            (string) $seating->seat_number,
+            (string) $seating->updated_at,
+            (string) $seating->exam?->updated_at,
+            (string) $seating->exam?->examSession?->updated_at,
+        ]);
+
+        $cached = app(PdfDiskCacheService::class)->remember(
+            'convocation_student',
+            $cacheSeed,
+            fn (): string => $this->generateSingleConvocationPdf($seating)->output(),
+            request()->boolean('refresh')
+        );
+
+        $safeName = str_replace(['"', "\r", "\n"], '', $filename);
+        $disposition = ($inline ? 'inline' : 'attachment').'; filename="'.$safeName.'"';
+
+        return response((string) file_get_contents($cached['path']), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => $disposition,
+            'Cache-Control' => 'private, max-age=60',
+            'X-PDF-Cache' => $cached['hit'] ? 'HIT' : 'MISS',
+        ]);
     }
 
     public function surveillantConvocationPdf(mixed $surveillanceId)
@@ -175,14 +206,13 @@ class PdfExportController extends Controller
             return $this->downloadMySurveillancesPdf(request());
         }
 
-        $pdf = $this->generateSingleSurveillantConvocationPdf((int) $surveillance->id);
         $profRecord = Professor::where('user_id', $surveillance->professor_id)->first();
         $profUser = $profRecord?->user ?? User::find($surveillance->professor_id);
         $fullName = trim(($profUser?->first_name ?? $profRecord?->first_name ?? '').'_'.($profUser?->last_name ?? $profRecord?->last_name ?? ($profUser?->name ?? 'Surveillant')));
         $cleanName = preg_replace('/[^A-Za-z0-9_]/', '', str_replace(' ', '_', $fullName)) ?: 'Surveillant';
         $ref = 'SURV-2026-'.str_pad($surveillance->id, 3, '0', STR_PAD_LEFT);
 
-        return $pdf->download("Ordre_Mission_Surveillance_Pr_{$cleanName}_{$ref}.pdf");
+        return $this->cachedSurveillantConvocationResponse($surveillance, "Ordre_Mission_Surveillance_Pr_{$cleanName}_{$ref}.pdf", false);
     }
 
     public function downloadMySurveillancesPdf(Request $request)
@@ -204,10 +234,38 @@ class PdfExportController extends Controller
 
     public function surveillantConvocationPreview(int $surveillanceId)
     {
-        ExamSurveillance::findOrFail($surveillanceId);
-        $pdf = $this->generateSingleSurveillantConvocationPdf($surveillanceId);
+        $surveillance = ExamSurveillance::findOrFail($surveillanceId);
 
-        return $pdf->stream('convocation_surveillance_preview.pdf', ['Attachment' => false]);
+        return $this->cachedSurveillantConvocationResponse($surveillance, 'convocation_surveillance_preview.pdf', true);
+    }
+
+    private function cachedSurveillantConvocationResponse(ExamSurveillance $surveillance, string $filename, bool $inline)
+    {
+        $cacheSeed = implode('|', [
+            'surveillant_convocation',
+            $surveillance->id,
+            $surveillance->professor_id,
+            $surveillance->exam_id,
+            (string) $surveillance->updated_at,
+            now()->toDateString(),
+        ]);
+
+        $cached = app(PdfDiskCacheService::class)->remember(
+            'convocation_surveillant',
+            $cacheSeed,
+            fn (): string => $this->generateSingleSurveillantConvocationPdf((int) $surveillance->id)->output(),
+            request()->boolean('refresh')
+        );
+
+        $safeName = str_replace(['"', "\r", "\n"], '', $filename);
+        $disposition = ($inline ? 'inline' : 'attachment').'; filename="'.$safeName.'"';
+
+        return response((string) file_get_contents($cached['path']), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => $disposition,
+            'Cache-Control' => 'private, max-age=60',
+            'X-PDF-Cache' => $cached['hit'] ? 'HIT' : 'MISS',
+        ]);
     }
 
     private function generateSingleConvocationPdf(ExamSeating $seating)
