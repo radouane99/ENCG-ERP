@@ -64,7 +64,8 @@ class PasswordResetController extends Controller
             $changed = DB::transaction(function () use ($request, $email) {
                 $user = User::where('email', $email)->lockForUpdate()->first();
                 $record = DB::table('password_reset_tokens')->where('email', $email)->lockForUpdate()->first();
-                if (! $user || ! $user->is_active || ! $record || Carbon::parse($record->created_at)->addMinutes(60)->isPast() || ! Hash::check($request->token, $record->token)) {
+                $expireMinutes = max(1, (int) config('auth.passwords.users.expire', 15));
+                if (! $user || ! $user->is_active || ! $record || Carbon::parse($record->created_at)->addMinutes($expireMinutes)->isPast() || ! Hash::check($request->token, $record->token)) {
                     return false;
                 }
                 $user->forceFill(['password' => $request->password, 'must_change_password' => false, 'remember_token' => Str::random(60)])->save();

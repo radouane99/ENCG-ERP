@@ -22,7 +22,9 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
@@ -50,9 +52,30 @@ class AuthController extends Controller
         $normalizedEmail = strtolower($rawIdentifier);
         $request->merge(['email' => $normalizedEmail]);
 
+        $lockoutKey = 'auth:lockout:'.hash('sha256', $normalizedEmail);
+        if (RateLimiter::tooManyAttempts($lockoutKey, 5)) {
+            $seconds = RateLimiter::availableIn($lockoutKey);
+            $minutes = max(1, (int) ceil($seconds / 60));
+
+            Log::warning('security.login_blocked_locked_account', [
+                'identifier_hash' => hash('sha256', $normalizedEmail),
+                'ip' => (string) ($request->ip() ?? '127.0.0.1'),
+                'retry_after_seconds' => $seconds,
+            ]);
+
+            return response()->json([
+                'success' => false,
+                'locked' => true,
+                'retry_after' => $seconds,
+                'message' => "Compte temporairement verrouillé après 5 tentatives échouées. Réessayez dans {$minutes} minute(s).",
+            ], 429)->header('Retry-After', (string) $seconds);
+        }
+
         $user = $this->resolveUserByIdentifier($rawIdentifier);
 
         if (! $user || ! Hash::check($request->password, $user->password)) {
+            $attempts = RateLimiter::hit($lockoutKey, 900); // 15-minute lockout window
+
             try {
                 FailedLoginAttempt::query()->create([
                     'identifier' => Str::limit($rawIdentifier, 250, ''),
@@ -65,10 +88,20 @@ class AuthController extends Controller
                 // Never break login response if logging fails
             }
 
+            if ($attempts >= 5) {
+                Log::warning('security.account_lockout', [
+                    'identifier_hash' => hash('sha256', $normalizedEmail),
+                    'ip' => (string) ($request->ip() ?? '127.0.0.1'),
+                    'attempts' => $attempts,
+                ]);
+            }
+
             throw ValidationException::withMessages([
                 'email' => ['Ces identifiants ne correspondent à aucun compte.'],
             ]);
         }
+
+        RateLimiter::clear($lockoutKey);
 
         if (! $user->is_active) {
             $reason = trim((string) ($user->suspension_reason ?? ''));

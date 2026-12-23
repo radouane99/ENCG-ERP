@@ -18,7 +18,7 @@ class CheckBrowserOrigin
             }
 
             $allowed = array_filter(array_merge(
-                [config('app.url'), config('app.frontend_url'), 'https://erp.irsale.fr', 'http://erp.irsale.fr'],
+                [config('app.url'), config('app.frontend_url'), 'https://erp.irsale.fr'],
                 config('cors.allowed_origins', [])
             ));
             $allowed = array_map(function ($url) {

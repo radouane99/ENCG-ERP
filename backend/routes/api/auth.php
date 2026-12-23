@@ -21,7 +21,6 @@ use Illuminate\Support\Facades\Route;
 Route::post('/contact', [ContactController::class, 'send'])->middleware('throttle:6,1');
 Route::post('/v1/telemetry/heartbeat', [AdminGlobalControlController::class, 'heartbeat'])->middleware('throttle:120,1');
 Route::get('/v1/public/system-status', [AdminGlobalControlController::class, 'systemStatus'])->middleware('throttle:120,1');
-Route::post('/v1/telemetry/heartbeat', [AdminGlobalControlController::class, 'heartbeat'])->middleware('throttle:120,1');
 
 Route::get('/login', fn () => response()->json(['message' => 'Non authentifié. Veuillez vous connecter.'], 401))->name('login');
 
