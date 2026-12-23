@@ -243,6 +243,7 @@ Route::middleware(['auth:sanctum', 'institution.context', 'role:admin|super-admi
     Route::post('/predictive-analytics/refresh', [AdminPredictiveAnalyticsController::class, 'refresh']);
     Route::get('/admin/predictive-analytics', [AdminPredictiveAnalyticsController::class, 'index']);
     Route::post('/admin/predictive-analytics/refresh', [AdminPredictiveAnalyticsController::class, 'refresh']);
+    Route::post('/admin/predictive-analytics/notify', [AdminPredictiveAnalyticsController::class, 'notifyStudent']);
 
     // Academic Years Rollover, Archiving & Smart Progression
     Route::get('/admin/archiving-stats', [AcademicYearController::class, 'getArchivingDashboard']);

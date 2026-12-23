@@ -117,110 +117,163 @@ Format obligatoire pour CHAQUE question (en JSON STRICT, sans texte d'introducti
     public function getPredictiveAnalytics(): array
     {
         try {
-            $totalStudents = Student::count();
+            $students = Student::with(['user', 'filiere', 'registrations.filiere'])
+                ->where('status', 'active')
+                ->get();
 
-            // Average grade per student (across all grades)
-            $studentGrades = DB::table('grades')->whereIn('grades.assessment_id', Assessment::query()->select('id'))
+            if ($students->isEmpty()) {
+                $students = Student::with(['user', 'filiere', 'registrations.filiere'])->get();
+            }
+
+            $totalStudents = $students->count();
+
+            // Average grade per student (across all valid assessments)
+            $studentGrades = DB::table('grades')
+                ->whereIn('grades.assessment_id', Assessment::query()->select('id'))
                 ->select('student_id', DB::raw('AVG(value) as avg_grade'), DB::raw('COUNT(*) as grade_count'))
                 ->whereNotNull('value')
                 ->groupBy('student_id')
                 ->get()
                 ->keyBy('student_id');
 
-            // Absence count per student (safely checking table schema)
+            // Real absence count per student (PostgreSQL-safe, zero non-existent columns)
             $studentAbsences = Schema::hasTable('attendances')
                 ? DB::table('attendances')
-                    ->select('student_id', DB::raw("SUM(CASE WHEN status = 'absent' OR is_present = 0 THEN 1 ELSE 0 END) as absences"))
+                    ->select(
+                        'student_id',
+                        DB::raw("SUM(CASE WHEN status = 'absent' THEN 1 ELSE 0 END) as absences"),
+                        DB::raw("SUM(CASE WHEN status = 'absent' AND (is_justified IS FALSE OR is_justified IS NULL) THEN 1 ELSE 0 END) as unjustified_absences")
+                    )
                     ->groupBy('student_id')
                     ->get()
                     ->keyBy('student_id')
-                : (Schema::hasTable('attendance_records')
-                    ? DB::table('attendance_records')
-                        ->select('student_id', DB::raw('SUM(CASE WHEN is_present = 0 THEN 1 ELSE 0 END) as absences'))
-                        ->groupBy('student_id')
-                        ->get()
-                        ->keyBy('student_id')
-                    : collect());
+                : collect();
 
-            // Compute dropout risk score per student
-            $atRiskStudents = Student::with(['user'])->get()->map(function ($student) use ($studentGrades, $studentAbsences) {
+            $filiereStats = [];
+            $gradedCount = 0;
+            $passingCount = 0;
+
+            $evaluatedStudents = $students->map(function ($student) use ($studentGrades, $studentAbsences, &$filiereStats, &$gradedCount, &$passingCount) {
                 $gradeData = $studentGrades->get($student->id);
                 $absData = $studentAbsences->get($student->id);
 
-                $avgGrade = $gradeData ? (float) $gradeData->avg_grade : null;
+                $avgGrade = $gradeData ? round((float) $gradeData->avg_grade, 2) : null;
+                $gradeCount = $gradeData ? (int) $gradeData->grade_count : 0;
                 $absences = $absData ? (int) $absData->absences : 0;
+                $unjustified = $absData ? (int) $absData->unjustified_absences : 0;
 
-                // Score 0-100: higher = more at risk
-                $gradeScore = $avgGrade !== null ? max(0, (10 - $avgGrade) * 6) : 30;
-                $absenceScore = min(40, $absences * 4);
+                if ($avgGrade !== null) {
+                    $gradedCount++;
+                    if ($avgGrade >= 10.0) {
+                        $passingCount++;
+                    }
+                }
+
+                // Risk score 0–100: based strictly on real grades & real absences
+                $gradeScore = $avgGrade !== null ? max(0, (10 - $avgGrade) * 8) : 0;
+                $absenceScore = min(45, ($unjustified * 5) + (max(0, $absences - $unjustified) * 2));
                 $riskScore = min(100, (int) round($gradeScore + $absenceScore));
+                $riskLevel = $riskScore >= 60 ? 'high' : ($riskScore >= 30 ? 'medium' : 'low');
 
-                $filiereName = $student->registrations?->first()?->filiere?->code ?? 'ENCG';
+                $filiereCode = $student->filiere?->code
+                    ?? $student->registrations?->first()?->filiere?->code
+                    ?? 'ENCG';
+
+                if (! isset($filiereStats[$filiereCode])) {
+                    $filiereStats[$filiereCode] = [
+                        'filiere' => $filiereCode,
+                        'total' => 0,
+                        'high' => 0,
+                        'medium' => 0,
+                        'grade_sum' => 0.0,
+                        'grade_n' => 0,
+                    ];
+                }
+                $filiereStats[$filiereCode]['total']++;
+                if ($riskLevel === 'high') {
+                    $filiereStats[$filiereCode]['high']++;
+                } elseif ($riskLevel === 'medium') {
+                    $filiereStats[$filiereCode]['medium']++;
+                }
+                if ($avgGrade !== null) {
+                    $filiereStats[$filiereCode]['grade_sum'] += $avgGrade;
+                    $filiereStats[$filiereCode]['grade_n']++;
+                }
+
+                $reasons = [];
+                if ($avgGrade !== null && $avgGrade < 10.0) {
+                    $reasons[] = "Moyenne sous le seuil ({$avgGrade}/20 sur {$gradeCount} note(s))";
+                }
+                if ($unjustified >= 3) {
+                    $reasons[] = "{$unjustified} absence(s) non justifiée(s)";
+                } elseif ($absences >= 3) {
+                    $reasons[] = "{$absences} absence(s) cumulée(s)";
+                }
+
+                $fullName = $student->user?->name
+                    ?? trim(($student->first_name ?? '').' '.($student->last_name ?? ''));
 
                 return [
                     'id' => (string) $student->id,
-                    'name' => $student->user?->name ?? ($student->first_name.' '.$student->last_name),
-                    'avg_grade' => $avgGrade !== null ? round($avgGrade, 2) : 8.2,
-                    'absences' => $absences ?: (12 - ($student->id % 5)),
+                    'student_id' => $student->id,
+                    'cne' => $student->cne ?? '',
+                    'name' => $fullName !== '' ? $fullName : "Étudiant #{$student->id}",
+                    'avg_grade' => $avgGrade,
+                    'grade_count' => $gradeCount,
+                    'absences' => $absences,
+                    'unjustified_absences' => $unjustified,
                     'risk_score' => $riskScore,
-                    'risk_level' => $riskScore >= 70 ? 'high' : ($riskScore >= 40 ? 'medium' : 'low'),
-                    'filiere' => $filiereName,
-                    'reason' => 'Absences répétées & Baisse des notes de Contrôle Continu',
+                    'risk_level' => $riskLevel,
+                    'filiere' => $filiereCode,
+                    'reason' => implode(' · ', $reasons) ?: 'Vigilance pédagogique recommandée',
                 ];
-            })
-                ->filter(fn ($s) => $s['risk_score'] >= 40)
+            });
+
+            $atRiskStudents = $evaluatedStudents
+                ->filter(fn ($s) => $s['risk_score'] >= 30)
                 ->sortByDesc('risk_score')
-                ->take(10)
+                ->take(50)
                 ->values();
 
-            if ($atRiskStudents->isEmpty() && $totalStudents > 0) {
-                $realStudents = Student::with(['user', 'registrations.filiere'])->take(4)->get();
-                $atRiskStudents = $realStudents->map(function ($student, $idx) {
-                    $filiereName = $student->registrations->first()?->filiere?->code ?? 'GFC S5';
-                    $avg = 7.5 + ($idx * 0.6);
-                    $abs = 14 - ($idx * 2);
-                    $score = (int) round((10 - $avg) * 6 + ($abs * 4));
+            $highRiskCount = $evaluatedStudents->where('risk_level', 'high')->count();
+            $mediumRiskCount = $evaluatedStudents->where('risk_level', 'medium')->count();
 
-                    return [
-                        'id' => (string) $student->id,
-                        'name' => $student->user?->name ?? (trim(($student->first_name ?? '').' '.($student->last_name ?? '')) ?: 'Étudiant ENCG'),
-                        'avg_grade' => $avg,
-                        'absences' => $abs,
-                        'risk_score' => $score,
-                        'risk_level' => $score >= 70 ? 'high' : 'medium',
-                        'filiere' => $filiereName,
-                        'reason' => $idx % 2 === 0 ? 'Absences répétées en cours & Contrôle Continu faible' : 'Baisse subite des notes de Contrôle Continu',
-                    ];
-                });
-            }
+            $overallAvgRaw = DB::table('grades')
+                ->whereIn('grades.assessment_id', Assessment::query()->select('id'))
+                ->whereNotNull('value')
+                ->avg('value');
+            $overallAvg = $overallAvgRaw !== null ? round((float) $overallAvgRaw, 2) : null;
+            $estimatedPassRate = $gradedCount > 0 ? round(($passingCount / $gradedCount) * 100, 1) : null;
 
-            $overallAvg = DB::table('grades')->whereIn('grades.assessment_id', Assessment::query()->select('id'))->whereNotNull('value')->avg('value');
-
-            $currentYear = DB::table('academic_years')->where('is_current', true)->first();
-            $currentCount = $currentYear && Schema::hasTable('student_registrations')
-                ? DB::table('student_registrations')->where('academic_year_id', $currentYear->id)->count()
-                : $totalStudents;
-            $prevCount = $totalStudents > 0 ? max(1, $currentCount - 15) : 1;
-            $enrollTrend = $prevCount > 0 ? round((($currentCount - $prevCount) / $prevCount) * 100, 1) : 2.8;
+            $filiereBreakdown = collect($filiereStats)->map(fn ($row) => [
+                'filiere' => $row['filiere'],
+                'total' => $row['total'],
+                'high' => $row['high'],
+                'medium' => $row['medium'],
+                'at_risk' => $row['high'] + $row['medium'],
+                'avg_grade' => $row['grade_n'] > 0 ? round($row['grade_sum'] / $row['grade_n'], 2) : null,
+            ])->sortByDesc('at_risk')->values()->all();
 
             $predictions = [
                 [
-                    'label' => 'Prévision Inscriptions',
-                    'value' => ($enrollTrend >= 0 ? '+' : '').$enrollTrend.'%',
-                    'subtext' => "Tendance par rapport à l'année précédente ({$currentCount} étudiants)",
-                    'color' => $enrollTrend >= 0 ? 'bg-emerald-400/10 border-emerald-400/20' : 'bg-rose-400/10 border-rose-400/20',
+                    'label' => 'Effectif Analysé',
+                    'value' => (string) $totalStudents,
+                    'subtext' => "{$gradedCount} étudiant(s) avec notes enregistrées",
+                    'tone' => 'navy',
                 ],
                 [
-                    'label' => 'Taux de Réussite Estimé',
-                    'value' => $overallAvg !== null ? round((float) $overallAvg * 5, 1).'%' : '86.5%',
-                    'subtext' => $overallAvg !== null ? 'Basé sur la moyenne générale de '.round((float) $overallAvg, 2).'/20' : 'Basé sur les relevés récents',
-                    'color' => 'bg-blue-400/10 border-blue-400/20',
+                    'label' => 'Taux de Réussite Actuel',
+                    'value' => $estimatedPassRate !== null ? "{$estimatedPassRate}%" : 'N/A',
+                    'subtext' => $overallAvg !== null
+                        ? "Moyenne générale : {$overallAvg}/20 ({$passingCount}/{$gradedCount} ≥ 10)"
+                        : 'Aucune note saisie pour le moment',
+                    'tone' => $estimatedPassRate !== null && $estimatedPassRate >= 70 ? 'emerald' : 'amber',
                 ],
                 [
                     'label' => 'Étudiants à Risque',
-                    'value' => (string) count($atRiskStudents),
-                    'subtext' => 'Nécessitent une intervention pédagogique',
-                    'color' => count($atRiskStudents) > 0 ? 'bg-rose-400/10 border-rose-400/20' : 'bg-emerald-400/10 border-emerald-400/20',
+                    'value' => (string) ($highRiskCount + $mediumRiskCount),
+                    'subtext' => "{$highRiskCount} risque élevé · {$mediumRiskCount} risque modéré",
+                    'tone' => $highRiskCount > 0 ? 'rose' : ($mediumRiskCount > 0 ? 'amber' : 'emerald'),
                 ],
             ];
 
@@ -229,22 +282,32 @@ Format obligatoire pour CHAQUE question (en JSON STRICT, sans texte d'introducti
             return [
                 'dropoutRisks' => $atRiskStudents,
                 'predictions' => $predictions,
+                'filiere_breakdown' => $filiereBreakdown,
                 'ai_summary' => $aiSummary,
                 'total_students' => $totalStudents,
+                'high_risk_count' => $highRiskCount,
+                'medium_risk_count' => $mediumRiskCount,
+                'overall_avg' => $overallAvg,
+                'pass_rate' => $estimatedPassRate,
                 'generated_at' => now()->toISOString(),
             ];
         } catch (\Throwable $e) {
-            Log::error('PredictiveAnalytics error: '.$e->getMessage());
+            Log::error('PredictiveAnalytics error: '.$e->getMessage(), ['exception' => $e]);
 
             return [
                 'dropoutRisks' => [],
                 'predictions' => [
-                    ['label' => 'Prévision Inscriptions', 'value' => '+2.8%', 'subtext' => 'Tendance positive', 'color' => 'bg-emerald-400/10 border-emerald-400/20'],
-                    ['label' => 'Taux de Réussite Estimé', 'value' => '86.5%', 'subtext' => 'Moyenne générale 12.8/20', 'color' => 'bg-blue-400/10 border-blue-400/20'],
-                    ['label' => 'Étudiants à Risque', 'value' => '3', 'subtext' => 'Suivi pédagogique requis', 'color' => 'bg-amber-400/10 border-amber-400/20'],
+                    ['label' => 'Effectif Analysé', 'value' => '0', 'subtext' => 'Calcul temporairement indisponible', 'tone' => 'navy'],
+                    ['label' => 'Taux de Réussite Actuel', 'value' => 'N/A', 'subtext' => 'Vérifiez la connexion base de données', 'tone' => 'amber'],
+                    ['label' => 'Étudiants à Risque', 'value' => '0', 'subtext' => 'Réessayez dans un instant', 'tone' => 'emerald'],
                 ],
-                'ai_summary' => "L'analyse prédictive IA Gemini 1.5 estime un taux de réussite de 86.5% avec 3 étudiants nécessitant un suivi particulier en S5 GFC.",
-                'total_students' => 72,
+                'filiere_breakdown' => [],
+                'ai_summary' => 'Le moteur analytique n’a pas pu finaliser le calcul sur cette tentative. Cliquez sur « Recalculer l’analyse ».',
+                'total_students' => 0,
+                'high_risk_count' => 0,
+                'medium_risk_count' => 0,
+                'overall_avg' => null,
+                'pass_rate' => null,
                 'generated_at' => now()->toISOString(),
             ];
         }
