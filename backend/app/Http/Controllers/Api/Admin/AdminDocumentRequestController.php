@@ -427,7 +427,9 @@ class AdminDocumentRequestController extends Controller
 
             return response()->json([
                 'success' => false,
-                'message' => 'Impossible de générer le document : '.$e->getMessage(),
+                'message' => config('app.debug')
+                    ? 'Impossible de générer le document : '.$e->getMessage()
+                    : 'Impossible de générer le document pour le moment. Veuillez réessayer.',
             ], 500);
         }
 
@@ -478,7 +480,9 @@ class AdminDocumentRequestController extends Controller
 
             return response()->json([
                 'success' => false,
-                'message' => 'Impossible de régénérer le document : '.$e->getMessage(),
+                'message' => config('app.debug')
+                    ? 'Impossible de régénérer le document : '.$e->getMessage()
+                    : 'Impossible de générer l’aperçu du document pour le moment. Veuillez réessayer.',
             ], 500);
         }
 
@@ -571,7 +575,9 @@ class AdminDocumentRequestController extends Controller
 
             return response()->json([
                 'success' => false,
-                'message' => 'Erreur lors de l\'envoi : '.$e->getMessage(),
+                'message' => config('app.debug')
+                    ? 'Erreur lors de l\'envoi : '.$e->getMessage()
+                    : 'Erreur lors de l’envoi de l’email de notification. Veuillez réessayer.',
             ], 500);
         }
     }

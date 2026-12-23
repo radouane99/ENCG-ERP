@@ -114,7 +114,9 @@ class StudentDocumentRequestController extends Controller
 
             return response()->json([
                 'success' => false,
-                'message' => 'Impossible de générer le document : '.$e->getMessage(),
+                'message' => config('app.debug')
+                    ? 'Impossible de générer le document : '.$e->getMessage()
+                    : 'Impossible de générer le document pour le moment. Veuillez réessayer.',
             ], 500);
         }
 
@@ -159,7 +161,9 @@ class StudentDocumentRequestController extends Controller
 
             return response()->json([
                 'success' => false,
-                'message' => 'Impossible de générer le document : '.$e->getMessage(),
+                'message' => config('app.debug')
+                    ? 'Impossible de générer le document : '.$e->getMessage()
+                    : 'Impossible de générer le document pour le moment. Veuillez réessayer.',
             ], 500);
         }
 

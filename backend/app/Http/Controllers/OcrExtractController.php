@@ -595,9 +595,13 @@ class OcrExtractController extends Controller
                 'message' => 'Cache OCR nettoyé avec succès',
             ]);
         } catch (Throwable $e) {
+            Log::error('OCR cache clear failed', ['error' => $e->getMessage()]);
+
             return response()->json([
                 'success' => false,
-                'message' => 'Erreur lors du nettoyage du cache: '.$e->getMessage(),
+                'message' => config('app.debug')
+                    ? 'Erreur lors du nettoyage du cache : '.$e->getMessage()
+                    : 'Erreur lors du nettoyage du cache OCR. Veuillez réessayer.',
             ], 500);
         }
     }

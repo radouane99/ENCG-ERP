@@ -140,4 +140,25 @@ class PreLaunchSecurityAttackerTest extends TestCase
         $this->assertNotNull($status->headers->get('Referrer-Policy'));
         $this->assertNotNull($status->headers->get('Content-Security-Policy'));
     }
+
+    public function test_controllers_do_not_leak_raw_exception_messages_in_500_responses(): void
+    {
+        $controllerFiles = new \RecursiveIteratorIterator(
+            new \RecursiveDirectoryIterator(app_path('Http/Controllers'))
+        );
+
+        $leaks = [];
+        foreach ($controllerFiles as $file) {
+            if (! $file->isFile() || $file->getExtension() !== 'php') {
+                continue;
+            }
+            $content = file_get_contents($file->getPathname()) ?: '';
+            // Match response()->json([ ... $e->getMessage() ... ], 500) without config('app.debug') guard
+            if (preg_match_all('/response\(\)->json\s*\(\s*\[(?![^\]]*app\.debug)[^\]]*->getMessage\(\)[^\]]*\]\s*,\s*500\s*\)/s', $content, $matches)) {
+                $leaks[] = $file->getFilename().' ('.count($matches[0]).')';
+            }
+        }
+
+        $this->assertSame([], $leaks, 'Raw exception messages leaked in HTTP 500 responses: '.implode(', ', $leaks));
+    }
 }
