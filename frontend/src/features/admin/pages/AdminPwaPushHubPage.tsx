@@ -197,21 +197,21 @@ export default function AdminPwaPushHubPage() {
     if (targetScope === 'filiere') {
       const f = filieres.find(item => item.id === Number(selectedFiliereId));
       return {
-        count: f?.students_count ?? 24,
+        count: f?.students_count ?? 0,
         label: f ? `Filière ${f.code} (${f.name})` : 'Sélectionnez une filière'
       };
     }
     if (targetScope === 'group') {
       const g = groups.find(item => item.id === Number(selectedGroupId));
       return {
-        count: g?.students_count ?? 12,
+        count: g?.students_count ?? 0,
         label: g ? `Groupe ${g.name}` : 'Sélectionnez un groupe'
       };
     }
     if (targetScope === 'department') {
       const d = departments.find(item => item.id === Number(selectedDepartmentId));
       return {
-        count: d?.professors_count ?? 3,
+        count: d?.professors_count ?? 0,
         label: d ? `Département ${d.name}` : 'Sélectionnez un département'
       };
     }

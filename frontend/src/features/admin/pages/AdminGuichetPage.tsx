@@ -1931,7 +1931,9 @@ export default function UnifiedGuichetAttestationsPage() {
                         <div>
                           <span className="text-[10px] font-bold uppercase text-muted-foreground block">Filière & Année</span>
                           <strong className="text-foreground font-bold">{verificationResult.filiere}</strong>
-                          <span className="text-muted-foreground font-bold text-[11px] ml-1.5">({verificationResult.academic_year || '2025/2026'})</span>
+                          {verificationResult.academic_year && (
+                            <span className="text-muted-foreground font-bold text-[11px] ml-1.5">({verificationResult.academic_year})</span>
+                          )}
                         </div>
                       )}
 

@@ -31,14 +31,16 @@ export default function AdminStudentDetailPage() {
 
   const getInitials = (name: string) => name ? name.charAt(0).toUpperCase() : '?'
 
+  const resolvedYearLabel = student?.latest_pathway?.academic_year?.label || student?.latest_pathway?.academic_year?.name || student?.registrations?.[0]?.academic_year?.label || '';
   const handleDocumentClick = async (type: string) => {
     void (student.latest_pathway?.academic_year_id || '2025-2026'); // Defaulting to 2025/2026 string or id
     // Since backend expects year string in route like 2025/2026 but URL can't have slash, we encode or use a safe string. Let's just use 2025-2026
-    const encodedYear = '2025-2026';
+    const academicYearId = student.latest_pathway?.academic_year_id || student.registrations?.[0]?.academic_year_id;
+    const encodedYear = resolvedYearLabel ? resolvedYearLabel.replace(/\//g, '-') : `${new Date().getFullYear()}-${new Date().getFullYear() + 1}`;
     
     let url = '';
     if (type === 'releve') {
-      url = `/admin/students/${student.id}/transcript?academic_year_id=${student.latest_pathway?.academic_year_id || 1}`;
+      url = `/admin/students/${student.id}/transcript${academicYearId ? `?academic_year_id=${academicYearId}` : ''}`;
     } else {
       url = `/admin/students/${student.id}/attestation-reussite/${encodedYear}`;
     }
@@ -135,7 +137,7 @@ export default function AdminStudentDetailPage() {
 
             {/* DOCUMENTS OFFICIELS */}
             <div className="pt-4">
-              <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-4">Documents Officiels (2025/2026)</h3>
+              <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-4">Documents Officiels{resolvedYearLabel ? ` (${resolvedYearLabel})` : ''}</h3>
               <div className="grid grid-cols-2 gap-4">
                 <button onClick={() => handleDocumentClick("releve")} className="flex flex-col items-center justify-center p-6 bg-[#1a3673] rounded-2xl hover:bg-[#1a387e] transition-colors shadow-sm group">
                   <FileText className="w-8 h-8 text-blue-200 mb-3 group-hover:text-white transition-colors" />

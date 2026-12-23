@@ -70,7 +70,7 @@ class AdminMinistryReportController extends Controller
         return response()->json([
             'success' => true,
             'generated_at' => now()->toIso8601String(),
-            'academic_year' => AcademicYear::where('is_current', true)->value('label') ?? '2025-2026',
+            'academic_year' => AcademicYear::where('is_current', true)->first()?->displayLabel() ?? now()->format('Y').'-'.(now()->year + 1),
             'institution' => [
                 'name' => 'École Nationale de Commerce et de Gestion de Fès',
                 'code_massar' => 'ENCG-FES-01',
@@ -163,7 +163,7 @@ class AdminMinistryReportController extends Controller
         $justifiedAbsences = Attendance::where('is_justified', true)->count();
         $tauxJustification = $totalAbsences > 0 ? round(($justifiedAbsences / $totalAbsences) * 100, 1) : 0;
 
-        $academicYear = AcademicYear::where('is_current', true)->value('label') ?? '2025-2026';
+        $academicYear = AcademicYear::where('is_current', true)->first()?->displayLabel() ?? now()->format('Y').'-'.(now()->year + 1);
         $refNumber = 'MESRSFC/ENCG-FÈS/STAT-'.date('Y').'/N° 01';
         $generatedDate = now()->translatedFormat('d F Y');
         $sealHash = hash('sha256', 'MESRSFC-ENCG-'.$academicYear.'-'.$totalStudents.'-'.date('Ymd'));

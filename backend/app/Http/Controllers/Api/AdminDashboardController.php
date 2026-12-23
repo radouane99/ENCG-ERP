@@ -167,28 +167,27 @@ class AdminDashboardController extends Controller
                 $totalFiliereStudents += $count;
             }
 
-            if ($totalFiliereStudents === 0 && $studentsCount > 0) {
-                // Distribute across available filieres
-                $perFiliere = round($studentsCount / max(1, count($filieres)));
-                foreach ($filiereDistribution as &$fd) {
-                    $fd['count'] = $perFiliere;
-                }
-                $totalFiliereStudents = $studentsCount;
-            }
-
             foreach ($filiereDistribution as &$fd) {
                 $fd['value'] = $totalFiliereStudents > 0 ? round(($fd['count'] / $totalFiliereStudents) * 100) : 0;
             }
+            unset($fd);
 
-            // 6. Enrollment Trend by Month
-            $enrollmentData = [
-                ['month' => 'Sept', 'effectif' => round($studentsCount * 0.85)],
-                ['month' => 'Oct',  'effectif' => round($studentsCount * 0.92)],
-                ['month' => 'Nov',  'effectif' => round($studentsCount * 0.97)],
-                ['month' => 'Déc',  'effectif' => round($studentsCount * 0.98)],
-                ['month' => 'Jan',  'effectif' => $studentsCount],
-                ['month' => 'Fév',  'effectif' => $studentsCount],
+            // 6. Real Enrollment Trend over the last 6 months (cumulative from students.created_at)
+            $monthLabels = [
+                1 => 'Jan', 2 => 'Fév', 3 => 'Mar', 4 => 'Avr', 5 => 'Mai', 6 => 'Juin',
+                7 => 'Juil', 8 => 'Août', 9 => 'Sept', 10 => 'Oct', 11 => 'Nov', 12 => 'Déc',
             ];
+            $enrollmentData = [];
+            for ($offset = 5; $offset >= 0; $offset--) {
+                $monthEnd = now()->copy()->subMonths($offset)->endOfMonth();
+                $cumulativeCount = (clone $studentsQuery)
+                    ->where('created_at', '<=', $monthEnd)
+                    ->count();
+                $enrollmentData[] = [
+                    'month' => $monthLabels[(int) $monthEnd->month] ?? $monthEnd->format('M'),
+                    'effectif' => $cumulativeCount,
+                ];
+            }
 
             // 7. Real Unified Pending Document Requests for Guichet Express Widget
             $pendingRequests = [];
@@ -421,42 +420,62 @@ class AdminDashboardController extends Controller
             $vacatairesCount = Professor::where('contract_type', 'vacataire')->count();
             $ratio = $totalProfessors > 0 ? round($totalStudents / $totalProfessors, 1) : 0;
 
-            $avgGrade = round((float) (Grade::avg('value') ?? 13.4), 2);
+            $rawAvgGrade = Grade::whereNotNull('value')->avg('value');
+            $avgGrade = $rawAvgGrade !== null ? round((float) $rawAvgGrade, 2) : 0.0;
             $passingGrades = Grade::where('value', '>=', 10)->count();
-            $totalGrades = max(1, Grade::whereNotNull('value')->count());
-            $lmdSuccessRate = round(($passingGrades / $totalGrades) * 100, 1);
+            $totalGradesCount = Grade::whereNotNull('value')->count();
+            $lmdSuccessRate = $totalGradesCount > 0 ? round(($passingGrades / $totalGradesCount) * 100, 1) : 0.0;
 
             $activeInternships = DB::table('internships')->count();
+            $partnerCompanies = DB::table('internships')
+                ->whereNotNull('company_name')
+                ->whereRaw("TRIM(company_name) != ''")
+                ->distinct()
+                ->count('company_name');
             $certifiedDocuments = DocumentRequest::whereIn('status', ['ready', 'approved', 'delivered'])->count()
                 + ProfessorDocumentRequest::where('status', 'ready')->count();
+            $currentAcademicYear = AcademicYear::where('is_current', true)->first()?->displayLabel()
+                ?? now()->format('Y').'-'.(now()->year + 1);
+            $activeModules = Module::count();
+            $accreditedFilieres = Filiere::count();
+            $permanentRate = $totalProfessors > 0 ? round(($permanentsCount / $totalProfessors) * 100, 1) : 0.0;
+
+            // Real compliance score derived strictly from active institutional indicators
+            $complianceComponents = [
+                $totalStudents > 0 ? 25.0 : 0.0,
+                $totalProfessors > 0 ? min(25.0, round(($permanentRate / 100) * 25, 1)) : 0.0,
+                $activeModules > 0 && $accreditedFilieres > 0 ? 25.0 : 0.0,
+                $totalGradesCount > 0 ? min(25.0, round(($lmdSuccessRate / 100) * 25, 1)) : 0.0,
+            ];
+            $complianceScore = round(array_sum($complianceComponents), 1);
 
             return [
                 'institution' => 'École Nationale de Commerce et de Gestion - Fès',
                 'university' => 'Université Sidi Mohamed Ben Abdellah (USMBA)',
-                'academic_year' => '2025/2026',
+                'academic_year' => $currentAcademicYear,
                 'total_students' => $totalStudents,
                 'total_professors' => $totalProfessors,
                 'student_teacher_ratio' => "1:{$ratio}",
                 'audit_date' => now()->format('d/m/Y H:i'),
                 'status' => 'CONFORME_MESRSFC',
                 'aneaq_accreditation' => [
-                    'referentiel_version' => 'ANEAQ-MESRSFC-2026',
-                    'compliance_score' => 96.4,
+                    'referentiel_version' => 'ANEAQ-MESRSFC-'.now()->year,
+                    'compliance_score' => $complianceScore,
                     'encadrement' => [
                         'permanents' => $permanentsCount,
                         'vacataires' => $vacatairesCount,
-                        'taux_encadrement_permanent_pct' => $totalProfessors > 0 ? round(($permanentsCount / $totalProfessors) * 100, 1) : 100.0,
+                        'taux_encadrement_permanent_pct' => $permanentRate,
                         'ratio_etudiant_enseignant' => $ratio,
                     ],
                     'performance_lmd' => [
                         'moyenne_generale_institution' => $avgGrade,
                         'taux_validation_semestre_pct' => $lmdSuccessRate,
-                        'modules_actifs' => Module::count(),
-                        'filieres_accreditees' => Filiere::count(),
+                        'modules_actifs' => $activeModules,
+                        'filieres_accreditees' => $accreditedFilieres,
                     ],
                     'insertion_et_stages' => [
                         'conventions_et_stages_actifs' => $activeInternships,
-                        'partenariats_entreprises_actifs' => max(25, $activeInternships * 2),
+                        'partenariats_entreprises_actifs' => $partnerCompanies,
                     ],
                     'gouvernance_et_securite' => [
                         'documents_certifies_qr_sha256' => $certifiedDocuments,
