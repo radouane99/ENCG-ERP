@@ -1,7 +1,7 @@
 import { assignmentSuggestions } from '../model/assignmentSuggestions';
 import AssignmentCarryForwardPanel from '../components/AssignmentCarryForwardPanel'
 import React, { useCallback, useState, useEffect, useMemo, useRef } from 'react';
-import { Calendar, Download, Upload, Trash2, Plus, CalendarDays, FileText, X, Sparkles, BookOpen, Users, Layers, Search, GraduationCap, Check, Mail, Printer, Zap, BarChart2, Eye, ChevronDown, ChevronUp, Building2, AlertTriangle, RotateCcw, ShieldAlert, RefreshCw, Clock, Landmark, PenLine, Info, UserCheck, Sun, Leaf, CalendarRange, CheckCircle2, Send, ArrowRight, ShieldCheck, Lock, Unlock } from 'lucide-react';
+import { Calendar, Download, Upload, Trash2, Plus, CalendarDays, FileText, X, Sparkles, BookOpen, Users, Layers, Search, GraduationCap, Check, Mail, Printer, Zap, Eye, ChevronDown, ChevronUp, Building2, AlertTriangle, RotateCcw, ShieldAlert, RefreshCw, Clock, Landmark, PenLine, Info, UserCheck, Sun, Leaf, CalendarRange, CheckCircle2, Send, ArrowRight, ShieldCheck, Lock, Unlock } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { cn, cleanUtf8Text } from '@shared/lib/utils';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -1024,7 +1024,7 @@ const { data: departmentsData } = useQuery({
       toast.error('Veuillez entrer une année (ex: 2027-2028)')
       return
     }
-    const match = trimmed.match(/^(\d{4})[-\/](\d{4})$/)
+    const match = trimmed.match(/^(\d{4})[-/](\d{4})$/)
     if (!match) {
       toast.error('Le format doit être AAAA-AAAA (ex: 2027-2028)')
       return

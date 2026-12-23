@@ -73,9 +73,15 @@ export default function AdminPredictiveAnalytics() {
     onError: () => toast.error("Impossible de recalculer l'analyse pour le moment."),
   });
 
-  const dropoutRisks: AtRiskStudent[] = analyticsData?.dropoutRisks || [];
+  const dropoutRisks = useMemo<AtRiskStudent[]>(
+    () => analyticsData?.dropoutRisks || [],
+    [analyticsData?.dropoutRisks],
+  );
   const predictions = analyticsData?.predictions || [];
-  const filiereBreakdown: FiliereBreakdown[] = analyticsData?.filiere_breakdown || [];
+  const filiereBreakdown = useMemo<FiliereBreakdown[]>(
+    () => analyticsData?.filiere_breakdown || [],
+    [analyticsData?.filiere_breakdown],
+  );
   const aiSummary: string = analyticsData?.ai_summary || '';
   const generatedAt: string | undefined = analyticsData?.generated_at;
   const totalStudents: number = analyticsData?.total_students ?? 0;

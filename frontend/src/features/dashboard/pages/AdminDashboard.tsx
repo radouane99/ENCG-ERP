@@ -243,10 +243,6 @@ export default function AdminDashboard() {
     onError: (err: any) => toast.error(err.response?.data?.message || "Erreur lors du rejet.")
   });
 
-  const handleRunAiDiagnostic = () => {
-    void handleForceRefresh(false);
-  };
-
   const studentsCount = statsData?.activeStudentsCount ?? statsData?.studentsCount ?? 0;
   const pendingStudentsCount = statsData?.pendingStudentsCount ?? 0;
   const professorsCount = statsData?.professorsCount ?? 0;

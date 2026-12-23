@@ -148,10 +148,10 @@ api.interceptors.response.use(
     }
 
     if (status === 429) {
-      toast.error(
-        message || i18n.t('shared_errors.rate_limit', { defaultValue: 'Trop de tentatives. Veuillez réessayer plus tard.' }),
-        { id: 'rate-limit-toast' }
-      )
+      const rateLimitText = error.response?.data?.locked && message
+        ? message
+        : i18n.t('shared_errors.rate_limit', { defaultValue: 'Trop de tentatives. Veuillez réessayer plus tard.' })
+      toast.error(rateLimitText, { id: 'rate-limit-toast' })
       return Promise.reject(error)
     }
 

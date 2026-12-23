@@ -7,7 +7,6 @@ import {
   ChevronDown, ChevronUp, Sparkles, FileArchive, RefreshCw,
   PackageOpen, Clock, ArrowDownCircle,
 } from 'lucide-react';
-import { cn } from '@/shared/lib/utils';
 
 interface Preview {
   applied?: boolean;
