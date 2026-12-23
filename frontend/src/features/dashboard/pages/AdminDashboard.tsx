@@ -11,7 +11,7 @@ import {
 Users,GraduationCap,CalendarCheck,
 Activity,ChevronRight,
 CheckCircle2,ShieldAlert,
-RefreshCcw,FileSpreadsheet,FileText,Filter,Check,X,
+RefreshCcw,FileSpreadsheet,FileText,Filter,Check,X,Eye,
 BrainCircuit,ShieldCheck,Link2,Calendar,Lock,
 Stamp,Trophy,TrendingUp,TrendingDown,ArrowUpRight,Bell,BarChart3,
 BookOpen,Award,Target,Wifi,CreditCard,FolderOutput
@@ -259,12 +259,20 @@ export default function AdminDashboard() {
   const enrollmentData = statsData?.enrollmentData ?? [];
   const attendanceByWeek = statsData?.attendanceByWeek ?? [];
   const pendingRequests = statsData?.pendingRequests ?? [];
-  const examStats = statsData?.examStats ?? { upcomingCount: 0, sessionTitle: 'Aucune session programmée', countdown: '—', totalRooms: 0, validRooms: 0, supervisorCoverage: 0 };
+  const examStats = statsData?.examStats ?? { upcomingCount: 0, totalExamsCount: 0, sessionTitle: 'Aucune session programmée', countdown: 'Aucune épreuve à venir', totalRooms: 0, validRooms: 0, supervisorCoverage: 0 };
+  const diagnostic = statsData?.diagnostic ?? { highAbsenceStudentsCount: 0, lowGradeStudentsCount: 0, pendingDocsTotal: 0, insights: [] };
+  const guichetBreakdown = statsData?.guichetBreakdown ?? { pendingStudentDocs: 0, pendingProfDocs: 0, pendingAbsences: 0, readyTotal: 0 };
   const recentActivities = statsData?.recentActivities ?? [];
   const avgGrade = statsData?.avgGrade ?? 0;
   const totalSignedDocs = statsData?.totalSignedDocs ?? 0;
   const activeModulesCount = statsData?.activeModulesCount ?? 0;
   const userName = user?.name || 'Admin ENCG Fès';
+
+  const normalizedUserRoles = (Array.isArray(user?.roles) ? user.roles : [])
+    .map((r: any) => (typeof r === 'string' ? r : r?.name))
+    .filter(Boolean)
+    .map((r) => String(r).toLowerCase());
+  const isScolariteOperator = normalizedUserRoles.some((r) => r.includes('scolarite'));
 
   return (
     <div dir={isRTL ? 'rtl' : 'ltr'} className="min-h-screen text-foreground font-sans transition-colors duration-300 pb-16">
@@ -567,17 +575,23 @@ export default function AdminDashboard() {
         <OperationalWorkspace />
 
         {/* ══════════════════════════════════════════════════════════════
-            DIAGNOSTIC ACADÉMIQUE BANNER (Bleu de Fès & Zellige)
+            DIAGNOSTIC ACADÉMIQUE BANNER (Bleu de Fès & Zellige — 100% Live Data)
         ══════════════════════════════════════════════════════════════ */}
         <div className="relative overflow-hidden rounded-2xl erp-page-banner !border-t-0">
           <ZelligeFrieze height={4} className="relative z-10" />
           <ZelligeCornerWatermark side="end" inverted />
 
-          <div className="relative z-10 p-6 flex flex-col md:flex-row md:items-center justify-between gap-5">
+          <div className="relative z-10 p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
             <div className="space-y-3 flex-1">
-              <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-md bg-white/10 border border-white/15 text-[10px] font-semibold uppercase tracking-[0.09em] text-[#DFA642]">
-                <KhatamStar size={11} className="text-[#DFA642]" />
-                <span>{t.aiBadge}</span>
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-md bg-white/10 border border-white/15 text-[10px] font-semibold uppercase tracking-[0.09em] text-[#DFA642]">
+                  <KhatamStar size={11} className="text-[#DFA642]" />
+                  <span>{t.aiBadge}</span>
+                </div>
+                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-emerald-400/15 border border-emerald-300/25 text-[10px] font-semibold text-emerald-200">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                  Données réelles PostgreSQL
+                </span>
               </div>
               <h2
                 className="text-lg sm:text-xl font-bold text-white"
@@ -586,25 +600,34 @@ export default function AdminDashboard() {
                 {t.aiHeadline}
               </h2>
               <div className="space-y-1.5">
-                <div className="flex items-start gap-2 text-xs text-white/80 leading-relaxed">
-                  <span className="text-[#DFA642] shrink-0 mt-0.5">•</span>
-                  <span>{t.aiAlert1}</span>
-                </div>
-                <div className="flex items-start gap-2 text-xs text-white/80 leading-relaxed">
-                  <span className="text-[#7CD3CE] shrink-0 mt-0.5">•</span>
-                  <span>{t.aiAlert2}</span>
-                </div>
+                {(diagnostic.insights && diagnostic.insights.length > 0
+                  ? diagnostic.insights
+                  : [t.aiAlert1, t.aiAlert2]
+                ).map((insight: string, idx: number) => (
+                  <div key={idx} className="flex items-start gap-2 text-xs text-white/85 leading-relaxed">
+                    <span className={cn("shrink-0 mt-0.5", idx === 0 ? "text-[#DFA642]" : idx === 1 ? "text-[#7CD3CE]" : "text-amber-200")}>•</span>
+                    <span>{insight}</span>
+                  </div>
+                ))}
               </div>
             </div>
 
-            <button
-              onClick={handleRunAiDiagnostic}
-              disabled={isAiRunning}
-              className="flex items-center justify-center gap-2 px-5 py-3 rounded-lg font-semibold text-xs sm:text-sm text-[#0B1F3F] bg-[#DFA642] hover:bg-[#e8b454] transition-colors shrink-0 cursor-pointer disabled:opacity-60"
-            >
-              <BrainCircuit className={cn("w-4 h-4", isAiRunning && "animate-spin")} />
-              <span>{isAiRunning ? t.aiAnalyzing : t.aiRunBtn}</span>
-            </button>
+            <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 shrink-0">
+              <Link
+                to="/admin/predictive-analytics"
+                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg font-semibold text-xs sm:text-sm text-[#0B1F3F] bg-[#DFA642] hover:bg-[#e8b454] transition-colors shadow-sm"
+              >
+                <BrainCircuit className="w-4 h-4" />
+                <span>Analytique & Prédictions</span>
+              </Link>
+              <Link
+                to="/admin/alerts"
+                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg font-semibold text-xs sm:text-sm text-white bg-white/12 hover:bg-white/20 border border-white/20 transition-colors"
+              >
+                <Bell className="w-4 h-4 text-[#DFA642]" />
+                <span>Alertes ({alertsCount})</span>
+              </Link>
+            </div>
           </div>
         </div>
 
@@ -613,7 +636,7 @@ export default function AdminDashboard() {
         ══════════════════════════════════════════════════════════════ */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
 
-          {/* Guichet Express Widget */}
+          {/* Guichet Express Widget (Synthèse Direction pour Directeur, Validation + Aperçu pour Scolarité) */}
           <div className="rounded-2xl p-6 flex flex-col bg-card erp-surface border border-border">
             <div className="flex items-center justify-between mb-5 pb-3.5 border-b border-border/80">
               <div className="flex items-center gap-3">
@@ -625,19 +648,46 @@ export default function AdminDashboard() {
                     className="text-base font-bold text-foreground"
                     style={{ fontFamily: 'var(--font-academic)' }}
                   >
-                    {t.guichetTitle}
+                    {isScolariteOperator ? t.guichetTitle : 'Synthèse du Guichet Unique'}
                   </h3>
-                  <p className="text-[11px] text-muted-foreground font-medium">{t.guichetDesc}</p>
+                  <p className="text-[11px] text-muted-foreground font-medium">
+                    {isScolariteOperator ? 'Aperçu & approbations rapides' : 'Supervision des demandes traitées par la Scolarité'}
+                  </p>
                 </div>
               </div>
               <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold bg-[#C88A1B]/12 text-[#9A670E] dark:text-[#DFA642] border border-[#C88A1B]/25 tabular-nums">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#C88A1B]" />
-                <span>{pendingRequests.length} en attente</span>
+                <span>{guichetBreakdown.pendingStudentDocs + guichetBreakdown.pendingProfDocs} en attente</span>
               </div>
             </div>
 
             <div className="flex-1">
-              {pendingRequests.length === 0 ? (
+              {!isScolariteOperator ? (
+                <div className="space-y-3">
+                  <div className="grid grid-cols-2 gap-3">
+                    <Link to="/admin/guichet" className="p-3.5 rounded-xl bg-muted/40 hover:bg-muted/70 border border-border transition-colors">
+                      <p className="text-[11px] font-semibold text-muted-foreground">Demandes Étudiants</p>
+                      <p className="text-2xl font-bold text-[#9A670E] dark:text-[#DFA642] tabular-nums mt-1">{guichetBreakdown.pendingStudentDocs}</p>
+                      <p className="text-[10px] text-muted-foreground mt-0.5">En attente de validation</p>
+                    </Link>
+                    <Link to="/admin/guichet" className="p-3.5 rounded-xl bg-muted/40 hover:bg-muted/70 border border-border transition-colors">
+                      <p className="text-[11px] font-semibold text-muted-foreground">Demandes Enseignants</p>
+                      <p className="text-2xl font-bold text-primary tabular-nums mt-1">{guichetBreakdown.pendingProfDocs}</p>
+                      <p className="text-[10px] text-muted-foreground mt-0.5">Attestations & ordres</p>
+                    </Link>
+                    <Link to="/admin/absences" className="p-3.5 rounded-xl bg-muted/40 hover:bg-muted/70 border border-border transition-colors">
+                      <p className="text-[11px] font-semibold text-muted-foreground">Justificatifs Absences</p>
+                      <p className="text-2xl font-bold text-foreground tabular-nums mt-1">{guichetBreakdown.pendingAbsences}</p>
+                      <p className="text-[10px] text-muted-foreground mt-0.5">À vérifier par la scolarité</p>
+                    </Link>
+                    <div className="p-3.5 rounded-xl bg-[#2A7B76]/8 border border-[#2A7B76]/25">
+                      <p className="text-[11px] font-semibold text-[#1F615D] dark:text-[#66C7C1]">Documents Délivrés</p>
+                      <p className="text-2xl font-bold text-[#1F615D] dark:text-[#66C7C1] tabular-nums mt-1">{guichetBreakdown.readyTotal}</p>
+                      <p className="text-[10px] text-muted-foreground mt-0.5">Signés & certifiés QR</p>
+                    </div>
+                  </div>
+                </div>
+              ) : pendingRequests.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-10 gap-2.5">
                   <div className="w-12 h-12 rounded-xl flex items-center justify-center bg-[#2A7B76]/10 text-[#2A7B76]">
                     <CheckCircle2 size={24} />
@@ -659,6 +709,17 @@ export default function AdminDashboard() {
                         <p className="text-[11px] text-muted-foreground mt-0.5 truncate">{req.docType} · {req.time_ago}</p>
                       </div>
                       <div className="flex items-center gap-1.5 shrink-0">
+                        {req.target_type === 'student' && (
+                          <button
+                            type="button"
+                            title="Prévisualiser le document PDF"
+                            aria-label="Prévisualiser le document PDF"
+                            onClick={() => openAuthenticatedUrl(`/api/v1/admin/document-requests/${req.id}/download`)}
+                            className="w-8 h-8 rounded-lg flex items-center justify-center bg-white dark:bg-slate-800 border border-border hover:bg-muted text-foreground transition-colors cursor-pointer"
+                          >
+                            <Eye size={14} />
+                          </button>
+                        )}
                         <button
                           type="button"
                           title="Approuver la demande"
@@ -694,7 +755,7 @@ export default function AdminDashboard() {
             </div>
           </div>
 
-          {/* Exam Readiness Widget */}
+          {/* Exam Readiness Widget (100% Real PostgreSQL Metrics) */}
           <div className="rounded-2xl p-6 flex flex-col bg-card erp-surface border border-border">
             <div className="flex items-center justify-between mb-5 pb-3.5 border-b border-border/80">
               <div className="flex items-center gap-3">
@@ -708,11 +769,18 @@ export default function AdminDashboard() {
                   >
                     {t.examTitle}
                   </h3>
-                  <p className="text-[11px] text-muted-foreground font-medium truncate max-w-[200px]">{examStats.sessionTitle}</p>
+                  <p className="text-[11px] text-muted-foreground font-medium truncate max-w-[220px]" title={examStats.sessionTitle}>
+                    {examStats.sessionTitle}
+                  </p>
                 </div>
               </div>
-              <div className="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-primary/10 text-primary border border-primary/20 tabular-nums">
-                {t.examCountdown(examStats.countdown)}
+              <div className={cn(
+                "px-2.5 py-1 rounded-md text-[11px] font-semibold border tabular-nums",
+                examStats.upcomingCount > 0
+                  ? "bg-primary/10 text-primary border-primary/20"
+                  : "bg-muted text-muted-foreground border-border"
+              )}>
+                {examStats.countdown}
               </div>
             </div>
 
@@ -721,12 +789,12 @@ export default function AdminDashboard() {
               <div className="p-4 rounded-xl bg-muted/35 border border-border">
                 <div className="flex justify-between items-center text-xs font-semibold mb-2.5">
                   <span className="text-foreground">{t.examRoomCoverage}</span>
-                  <span className="text-primary font-bold tabular-nums">{examStats.validRooms}/{examStats.totalRooms} Salles</span>
+                  <span className="text-primary font-bold tabular-nums">{examStats.validRooms}/{examStats.totalRooms} Salles disponibles</span>
                 </div>
                 <div className="w-full h-2 rounded-full bg-muted overflow-hidden">
                   <div
                     className="h-full rounded-full bg-primary transition-all duration-700"
-                    style={{ width: `${(examStats.validRooms / Math.max(examStats.totalRooms, 1)) * 100}%` }}
+                    style={{ width: `${examStats.totalRooms > 0 ? Math.round((examStats.validRooms / examStats.totalRooms) * 100) : 0}%` }}
                   />
                 </div>
               </div>
@@ -747,7 +815,12 @@ export default function AdminDashboard() {
 
               {/* Exam count badge */}
               <div className="flex items-center justify-between p-3.5 rounded-xl bg-muted/35 border border-border">
-                <span className="text-xs font-semibold text-muted-foreground">{t.upcomingExams}</span>
+                <div>
+                  <span className="text-xs font-semibold text-muted-foreground block">Épreuves à venir</span>
+                  {examStats.totalExamsCount > 0 && (
+                    <span className="text-[10px] text-muted-foreground/80">{examStats.totalExamsCount} épreuve(s) au total enregistrée(s)</span>
+                  )}
+                </div>
                 <span className="text-lg font-bold text-foreground tabular-nums">{examStats.upcomingCount}</span>
               </div>
             </div>

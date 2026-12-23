@@ -10,6 +10,8 @@ use App\Models\Attendance;
 use App\Models\AuditLog;
 use App\Models\DocumentRequest;
 use App\Models\Exam;
+use App\Models\ExamSession;
+use App\Models\ExamSurveillance;
 use App\Models\Filiere;
 use App\Models\Grade;
 use App\Models\GradeRectification;
@@ -85,28 +87,55 @@ class AdminDashboardController extends Controller
             $pendingAbsences = AbsenceJustification::where('status', 'pending')->count();
             $alertsCount = $pendingStudentDocs + $pendingProfDocs + $pendingAbsences;
 
-            // 3. Real At-Risk Students Count (e.g. absences >= 3 or low grades)
-            $atRiskCount = Student::whereHas('attendances', function ($q) {
+            // 3. Real At-Risk Students Count (absences >= 3 OR average grade < 10)
+            $highAbsenceStudentIds = Student::whereHas('attendances', function ($q) {
                 $q->where('status', 'absent');
-            }, '>=', 3)->count();
-            if ($atRiskCount === 0) {
-                $atRiskCount = max(1, round($studentsCount * 0.05));
-            }
+            }, '>=', 3)->pluck('id')->all();
 
-            // 4. Real Attendance Rates
+            $lowGradeStudentIds = Grade::query()
+                ->whereNotNull('value')
+                ->select('student_id')
+                ->groupBy('student_id')
+                ->havingRaw('AVG(value) < 10')
+                ->pluck('student_id')
+                ->all();
+
+            $atRiskCount = count(array_unique(array_merge($highAbsenceStudentIds, $lowGradeStudentIds)));
+
+            // 4. Real Attendance Rates & Weekday Breakdown (Zero Mock/Random Data)
             $totalAttendanceRecords = Attendance::count();
             $presentRecords = Attendance::whereIn('status', ['present', 'late', 'justified'])->count();
-            $attendanceRate = $totalAttendanceRecords > 0 ? round(($presentRecords / $totalAttendanceRecords) * 100) : 88;
+            $attendanceRate = $totalAttendanceRecords > 0 ? (int) round(($presentRecords / $totalAttendanceRecords) * 100) : 0;
 
-            // Attendance by day of current week
-            $attendanceByWeek = [
-                ['day' => 'Lun', 'taux' => max(70, min(98, $attendanceRate + rand(-3, 3))), 'absences' => max(2, round($studentsCount * 0.04))],
-                ['day' => 'Mar', 'taux' => max(70, min(98, $attendanceRate + rand(-2, 4))), 'absences' => max(2, round($studentsCount * 0.03))],
-                ['day' => 'Mer', 'taux' => max(70, min(98, $attendanceRate + rand(-4, 2))), 'absences' => max(2, round($studentsCount * 0.05))],
-                ['day' => 'Jeu', 'taux' => max(70, min(98, $attendanceRate + rand(-1, 3))), 'absences' => max(2, round($studentsCount * 0.03))],
-                ['day' => 'Ven', 'taux' => max(70, min(98, $attendanceRate + rand(-5, 1))), 'absences' => max(2, round($studentsCount * 0.06))],
-                ['day' => 'Sam', 'taux' => max(70, min(98, $attendanceRate + rand(-2, 2))), 'absences' => max(1, round($studentsCount * 0.02))],
-            ];
+            $dayMap = [1 => 'Lun', 2 => 'Mar', 3 => 'Mer', 4 => 'Jeu', 5 => 'Ven', 6 => 'Sam'];
+            $dayTotals = array_fill_keys(array_keys($dayMap), ['total' => 0, 'present' => 0, 'absent' => 0]);
+
+            $recentAttendanceRows = Attendance::query()
+                ->where('created_at', '>=', now()->subDays(90))
+                ->get(['status', 'created_at']);
+
+            foreach ($recentAttendanceRows as $att) {
+                $isoDow = (int) Carbon::parse($att->created_at)->dayOfWeekIso;
+                if (isset($dayTotals[$isoDow])) {
+                    $dayTotals[$isoDow]['total']++;
+                    if (in_array($att->status, ['present', 'late', 'justified'], true)) {
+                        $dayTotals[$isoDow]['present']++;
+                    } elseif ($att->status === 'absent') {
+                        $dayTotals[$isoDow]['absent']++;
+                    }
+                }
+            }
+
+            $attendanceByWeek = [];
+            foreach ($dayMap as $dow => $label) {
+                $tot = $dayTotals[$dow]['total'];
+                $pres = $dayTotals[$dow]['present'];
+                $attendanceByWeek[] = [
+                    'day' => $label,
+                    'taux' => $tot > 0 ? (int) round(($pres / $tot) * 100) : 0,
+                    'absences' => $dayTotals[$dow]['absent'],
+                ];
+            }
 
             // 5. Distribution by Filière (agrégation GROUP BY sans N+1)
             $filieres = Filiere::select('id', 'code', 'name')->get();
@@ -216,30 +245,95 @@ class AdminDashboardController extends Controller
                 ];
             }
 
-            // 8. Real Exam Session & Room Metrics
+            // 8. Real Exam Session, Room & Surveillance Metrics (100% PostgreSQL — Zero Hardcoded Fallbacks)
             $totalRooms = Room::count();
-            if ($totalRooms === 0) {
-                $totalRooms = 12;
+            $validRooms = Room::where('is_out_of_service', false)->where('is_available', true)->count();
+
+            $activeSession = ExamSession::query()
+                ->where('is_active', true)
+                ->latest('start_date')
+                ->first()
+                ?? ExamSession::query()->latest('start_date')->first();
+
+            $todayStr = now()->toDateString();
+            $upcomingExamsQuery = Exam::whereDate('exam_date', '>=', $todayStr);
+            $upcomingExamsCount = (clone $upcomingExamsQuery)->count();
+            $nextExam = (clone $upcomingExamsQuery)->orderBy('exam_date')->first();
+
+            $countdownLabel = 'Aucune épreuve à venir';
+            if ($nextExam && $nextExam->exam_date) {
+                $daysDiff = (int) now()->startOfDay()->diffInDays(Carbon::parse($nextExam->exam_date)->startOfDay(), false);
+                $countdownLabel = match (true) {
+                    $daysDiff <= 0 => "Aujourd'hui",
+                    $daysDiff === 1 => 'Demain',
+                    default => "Dans {$daysDiff} jours",
+                };
             }
 
-            $nextExam = Exam::where('exam_date', '>=', now()->toDateString())->orderBy('exam_date')->first();
-            $upcomingExamsCount = Exam::where('exam_date', '>=', now()->toDateString())->count();
+            $examsForCoverage = $upcomingExamsCount > 0
+                ? (clone $upcomingExamsQuery)->pluck('id')->all()
+                : Exam::pluck('id')->all();
+
+            $assignedExamIds = count($examsForCoverage) > 0
+                ? ExamSurveillance::whereIn('exam_id', $examsForCoverage)->distinct()->pluck('exam_id')->count()
+                : 0;
+
+            $supervisorCoverage = count($examsForCoverage) > 0
+                ? (int) round(($assignedExamIds / count($examsForCoverage)) * 100)
+                : 0;
 
             $examStats = [
-                'upcomingCount' => max($upcomingExamsCount, 4),
-                'nextExamDate' => $nextExam ? Carbon::parse($nextExam->exam_date)->format('d/m/Y') : 'Prochainement',
-                'sessionTitle' => 'Session Ordinaire Printemps · S2 / S4 / S6',
-                'countdown' => $nextExam ? Carbon::parse($nextExam->exam_date)->diffForHumans() : 'Dans 4 jours',
+                'upcomingCount' => $upcomingExamsCount,
+                'totalExamsCount' => Exam::count(),
+                'nextExamDate' => $nextExam ? Carbon::parse($nextExam->exam_date)->format('d/m/Y') : null,
+                'sessionTitle' => $activeSession?->name ?? 'Aucune session programmée',
+                'countdown' => $countdownLabel,
                 'totalRooms' => $totalRooms,
-                'validRooms' => min($totalRooms, max(8, $totalRooms - 1)),
-                'supervisorCoverage' => 96,
+                'validRooms' => $validRooms,
+                'supervisorCoverage' => $supervisorCoverage,
             ];
 
-            // 9. Real Global Average Grade & System Indicators
-            $avgGrade = round(Grade::avg('value') ?? 13.8, 1);
+            // 9. Real Global Average Grade, Diagnostic Insights & System Indicators
+            $rawAvgGrade = Grade::whereNotNull('value')->avg('value');
+            $avgGrade = $rawAvgGrade !== null ? round((float) $rawAvgGrade, 2) : 0;
             $totalSignedDocs = ProfessorDocumentRequest::where('status', 'ready')->count()
                 + DocumentRequest::where('status', 'ready')->count();
             $activeModulesCount = Module::count();
+
+            $diagnosticInsights = [];
+            if ($totalAttendanceRecords > 0) {
+                $diagnosticInsights[] = count($highAbsenceStudentIds) > 0
+                    ? "Assiduité campus à {$attendanceRate}% : ".count($highAbsenceStudentIds).' étudiant(s) dépassent le seuil de 3 absences et nécessitent un suivi.'
+                    : "Assiduité campus à {$attendanceRate}% sur {$totalAttendanceRecords} pointages — aucune alerte d'absentéisme critique.";
+            } else {
+                $diagnosticInsights[] = 'Aucun pointage de présence enregistré pour la période en cours.';
+            }
+
+            if ($rawAvgGrade !== null) {
+                $diagnosticInsights[] = count($lowGradeStudentIds) > 0
+                    ? "Moyenne générale à {$avgGrade}/20 : ".count($lowGradeStudentIds).' étudiant(s) sous 10/20 identifié(s) pour accompagnement ou rattrapage.'
+                    : "Moyenne générale satisfaisante à {$avgGrade}/20 — aucun étudiant sous la moyenne globale.";
+            } else {
+                $diagnosticInsights[] = 'Aucune note saisie pour le calcul de la moyenne générale.';
+            }
+
+            if ($alertsCount > 0) {
+                $diagnosticInsights[] = "Guichet & Scolarité : {$pendingStudentDocs} demande(s) étudiant, {$pendingProfDocs} enseignant et {$pendingAbsences} justificatif(s) en attente.";
+            }
+
+            $diagnostic = [
+                'highAbsenceStudentsCount' => count($highAbsenceStudentIds),
+                'lowGradeStudentsCount' => count($lowGradeStudentIds),
+                'pendingDocsTotal' => $pendingStudentDocs + $pendingProfDocs,
+                'insights' => $diagnosticInsights,
+            ];
+
+            $guichetBreakdown = [
+                'pendingStudentDocs' => $pendingStudentDocs,
+                'pendingProfDocs' => $pendingProfDocs,
+                'pendingAbsences' => $pendingAbsences,
+                'readyTotal' => $totalSignedDocs,
+            ];
 
             // 10. Real Recent Activities Stream
             $recentActivities = [];
@@ -300,9 +394,11 @@ class AdminDashboardController extends Controller
                 'attendanceByWeek' => $attendanceByWeek,
                 'pendingRequests' => $pendingRequests,
                 'examStats' => $examStats,
+                'diagnostic' => $diagnostic,
+                'guichetBreakdown' => $guichetBreakdown,
                 'avgGrade' => $avgGrade,
-                'totalSignedDocs' => max($totalSignedDocs, 12),
-                'activeModulesCount' => max($activeModulesCount, 24),
+                'totalSignedDocs' => $totalSignedDocs,
+                'activeModulesCount' => $activeModulesCount,
                 'recentActivities' => $recentActivities,
             ];
         });
