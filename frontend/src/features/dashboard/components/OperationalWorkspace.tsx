@@ -344,6 +344,14 @@ export default function OperationalWorkspace() {
 
   if (data && !data.staff && data.requests.length === 0) return null
 
+  const normalizedRoles = (Array.isArray(user?.roles) ? user.roles : [])
+    .map((r: any) => (typeof r === 'string' ? r : r?.name))
+    .filter(Boolean)
+    .map((r) => String(r).toLowerCase())
+
+  const isScolariteRole = normalizedRoles.some((r) => r.includes('scolarite'))
+  const showDetailedRequestsList = !data?.staff || isScolariteRole
+
   const getTaskStyle = (label: string) => {
     const l = label.toLowerCase()
     if (l.includes('délai') || l.includes('retard')) {
@@ -470,8 +478,8 @@ export default function OperationalWorkspace() {
 
           {/* ── Collapsible Sections ───────────────────────────────── */}
           <div className="space-y-3 pt-2">
-            {/* Section 1: Demandes prioritaires */}
-            {data.requests.length > 0 && (
+            {/* Section 1: Demandes prioritaires (Scolarité / Chef Scolarité & Étudiants uniquement — Direction garde la vue KPI) */}
+            {showDetailedRequestsList && data.requests.length > 0 && (
               <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-2xs">
                 <button
                   type="button"
