@@ -80,13 +80,14 @@
   <div class="wrap">
     <div class="kicker">ENCG Fès · Université Sidi Mohamed Ben Abdellah · Archify 3.3</div>
     <h1>Hub Complet — Architecture, Base de Données &amp; Workflows</h1>
-    <p class="sub">Cartographie interactive, animée et hors-ligne de l’ensemble de la plateforme ENCG-ERP-V1 : infrastructure Docker, modèle 3D, base PostgreSQL 16 complète (174 tables &amp; 2 vues SQL), portails utilisateurs et 9 workflows métier validés.</p>
+    <p class="sub">Cartographie interactive, animée et hors-ligne de l’ensemble de la plateforme ENCG-ERP-V1 : infrastructure Docker (+ Dockge &amp; Uptime Kuma), modèle 3D, base PostgreSQL 16 complète (175 tables dont export_jobs &amp; 2 vues SQL), cache PDF disque &lt;25 ms, exports ZIP Horizon, durcissement sécurité OWASP/CNDP et 9 workflows métier validés.</p>
     <div class="kpis">
-      <div class="kpi"><strong>15</strong> Artefacts &amp; Slides</div>
-      <div class="kpi"><strong>174</strong> Tables PostgreSQL</div>
+      <div class="kpi"><strong>16</strong> Artefacts &amp; Guides</div>
+      <div class="kpi"><strong>175</strong> Tables PostgreSQL</div>
       <div class="kpi"><strong>2</strong> Vues SQL Live</div>
       <div class="kpi"><strong>416</strong> Clés Étrangères</div>
-      <div class="kpi"><strong>9</strong> Workflows Métier</div>
+      <div class="kpi"><strong>672+</strong> Tests Backend Pest</div>
+      <div class="kpi"><strong>0</strong> Vulnérabilité Audit</div>
       <div class="kpi"><strong>7/7</strong> Jobs CI GitHub Verts</div>
     </div>
   </div>
@@ -114,11 +115,19 @@
       </a>
       <a class="card" href="../CHANGELOG.md">
         <div>
-          <div class="card-top"><span class="tag t-wf">Release v1.0.0</span></div>
+          <div class="card-top"><span class="tag t-wf">Release v1.1.0</span></div>
           <h3>Journal des Versions (CHANGELOG.md)</h3>
-          <p>Synthèse officielle des livrables v1.0.0 : Scolarité 360°, sécurité OWASP/CNDP, 0 vulnérabilité Composer/npm et validation CI/CD 7/7 au vert.</p>
+          <p>Synthèse officielle v1.0.0 → v1.1.0 : cache PDF &lt;25 ms, exports ZIP Horizon + tiroir « Mes Exports », validation en masse Guichet, lockout 5 essais / 15 min, reset 15 min, Dockge/Uptime Kuma et 0 vulnérabilité.</p>
         </div>
-        <span class="cta">Lire le CHANGELOG v1.0.0 →</span>
+        <span class="cta">Lire le CHANGELOG v1.1.0 →</span>
+      </a>
+      <a class="card" href="../docs/PRODUCTION_SECURITY_CHECKLIST.md">
+        <div>
+          <div class="card-top"><span class="tag t-arch">Runbook Prod &amp; Ops</span></div>
+          <h3>Checklist Sécurité &amp; Exploitation Production</h3>
+          <p>Procédure Go-Live en 4 piliers : 2FA Admin (`security:check-admin-2fa`), backups 3-2-1 chiffrés R2/B2/S3, Cloudflare Tunnel + règles WAF, Dockge (`:5001`), Uptime Kuma (`:3001`) et Sentry.</p>
+        </div>
+        <span class="cta">Ouvrir la Checklist Prod →</span>
       </a>
     </div>
   </section>
@@ -138,7 +147,7 @@
         <div>
           <div class="card-top"><span class="tag t-arch">Infrastructure &amp; Outils</span></div>
           <h3>Architecture Système &amp; Conteneurs Docker</h3>
-          <p>Cloudflare Tunnel Zero Trust, Nginx, SPA React 19 PWA, Sanctum/RBAC/2FA, API Laravel 12, DomPDF/QR, Reverb WS, Horizon, PostgreSQL 16, Redis 7, Resend &amp; Gemini/Groq.</p>
+          <p>Cloudflare Tunnel Zero Trust, Nginx, SPA React 19 PWA (+ tiroir « Mes Exports »), Sanctum/RBAC/2FA auto-strict prod &amp; lockout 15 min, API Laravel 12, DomPDF/PdfDiskCacheService, Reverb WS, Horizon (ZIP &amp; Bulk Approve), PostgreSQL 16, Redis 7, Dockge + Uptime Kuma (`ops`), Resend &amp; Gemini/Groq.</p>
         </div>
         <span class="cta">Ouvrir l’Architecture Système →</span>
       </a>
@@ -158,11 +167,11 @@
     <div class="grid">
       <a class="card" href="database-global-atlas-20261212/encg-erp-database-global.html">
         <div>
-          <div class="card-top"><span class="tag t-db">100 % Base · 174 Tables + 2 Vues</span></div>
+          <div class="card-top"><span class="tag t-db">100 % Base · 175 Tables + 2 Vues</span></div>
           <h3>Atlas Global Interactif de toute la Base</h3>
-          <p>Toutes les 174 tables, 2 107 colonnes, 416 clés étrangères et les 2 Vues SQL (student_full_profile_view &amp; room_utilization_view avec requêtes SQL), répartis en 11 domaines animés.</p>
+          <p>Toutes les tables PostgreSQL 16 (+ nouvelle table <code>export_jobs</code> avec purge 24h), colonnes, 416 clés étrangères et les 2 Vues SQL (student_full_profile_view &amp; room_utilization_view), répartis en 11 domaines animés.</p>
         </div>
-        <span class="cta">Ouvrir l’Atlas Global 174 Tables →</span>
+        <span class="cta">Ouvrir l’Atlas Global 175 Tables →</span>
       </a>
       <a class="card" href="erd-encg-erp-complete-20261212-091500/encg-erp-database-complete-erd.html">
         <div>

@@ -4,6 +4,26 @@ Toutes les évolutions notables de la plateforme **ENCG Fès ERP (USMBA)** sont 
 
 ---
 
+## [1.1.0] — 2026-12-23 · Performance PDF, Exports Asynchrones, Durcissement Sécurité & Ops
+
+### Performance PDF & Exports Massifs en Arrière-Plan
+- **Optimisation DomPDF** (`backend/config/dompdf.php`) : cache de polices local au conteneur (`/tmp/encg_dompdf_fonts`), police Core-14 Helvetica par défaut et mise en cache mémoire du logo ENCG (génération fraîche **6× à 8× plus rapide**).
+- **Cache disque intelligent (`PdfDiskCacheService`)** : aperçus et téléchargements répétés servis en **`< 25 ms`** sur le Guichet Admin, le Portail Étudiant, le Portail Enseignant/Vacataire et les Emplois du temps (avec `?refresh=1` pour forcer le recalcul), complété par un cache Blob mémoire (60 s) côté frontend (`documentAccess.ts`).
+- **Exports ZIP Asynchrones sur Redis/Horizon** : nouvelle table `export_jobs` (purge auto 24 h), `RunExportJob`, `BulkDocumentZipExporter`, `ExportJobController`, diffusion WebSocket Reverb (`ExportJobUpdated`) et tiroir **« Mes Exports (24h) »** dans la barre supérieure (`ExportsDrawerButton.tsx`).
+- **Validation en masse sur le Guichet Unique** : nouvel endpoint `POST /api/admin/document-requests/bulk-approve` (`202 Accepted`) + job `BulkApproveDocumentRequestsJob` pour valider, signer et notifier jusqu'à 200 demandes étudiantes/enseignantes sans bloquer le navigateur.
+
+### Données 100 % Réelles & Intégrité PDF
+- Suppression complète des données simulées/hardcodées sur les tableaux de bord (`AdminDashboardController`), l'Analytique Prédictive IA (`AiService` + `AdminPredictiveAnalytics.tsx`), la page Diplômes (`DiplomasPage.tsx`) et les 19 templates Blade PDF officiels (vérifié par `DocumentDataIntegrityAuditTest`).
+- Ajout du rapport PDF **Synthèse Exécutive Direction** en 1 clic et du déclencheur de sauvegarde instantané.
+
+### Durcissement Sécurité Pré-Lancement & Ops
+- **Authentification** : verrouillage de compte **15 minutes après 5 tentatives échouées** indépendant de l'IP (`429` + `Retry-After` + alerte log `security.account_lockout`), liens de réinitialisation ramenés à **15 minutes à usage unique**, et `enforce_2fa_strict` activé automatiquement en production avec la commande `php artisan security:check-admin-2fa [--strict]`.
+- **Web & Exceptions** : CORS/Origin stricts HTTPS en production (suppression `http://erp.irsale.fr`), assainissement de toutes les réponses HTTP `500` pour ne jamais exposer `$e->getMessage()` hors debug + garde-fou automatisé (`PreLaunchSecurityAttackerTest`), et localisation arabe complète des toasts HTTP `429`.
+- **Hygiène & Dépendances** : planification nocturne de `ExportJob::pruneExpired()` et `cndp:enforce-retention` ; mise à jour `league/commonmark 2.11.1`, `phpseclib 4.0.5`, `axios`, `es-toolkit` et override `parse5 ^8.1.1` → **`composer audit` et `npm audit` à 0 vulnérabilité**.
+- **Supervision Docker (`profiles: [ops]`)** : ajout de **Dockge** (`127.0.0.1:5001`, socket `:ro`) et **Uptime Kuma** (`127.0.0.1:3001`) + runbook complet `docs/PRODUCTION_SECURITY_CHECKLIST.md`.
+
+---
+
 ## [1.0.0] — 2026-12-12 · Release Institutionnelle Complète
 
 ### Identité Visuelle & Portail Public
