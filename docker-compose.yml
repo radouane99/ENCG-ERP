@@ -252,7 +252,7 @@ services:
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - dockge_data:/app/data
-      - ./:/opt/stacks/encg-erp:ro
+      - ./:/opt/stacks/encg-erp-v1:ro
     environment:
       DOCKGE_STACKS_DIR: /opt/stacks
     networks:
