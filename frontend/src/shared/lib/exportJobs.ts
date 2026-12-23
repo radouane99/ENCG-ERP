@@ -68,6 +68,7 @@ export async function runAsyncExportJob(options: RunAsyncExportOptions): Promise
 
     const startRes = await api.get(endpoint, { params: cleanParams })
     const job: ExportJobState | undefined = startRes.data?.data
+    window.dispatchEvent(new Event('encg:export-jobs-changed'))
 
     if (!job?.id) {
       toast.dismiss(toastId)
@@ -86,6 +87,7 @@ export async function runAsyncExportJob(options: RunAsyncExportOptions): Promise
       }
 
       if (current.status === 'completed') {
+        window.dispatchEvent(new Event('encg:export-jobs-changed'))
         toast.loading(`${label} — téléchargement de l'archive...`, { id: toastId })
         const dlRes = await api.get(`/export-jobs/${current.id}/download`, {
           responseType: 'blob',
@@ -100,6 +102,7 @@ export async function runAsyncExportJob(options: RunAsyncExportOptions): Promise
       }
 
       if (current.status === 'failed') {
+        window.dispatchEvent(new Event('encg:export-jobs-changed'))
         toast.error(current.error || `Échec de l'export (${label}).`, { id: toastId })
         return current
       }

@@ -222,29 +222,42 @@ export default function UnifiedGuichetAttestationsPage() {
     if (selectedIds.length === 0 || isBulkApproving) return
     setIsBulkApproving(true)
     const tid = toast.loading(`Validation de ${selectedIds.length} demande(s) en cours...`)
-    let successCount = 0
-    let failCount = 0
     try {
       const targets = filteredRequests.filter((r: any) => selectedIds.includes(String(r.id)) && r.status === 'pending')
-      for (const req of targets) {
-        try {
-          const endpoint = req.is_professor
-            ? `/admin/professor-document-requests/${req.real_id || req.id}/status`
-            : `/admin/document-requests/${req.id}/status`
-          await api.patch(endpoint, { status: 'approved' }, { suppressToast: true } as any)
-          successCount++
-        } catch {
-          failCount++
-        }
+      const studentIds = targets
+        .filter((r: any) => !r.is_professor)
+        .map((r: any) => Number(r.real_id || r.id))
+        .filter((id: number) => Number.isFinite(id) && id > 0)
+      const professorIds = targets
+        .filter((r: any) => r.is_professor)
+        .map((r: any) => Number(r.real_id || String(r.id).replace(/^prof_/, '')))
+        .filter((id: number) => Number.isFinite(id) && id > 0)
+
+      if (studentIds.length === 0 && professorIds.length === 0) {
+        toast.info('Aucune demande en attente dans la sélection.', { id: tid })
+        return
       }
+
+      const res = await api.post('/admin/document-requests/bulk-approve', {
+        student_ids: studentIds,
+        professor_ids: professorIds,
+      })
+
       setSelectedIds([])
+      toast.success(
+        res.data?.message || `${studentIds.length + professorIds.length} demande(s) mise(s) en file pour validation et signature !`,
+        { id: tid },
+      )
+
+      // Refresh immediately and again shortly after background worker finishes PDF generation
       void queryClient.invalidateQueries({ queryKey: ['admin-document-requests'] })
       void queryClient.invalidateQueries({ queryKey: ['admin-dashboard-stats'] })
-      if (failCount === 0) {
-        toast.success(`${successCount} demande(s) validée(s) et signée(s) avec succès !`, { id: tid })
-      } else {
-        toast.warning(`${successCount} validée(s), ${failCount} en erreur.`, { id: tid })
-      }
+      window.setTimeout(() => {
+        void queryClient.invalidateQueries({ queryKey: ['admin-document-requests'] })
+        void queryClient.invalidateQueries({ queryKey: ['admin-dashboard-stats'] })
+      }, 3500)
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || 'Erreur lors de la validation en masse.', { id: tid })
     } finally {
       setIsBulkApproving(false)
     }

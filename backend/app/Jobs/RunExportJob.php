@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Actions\Exam\ExportExamConvocationsAction;
+use App\Events\ExportJobUpdated;
 use App\Models\ExportJob;
 use App\Models\User;
 use App\Services\Exports\BulkDocumentZipExporter;
@@ -84,6 +85,12 @@ class RunExportJob implements ShouldQueue
                 'file_name' => $fileName,
                 'completed_at' => now(),
             ]);
+
+            try {
+                event(new ExportJobUpdated($export->fresh()));
+            } catch (\Throwable $broadcastError) {
+                Log::warning('ExportJobUpdated broadcast skipped: '.$broadcastError->getMessage());
+            }
         } catch (\Throwable $e) {
             $message = $e instanceof HttpExceptionInterface ? $e->getMessage() : ($e->getMessage() ?: 'Erreur inattendue.');
             Log::error('Background export failed', ['export_job' => $export->uuid, 'error' => $e->getMessage()]);
@@ -107,5 +114,11 @@ class RunExportJob implements ShouldQueue
             'error' => mb_substr($message, 0, 1000),
             'completed_at' => now(),
         ]);
+
+        try {
+            event(new ExportJobUpdated($export->fresh()));
+        } catch (\Throwable $broadcastError) {
+            Log::warning('ExportJobUpdated failure broadcast skipped: '.$broadcastError->getMessage());
+        }
     }
 }

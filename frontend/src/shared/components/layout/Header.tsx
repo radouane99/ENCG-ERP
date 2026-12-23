@@ -10,6 +10,7 @@ import { cn } from '@shared/lib/utils'
 import { ThemeToggle } from './ThemeToggle'
 import { LanguageSwitcher } from './LanguageSwitcher'
 import { NotificationBell } from './NotificationBell'
+import { ExportsDrawerButton } from './ExportsDrawerButton'
 import { InstallPWAPrompt } from './InstallPWAPrompt'
 import RoleContextSwitcher from './RoleContextSwitcher'
 import { ZelligeFrieze } from './FassiZelligeMotifs'
@@ -153,6 +154,7 @@ export default function Header({
         <RoleContextSwitcher />
         <LanguageSwitcher />
         <ThemeToggle />
+        <ExportsDrawerButton />
         <NotificationBell />
 
         {/* User Profile Dropdown Menu */}

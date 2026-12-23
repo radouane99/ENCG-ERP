@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Admin;
 use App\Http\Controllers\Api\ExportJobController;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\UpdateDocumentRequestStatus;
+use App\Jobs\BulkApproveDocumentRequestsJob;
 use App\Mail\DocumentRequestStatusMail;
 use App\Mail\ProfessorDocumentApprovedMail;
 use App\Models\DocumentRequest;
@@ -193,6 +194,47 @@ class AdminDocumentRequestController extends Controller
             'message' => 'Statut mis à jour avec succès.',
             'data' => $updatedRequest,
         ]);
+    }
+
+    /**
+     * Validation en masse (Guichet) — traite les demandes sélectionnées en arrière-plan via Redis/Horizon.
+     */
+    public function bulkApprove(Request $request): JsonResponse
+    {
+        $actor = $request->user();
+        abort_unless(app(OperationalWorkspaceService::class)->isStaff($actor), 403);
+
+        $validated = $request->validate([
+            'student_ids' => 'sometimes|array|max:200',
+            'student_ids.*' => 'integer|min:1',
+            'professor_ids' => 'sometimes|array|max:200',
+            'professor_ids.*' => 'integer|min:1',
+        ]);
+
+        $studentIds = array_values(array_unique($validated['student_ids'] ?? []));
+        $professorIds = array_values(array_unique($validated['professor_ids'] ?? []));
+        $totalCount = count($studentIds) + count($professorIds);
+
+        if ($totalCount === 0) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Aucune demande sélectionnée.',
+            ], 422);
+        }
+
+        BulkApproveDocumentRequestsJob::dispatch(
+            (int) $actor->id,
+            $actor->institution_id,
+            $studentIds,
+            $professorIds,
+        );
+
+        return response()->json([
+            'success' => true,
+            'queued' => true,
+            'count' => $totalCount,
+            'message' => "{$totalCount} demande(s) mise(s) en file pour validation et signature en arrière-plan.",
+        ], 202);
     }
 
     /**

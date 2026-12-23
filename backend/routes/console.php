@@ -61,6 +61,7 @@ use App\Events\GradeDeadlineWarning;
 use App\Mail\GradeDeadlineReminder;
 
 Schedule::command('admissions:maintain')->hourly()->withoutOverlapping();
+use App\Models\ExportJob;
 use App\Models\GradeEntryPeriod;
 use App\Models\Institution;
 use App\Models\User;
@@ -140,6 +141,17 @@ Schedule::call(function () {
 
 Schedule::command('encg:ai-risk-digest')->weeklyOn(1, '08:00')
     ->description('Digest hebdomadaire des alertes pédagogiques direction');
+
+Schedule::call(fn () => ExportJob::pruneExpired())
+    ->dailyAt('03:15')
+    ->name('prune-expired-exports')
+    ->withoutOverlapping()
+    ->description('Purge automatique des archives ZIP expirées (> 24h)');
+
+Schedule::command('cndp:enforce-retention')
+    ->weeklyOn(0, '04:30')
+    ->withoutOverlapping()
+    ->description('Anonymisation CNDP Loi 09-08 des comptes inactifs');
 
 // Staff reminders use the published renewal calendar and the deduplicated
 // /admin/reinscriptions/send-reminders workflow, without fixed calendar dates.

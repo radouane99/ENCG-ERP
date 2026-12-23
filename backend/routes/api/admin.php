@@ -858,6 +858,9 @@ Route::middleware(['auth:sanctum', 'institution.context', $staffRoles])->group(f
     Route::get('/admin/document-requests/{id}/download', [AdminDocumentRequestController::class, 'download']);
     Route::get('/v1/admin/document-requests/{id}/preview', [AdminDocumentRequestController::class, 'preview']);
     Route::get('/v1/admin/document-requests/{id}/download', [AdminDocumentRequestController::class, 'download']);
+    Route::post('/document-requests/bulk-approve', [AdminDocumentRequestController::class, 'bulkApprove']);
+    Route::post('/admin/document-requests/bulk-approve', [AdminDocumentRequestController::class, 'bulkApprove']);
+    Route::post('/v1/admin/document-requests/bulk-approve', [AdminDocumentRequestController::class, 'bulkApprove']);
     Route::get('/professor-assignments/ordre-de-service-pdf', [PdfExportController::class, 'exportProfessorOrdreDeServicePdf']);
     Route::post('/professor-assignments/ordre-de-service-pdf', [PdfExportController::class, 'exportProfessorOrdreDeServicePdfFromBody']);
     Route::get('/admin/professor-assignments/ordre-de-service-pdf', [PdfExportController::class, 'exportProfessorOrdreDeServicePdf']);

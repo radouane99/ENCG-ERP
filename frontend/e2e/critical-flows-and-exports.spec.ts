@@ -104,6 +104,9 @@ test.describe('Critical Flows — Dashboards, AI Diagnostic, Timetable & Async E
     await seedSession(page, 'admin')
     await page.goto('/admin/students', { waitUntil: 'domcontentloaded' })
     await expect(page.getByRole('button', { name: /Export|ZIP/i }).first()).toBeVisible({ timeout: 15000 })
+    await expect(page.getByTestId('exports-drawer-button')).toBeVisible()
+    await page.getByTestId('exports-drawer-button').click()
+    await expect(page.getByTestId('exports-drawer-panel')).toBeVisible()
   })
 
   test('3. Student dashboard & Guichet render without console errors', async ({ page }) => {
