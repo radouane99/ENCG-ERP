@@ -484,7 +484,7 @@
                             <td class="ref-hdr" colspan="2">RÉFÉRENCE OFFICIELLE</td>
                         </tr>
                         <tr>
-                            <td class="ref-val" colspan="2">{{ $refNumber ?? 'ENCG/PFE/2026/N° 0842' }}</td>
+                            <td class="ref-val" colspan="2">{{ $refNumber ?? 'ENCG/PFE/'.date('Y') }}</td>
                         </tr>
                         <tr>
                             <td><strong>SESSION :</strong> Juin 2026</td>

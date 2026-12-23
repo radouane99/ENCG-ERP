@@ -34,7 +34,7 @@
             $sigH = '18px';
         }
 
-        $filiereName = $filiere->name ?? 'Tronc Commun ENCG';
+        $filiereName = $filiere->name ?? 'Non renseignée';
         $filiereCode = $filiere->code ?? 'TC';
         $acadName = $academicYear->name ?? date('Y').'/'.(date('Y')+1);
         $totalStudents = $rowCount;

@@ -65,7 +65,7 @@
                     <tr style="border-bottom: 1px solid #f1f5f9;">
                         <td style="font-weight: bold; color: #64748b;">Filière d'Origine :</td>
                         <td style="font-weight: bold; color: #1a3673;">
-                            {{ $filiereName ?? 'Tronc Commun (TC)' }}
+                            {{ $filiereName ?? 'Non renseignée' }}
                         </td>
                         <td style="font-weight: bold; color: #64748b;">Moyenne Annuelle :</td>
                         <td style="font-weight: 900; color: #2563eb;">
@@ -75,7 +75,7 @@
                     <tr>
                         <td style="font-weight: bold; color: #64748b;">Transition Accordée :</td>
                         <td colspan="3" style="font-weight: 900; color: #059669;">
-                            {{ $currentLevel ?? '1ère Année (S1/S2)' }} &nbsp;➔&nbsp; {{ $targetLevel ?? '2ème Année (S3/S4)' }}
+                            {{ $currentLevel ?? 'Non renseigné' }} &nbsp;➔&nbsp; {{ $targetLevel ?? '2ème Année (S3/S4)' }}
                         </td>
                     </tr>
                 </table>
@@ -106,13 +106,13 @@
                         @forelse($debtModules ?? [] as $debt)
                             <tr style="background-color: #ffffff;">
                                 <td style="border: 1px solid #cbd5e1; text-align: center; font-family: monospace; font-weight: 900; color: #b45309;">
-                                    {{ $debt['code'] ?? 'TC-S2-M07' }}
+                                    {{ $debt['code'] ?? '—' }}
                                 </td>
                                 <td style="border: 1px solid #cbd5e1; font-weight: bold; color: #0f172a;">
-                                    {{ $debt['name'] ?? 'Soft Skills II' }}
+                                    {{ $debt['name'] ?? 'Module' }}
                                 </td>
                                 <td style="border: 1px solid #cbd5e1; text-align: center; font-weight: bold;">
-                                    {{ $debt['semester'] ?? 'S2' }}
+                                    {{ $debt['semester'] ?? '—' }}
                                 </td>
                                 <td style="border: 1px solid #cbd5e1; text-align: center; font-weight: 900; color: #dc2626;">
                                     {{ isset($debt['grade']) ? number_format((float)$debt['grade'], 2, ',', ' ') : 'ABS' }} / 20

@@ -29,11 +29,11 @@
                 <tr>
                     <td width="33%"><strong>CNE / Massar :</strong> <span style="font-family: monospace; font-weight: bold; color: #1a3673;">{{ $cne ?? 'Non renseigné' }}</span></td>
                     <td width="33%"><strong>CNIE :</strong> <span style="font-family: monospace; font-weight: bold;">{{ $cin ?? 'Non renseigné' }}</span></td>
-                    <td width="33%"><strong>Groupe :</strong> <strong style="color: #1a3673;">{{ $groupName ?? 'TC-S1-G1' }}</strong></td>
+                    <td width="33%"><strong>Groupe :</strong> <strong style="color: #1a3673;">{{ $groupName ?? '—' }}</strong></td>
                 </tr>
                 <tr>
-                    <td style="padding-top: 5px;"><strong>Année Bac :</strong> {{ $bacYear ?? '2026' }}</td>
-                    <td style="padding-top: 5px;"><strong>Série Bac :</strong> {{ $bacSeries ?? 'Sciences Math B' }}</td>
+                    <td style="padding-top: 5px;"><strong>Année Bac :</strong> {{ $bacYear ?? date('Y') }}</td>
+                    <td style="padding-top: 5px;"><strong>Série Bac :</strong> {{ $bacSeries ?? 'Non renseignée' }}</td>
                     <td style="padding-top: 5px;"><strong>Année Univ. :</strong> <strong style="color: #16a34a;">2026-2027</strong></td>
                 </tr>
             </table>

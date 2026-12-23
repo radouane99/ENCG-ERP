@@ -189,7 +189,7 @@
 
 @php
     $oddLabel = $oddSemesterLabel ?? 'S1';
-    $evenLabel = $evenSemesterLabel ?? 'S2';
+    $evenLabel = $evenSemesterLabel ?? '—';
     $oddNum = preg_replace('/^S/i', '', (string) $oddLabel);
     $evenNum = preg_replace('/^S/i', '', (string) $evenLabel);
 @endphp

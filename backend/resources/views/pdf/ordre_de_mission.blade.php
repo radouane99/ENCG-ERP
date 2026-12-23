@@ -20,7 +20,7 @@
             <table width="100%" cellpadding="0" cellspacing="0" style="font-size: 8.5pt;">
                 <tr>
                     <td width="60%">
-                        <strong>Réf. Mission :</strong> <code style="font-family: monospace; font-weight: bold; color: #1a3673;">{{ $refCode ?? 'ODM-2026-0842' }}</code>
+                        <strong>Réf. Mission :</strong> <code style="font-family: monospace; font-weight: bold; color: #1a3673;">{{ $refCode ?? 'ODM-'.date('Y') }}</code>
                     </td>
                     <td width="40%" style="text-align: right; color: #475569;">
                         Fès, le <strong>{{ $dateIssued ?? date('d/m/Y') }}</strong>

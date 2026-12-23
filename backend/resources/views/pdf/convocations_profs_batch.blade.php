@@ -379,7 +379,7 @@
 <body>
 @foreach($professorsData as $index => $data)
 @php
-    $academicYear = $data['academic_year'] ?? '2025 — 2026';
+    $academicYear = $data['academic_year'] ?? (date('Y').' — '.(date('Y') + 1));
     $generatedAt = $data['generated_at'] ?? now()->format('d/m/Y à H:i');
 @endphp
 

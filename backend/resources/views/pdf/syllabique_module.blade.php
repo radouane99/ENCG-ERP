@@ -8,10 +8,10 @@
             FICHE DESCRIPTIVE & SYLLABIQUE DU MODULE
         </h2>
         <p style="font-size: 14px; font-weight: bold; margin-top: 5px; color: #059669;">
-            MODULE : {{ $moduleCode ?? 'GFC-S5-M02' }} — {{ $moduleName ?? 'Analyse Financière' }}
+            MODULE : {{ $moduleCode ?? '—' }} — {{ $moduleName ?? 'Module' }}
         </p>
         <p style="font-size: 11px; color: #64748b; margin-top: 3px;">
-            ENCG Fès — Semestre {{ $semester ?? 'S5' }} (Coefficient : {{ $coefficient ?? '3.00' }})
+            ENCG Fès — Semestre {{ $semester ?? '—' }} (Coefficient : {{ $coefficient ?? '—' }})
         </p>
     </div>
 
@@ -19,8 +19,8 @@
     <table width="100%" cellpadding="8" cellspacing="0" style="border-collapse: collapse; margin-bottom: 20px; font-size: 11px; background-color: #f8fafc; border: 1px solid #cbd5e1;">
         <tr>
             <td width="50%">
-                <strong>Enseignant Responsable :</strong> {{ $professorName ?? 'Prof. Abdelhak El Amrani' }}<br>
-                <strong>Filière Rattachée :</strong> {{ $filiereName ?? 'Gestion Financière et Comptable (GFC)' }}
+                <strong>Enseignant Responsable :</strong> {{ $professorName ?? 'Non renseigné' }}<br>
+                <strong>Filière Rattachée :</strong> {{ $filiereName ?? 'Non renseignée' }}
             </td>
             <td width="50%" style="text-align: right;">
                 <strong>Volume Horaire Total :</strong> {{ $creditHours ?? 45 }} Heures (CM/TD)<br>
@@ -90,8 +90,8 @@
     <table width="100%" style="margin-top: 15px;">
         <tr>
             <td width="60%" style="font-size: 9px; color: #64748b;">
-                Fiche Syllabique Officielle ENCG Fès • Valable pour l'Année Académique 2026/2027<br>
-                Empreinte Numérique : {{ md5($moduleCode ?? 'GFC-S5-M02') }}
+                Fiche Syllabique Officielle ENCG Fès • Valable pour l'Année Académique {{ $academicYear ?? (date('Y').'/'.(date('Y') + 1)) }}<br>
+                Empreinte Numérique : {{ md5($moduleCode ?? 'ENCG-MOD') }}
             </td>
             <td width="40%" style="text-align: right; font-size: 10px; font-weight: bold; color: #1a3673;">
                 L'Enseignant Responsable du Module<br><br><br>

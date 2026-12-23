@@ -124,7 +124,7 @@
     <table class="info-table">
         <tr>
             <td class="label-col">1.1 Nom de famille / Family Name(s) :</td>
-            <td class="val-col"><strong>{{ strtoupper($student->last_name ?? 'BENNANI') }}</strong></td>
+            <td class="val-col"><strong>{{ strtoupper($student->last_name ?? '—') }}</strong></td>
         </tr>
         <tr>
             <td class="label-col">1.2 Prénom / Given Name(s) :</td>
@@ -149,7 +149,7 @@
         </tr>
         <tr>
             <td class="label-col">2.2 Filière de spécialisation / Major Field of Study :</td>
-            <td class="val-col"><strong>{{ $filiereName ?? 'Gestion Financière et Comptable (GFC)' }}</strong></td>
+            <td class="val-col"><strong>{{ $filiereName ?? 'Non renseignée' }}</strong></td>
         </tr>
         <tr>
             <td class="label-col">2.3 Établissement de délivrance / Awarding Institution :</td>

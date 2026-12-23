@@ -258,7 +258,7 @@
             </p>
 
             <div class="specialite-box">
-                {{ $filiereName ?? ($student->latestPathway?->filiere ?? 'Gestion Financière et Comptable') }}
+                {{ $filiereName ?? ($student->latestPathway?->filiere ?? 'Non renseignée') }}
             </div>
 
             <p style="font-size: 10pt;">

@@ -359,7 +359,7 @@
                             <td class="ref-hdr" colspan="2">DOCUMENT OFFICIEL MESRSFC</td>
                         </tr>
                         <tr>
-                            <td class="ref-val" colspan="2">{{ $refNumber ?? 'MESRSFC/ENCG-FÈS/STAT-2026/N° 01' }}</td>
+                            <td class="ref-val" colspan="2">{{ $refNumber ?? 'MESRSFC/ENCG-FÈS/STAT-'.date('Y') }}</td>
                         </tr>
                         <tr>
                             <td><strong>DATE :</strong> {{ date('d/m/Y') }}</td>

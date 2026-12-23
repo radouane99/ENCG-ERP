@@ -52,7 +52,7 @@
             <table width="100%" cellpadding="0" cellspacing="0" style="font-size: 7.5pt;">
                 <tr>
                     <td width="60%">
-                        <strong>Réf. Ordre :</strong> <code style="font-family: monospace; font-weight: bold; color: #1a3673;">{{ $trackingCode ?? 'ODS-2026-0001' }}</code>
+                        <strong>Réf. Ordre :</strong> <code style="font-family: monospace; font-weight: bold; color: #1a3673;">{{ $trackingCode ?? 'ODS-'.date('Y') }}</code>
                     </td>
                     <td width="40%" style="text-align: right; color: #475569;">
                         Date d'émission : <strong>{{ $dateIssued ?? date('d/m/Y') }}</strong>

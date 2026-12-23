@@ -411,7 +411,7 @@
             </td>
             <td class="meta-gov-col" style="width: 32%;">
                 <span class="meta-gov-lbl">Filière d'Études</span>
-                <span class="meta-gov-val">{{ $module->filiere->name ?? 'Tronc Commun ENCG' }}</span>
+                <span class="meta-gov-val">{{ $module->filiere->name ?? 'Non renseignée' }}</span>
             </td>
             <td class="meta-gov-col" style="width: 28%;">
                 <span class="meta-gov-lbl">Semestre &amp; Périmètre</span>

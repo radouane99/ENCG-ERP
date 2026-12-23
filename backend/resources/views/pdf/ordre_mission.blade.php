@@ -186,7 +186,7 @@
             <tr>
                 <td class="label-col" style="color: #1a3673;">Objet / Motif de la Mission :</td>
                 <td class="val-col" style="font-weight: 700; color: #0f172a;">
-                    {{ $mission['motif'] ?? 'Participation à la Conférence Internationale & Encadrement Thèses' }}
+                    {{ $mission['motif'] ?? 'Mission officielle de l\'ENCG Fès' }}
                 </td>
             </tr>
             <tr>

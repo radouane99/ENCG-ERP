@@ -280,7 +280,7 @@
 <body>
 @foreach($studentsData as $index => $data)
 @php
-    $academicYear = $data['academic_year'] ?? '2025 — 2026';
+    $academicYear = $data['academic_year'] ?? (date('Y').' — '.(date('Y') + 1));
     $examCount = count($data['exams'] ?? []);
 @endphp
 
@@ -312,7 +312,7 @@
             </td>
             <td>
                 <span class="info-label">Filière</span>
-                <span class="info-value">{{ $data['filiere_name'] ?? 'Tronc Commun ENCG' }}</span>
+                <span class="info-value">{{ $data['filiere_name'] ?? 'Non renseignée' }}</span>
                 <span class="info-label">Année Universitaire</span>
                 <span class="info-value">{{ $academicYear }}</span>
             </td>

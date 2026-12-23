@@ -8,10 +8,10 @@
             PROCES-VERBAL D'ACCREDITATION ET DE VALIDATION PEDAGOGIQUE
         </h2>
         <p style="font-size: 13px; font-weight: bold; margin-top: 5px; color: #059669;">
-            MODULE : {{ $moduleCode ?? 'GFC-S5-M02' }} — {{ $moduleName ?? 'Analyse Financière' }}
+            MODULE : {{ $moduleCode ?? '—' }} — {{ $moduleName ?? 'Module' }}
         </p>
         <p style="font-size: 11px; color: #64748b; margin-top: 3px;">
-            Conseil Pédagogique de l'ENCG Fès • Année Académique 2026/2027
+            Conseil Pédagogique de l'ENCG Fès • Année Académique {{ $academicYear ?? (date('Y').'/'.(date('Y') + 1)) }}
         </p>
     </div>
 
@@ -19,9 +19,9 @@
     <table width="100%" cellpadding="8" cellspacing="0" style="border-collapse: collapse; margin-bottom: 20px; font-size: 11px; background-color: #f8fafc; border: 1px solid #cbd5e1;">
         <tr>
             <td width="50%">
-                <strong>Code d'Accréditation :</strong> ACC-{{ strtoupper($moduleCode ?? 'GFC-S5-M02') }}-2026<br>
-                <strong>Filière Rattachée :</strong> {{ $filiereName ?? 'Gestion Financière et Comptable (GFC)' }}<br>
-                <strong>Semestre :</strong> {{ $semester ?? 'S5' }}
+                <strong>Code d'Accréditation :</strong> ACC-{{ strtoupper($moduleCode ?? 'MOD') }}-{{ date('Y') }}<br>
+                <strong>Filière Rattachée :</strong> {{ $filiereName ?? 'Non renseignée' }}<br>
+                <strong>Semestre :</strong> {{ $semester ?? '—' }}
             </td>
             <td width="50%" style="text-align: right;">
                 <strong>Coefficient Officiel :</strong> {{ $coefficient ?? '3.00' }}<br>
@@ -37,7 +37,7 @@
             1. DÉCISION DE LA COMMISSION PÉDAGOGIQUE
         </h3>
         <p style="margin-top: 0; margin-bottom: 12px; text-align: justify;">
-            Le Conseil de l'École Nationale de Commerce et de Gestion de Fès, réuni en session ordinaire, certifie que le module <strong>{{ $moduleName ?? 'Analyse Financière' }}</strong> répertorié sous le code <strong>{{ $moduleCode ?? 'GFC-S5-M02' }}</strong> est formellement homologué et conforme aux normes d'accréditation du Ministère de l'Enseignement Supérieur, de la Recherche Scientifique et de l'Innovation.
+            Le Conseil de l'École Nationale de Commerce et de Gestion de Fès, réuni en session ordinaire, certifie que le module <strong>{{ $moduleName ?? '—' }}</strong> répertorié sous le code <strong>{{ $moduleCode ?? '—' }}</strong> est formellement homologué et conforme aux normes d'accréditation du Ministère de l'Enseignement Supérieur, de la Recherche Scientifique et de l'Innovation.
         </p>
 
         <h3 style="font-size: 12px; font-weight: bold; color: #1a3673; text-transform: uppercase; margin-top: 0; margin-bottom: 8px; border-bottom: 1px solid #e2e8f0; padding-bottom: 4px;">
@@ -57,13 +57,13 @@
                     <td style="border: 1px solid #cbd5e1;">ECM 1 : Cours Magistral & Diagnostic Financier</td>
                     <td style="border: 1px solid #cbd5e1; text-align: center; font-weight: bold;">60%</td>
                     <td style="border: 1px solid #cbd5e1; text-align: center;">27 Heures</td>
-                    <td style="border: 1px solid #cbd5e1;">{{ $professorName ?? 'Prof. Abdelhak El Amrani' }}</td>
+                    <td style="border: 1px solid #cbd5e1;">{{ $professorName ?? 'Non renseigné' }}</td>
                 </tr>
                 <tr>
                     <td style="border: 1px solid #cbd5e1;">ECM 2 : Travaux Dirigés & Études de Cas Pratiques</td>
                     <td style="border: 1px solid #cbd5e1; text-align: center; font-weight: bold;">40%</td>
                     <td style="border: 1px solid #cbd5e1; text-align: center;">18 Heures</td>
-                    <td style="border: 1px solid #cbd5e1;">Prof. Karim Bennani</td>
+                    <td style="border: 1px solid #cbd5e1;">{{ $tdProfessorName ?? $professorName ?? 'Non renseigné' }}</td>
                 </tr>
             </tbody>
         </table>
@@ -82,7 +82,7 @@
         <tr>
             <td width="50%" style="text-align: center;">
                 <strong>Le Chef de Département Académique</strong><br><br><br><br>
-                <strong>Prof. Abdelhak El Amrani</strong>
+                <strong>{{ $departmentHeadName ?? 'Chef de Département' }}</strong>
             </td>
             <td width="50%" style="text-align: center;">
                 <strong>Le Directeur de l'ENCG Fès</strong><br><br><br><br>
@@ -92,6 +92,6 @@
     </table>
 
     <div style="margin-top: 20px; text-align: center; font-size: 9px; color: #94a3b8;">
-        Empreinte de Vérification d'Authenticité : SHA256-{{ strtoupper(md5($moduleCode ?? 'GFC-S5-M02')) }} • Document Officiel Universitaire
+        Empreinte de Vérification d'Authenticité : SHA256-{{ strtoupper(md5($moduleCode ?? 'ENCG-MOD')) }} • Document Officiel Universitaire
     </div>
 @endsection

@@ -471,7 +471,7 @@
             <td class="title-cell">
                 <h1>EMPLOI DU TEMPS OFFICIEL DE L'ÉTUDIANT</h1>
                 <div class="sub">
-                    ARCHITECTURE PÉDAGOGIQUE ENCG FÈS — {{ $filiereName ?? 'Tronc Commun ENCG' }} • SEMESTRE {{ $semesterNumber ?? 2 }}
+                    ARCHITECTURE PÉDAGOGIQUE ENCG FÈS — {{ $filiereName ?? 'Non renseignée' }} • SEMESTRE {{ $semesterNumber ?? 2 }}
                 </div>
             </td>
         </tr>
@@ -513,7 +513,7 @@
             <td class="dossier-cell">
                 <div class="tile-label">GROUPE DE RATTACHEMENT</div>
                 <div class="tile-value">
-                    <span class="badge-pill badge-group">{{ $groupName ?? 'TC-S2-G1' }}</span>
+                    <span class="badge-pill badge-group">{{ $groupName ?? '—' }}</span>
                 </div>
             </td>
             <td class="dossier-cell">
@@ -535,10 +535,10 @@
                             <strong style="color: #1a3673; font-size: 6.2pt; text-transform: uppercase;">CALENDRIER PÉDAGOGIQUE :</strong>
                         </td>
                         <td style="width: 37%; text-align: left;">
-                            Cours Magistraux (CM en Amphi) : <strong style="color: #1d4ed8;">{{ $coursStart ?? '15 Septembre 2026' }}</strong>
+                            Cours Magistraux (CM en Amphi) : <strong style="color: #1d4ed8;">{{ $coursStart ?? 'À définir' }}</strong>
                         </td>
                         <td style="width: 37%; text-align: left;">
-                            Travaux Dirigés & Pratiques (TD/TP) : <strong style="color: #7c3aed;">{{ $tdTpStart ?? '22 Septembre 2026' }}</strong>
+                            Travaux Dirigés & Pratiques (TD/TP) : <strong style="color: #7c3aed;">{{ $tdTpStart ?? 'À définir' }}</strong>
                         </td>
                     </tr>
                 </table>

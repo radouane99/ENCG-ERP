@@ -388,7 +388,7 @@
             <td class="dossier-cell">
                 <div class="tile-label">GROUPE DE RATTACHEMENT</div>
                 <div class="tile-value">
-                    <span class="badge-pill badge-section">{{ $groupName ?? 'TC-S2-G1' }}</span>
+                    <span class="badge-pill badge-section">{{ $groupName ?? '—' }}</span>
                 </div>
             </td>
             <td class="dossier-cell">
