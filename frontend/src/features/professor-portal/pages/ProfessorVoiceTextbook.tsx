@@ -1101,7 +1101,7 @@ const { data: textbookData } = useQuery({
                 <td class="header-right">
                   <div style="display: inline-block; text-align: right;">
                     <div style="font-size: 6.2pt; font-weight: bold; color: #1a3673;">
-                      ANNÉE UNIVERSITAIRE 2025/2026
+                      ANNÉE UNIVERSITAIRE ${new Date().getMonth() >= 8 ? `${new Date().getFullYear()}/${new Date().getFullYear() + 1}` : `${new Date().getFullYear() - 1}/${new Date().getFullYear()}`}
                     </div>
                     <div style="font-size: 6.8pt; font-family: monospace; font-weight: 900; color: #059669; margin-top: 1px;">
                       ${refCode}

@@ -2149,7 +2149,7 @@ const { data: dbIncidentsData } = useQuery({
             <div className="px-3 py-1 bg-[#1a3673] text-white font-bold text-[8.5pt] rounded tracking-wider inline-block uppercase">
               PV D'EXAMEN OFFICIEL
             </div>
-            <div className="text-[8.5pt] font-mono text-slate-700">Année Académique : <strong>2025/2026</strong></div>
+            <div className="text-[8.5pt] font-mono text-slate-700">Année Académique : <strong>{new Date().getMonth() >= 8 ? `${new Date().getFullYear()}/${new Date().getFullYear() + 1}` : `${new Date().getFullYear() - 1}/${new Date().getFullYear()}`}</strong></div>
             <div className="text-[7.5pt] text-slate-400">Édité le : {new Date().toLocaleDateString('fr-FR')}</div>
           </div>
         </div>

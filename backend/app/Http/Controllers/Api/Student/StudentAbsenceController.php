@@ -138,7 +138,7 @@ class StudentAbsenceController extends Controller
         $student->loadMissing(['filiere', 'group']);
         $currentYear = AcademicYear::where('is_current', true)->first()
             ?? AcademicYear::latest('id')->first();
-        $academicYearName = $currentYear?->displayLabel() ?? '2025/2026';
+        $academicYearName = $currentYear?->displayLabel() ?? now()->format('Y').'-'.(now()->year + 1);
 
         return response()->json([
             'success' => true,

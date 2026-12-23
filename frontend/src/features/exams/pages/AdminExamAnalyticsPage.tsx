@@ -9,7 +9,17 @@ import api from '@shared/lib/api'
 import { Button } from '@shared/components/ui/Button'
 
 export default function AdminExamAnalyticsPage() {
-  const academicYear = '2025/2026'
+  const { data: currentYearData } = useQuery({
+    queryKey: ['academic-years-current-exam-analytics'],
+    queryFn: async () => {
+      const res = await api.get('/academic-years')
+      const list = Array.isArray(res.data?.data) ? res.data.data : (Array.isArray(res.data) ? res.data : [])
+      const current = list.find((y: any) => y.is_current) || list[0]
+      return current?.label || current?.name || `${new Date().getFullYear()}-${new Date().getFullYear() + 1}`
+    },
+    staleTime: 1000 * 60 * 10,
+  })
+  const academicYear = currentYearData || `${new Date().getFullYear()}-${new Date().getFullYear() + 1}`
   const semesterFilter = 'all'
 
   // Fetch Real Analytics Data or fallback stats
@@ -253,7 +263,7 @@ export default function AdminExamAnalyticsPage() {
               <div className="text-[10pt] font-bold uppercase text-[#1a3673]">Royaume du Maroc</div>
               <div className="text-[8.5pt] font-bold text-foreground">Université Sidi Mohamed Ben Abdellah — Fès</div>
               <div className="text-[9.5pt] font-bold text-[#1a3673]">ÉCOLE NATIONALE DE COMMERCE ET DE GESTION</div>
-              <div className="text-[8pt] font-bold text-muted-foreground uppercase">Direction & Présidence — Année Académique 2025/2026</div>
+              <div className="text-[8pt] font-bold text-muted-foreground uppercase">Direction & Présidence — Année Académique {academicYear}</div>
             </div>
           </div>
           <div className="text-right space-y-1">

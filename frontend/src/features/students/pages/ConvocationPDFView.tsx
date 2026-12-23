@@ -70,7 +70,7 @@ export default function ConvocationPDFView() {
               CONVOCATION AUX EXAMENS
             </h2>
             <div className="text-sm font-bold text-[#001A4B] mt-2">
-              Année Académique : 2025/2026 â€” Session : Normale Automne
+              Année Académique : {new Date().getMonth() >= 8 ? `${new Date().getFullYear()}/${new Date().getFullYear() + 1}` : `${new Date().getFullYear() - 1}/${new Date().getFullYear()}`} — Session d'Examens
             </div>
           </div>
 

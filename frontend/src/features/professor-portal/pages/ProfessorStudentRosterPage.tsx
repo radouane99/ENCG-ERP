@@ -815,7 +815,7 @@ const [showRattrapageModal, setShowRattrapageModal] = useState(false);
             group_code: g.name,
             filiere_name: g.filiere_name || 'Filière',
             semester: `S${g.semester || 1}`,
-            academic_year: '2025/2026',
+            academic_year: g.academic_year || (new Date().getMonth() >= 8 ? `${new Date().getFullYear()}-${new Date().getFullYear() + 1}` : `${new Date().getFullYear() - 1}-${new Date().getFullYear()}`),
             sub_groups: g.sub_groups || [],
           });
         });

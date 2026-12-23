@@ -63,7 +63,7 @@ class StudentChatbotController extends Controller
             $stats = [
                 'total_students' => Student::count(),
                 'total_professors' => User::where('role', 'professor')->count(),
-                'active_year' => AcademicYear::where('is_current', true)->value('label') ?? '2025-2026',
+                'active_year' => AcademicYear::where('is_current', true)->first()?->displayLabel() ?? now()->format('Y').'-'.(now()->year + 1),
                 'open_document_requests' => DocumentRequest::where('status', 'pending')->count(),
                 'evaluation_status' => EvaluationCampaign::where('status', 'OPEN')->exists() ? 'OUVERTE' : 'FERMÉE',
             ];

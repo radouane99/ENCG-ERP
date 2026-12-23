@@ -54,7 +54,7 @@ export default function VacataireContractPage() {
       <div className="bg-card border rounded-2xl shadow-sm p-8">
          <div className="text-center mb-8">
             <h2 className="text-xl font-bold uppercase underline mb-2">CONTRAT DE VACATION</h2>
-            <p className="text-sm font-medium">Année Universitaire 2025/2026</p>
+            <p className="text-sm font-medium">Année Universitaire {contract?.academic_year || (new Date().getMonth() >= 8 ? `${new Date().getFullYear()}/${new Date().getFullYear() + 1}` : `${new Date().getFullYear() - 1}/${new Date().getFullYear()}`)}</p>
          </div>
          
           <div className="space-y-6 text-sm leading-relaxed">

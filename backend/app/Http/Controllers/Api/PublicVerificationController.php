@@ -3,11 +3,13 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\AcademicYear;
 use App\Models\Club;
 use App\Models\DocumentRequest;
 use App\Models\Exam;
 use App\Models\GeneratedDocument;
 use App\Models\Group;
+use App\Models\Institution;
 use App\Models\Module;
 use App\Models\ModulePvSignature;
 use App\Models\PdfDocumentRecord;
@@ -16,6 +18,7 @@ use App\Models\ProfessorDocumentRequest;
 use App\Models\Room;
 use App\Models\Student;
 use App\Models\StudentCard;
+use Carbon\Carbon;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -37,7 +40,7 @@ class PublicVerificationController extends Controller
      */
     private function verifyStaffProCard(Request $request, string $cardNumber): JsonResponse
     {
-        $institution = \App\Models\Institution::first();
+        $institution = Institution::first();
         $registry = is_array($institution?->settings['staff_cards_registry'] ?? null)
             ? $institution->settings['staff_cards_registry']
             : [];
@@ -63,7 +66,7 @@ class PublicVerificationController extends Controller
         $status = (string) ($entry['status'] ?? 'active');
         if ($status === 'active' && ! empty($entry['valid_until'])) {
             try {
-                $exp = \Carbon\Carbon::createFromFormat('d/m/Y', (string) $entry['valid_until'])->endOfDay();
+                $exp = Carbon::createFromFormat('d/m/Y', (string) $entry['valid_until'])->endOfDay();
                 if ($exp->isPast()) {
                     $status = 'expired';
                 }
@@ -640,7 +643,7 @@ class PublicVerificationController extends Controller
                     'beneficiary' => $stUser ? strtoupper($stUser->last_name).' '.$stUser->first_name : 'Étudiant',
                     'role' => 'Étudiant ENCG Fès',
                     'filiere' => $filiereName,
-                    'academic_year' => '2025/2026',
+                    'academic_year' => AcademicYear::where('is_current', true)->first()?->displayLabel() ?? now()->format('Y').'-'.(now()->year + 1),
                     'cne' => $genDoc->student->cne ?? $genDoc->student->student_number,
                     'issued_at' => $genDoc->created_at?->format('d/m/Y H:i') ?? now()->format('d/m/Y H:i'),
                     'signer' => 'Direction & Scolarité ENCG Fès',
@@ -684,7 +687,7 @@ class PublicVerificationController extends Controller
                     'beneficiary' => $stUser ? strtoupper($stUser->last_name).' '.$stUser->first_name : 'Étudiant ENCG',
                     'role' => 'Étudiant ENCG Fès',
                     'filiere' => $filiereName,
-                    'academic_year' => '2025/2026',
+                    'academic_year' => AcademicYear::where('is_current', true)->first()?->displayLabel() ?? now()->format('Y').'-'.(now()->year + 1),
                     'cne' => $docReq->student->cne ?? $docReq->student->student_number,
                     'issued_at' => $docReq->processed_at?->format('d/m/Y H:i') ?? $docReq->created_at?->format('d/m/Y H:i') ?? now()->format('d/m/Y H:i'),
                     'signer' => 'Direction & Scolarité ENCG Fès',

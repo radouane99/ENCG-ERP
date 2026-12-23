@@ -436,7 +436,7 @@ class PdfExportController extends Controller
 
         $currentYear = AcademicYear::where('is_current', true)->first()
             ?? AcademicYear::orderByDesc('start_year')->first();
-        $academicYearLabel = str_replace('/', ' — ', $currentYear?->displayLabel() ?? $currentYear?->label ?? '2025/2026');
+        $academicYearLabel = str_replace('/', ' — ', $currentYear?->displayLabel() ?? (now()->format('Y').'-'.(now()->year + 1)));
 
         $studentsData = [];
         foreach ($seatings->groupBy('student_id') as $studentId => $studentSeatings) {
@@ -1747,7 +1747,7 @@ class PdfExportController extends Controller
 
         $pdf = $this->getPdfInstance('pdf.releve_notes', [
             'student' => $student,
-            'year' => $year ?? '2025/2026',
+            'year' => $year ?? (AcademicYear::where('is_current', true)->first()?->displayLabel() ?? now()->format('Y').'-'.(now()->year + 1)),
             'modules' => $modules,
             'avgGrade' => $grades->avg('value') ?? 0,
             'verifyUrl' => url('/verify/document/'.($student->student_number ?? '000')),

@@ -173,7 +173,7 @@ class AcademicYearController extends Controller
             $seals = Deliberation::where('academic_year_id', $y->id)->where('institution_id', $y->institution_id)
                 ->where('is_sealed', true)->whereNotNull('seal_hash')->pluck('seal_hash');
 
-            $label = $y->label ?? $y->name ?? '2024-2025';
+            $label = $y->displayLabel();
 
             return [
                 'id' => 'ARC-'.$label,
@@ -196,7 +196,7 @@ class AcademicYearController extends Controller
             'success' => true,
             'data' => [
                 'totalArchives' => $archives->count(),
-                'activeYear' => $years->firstWhere('is_current', true)?->label ?? $years->firstWhere('is_current', true)?->name ?? '2025-2026',
+                'activeYear' => $years->firstWhere('is_current', true)?->displayLabel() ?? now()->format('Y').'-'.(now()->year + 1),
                 'archives' => $archives,
             ],
         ]);

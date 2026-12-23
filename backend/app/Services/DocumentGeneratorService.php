@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\AcademicYear;
 use App\Models\ExamSession;
 use App\Models\GeneratedDocument;
 use App\Models\Student;
@@ -112,7 +113,7 @@ class DocumentGeneratorService
             'student' => $student,
             'modules' => $formattedModules,
             'avgGrade' => $avgGrade,
-            'year' => config('app.academic_year', '2025/2026'),
+            'year' => AcademicYear::where('is_current', true)->first()?->displayLabel() ?? config('app.academic_year', now()->format('Y').'-'.(now()->year + 1)),
             'date' => now()->format('d/m/Y'),
             'qrBase64' => $qrBase64,
             'logoBase64' => $this->getLogoBase64(),

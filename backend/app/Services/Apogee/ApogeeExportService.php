@@ -24,7 +24,7 @@ class ApogeeExportService
             ? AcademicYear::find($academicYearId)
             : AcademicYear::where('is_current', true)->first();
 
-        $yearLabel = $year ? ($year->label ?? $year->name ?? '2025/2026') : '2025/2026';
+        $yearLabel = $year ? $year->displayLabel() : now()->format('Y').'-'.(now()->year + 1);
 
         $gradesQuery = Grade::with(['student.user', 'assessment.module.filiere']);
 

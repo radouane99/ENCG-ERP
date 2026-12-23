@@ -973,13 +973,14 @@ class GradeController extends Controller
                     ->first();
 
                 $isHistorical = false;
-                $validationYear = $academicYear?->name ?? '2026/2027';
+                $validationYear = $academicYear?->displayLabel() ?? now()->format('Y').'-'.(now()->year + 1);
 
                 if ($histVal && floatval($histVal->final_grade) >= LmdRules::VALIDATION_THRESHOLD) {
                     $finalModNote = floatval($histVal->final_grade);
                     $modDecision = 'V';
                     $isHistorical = true;
-                    $validationYear = '2025/2026';
+                    $validationYear = $histVal->academicYear?->displayLabel()
+                        ?? ($histVal->created_at ? $histVal->created_at->format('Y').'-'.($histVal->created_at->year + 1) : $validationYear);
                 }
 
                 $moduleGrades[$mod->id] = [

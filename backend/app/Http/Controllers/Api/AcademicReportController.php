@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\AcademicYear;
 use App\Models\Student;
 use App\Models\StudentModuleRetake;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -20,7 +21,7 @@ class AcademicReportController extends Controller
 
         $data = [
             'institution' => 'École Nationale de Commerce et de Gestion - Fès',
-            'academic_year' => '2024-2025',
+            'academic_year' => AcademicYear::where('is_current', true)->first()?->displayLabel() ?? now()->format('Y').'-'.(now()->year + 1),
             'semester' => "Semestre {$semester}",
             'session' => $session === 'normale' ? 'Session Normale' : 'Session de Rattrapage',
             'date' => now()->format('d/m/Y'),

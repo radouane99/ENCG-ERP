@@ -502,7 +502,7 @@ class StudentPortalController extends Controller
         $disciplineCleared = $student->status !== 'suspended' && $student->status !== 'expelled';
 
         $isFullyCleared = $libraryCleared && $scolariteCleared && $internshipCleared && $disciplineCleared;
-        $yearLabel = AcademicYear::where('is_current', true)->value('label') ?? '2025/2026';
+        $yearLabel = AcademicYear::where('is_current', true)->first()?->displayLabel() ?? now()->format('Y').'-'.(now()->year + 1);
         $apogee = $student->student_number ?: (string) $student->id;
         $sealHash = strtoupper(substr(hash('sha256', "QUITUS-ENCG-{$student->id}-{$apogee}-{$yearLabel}"), 0, 12));
         $referenceCode = "QUITUS-ENCG-{$apogee}-{$sealHash}";
