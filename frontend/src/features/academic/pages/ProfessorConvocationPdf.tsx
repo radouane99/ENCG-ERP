@@ -48,7 +48,7 @@ export default function ProfessorConvocationPdf() {
                 CONVOCATION DE SURVEILLANCE D'EXAMENS
               </h1>
               <h2 className="text-sm text-white/50 font-medium">
-                Année Académique : 2025/2026 â€” Session : Normale Automne
+                Année Académique : {new Date().getMonth() >= 8 ? `${new Date().getFullYear()}/${new Date().getFullYear() + 1}` : `${new Date().getFullYear() - 1}/${new Date().getFullYear()}`} — Session d'Examens
               </h2>
             </div>
 
@@ -56,7 +56,7 @@ export default function ProfessorConvocationPdf() {
             <div className="border-t border-b border-[#e5e5e5] py-4 mb-8 grid grid-cols-2 gap-8">
               <div>
                 <div className="text-[10px] font-bold text-white/50 uppercase mb-1">Nom & Prénom</div>
-                <div className="text-lg font-black text-white uppercase">PROF. HICHAM ALAOUI</div>
+                <div className="text-lg font-black text-white uppercase">Enseignant Surveillant</div>
                 
                 <div className="text-[10px] font-bold text-white/50 uppercase mb-1 mt-4">Adresse Email</div>
                 <div className="text-sm font-bold text-white/90">hicham.alaoui@usmba.ac.ma</div>
@@ -170,7 +170,7 @@ export default function ProfessorConvocationPdf() {
 
             {/* Bottom Contact Footer */}
             <div className="border-t border-[#c5a861] mt-8 pt-4 text-center text-[9px] text-white/70">
-              <span className="font-bold text-white">ENCG Fès</span> â€” Route Principale d'Imouzzer, Fès 30000, Maroc | Tél : +212 5 35 60 06 43 | Web : encgf-usmba.ac.ma
+              <span className="font-bold text-white">ENCG Fès</span> — Route Principale d'Imouzzer, Fès 30000, Maroc | Tél : +212 5 35 60 06 43 | Web : encgf-usmba.ac.ma
             </div>
 
           </div>

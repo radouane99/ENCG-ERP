@@ -33,7 +33,7 @@ export default function ExamLivePresence() {
           </div>
           <div>
             <h1 className="text-pink-600 italic erp-page-title">Dashboard Live Présences</h1>
-            <p className="text-white/50 text-xs">Suivi en temps réel : Avancé - Génie Informatique â€” Groupe 2</p>
+            <p className="text-muted-foreground text-xs">Suivi en temps réel : {stats?.exam_title || `Épreuve #${examId || '—'}`}</p>
           </div>
         </div>
 
@@ -53,7 +53,7 @@ export default function ExamLivePresence() {
             <span className="w-3 h-3 rounded-full bg-teal-500 animate-pulse"></span>
             Actualisation en temps réel (toutes les 5s)
           </div>
-          <div className="text-xs text-white/50">Dernière mise Ã  jour: {new Date().toLocaleTimeString()}</div>
+          <div className="text-xs text-muted-foreground">Dernière mise à jour : {new Date().toLocaleTimeString('fr-FR')}</div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">

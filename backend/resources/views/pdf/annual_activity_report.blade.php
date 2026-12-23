@@ -266,21 +266,19 @@
             </tr>
         </thead>
         <tbody>
-            <tr>
-                <td><strong>Mehdi Tazi</strong></td>
-                <td>Gouvernance d'entreprise et IFRS : Étude empirique sur le secteur bancaire marocain</td>
-                <td style="text-align: center;">Doctorat (CEDOC 3e Année)</td>
-            </tr>
-            <tr>
-                <td><strong>Salma Bennani &amp; Karim Fassi</strong></td>
-                <td>Audit de la transition digitale de la trésorerie chez OCP Distribution</td>
-                <td style="text-align: center;">PFE Grande École (5e Année)</td>
-            </tr>
-            <tr>
-                <td><strong>Imane Chraibi</strong></td>
-                <td>Résilience de la supply chain et performance financière des PME exportatrices</td>
-                <td style="text-align: center;">Master CCA (PFE M2)</td>
-            </tr>
+            @forelse($supervisions ?? [] as $sup)
+                <tr>
+                    <td><strong>{{ $sup['student'] ?? '—' }}</strong></td>
+                    <td>{{ $sup['title'] ?? '—' }}</td>
+                    <td style="text-align: center;">{{ $sup['level'] ?? '—' }}</td>
+                </tr>
+            @empty
+                <tr>
+                    <td colspan="3" style="text-align: center; color: #64748b; font-style: italic;">
+                        Aucun encadrement PFE ou thèse déclaré pour cette année universitaire.
+                    </td>
+                </tr>
+            @endforelse
         </tbody>
     </table>
 
@@ -295,16 +293,19 @@
             </tr>
         </thead>
         <tbody>
-            <tr>
-                <td>Corporate Governance and Financial Performance: Empirical Evidence from Moroccan Listed Firms</td>
-                <td>Journal of Applied Accounting &amp; Finance ({{ date('Y') }})</td>
-                <td style="text-align: center; font-weight: bold;">Scopus Q2</td>
-            </tr>
-            <tr>
-                <td>Digital Supply Chain Maturity in Emerging Markets: A Case Study of Tanger Med</td>
-                <td>International Journal of Logistics Management</td>
-                <td style="text-align: center; font-weight: bold;">WoS / Scopus Q1</td>
-            </tr>
+            @forelse($publications ?? [] as $pub)
+                <tr>
+                    <td>{{ $pub['title'] ?? '—' }}</td>
+                    <td>{{ $pub['journal'] ?? '—' }}</td>
+                    <td style="text-align: center; font-weight: bold;">{{ $pub['indexation'] ?? '—' }}</td>
+                </tr>
+            @empty
+                <tr>
+                    <td colspan="3" style="text-align: center; color: #64748b; font-style: italic;">
+                        Aucune publication scientifique enregistrée sur la période.
+                    </td>
+                </tr>
+            @endforelse
         </tbody>
     </table>
 

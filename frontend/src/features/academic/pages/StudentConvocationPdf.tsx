@@ -55,7 +55,7 @@ export default function StudentConvocationPdf() {
                 CONVOCATION AUX EXAMENS
               </h1>
               <h2 className="text-sm text-white/50 font-medium">
-                Année Académique : 2025/2026 â€” Session : Normale Automne
+                Année Académique : {new Date().getMonth() >= 8 ? `${new Date().getFullYear()}/${new Date().getFullYear() + 1}` : `${new Date().getFullYear() - 1}/${new Date().getFullYear()}`} — Session d'Examens
               </h2>
             </div>
 
@@ -63,10 +63,10 @@ export default function StudentConvocationPdf() {
             <div className="border-t border-b border-[#e5e5e5] py-4 mb-8 grid grid-cols-2 gap-8">
               <div>
                 <div className="text-[10px] font-bold text-white/50 uppercase mb-1">Code d'inscription (CNE)</div>
-                <div className="text-lg font-black text-white uppercase">S20260001</div>
+                <div className="text-lg font-black text-white uppercase">—</div>
                 
                 <div className="text-[10px] font-bold text-white/50 uppercase mb-1 mt-4">Nom & Prénom</div>
-                <div className="text-sm font-black text-white uppercase">ANISS EL ALAOUI</div>
+                <div className="text-sm font-black text-white uppercase">Étudiant ENCG Fès</div>
               </div>
               <div>
                 <div className="text-[10px] font-bold text-white/50 uppercase mb-1">NÂ° de C.I.N</div>
@@ -147,7 +147,7 @@ export default function StudentConvocationPdf() {
 
             {/* Instructions Box */}
             <div className="border-l-4 border-[#e91e63] pl-4 mb-8 text-[10px] text-white/80 space-y-2 relative bg-white/80 p-2">
-              <h3 className="font-bold text-[#e91e63] text-xs mb-2 uppercase tracking-wide">Règlement des examens â€” Extraits</h3>
+              <h3 className="font-bold text-[#e91e63] text-xs mb-2 uppercase tracking-wide">Règlement des examens — Extraits</h3>
               <ul className="list-disc list-inside space-y-1.5">
                 <li>L'usage des téléphones portables et de tout appareil connecté est strictement interdit et assimilé Ã  une tentative de fraude.</li>
                 <li>Chaque étudiant doit se munir de sa propre carte d'étudiant ou de sa CIN. Aucun prêt de matériel n'est autorisé.</li>
@@ -187,7 +187,7 @@ export default function StudentConvocationPdf() {
 
             {/* Bottom Contact Footer */}
             <div className="border-t border-[#c5a861] mt-8 pt-4 text-center text-[9px] text-white/70 relative bg-white/80 p-1">
-              <span className="font-bold text-white">ENCG Fès</span> â€” Route Principale d'Imouzzer, Fès 30000, Maroc | Tél : +212 5 35 60 06 43 | Web : encgf-usmba.ac.ma
+              <span className="font-bold text-white">ENCG Fès</span> — Route Principale d'Imouzzer, Fès 30000, Maroc | Tél : +212 5 35 60 06 43 | Web : encgf-usmba.ac.ma
             </div>
 
           </div>
