@@ -370,29 +370,21 @@ class AdminDocumentRequestController extends Controller
 
         $this->authorize('view', $documentRequest);
 
-        // Serve cached PDF immediately when up-to-date (instant <25ms download); regenerate on ?refresh=1 or stale/missing file
-        $generatedDocument = $documentRequest->generatedDocument;
-        $hasFreshCachedPdf = ! request()->boolean('refresh')
-            && $generatedDocument
-            && $generatedDocument->file_path
-            && Storage::disk('private')->exists($generatedDocument->file_path)
-            && $generatedDocument->updated_at
-            && $generatedDocument->updated_at->gte($documentRequest->updated_at);
+        try {
+            $generatedDocument = $this->documentRequestService->getOrGenerateDocumentPdf(
+                $documentRequest,
+                request()->boolean('refresh')
+            );
+        } catch (\Throwable $e) {
+            Log::error('Document download regeneration failed', [
+                'document_request_id' => $documentRequest->id,
+                'error' => $e->getMessage(),
+            ]);
 
-        if (! $hasFreshCachedPdf) {
-            try {
-                $generatedDocument = $this->documentRequestService->generateDocumentPdf($documentRequest);
-            } catch (\Throwable $e) {
-                Log::error('Document download regeneration failed', [
-                    'document_request_id' => $documentRequest->id,
-                    'error' => $e->getMessage(),
-                ]);
-
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Impossible de générer le document : '.$e->getMessage(),
-                ], 500);
-            }
+            return response()->json([
+                'success' => false,
+                'message' => 'Impossible de générer le document : '.$e->getMessage(),
+            ], 500);
         }
 
         if ($generatedDocument && Storage::disk('private')->exists($generatedDocument->file_path)) {
@@ -428,28 +420,22 @@ class AdminDocumentRequestController extends Controller
         }
 
         $this->authorize('view', $documentRequest);
-        $generatedDocument = $documentRequest->generatedDocument;
-        $hasFreshCachedPdf = ! request()->boolean('refresh')
-            && $generatedDocument
-            && $generatedDocument->file_path
-            && Storage::disk('private')->exists($generatedDocument->file_path)
-            && $generatedDocument->updated_at
-            && $generatedDocument->updated_at->gte($documentRequest->updated_at);
 
-        if (! $hasFreshCachedPdf) {
-            try {
-                $generatedDocument = $this->documentRequestService->generateDocumentPdf($documentRequest);
-            } catch (\Throwable $e) {
-                Log::error('Relevé/document preview generation failed', [
-                    'document_request_id' => $documentRequest->id,
-                    'error' => $e->getMessage(),
-                ]);
+        try {
+            $generatedDocument = $this->documentRequestService->getOrGenerateDocumentPdf(
+                $documentRequest,
+                request()->boolean('refresh')
+            );
+        } catch (\Throwable $e) {
+            Log::error('Relevé/document preview generation failed', [
+                'document_request_id' => $documentRequest->id,
+                'error' => $e->getMessage(),
+            ]);
 
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Impossible de régénérer le document : '.$e->getMessage(),
-                ], 500);
-            }
+            return response()->json([
+                'success' => false,
+                'message' => 'Impossible de régénérer le document : '.$e->getMessage(),
+            ], 500);
         }
 
         if ($generatedDocument && Storage::disk('private')->exists($generatedDocument->file_path)) {

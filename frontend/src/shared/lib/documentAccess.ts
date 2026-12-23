@@ -108,6 +108,37 @@ function createPendingPdfWindow(): Window | null {
   }
 }
 
+/**
+ * Short-lived in-memory cache of fetched PDF blobs (per session).
+ * Avoids re-downloading the same document when the user clicks Preview then Download.
+ */
+const PDF_BLOB_CACHE_TTL_MS = 60_000
+const PDF_BLOB_CACHE_MAX = 12
+const pdfBlobCache = new Map<string, { blob: Blob; filename: string; at: number }>()
+
+function getCachedPdfBlob(key: string): { blob: Blob; filename: string } | null {
+  const entry = pdfBlobCache.get(key)
+  if (!entry) return null
+  if (Date.now() - entry.at > PDF_BLOB_CACHE_TTL_MS) {
+    pdfBlobCache.delete(key)
+    return null
+  }
+  return entry
+}
+
+function setCachedPdfBlob(key: string, blob: Blob, filename: string): void {
+  if (pdfBlobCache.size >= PDF_BLOB_CACHE_MAX) {
+    const oldestKey = pdfBlobCache.keys().next().value
+    if (oldestKey !== undefined) pdfBlobCache.delete(oldestKey)
+  }
+  pdfBlobCache.set(key, { blob, filename, at: Date.now() })
+}
+
+/** Clear cached PDF blobs (e.g. after a document is regenerated or status changes). */
+export function clearPdfBlobCache(): void {
+  pdfBlobCache.clear()
+}
+
 /** Safely present or download a generated PDF blob */
 function presentPdfBlob(blobData: any, targetWindow: Window | null, fallbackFilename = 'document_officiel_encg.pdf'): void {
   const blob = blobData instanceof Blob ? blobData : new Blob([blobData], { type: 'application/pdf' })
@@ -223,6 +254,13 @@ export function openAuthenticatedUrl(url: string): void {
       return
     }
 
+    const cacheable = !/[?&]refresh=/.test(url)
+    const cached = cacheable ? getCachedPdfBlob(normalizedPath) : null
+    if (cached) {
+      presentPdfBlob(cached.blob, window.open('', '_blank'), cached.filename)
+      return
+    }
+
     const targetWindow = createPendingPdfWindow()
     void api
       .get(normalizedPath, {
@@ -231,6 +269,10 @@ export function openAuthenticatedUrl(url: string): void {
       })
       .then((response) => {
         const filename = extractFilenameFromHeaders(response.headers, url)
+        const mime = String(response.headers?.['content-type'] || '')
+        if (cacheable && response.data instanceof Blob && mime.includes('pdf')) {
+          setCachedPdfBlob(normalizedPath, response.data, filename)
+        }
         presentPdfBlob(response.data, targetWindow, filename)
       })
       .catch(async (err: any) => {

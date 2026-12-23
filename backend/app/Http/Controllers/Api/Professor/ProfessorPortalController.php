@@ -28,6 +28,7 @@ use App\Services\Academic\AcademicContext;
 use App\Services\Academic\ClassroomRosterService;
 use App\Services\Academic\TimetableCampaignService;
 use App\Services\Documents\OfficialPdfFactory;
+use App\Services\Documents\PdfDiskCacheService;
 use App\Services\HR\VacationPaymentTrackerService;
 use App\Services\Security\ClassroomAccessService;
 use App\Services\Security\CryptoLedgerService;
@@ -264,6 +265,7 @@ class ProfessorPortalController extends Controller
                 if (! in_array($groupName, $deduplicatedSlots[$slotKey]['groups'], true)) {
                     $deduplicatedSlots[$slotKey]['groups'][] = $groupName;
                 }
+
                 continue;
             }
 
@@ -1172,12 +1174,13 @@ class ProfessorPortalController extends Controller
         }
 
         $user = $doc->user;
-        $prof = $user?->professor;
-        $profLastName = $user ? strtoupper($user->last_name ?? '') : 'EL AMRANI';
-        $profFirstName = $user ? ucfirst($user->first_name ?? '') : 'Abdelhak';
-        $deptName = $prof?->department?->name ?? 'Sciences de Gestion';
+        abort_unless($user, 422, 'Profil enseignant introuvable.');
+        $prof = $user->professor;
+        $profLastName = strtoupper($user->last_name ?? '');
+        $profFirstName = ucfirst($user->first_name ?? '');
+        $deptName = $prof?->department?->name ?? 'Non renseigné';
 
-        $isVacataire = ($prof?->contract_type === 'vacataire') || ($prof?->type === 'vacataire') || $user?->hasRole('vacataire');
+        $isVacataire = ($prof?->contract_type === 'vacataire') || ($prof?->type === 'vacataire') || $user->hasRole('vacataire');
 
         // Security check: if vacataire attempts to download statutory permanent documents, block it!
         if ($isVacataire && in_array($doc->document_type, ['attestation_travail', 'attestation_salaire', 'autorisation_absence', 'attestation_service_fait'], true)) {
@@ -1189,243 +1192,267 @@ class ProfessorPortalController extends Controller
             abort(403, 'Document réservé aux enseignants vacataires. Veuillez télécharger une Attestation de Travail ou de Service Fait.');
         }
 
-        $trackingCode = $doc?->tracking_code ?? ('DOC-PROF-'.date('Y').'-'.str_pad($id, 4, '0', STR_PAD_LEFT));
-        $verifyUrl = config('app.frontend_url', 'http://localhost:5173')."/verify/{$trackingCode}";
+        $trackingCode = $doc->tracking_code ?? ('DOC-PROF-'.date('Y').'-'.str_pad((string) $id, 4, '0', STR_PAD_LEFT));
+        $isDownload = in_array($doc->document_type, ['bordereau_decompte_vacation', 'attestation_service_fait'], true);
+        $filename = match ($doc->document_type) {
+            'attestation_vacation' => "Attestation_Vacation_{$trackingCode}.pdf",
+            'bordereau_decompte_vacation' => "Bordereau_Vacation_{$trackingCode}.pdf",
+            'attestation_igr_vacation' => "Attestation_IGR_Vacation_{$trackingCode}.pdf",
+            'attestation_service_fait' => "Attestation_Service_Fait_{$trackingCode}.pdf",
+            'attestation_travail' => "Attestation_Travail_{$trackingCode}.pdf",
+            default => "Ordre_De_Mission_{$trackingCode}.pdf",
+        };
 
-        // Real Vector SVG QR Code (compatible with DomPDF and fully offline without external API)
-        $qrBase64 = '';
-        if (class_exists(QrCode::class)) {
-            try {
-                $qrSvg = QrCode::format('svg')->size(100)->margin(0)->generate($verifyUrl);
-                $qrBase64 = 'data:image/svg+xml;base64,'.base64_encode($qrSvg);
-            } catch (\Throwable $e) {
-                Log::warning('QR Code Error: '.$e->getMessage());
+        $pdfCache = app(PdfDiskCacheService::class);
+        $cacheSeed = implode('|', [
+            $doc->id,
+            $doc->document_type,
+            $doc->status,
+            (string) $doc->updated_at,
+            (string) $doc->signed_at,
+            $trackingCode,
+            // Workload-based documents (hours, payments) are refreshed at least daily
+            now()->toDateString(),
+        ]);
+
+        $cached = $pdfCache->remember('prof_doc', $cacheSeed, function () use (
+            $request,
+            $doc,
+            $user,
+            $prof,
+            $profLastName,
+            $profFirstName,
+            $deptName,
+            $trackingCode
+        ): string {
+            $verifyUrl = config('app.frontend_url', 'http://localhost:5173')."/verify/{$trackingCode}";
+
+            // Real Vector SVG QR Code (compatible with DomPDF and fully offline without external API)
+            $qrBase64 = '';
+            if (class_exists(QrCode::class)) {
+                try {
+                    $qrSvg = QrCode::format('svg')->size(100)->margin(0)->generate($verifyUrl);
+                    $qrBase64 = 'data:image/svg+xml;base64,'.base64_encode($qrSvg);
+                } catch (\Throwable $e) {
+                    Log::warning('QR Code Error: '.$e->getMessage());
+                }
             }
-        }
 
-        $logoPath = public_path('logo-encg.png');
-        if (! file_exists($logoPath)) {
-            $logoPath = public_path('images/encg_logo.png');
-        }
-        $logoBase64 = file_exists($logoPath) ? 'data:image/png;base64,'.base64_encode(file_get_contents($logoPath)) : '';
+            $logoPath = public_path('logo-encg.png');
+            if (! file_exists($logoPath)) {
+                $logoPath = public_path('images/encg_logo.png');
+            }
+            $logoBase64 = file_exists($logoPath) ? 'data:image/png;base64,'.base64_encode(file_get_contents($logoPath)) : '';
 
-        $startDate = $doc?->start_date;
-        $endDate = $doc?->end_date;
+            $startDate = $doc->start_date;
+            $endDate = $doc->end_date;
 
-        // Auto-fix inverted dates if start > end
-        if ($startDate && $endDate && $startDate->gt($endDate)) {
-            $temp = $startDate;
-            $startDate = $endDate;
-            $endDate = $temp;
-        }
+            // Auto-fix inverted dates if start > end
+            if ($startDate && $endDate && $startDate->gt($endDate)) {
+                $temp = $startDate;
+                $startDate = $endDate;
+                $endDate = $temp;
+            }
 
-        $startDateStr = $startDate ? $startDate->format('d/m/Y') : now()->format('d/m/Y');
-        $endDateStr = $endDate ? $endDate->format('d/m/Y') : ($startDate ? $startDate->copy()->addDays(3)->format('d/m/Y') : now()->addDays(3)->format('d/m/Y'));
+            $startDateStr = $startDate ? $startDate->format('d/m/Y') : now()->format('d/m/Y');
+            $endDateStr = $endDate ? $endDate->format('d/m/Y') : ($startDate ? $startDate->copy()->addDays(3)->format('d/m/Y') : now()->addDays(3)->format('d/m/Y'));
 
-        // 1. Attestation d'Heures de Vacation (Dédiée Enseignant Vacataire)
-        if ($doc?->document_type === 'attestation_vacation') {
-            $contracts = VacationContract::with(['module', 'group'])
-                ->where(function ($q) use ($prof, $user) {
-                    if ($prof?->id) {
-                        $q->where('professor_id', $prof->id);
-                    }
-                    if ($user?->id) {
-                        $q->orWhere('user_id', $user->id);
-                    }
-                })
-                ->get();
-
-            // If no explicit contracts, synthesize from real schedules
-            if ($contracts->isEmpty() && ($prof?->id || $user?->id)) {
-                $scheds = Schedule::with(['module', 'group'])
+            // 1. Attestation d'Heures de Vacation (Dédiée Enseignant Vacataire)
+            if ($doc->document_type === 'attestation_vacation') {
+                $contracts = VacationContract::with(['module', 'group'])
                     ->where(function ($q) use ($prof, $user) {
                         if ($prof?->id) {
                             $q->where('professor_id', $prof->id);
-                        } elseif ($user?->id) {
-                            $q->where('professor_id', $user->id)->where('professor_type', User::class);
+                        }
+                        if ($user->id) {
+                            $q->orWhere('user_id', $user->id);
                         }
                     })
-                    ->get()
-                    ->groupBy('module_id');
+                    ->get();
 
-                $contracts = $scheds->map(function ($group) {
-                    $first = $group->first();
-                    $hours = $group->count() * 2 * 14; // 14 teaching weeks
+                if ($contracts->isEmpty() && ($prof?->id || $user->id)) {
+                    $scheds = Schedule::with(['module', 'group'])
+                        ->where(function ($q) use ($prof, $user) {
+                            if ($prof?->id) {
+                                $q->where('professor_id', $prof->id);
+                            } elseif ($user->id) {
+                                $q->where('professor_id', $user->id)->where('professor_type', User::class);
+                            }
+                        })
+                        ->get()
+                        ->groupBy('module_id');
 
-                    return (object) [
-                        'module' => $first->module,
-                        'group' => $first->group,
-                        'agreed_hours' => $hours,
-                        'status' => 'validated',
-                    ];
-                });
+                    $contracts = $scheds->map(function ($group) {
+                        $first = $group->first();
+                        $hours = $group->count() * 2 * 14;
+
+                        return (object) [
+                            'module' => $first->module,
+                            'group' => $first->group,
+                            'agreed_hours' => $hours,
+                            'status' => 'validated',
+                        ];
+                    });
+                }
+
+                $totalHours = collect($contracts)->sum('agreed_hours');
+
+                return Pdf::loadView('pdf.attestation_vacations', [
+                    'trackingCode' => $trackingCode,
+                    'signatoryTitle' => $doc->signed_by ?? 'LE DIRECTEUR DE L\'ENCG FÈS',
+                    'professor' => (object) [
+                        'id' => $prof?->id ?? 1,
+                        'first_name' => $profFirstName,
+                        'last_name' => $profLastName,
+                        'cin' => $user->cin ?? ($prof?->cin ?? ($user->cne ?? 'Non renseigné')),
+                        'department' => (object) ['name' => $deptName],
+                        'specialty' => $prof?->specialty ?? 'Sciences de Gestion & Commerce',
+                    ],
+                    'contracts' => $contracts,
+                    'totalHours' => $totalHours,
+                    'year' => '2026/2027',
+                    'date' => $doc->created_at?->format('d/m/Y') ?? now()->format('d/m/Y'),
+                    'logoBase64' => $logoBase64,
+                    'qrBase64' => $qrBase64,
+                    'verifyUrl' => $verifyUrl,
+                ])->output();
             }
 
-            $totalHours = collect($contracts)->sum('agreed_hours');
+            // 2. Bordereau de Vacation pour Paiement (Vacataire)
+            if ($doc->document_type === 'bordereau_decompte_vacation') {
+                $summaryResponse = $this->getWorkloadSummary($request, $user);
+                $summaryData = $summaryResponse->getData(true)['data'] ?? [];
 
-            $pdf = Pdf::loadView('pdf.attestation_vacations', [
+                $data = [
+                    'user' => $user,
+                    'prof' => $prof,
+                    'isVacataire' => true,
+                    'academicYear' => '2026/2027',
+                    'generationDate' => now()->format('d/m/Y à H:i:s'),
+                    'verifyUrl' => $verifyUrl,
+                    'contractRef' => $summaryData['contract_ref'] ?? ('CONTRAT-VAC-2026-ENCG-'.$user->id),
+                    'hourlyRate' => $summaryData['hourly_rate'] ?? 0,
+                    'totalHours' => $summaryData['hours_done'] ?? 0,
+                    'hoursCm' => $summaryData['hours_cm'] ?? 0,
+                    'hoursTd' => $summaryData['hours_td'] ?? 0,
+                    'totalSessions' => $summaryData['total_sessions'] ?? 0,
+                    'totalAmount' => $summaryData['estimated_payment'] ?? 0,
+                    'monthlyBreakdown' => $summaryData['monthly_breakdown'] ?? [],
+                ];
+
+                return app(OfficialPdfFactory::class)
+                    ->make('pdf.bordereau_vacataire', $data)
+                    ->setPaper('a4', 'portrait')
+                    ->output();
+            }
+
+            // 3. Attestation Fiscale IGR (Vacataires)
+            if ($doc->document_type === 'attestation_igr_vacation') {
+                $summaryResponse = $this->getWorkloadSummary($request, $user);
+                $summaryData = $summaryResponse->getData(true)['data'] ?? [];
+
+                $hoursDone = $summaryData['hours_done'] ?? 0;
+                $hourlyRate = $summaryData['hourly_rate'] ?? 350;
+                $grossAmount = $hoursDone * $hourlyRate;
+                $taxAmount = round($grossAmount * 0.17, 2); // 17% IGR retenue à la source (Art 73-II-F CGI)
+                $netAmount = $grossAmount - $taxAmount;
+
+                return Pdf::loadView('pdf.attestation_igr_vacation', [
+                    'trackingCode' => $trackingCode,
+                    'professor' => (object) [
+                        'first_name' => $profFirstName,
+                        'last_name' => $profLastName,
+                        'cin' => $user->cin ?? ($prof?->cin ?? 'Non renseigné'),
+                        'department' => (object) ['name' => $deptName],
+                    ],
+                    'contractRef' => $summaryData['contract_ref'] ?? ('CONTRAT-VAC-2026-ENCG-'.$user->id),
+                    'fiscalYear' => (string) now()->year,
+                    'hoursDone' => $hoursDone,
+                    'hourlyRate' => $hourlyRate,
+                    'grossAmount' => $grossAmount,
+                    'taxAmount' => $taxAmount,
+                    'netAmount' => $netAmount,
+                    'date' => $doc->created_at?->format('d/m/Y') ?? now()->format('d/m/Y'),
+                    'logoBase64' => $logoBase64,
+                    'qrBase64' => $qrBase64,
+                ])->output();
+            }
+
+            // 4. Attestation de Service Fait (Permanent)
+            if ($doc->document_type === 'attestation_service_fait') {
+                $summaryResponse = $this->getWorkloadSummary($request, $user);
+                $summaryData = $summaryResponse->getData(true)['data'] ?? [];
+
+                $data = [
+                    'user' => $user,
+                    'prof' => $prof,
+                    'isVacataire' => false,
+                    'academicYear' => '2026/2027',
+                    'generationDate' => now()->format('d/m/Y à H:i:s'),
+                    'verifyUrl' => $verifyUrl,
+                    'statutoryHours' => $summaryData['statutory_hours'] ?? 200,
+                    'totalHoursDone' => $summaryData['hours_done'] ?? 0,
+                    'hoursCm' => $summaryData['hours_cm'] ?? 0,
+                    'hoursTd' => $summaryData['hours_td'] ?? 0,
+                    'hoursTp' => $summaryData['hours_tp'] ?? 0,
+                    'totalSessions' => $summaryData['total_sessions'] ?? 0,
+                    'completionPercent' => $summaryData['completion_percent'] ?? 0,
+                    'modulesBreakdown' => $summaryData['modules_breakdown'] ?? [],
+                    'monthlyBreakdown' => $summaryData['monthly_breakdown'] ?? [],
+                ];
+
+                return app(OfficialPdfFactory::class)
+                    ->make('pdf.bordereau_permanent', $data)
+                    ->setPaper('a4', 'portrait')
+                    ->output();
+            }
+
+            // 5. Attestation de Travail (Permanent titulaire uniquement)
+            if ($doc->document_type === 'attestation_travail') {
+                return Pdf::loadView('pdf.attestation_travail', [
+                    'trackingCode' => $trackingCode,
+                    'signatoryTitle' => $doc->signed_by ?? 'LE SECRÉTAIRE GÉNÉRAL DE L\'ENCG FÈS',
+                    'professor' => (object) [
+                        'id' => $prof?->id ?? 1,
+                        'first_name' => $profFirstName,
+                        'last_name' => $profLastName,
+                        'cin' => $user->cin ?? ($prof?->cin ?? ($user->cne ?? 'Non renseigné')),
+                        'department' => (object) ['name' => $deptName],
+                        'specialty' => $prof?->specialty ?? 'Sciences de Gestion & Commerce',
+                    ],
+                    'year' => '2026/2027',
+                    'date' => $doc->created_at?->format('d/m/Y') ?? now()->format('d/m/Y'),
+                    'logoBase64' => $logoBase64,
+                    'qrBase64' => $qrBase64,
+                ])->output();
+            }
+
+            // 6. Default: Ordre de Mission
+            return Pdf::loadView('pdf.ordre_mission', [
                 'trackingCode' => $trackingCode,
-                'signatoryTitle' => $doc?->signed_by ?? 'LE DIRECTEUR DE L\'ENCG FÈS',
+                'signatoryTitle' => $doc->signed_by ?? 'LE SECRÉTAIRE GÉNÉRAL DE L\'ENCG FÈS',
                 'professor' => (object) [
                     'id' => $prof?->id ?? 1,
                     'first_name' => $profFirstName,
                     'last_name' => $profLastName,
-                    'cin' => $user?->cin ?? ($prof?->cin ?? ($user?->cne ?? 'Non renseigné')),
+                    'cin' => $user->cin ?? ($prof?->cin ?? ($user->cne ?? 'Non renseigné')),
                     'department' => (object) ['name' => $deptName],
                     'specialty' => $prof?->specialty ?? 'Sciences de Gestion & Commerce',
                 ],
-                'contracts' => $contracts,
-                'totalHours' => $totalHours,
-                'year' => '2026/2027',
-                'date' => $doc?->created_at?->format('d/m/Y') ?? now()->format('d/m/Y'),
-                'logoBase64' => $logoBase64,
-                'qrBase64' => $qrBase64,
-                'verifyUrl' => $verifyUrl,
-            ]);
-
-            return $pdf->stream("Attestation_Vacation_{$trackingCode}.pdf", ['Attachment' => false]);
-        }
-
-        // 2. Bordereau de Vacation pour Paiement (Vacataire)
-        if ($doc?->document_type === 'bordereau_decompte_vacation') {
-            $summaryResponse = $this->getWorkloadSummary($request, $user);
-            $summaryData = $summaryResponse->getData(true)['data'] ?? [];
-
-            $data = [
-                'user' => $user,
-                'prof' => $prof,
-                'isVacataire' => true,
-                'academicYear' => '2026/2027',
-                'generationDate' => now()->format('d/m/Y à H:i:s'),
-                'verifyUrl' => $verifyUrl,
-                'contractRef' => $summaryData['contract_ref'] ?? ('CONTRAT-VAC-2026-ENCG-'.$user->id),
-                'hourlyRate' => $summaryData['hourly_rate'] ?? 0,
-                'totalHours' => $summaryData['hours_done'] ?? 0,
-                'hoursCm' => $summaryData['hours_cm'] ?? 0,
-                'hoursTd' => $summaryData['hours_td'] ?? 0,
-                'totalSessions' => $summaryData['total_sessions'] ?? 0,
-                'totalAmount' => $summaryData['estimated_payment'] ?? 0,
-                'monthlyBreakdown' => $summaryData['monthly_breakdown'] ?? [],
-            ];
-
-            $pdf = app(OfficialPdfFactory::class)
-                ->make('pdf.bordereau_vacataire', $data)
-                ->setPaper('a4', 'portrait');
-
-            return $pdf->download("Bordereau_Vacation_{$trackingCode}.pdf");
-        }
-
-        // 3. Attestation Fiscale IGR (Vacataires)
-        if ($doc?->document_type === 'attestation_igr_vacation') {
-            $summaryResponse = $this->getWorkloadSummary($request, $user);
-            $summaryData = $summaryResponse->getData(true)['data'] ?? [];
-
-            $hoursDone = $summaryData['hours_done'] ?? 36;
-            $hourlyRate = $summaryData['hourly_rate'] ?? 350;
-            $grossAmount = $hoursDone * $hourlyRate;
-            $taxAmount = round($grossAmount * 0.17, 2); // 17% IGR retenue à la source (Art 73-II-F CGI)
-            $netAmount = $grossAmount - $taxAmount;
-
-            $pdf = Pdf::loadView('pdf.attestation_igr_vacation', [
-                'trackingCode' => $trackingCode,
-                'professor' => (object) [
-                    'first_name' => $profFirstName,
-                    'last_name' => $profLastName,
-                    'cin' => $user?->cin ?? ($prof?->cin ?? 'Non renseigné'),
-                    'department' => (object) ['name' => $deptName],
+                'mission' => [
+                    'destination' => $doc->destination ?? 'Non renseignée',
+                    'start_date' => $startDateStr,
+                    'end_date' => $endDateStr,
+                    'motif' => $doc->purpose ?? 'Mission officielle',
+                    'transport_mode' => $doc->transport_mode ?? 'Non renseigné',
                 ],
-                'contractRef' => $summaryData['contract_ref'] ?? ('CONTRAT-VAC-2026-ENCG-'.$user->id),
-                'fiscalYear' => '2026',
-                'hoursDone' => $hoursDone,
-                'hourlyRate' => $hourlyRate,
-                'grossAmount' => $grossAmount,
-                'taxAmount' => $taxAmount,
-                'netAmount' => $netAmount,
-                'date' => $doc?->created_at?->format('d/m/Y') ?? now()->format('d/m/Y'),
+                'date' => $doc->created_at?->format('d/m/Y') ?? now()->format('d/m/Y'),
                 'logoBase64' => $logoBase64,
                 'qrBase64' => $qrBase64,
-            ]);
+            ])->output();
+        }, $request->boolean('refresh'));
 
-            return $pdf->stream("Attestation_IGR_Vacation_{$trackingCode}.pdf", ['Attachment' => false]);
-        }
-
-        // 4. Attestation de Service Fait (Permanent)
-        if ($doc?->document_type === 'attestation_service_fait') {
-            $summaryResponse = $this->getWorkloadSummary($request, $user);
-            $summaryData = $summaryResponse->getData(true)['data'] ?? [];
-
-            $data = [
-                'user' => $user,
-                'prof' => $prof,
-                'isVacataire' => false,
-                'academicYear' => '2026/2027',
-                'generationDate' => now()->format('d/m/Y à H:i:s'),
-                'verifyUrl' => $verifyUrl,
-                'statutoryHours' => $summaryData['statutory_hours'] ?? 200,
-                'totalHoursDone' => $summaryData['hours_done'] ?? 0,
-                'hoursCm' => $summaryData['hours_cm'] ?? 0,
-                'hoursTd' => $summaryData['hours_td'] ?? 0,
-                'hoursTp' => $summaryData['hours_tp'] ?? 0,
-                'totalSessions' => $summaryData['total_sessions'] ?? 0,
-                'completionPercent' => $summaryData['completion_percent'] ?? 0,
-                'modulesBreakdown' => $summaryData['modules_breakdown'] ?? [],
-                'monthlyBreakdown' => $summaryData['monthly_breakdown'] ?? [],
-            ];
-
-            $pdf = app(OfficialPdfFactory::class)
-                ->make('pdf.bordereau_permanent', $data)
-                ->setPaper('a4', 'portrait');
-
-            return $pdf->download("Attestation_Service_Fait_{$trackingCode}.pdf");
-        }
-
-        // 5. Attestation de Travail (Permanent titulaire uniquement)
-        if ($doc?->document_type === 'attestation_travail') {
-            $pdf = Pdf::loadView('pdf.attestation_travail', [
-                'trackingCode' => $trackingCode,
-                'signatoryTitle' => $doc?->signed_by ?? 'LE SECRÉTAIRE GÉNÉRAL DE L\'ENCG FÈS',
-                'professor' => (object) [
-                    'id' => $prof?->id ?? 1,
-                    'first_name' => $profFirstName,
-                    'last_name' => $profLastName,
-                    'cin' => $user?->cin ?? ($prof?->cin ?? ($user?->cne ?? 'Non renseigné')),
-                    'department' => (object) ['name' => $deptName],
-                    'specialty' => $prof?->specialty ?? 'Sciences de Gestion & Commerce',
-                ],
-                'year' => '2026/2027',
-                'date' => $doc?->created_at?->format('d/m/Y') ?? now()->format('d/m/Y'),
-                'logoBase64' => $logoBase64,
-                'qrBase64' => $qrBase64,
-            ]);
-
-            return $pdf->stream("Attestation_Travail_{$trackingCode}.pdf", ['Attachment' => false]);
-        }
-
-        // 6. Default: Ordre de Mission
-        $pdf = Pdf::loadView('pdf.ordre_mission', [
-            'trackingCode' => $trackingCode,
-            'signatoryTitle' => $doc?->signed_by ?? 'LE SECRÉTAIRE GÉNÉRAL DE L\'ENCG FÈS',
-            'professor' => (object) [
-                'id' => $prof?->id ?? 1,
-                'first_name' => $profFirstName,
-                'last_name' => $profLastName,
-                'cin' => $user?->cin ?? ($prof?->cin ?? ($user?->cne ?? 'Non renseigné')),
-                'department' => (object) ['name' => $deptName],
-                'specialty' => $prof?->specialty ?? 'Sciences de Gestion & Commerce',
-            ],
-            'mission' => [
-                'destination' => $doc?->destination ?? 'Casablanca / Rabat (Maroc)',
-                'start_date' => $startDateStr,
-                'end_date' => $endDateStr,
-                'motif' => $doc?->purpose ?? 'Participation au Colloque International de Finance & Jury de Thèse de Doctorat',
-                'transport_mode' => $doc?->transport_mode ?? 'Voiture Personnelle / Train ONCF (Al Boraq / Al Atlas) / Aérien',
-            ],
-            'date' => $doc?->created_at?->format('d/m/Y') ?? now()->format('d/m/Y'),
-            'logoBase64' => $logoBase64,
-            'qrBase64' => $qrBase64,
-        ]);
-
-        return $pdf->stream("Ordre_De_Mission_{$trackingCode}.pdf", ['Attachment' => false]);
+        return $pdfCache->respond($cached['path'], $filename, ! $isDownload, $cached['hit']);
     }
 
     /**

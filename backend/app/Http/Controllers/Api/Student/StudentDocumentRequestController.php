@@ -102,8 +102,10 @@ class StudentDocumentRequestController extends Controller
         abort_unless(in_array($documentRequest->status, self::DOWNLOADABLE_STATUSES, true), 403, 'Ce document n’est pas encore disponible.');
 
         try {
-            // Toujours régénérer ou générer avec le service canonique pour garantir la fidélité avec l'administration
-            $generatedDocument = $this->documentRequestService->generateDocumentPdf($documentRequest);
+            $generatedDocument = $this->documentRequestService->getOrGenerateDocumentPdf(
+                $documentRequest,
+                $request->boolean('refresh')
+            );
         } catch (\Throwable $e) {
             Log::error('Student document preview generation failed', [
                 'document_request_id' => $documentRequest->id,
@@ -120,6 +122,7 @@ class StudentDocumentRequestController extends Controller
             return response()->file(Storage::disk('private')->path($generatedDocument->file_path), [
                 'Content-Type' => 'application/pdf',
                 'Content-Disposition' => 'inline; filename="'.basename($generatedDocument->file_path).'"',
+                'Cache-Control' => 'private, max-age=60',
             ]);
         }
 
@@ -144,7 +147,10 @@ class StudentDocumentRequestController extends Controller
         abort_unless(in_array($documentRequest->status, self::DOWNLOADABLE_STATUSES, true), 403, 'Ce document n’est pas encore disponible.');
 
         try {
-            $generatedDocument = $this->documentRequestService->generateDocumentPdf($documentRequest);
+            $generatedDocument = $this->documentRequestService->getOrGenerateDocumentPdf(
+                $documentRequest,
+                $request->boolean('refresh')
+            );
         } catch (\Throwable $e) {
             Log::error('Student document download generation failed', [
                 'document_request_id' => $documentRequest->id,

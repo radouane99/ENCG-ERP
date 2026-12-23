@@ -171,6 +171,27 @@ class DocumentRequestService
     }
 
     /**
+     * Retourner le PDF déjà généré s'il existe sur disque et est à jour, sinon le générer.
+     */
+    public function getOrGenerateDocumentPdf(DocumentRequest $request, bool $forceRefresh = false): GeneratedDocument
+    {
+        if (! $forceRefresh) {
+            $existing = $this->getGeneratedDocument($request);
+            if (
+                $existing
+                && $existing->file_path
+                && Storage::disk('private')->exists($existing->file_path)
+                && $existing->updated_at
+                && ($request->updated_at === null || $existing->updated_at->gte($request->updated_at))
+            ) {
+                return $existing;
+            }
+        }
+
+        return $this->generateDocumentPdf($request);
+    }
+
+    /**
      * Générer le PDF du document.
      */
     public function generateDocumentPdf(DocumentRequest $request): GeneratedDocument

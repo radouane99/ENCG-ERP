@@ -12,6 +12,7 @@ use App\Models\Student;
 use App\Services\Academic\OfficialTimetableMatrixService;
 use App\Services\Academic\TimetableDatesService;
 use App\Services\Documents\OfficialPdfFactory;
+use App\Services\Documents\PdfDiskCacheService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -66,6 +67,9 @@ class TimetableExportController extends Controller
     public function exportPdf(Request $request, string $type, string|int $id)
     {
         $schedules = $this->fetchSchedules($type, $id, $request);
+        $pdfCache = app(PdfDiskCacheService::class);
+        $forceRefresh = $request->boolean('refresh');
+        $scheduleFingerprint = $schedules->count().'|'.((string) $schedules->max('updated_at')).'|'.json_encode($request->except('refresh'));
 
         if ($type === 'professor') {
             $professor = Professor::with(['user', 'department'])->find($id);
@@ -106,23 +110,37 @@ class TimetableExportController extends Controller
             }
 
             $filename = 'Emploi_du_temps_Prof_'.str_replace(' ', '_', $profName).'.pdf';
+            $cacheSeed = "prof|{$profId}|{$scheduleFingerprint}|".now()->toDateString();
 
-            $pdf = app(OfficialPdfFactory::class)
-                ->make('pdf.emploi_du_temps_professeur', [
-                    'schedules' => $schedules,
-                    'profName' => $profName,
-                    'profId' => $profId,
-                    'departmentName' => $departmentName,
-                    'rank' => $rank,
-                    'academicYear' => '2026/2027',
-                    'logoBase64' => $logoBase64,
-                    'qrBase64' => $qrBase64,
-                    'verifyUrl' => $verifyUrl,
-                    'verifyToken' => $verifyToken,
-                ])
-                ->setPaper('a4', 'landscape');
+            $cached = $pdfCache->remember('edt', $cacheSeed, function () use (
+                $schedules,
+                $profName,
+                $profId,
+                $departmentName,
+                $rank,
+                $logoBase64,
+                $qrBase64,
+                $verifyUrl,
+                $verifyToken
+            ): string {
+                return app(OfficialPdfFactory::class)
+                    ->make('pdf.emploi_du_temps_professeur', [
+                        'schedules' => $schedules,
+                        'profName' => $profName,
+                        'profId' => $profId,
+                        'departmentName' => $departmentName,
+                        'rank' => $rank,
+                        'academicYear' => '2026/2027',
+                        'logoBase64' => $logoBase64,
+                        'qrBase64' => $qrBase64,
+                        'verifyUrl' => $verifyUrl,
+                        'verifyToken' => $verifyToken,
+                    ])
+                    ->setPaper('a4', 'landscape')
+                    ->output();
+            }, $forceRefresh);
 
-            return $pdf->download($filename);
+            return $pdfCache->respond($cached['path'], $filename, false, $cached['hit']);
         }
 
         if ($type === 'student') {
@@ -180,46 +198,73 @@ class TimetableExportController extends Controller
             }
 
             $filename = 'Emploi_du_Temps_Etudiant_'.str_replace(' ', '_', $studentName).'_'.$groupName.'.pdf';
+            $cacheSeed = "student|{$student->id}|{$groupName}|{$subGroup}|{$coursStart}|{$tdTpStart}|{$scheduleFingerprint}|".now()->toDateString();
 
-            $pdf = app(OfficialPdfFactory::class)
-                ->make('pdf.emploi_du_temps_etudiant', [
-                    'schedules' => $schedules,
-                    'student' => $student,
-                    'studentName' => $studentName,
-                    'cne' => $cne,
-                    'cin' => $cin,
-                    'filiereName' => $filiereName,
-                    'groupName' => $groupName,
-                    'subGroup' => $subGroup,
-                    'section' => $section,
-                    'semesterNumber' => $semesterNumber,
-                    'academicYear' => '2026/2027',
-                    'coursStart' => $coursStart,
-                    'tdTpStart' => $tdTpStart,
-                    'logoBase64' => $logoBase64,
-                    'qrBase64' => $qrBase64,
-                    'verifyUrl' => $verifyUrl,
-                    'verifyToken' => $verifyToken,
-                ])
-                ->setPaper('a4', 'landscape');
+            $cached = $pdfCache->remember('edt', $cacheSeed, function () use (
+                $schedules,
+                $student,
+                $studentName,
+                $cne,
+                $cin,
+                $filiereName,
+                $groupName,
+                $subGroup,
+                $section,
+                $semesterNumber,
+                $coursStart,
+                $tdTpStart,
+                $logoBase64,
+                $qrBase64,
+                $verifyUrl,
+                $verifyToken
+            ): string {
+                return app(OfficialPdfFactory::class)
+                    ->make('pdf.emploi_du_temps_etudiant', [
+                        'schedules' => $schedules,
+                        'student' => $student,
+                        'studentName' => $studentName,
+                        'cne' => $cne,
+                        'cin' => $cin,
+                        'filiereName' => $filiereName,
+                        'groupName' => $groupName,
+                        'subGroup' => $subGroup,
+                        'section' => $section,
+                        'semesterNumber' => $semesterNumber,
+                        'academicYear' => '2026/2027',
+                        'coursStart' => $coursStart,
+                        'tdTpStart' => $tdTpStart,
+                        'logoBase64' => $logoBase64,
+                        'qrBase64' => $qrBase64,
+                        'verifyUrl' => $verifyUrl,
+                        'verifyToken' => $verifyToken,
+                    ])
+                    ->setPaper('a4', 'landscape')
+                    ->output();
+            }, $forceRefresh);
 
-            return $pdf->download($filename);
+            return $pdfCache->respond($cached['path'], $filename, false, $cached['hit']);
         }
 
         $catalog = $this->officialMatrix->catalog($schedules, $this->matrixMeta($type, $id, $schedules, $request));
         $stamp = $catalog['sections'][0]['semester_label'] ?? 'EDT';
         $scope = $type === 'all' ? 'TOUTES_FILIERES' : ($catalog['sections'][0]['filiere_code'] ?? $type);
         $filename = 'EDT_'.$scope.'_'.$stamp.'.pdf';
-        $pdf = app(OfficialPdfFactory::class)
-            ->make('pdf.emploi_du_temps_officiel', [
-                'catalog' => $catalog,
-                'verifyUrl' => url('/verify/document/edt/'.$scope.'/'.$stamp),
-                'signatoryTitle' => 'LE DIRECTEUR',
-                'date' => now()->format('d/m/Y'),
-            ])
-            ->setPaper('a4', 'landscape');
+        $datesConfig = app(TimetableDatesService::class)->get($request->user());
+        $cacheSeed = "matrix|{$type}|{$id}|{$scope}|{$stamp}|".json_encode($datesConfig)."|{$scheduleFingerprint}|".now()->toDateString();
 
-        return $pdf->download($filename);
+        $cached = $pdfCache->remember('edt', $cacheSeed, function () use ($catalog, $scope, $stamp): string {
+            return app(OfficialPdfFactory::class)
+                ->make('pdf.emploi_du_temps_officiel', [
+                    'catalog' => $catalog,
+                    'verifyUrl' => url('/verify/document/edt/'.$scope.'/'.$stamp),
+                    'signatoryTitle' => 'LE DIRECTEUR',
+                    'date' => now()->format('d/m/Y'),
+                ])
+                ->setPaper('a4', 'landscape')
+                ->output();
+        }, $forceRefresh);
+
+        return $pdfCache->respond($cached['path'], $filename, false, $cached['hit']);
     }
 
     public function officialMatrix(Request $request, string $type, string|int $id): JsonResponse
