@@ -11,13 +11,14 @@ import {
 Users,GraduationCap,CalendarCheck,
 Activity,ChevronRight,
 CheckCircle2,ShieldAlert,
-RefreshCcw,FileSpreadsheet,Filter,Check,X,
+RefreshCcw,FileSpreadsheet,FileText,Filter,Check,X,
 BrainCircuit,ShieldCheck,Link2,Calendar,Lock,
 Stamp,Trophy,TrendingUp,TrendingDown,ArrowUpRight,Bell,BarChart3,
 BookOpen,Award,Target,Wifi,CreditCard,FolderOutput
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { cn } from '@shared/lib/utils';
+import { openAuthenticatedUrl } from '@shared/lib/documentAccess';
 
 // ── Multi-Language Dictionary ─────────────────────────────────────────────
 const DICT = {
@@ -338,6 +339,15 @@ export default function AdminDashboard() {
 
                 <div className="flex flex-wrap items-center gap-2">
                   <AdmissionsPortalVisibilityToggle variant="banner" />
+                  <button
+                    type="button"
+                    onClick={() => openAuthenticatedUrl('/api/v1/admin/dashboard/executive-synthesis-pdf')}
+                    className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold text-blue-50 bg-white/10 hover:bg-white/18 border border-white/15 transition-colors cursor-pointer"
+                    title="Télécharger le rapport de synthèse de direction (PDF 1 page A4)"
+                  >
+                    <FileText className="w-3.5 h-3.5 text-[#DFA642]" />
+                    <span>Synthèse PDF</span>
+                  </button>
                   <button
                     type="button"
                     onClick={() => void handleForceRefresh(false)}

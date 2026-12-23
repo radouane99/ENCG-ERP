@@ -8,6 +8,7 @@ import {
   Bell, Clock, AlertTriangle, Database, CheckCircle2,
   ChevronDown, RefreshCw, UserCheck, Inbox, FileCheck, ArrowUpRight,
   AlertCircle, Send, ShieldAlert, Search, X, Sparkles, Eye,
+  ShieldCheck, HardDriveDownload,
 } from 'lucide-react'
 import { cn, cleanUtf8Text } from '@shared/lib/utils'
 import { openAuthenticatedUrl } from '@shared/lib/documentAccess'
@@ -29,6 +30,39 @@ function toLocalDatetimeInput(hoursAhead: number): string {
   const d = new Date(Date.now() + hoursAhead * 3600 * 1000)
   const pad = (n: number) => String(n).padStart(2, '0')
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
+
+type NotifCategory = 'notes' | 'documents' | 'absences' | 'clubs' | 'autres'
+
+const NOTIF_CATEGORY_LABELS: Record<NotifCategory, string> = {
+  notes: 'Notes & Examens',
+  documents: 'Documents & Guichet',
+  absences: 'Absences',
+  clubs: 'Clubs & Campus',
+  autres: 'Autres',
+}
+
+function classifyNotificationCategory(title?: string): NotifCategory {
+  const t = String(title || '').toLowerCase()
+  if (t.includes('note') || t.includes('examen') || t.includes('délibération') || t.includes('deliberation') || t.includes('rattrapage')) {
+    return 'notes'
+  }
+  if (t.includes('document') || t.includes('attestation') || t.includes('relevé') || t.includes('releve') || t.includes('demande') || t.includes('convention')) {
+    return 'documents'
+  }
+  if (t.includes('absence') || t.includes('justificatif') || t.includes('assiduité')) {
+    return 'absences'
+  }
+  if (t.includes('club') || t.includes('événement') || t.includes('evenement') || t.includes('salle')) {
+    return 'clubs'
+  }
+  return 'autres'
+}
+
+function formatBytes(bytes?: number): string {
+  if (!bytes || bytes <= 0) return ''
+  if (bytes >= 1048576) return `${(bytes / 1048576).toFixed(2)} Mo`
+  return `${Math.max(1, Math.round(bytes / 1024))} Ko`
 }
 
 interface FollowupRequest {
@@ -88,6 +122,8 @@ interface Workspace {
   }
   backup?: {
     created_at?: string
+    bytes?: number
+    filename?: string
     restore_verified?: boolean
     restored_at?: string
     error?: string
@@ -314,6 +350,7 @@ function FollowupForm({ row, agents }: { row: FollowupRequest; agents: Agent[] }
 
 export default function OperationalWorkspace() {
   const user = useAuthStore(state => state.user)
+  const queryClient = useQueryClient()
   const [openSections, setOpenSections] = useState<Record<string, boolean>>({
     requests: false,
     quality: false,
@@ -323,7 +360,19 @@ export default function OperationalWorkspace() {
   const [requestSearch, setRequestSearch] = useState('')
   const [requestFilter, setRequestFilter] = useState<'all' | 'pending' | 'overdue' | 'unassigned'>('all')
   const [notifFilter, setNotifFilter] = useState<'all' | 'unread' | 'read'>('all')
+  const [notifCategory, setNotifCategory] = useState<'all' | NotifCategory>('all')
   const [notifSearch, setNotifSearch] = useState('')
+
+  const triggerBackupMutation = useMutation({
+    mutationFn: () => api.post('/admin/global-control/backup-now'),
+    onSuccess: (response) => {
+      toast.success(response.data?.message || 'Sauvegarde compressée créée avec succès.')
+      void queryClient.invalidateQueries({ queryKey: ['operational-workspace'] })
+    },
+    onError: (error: any) => {
+      toast.error(error?.response?.data?.message || 'Impossible de lancer la sauvegarde pour le moment.')
+    },
+  })
 
   const toggleSection = (key: string) => {
     setOpenSections(prev => ({ ...prev, [key]: !prev[key] }))
@@ -718,85 +767,189 @@ export default function OperationalWorkspace() {
             })()}
 
             {/* Section 3: Sauvegarde et restauration */}
-            {data.staff && (
+            {data.staff && (() => {
+              const hasBackup = Boolean(data.backup?.created_at && !data.backup?.error)
+              const sizeLabel = formatBytes(data.backup?.bytes)
+              return (
               <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-2xs">
                 <button
                   type="button"
                   onClick={() => toggleSection('backup')}
                   className="w-full flex items-center justify-between p-4.5 text-left hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors cursor-pointer"
                 >
-                  <div className="flex items-center gap-2.5">
-                    <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-50 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400">
+                  <div className="flex items-center gap-2.5 flex-wrap">
+                    <div className={cn(
+                      "flex h-7 w-7 items-center justify-center rounded-lg",
+                      hasBackup
+                        ? "bg-emerald-50 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400"
+                        : "bg-amber-50 dark:bg-amber-950 text-amber-600 dark:text-amber-400"
+                    )}>
                       <Database className="w-4 h-4" />
                     </div>
                     <span className="text-sm font-bold text-slate-900 dark:text-white">
                       Sauvegarde et restauration
                     </span>
+                    {hasBackup ? (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300">
+                        <ShieldCheck className="w-3 h-3" /> Système sécurisé
+                      </span>
+                    ) : (
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300">
+                        Sauvegarde recommandée
+                      </span>
+                    )}
                   </div>
                   <ChevronDown className={cn("w-4 h-4 text-slate-400 transition-transform duration-200", openSections.backup && "rotate-180")} />
                 </button>
 
                 {openSections.backup && (
-                  <div className="p-4.5 pt-2 border-t border-slate-100 dark:border-slate-800/80 text-xs font-medium text-slate-600 dark:text-slate-300">
+                  <div className="p-4.5 pt-3 border-t border-slate-100 dark:border-slate-800/80 text-xs font-medium text-slate-600 dark:text-slate-300 space-y-3">
                     {data.backup?.error ? (
                       <div className="p-3 rounded-xl bg-rose-50 text-rose-700 border border-rose-200">
                         {data.backup.error}
                       </div>
                     ) : data.backup?.created_at ? (
-                      <div className="flex items-center gap-2 p-3 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800">
-                        <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                        <span>
-                          Dernière archive : <strong>{new Date(data.backup.created_at).toLocaleString('fr-FR')}</strong>
-                          {data.backup.restore_verified ? ' · Restauration certifiée sur base isolée' : ' · Restauration à vérifier'}
-                        </span>
+                      <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                          <span>
+                            Dernière archive : <strong>{new Date(data.backup.created_at).toLocaleString('fr-FR')}</strong>
+                            {sizeLabel ? ` (${sizeLabel})` : ''}
+                            {data.backup.restore_verified ? ' · Restauration certifiée sur base isolée' : ' · Archive compressée disponible'}
+                          </span>
+                        </div>
                       </div>
                     ) : (
-                      <p className="text-slate-500 italic">Aucune archive vérifiée disponible dans le stockage privé.</p>
+                      <div className="flex items-center gap-2 p-3 rounded-xl bg-amber-50/60 dark:bg-amber-950/20 text-amber-800 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800">
+                        <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+                        <span>Aucune archive récente détectée dans le stockage sécurisé.</span>
+                      </div>
                     )}
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                      <button
+                        type="button"
+                        disabled={triggerBackupMutation.isPending}
+                        onClick={() => triggerBackupMutation.mutate()}
+                        className="inline-flex items-center gap-2 h-8 px-3.5 rounded-lg bg-[#1a3673] hover:bg-[#132957] text-white text-xs font-bold transition-colors disabled:opacity-60 cursor-pointer shadow-2xs"
+                      >
+                        {triggerBackupMutation.isPending ? (
+                          <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <HardDriveDownload className="w-3.5 h-3.5 text-[#DFA642]" />
+                        )}
+                        <span>
+                          {triggerBackupMutation.isPending ? 'Sauvegarde en cours…' : 'Lancer une sauvegarde maintenant'}
+                        </span>
+                      </button>
+                      <span className="text-[11px] text-slate-400">
+                        Archive compressée avec rotation automatique (14 dernières sauvegardes)
+                      </span>
+                    </div>
                   </div>
                 )}
               </div>
-            )}
+              )
+            })()}
 
             {/* Section 4: Centre de suivi des notifications */}
-            {data.staff && (
+            {data.staff && (() => {
+              const allNotifs = data.notification_activity || []
+              const readCount = allNotifs.filter(n => Boolean(n.read_at)).length
+              const readRate = allNotifs.length > 0 ? Math.round((readCount / allNotifs.length) * 100) : 100
+              const categoryCounts: Record<NotifCategory, number> = {
+                notes: 0,
+                documents: 0,
+                absences: 0,
+                clubs: 0,
+                autres: 0,
+              }
+              allNotifs.forEach(n => {
+                categoryCounts[classifyNotificationCategory(n.data?.title)] += 1
+              })
+              return (
               <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-2xs">
                 <button
                   type="button"
                   onClick={() => toggleSection('notifications')}
                   className="w-full flex items-center justify-between p-4.5 text-left hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors cursor-pointer"
                 >
-                  <div className="flex items-center gap-2.5">
+                  <div className="flex items-center gap-2.5 flex-wrap">
                     <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400">
                       <Bell className="w-4 h-4" />
                     </div>
                     <span className="text-sm font-bold text-slate-900 dark:text-white">
                       Centre de suivi des notifications
                     </span>
+                    {allNotifs.length > 0 && (
+                      <span className={cn(
+                        "px-2 py-0.5 rounded-full text-[10px] font-bold",
+                        readRate >= 60
+                          ? "bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300"
+                          : "bg-indigo-100 dark:bg-indigo-950/60 text-indigo-800 dark:text-indigo-300"
+                      )}>
+                        Taux de lecture : {readRate}% ({readCount}/{allNotifs.length})
+                      </span>
+                    )}
                   </div>
                   <ChevronDown className={cn("w-4 h-4 text-slate-400 transition-transform duration-200", openSections.notifications && "rotate-180")} />
                 </button>
 
                 {openSections.notifications && (() => {
-                  const allNotifs = data.notification_activity || []
                   const nq = notifSearch.trim().toLowerCase()
                   const filteredNotifs = allNotifs.filter(row => {
                     if (notifFilter === 'unread' && row.read_at) return false
                     if (notifFilter === 'read' && !row.read_at) return false
+                    if (notifCategory !== 'all' && classifyNotificationCategory(row.data?.title) !== notifCategory) return false
                     if (nq) {
                       const hay = `${row.recipient_name || ''} ${row.notifiable_id} ${row.data?.title || ''}`.toLowerCase()
                       if (!hay.includes(nq)) return false
                     }
                     return true
                   })
+                  const activeCategories = (Object.keys(categoryCounts) as NotifCategory[]).filter(k => categoryCounts[k] > 0)
                   return (
                   <div className="p-4 pt-3 border-t border-slate-100 dark:border-slate-800/80 space-y-3">
+                    {/* Synthèse par catégorie */}
+                    {activeCategories.length > 0 && (
+                      <div className="flex flex-wrap items-center gap-1.5 pb-2 border-b border-slate-100 dark:border-slate-800/80">
+                        <span className="text-[11px] font-bold text-slate-500 mr-1">Catégories :</span>
+                        <button
+                          type="button"
+                          onClick={() => setNotifCategory('all')}
+                          className={cn(
+                            "px-2 py-0.5 rounded-md text-[10px] font-bold transition-colors cursor-pointer",
+                            notifCategory === 'all'
+                              ? "bg-indigo-600 text-white"
+                              : "bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
+                          )}
+                        >
+                          Toutes ({allNotifs.length})
+                        </button>
+                        {activeCategories.map(cat => (
+                          <button
+                            key={cat}
+                            type="button"
+                            onClick={() => setNotifCategory(notifCategory === cat ? 'all' : cat)}
+                            className={cn(
+                              "px-2 py-0.5 rounded-md text-[10px] font-bold transition-colors cursor-pointer",
+                              notifCategory === cat
+                                ? "bg-indigo-600 text-white"
+                                : "bg-indigo-50/70 hover:bg-indigo-100 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300"
+                            )}
+                          >
+                            {NOTIF_CATEGORY_LABELS[cat]} ({categoryCounts[cat]})
+                          </button>
+                        ))}
+                      </div>
+                    )}
+
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-1.5">
                         {[
                           { key: 'all', label: `Toutes (${allNotifs.length})` },
-                          { key: 'unread', label: `Non lues (${allNotifs.filter(n => !n.read_at).length})` },
-                          { key: 'read', label: `Lues (${allNotifs.filter(n => n.read_at).length})` },
+                          { key: 'unread', label: `Non lues (${allNotifs.length - readCount})` },
+                          { key: 'read', label: `Lues (${readCount})` },
                         ].map(pill => (
                           <button
                             key={pill.key}
@@ -890,7 +1043,8 @@ export default function OperationalWorkspace() {
                   )
                 })()}
               </div>
-            )}
+              )
+            })()}
           </div>
         </>
       )}

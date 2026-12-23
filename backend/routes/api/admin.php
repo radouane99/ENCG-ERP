@@ -130,6 +130,8 @@ Route::middleware(['auth:sanctum', 'institution.context', 'role:admin|super-admi
     Route::get('/reports/ministry-audit', [AdminDashboardController::class, 'generateMinistryReport']);
     Route::get('/admin/dashboard/aneaq-report', [AdminDashboardController::class, 'generateMinistryReport']);
     Route::get('/dashboard/aneaq-report', [AdminDashboardController::class, 'generateMinistryReport']);
+    Route::get('/v1/admin/dashboard/executive-synthesis-pdf', [AdminDashboardController::class, 'executiveSynthesisPdf']);
+    Route::get('/admin/dashboard/executive-synthesis-pdf', [AdminDashboardController::class, 'executiveSynthesisPdf']);
 
     // Admin Custom Routes
     Route::get('/admin/analytics', [AdminAnalyticsController::class, 'index']);

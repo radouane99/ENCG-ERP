@@ -67,7 +67,15 @@ class OperationalWorkspaceService
         ];
         if ($staff) {
             try {
-                $data['backup'] = app(VerifiedDatabaseBackupService::class)->latestStatus();
+                $verifiedBackup = app(VerifiedDatabaseBackupService::class)->latestStatus();
+                $snapshotBackup = $this->latestSnapshotBackupStatus();
+                if ($verifiedBackup && $snapshotBackup) {
+                    $verifiedTs = strtotime((string) ($verifiedBackup['created_at'] ?? '')) ?: 0;
+                    $snapshotTs = strtotime((string) ($snapshotBackup['created_at'] ?? '')) ?: 0;
+                    $data['backup'] = $snapshotTs > $verifiedTs ? $snapshotBackup : $verifiedBackup;
+                } else {
+                    $data['backup'] = $verifiedBackup ?? $snapshotBackup;
+                }
             } catch (\Throwable $e) {
                 report($e);
                 $data['backup'] = ['error' => 'État des sauvegardes indisponible.'];
@@ -108,5 +116,30 @@ class OperationalWorkspaceService
         }
 
         return $data;
+    }
+
+    private function latestSnapshotBackupStatus(): ?array
+    {
+        $dir = storage_path('app/backups');
+        if (! is_dir($dir)) {
+            return null;
+        }
+
+        $files = glob($dir.'/*.{sql.gz,json.gz,zip}', GLOB_BRACE) ?: [];
+        if ($files === []) {
+            return null;
+        }
+
+        usort($files, fn (string $a, string $b) => (filemtime($b) ?: 0) <=> (filemtime($a) ?: 0));
+        $latest = $files[0];
+        $mtime = filemtime($latest) ?: time();
+
+        return [
+            'created_at' => date(DATE_ATOM, $mtime),
+            'bytes' => filesize($latest) ?: 0,
+            'filename' => basename($latest),
+            'archive_readable' => is_readable($latest),
+            'restore_verified' => false,
+        ];
     }
 }

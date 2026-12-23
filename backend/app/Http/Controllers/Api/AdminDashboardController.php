@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Api\Admin\TuitionFinanceController;
 use App\Http\Controllers\Controller;
 use App\Models\AbsenceJustification;
+use App\Models\AcademicYear;
 use App\Models\Attendance;
 use App\Models\AuditLog;
 use App\Models\DocumentRequest;
@@ -20,8 +21,10 @@ use App\Models\Student;
 use App\Models\StudentPathway;
 use App\Models\StudentRegistration;
 use App\Models\VacationContract;
+use App\Services\Core\OperationalWorkspaceService;
 use App\Services\Security\CryptoLedgerService;
 use App\Services\Security\GradeRectificationService;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -489,5 +492,124 @@ class AdminDashboardController extends Controller
                 ],
             ],
         ]);
+    }
+
+    /**
+     * Génère la Synthèse Exécutive de Direction (PDF 1 page A4) à partir des données réelles en base.
+     */
+    public function executiveSynthesisPdf(Request $request, OperationalWorkspaceService $workspace)
+    {
+        $user = $request->user();
+        abort_unless(
+            $user && $user->hasAnyRole(['admin', 'super-admin', 'super_admin', 'institution-admin', 'institution_admin', 'director', 'scolarite', 'scolarite-admin']),
+            403
+        );
+
+        $currentYear = AcademicYear::query()
+            ->when($user->institution_id, fn ($q) => $q->where('institution_id', $user->institution_id))
+            ->where('is_current', true)
+            ->first();
+
+        $academicYearLabel = $currentYear?->displayLabel() ?? now()->format('Y').'-'.(now()->year + 1);
+
+        $activeStudents = Student::where('status', 'active')->count();
+        $pendingStudents = Student::where('status', 'pending')->count();
+        $professorsTotal = Professor::count();
+        $permanentsCount = Professor::where('contract_type', 'permanent')->count();
+        $vacatairesCount = VacationContract::where('status', 'active')->count();
+
+        $totalAttendance = Attendance::count();
+        $presentAttendance = Attendance::whereIn('status', ['present', 'late', 'justified'])->count();
+        $attendanceRate = $totalAttendance > 0 ? (int) round(($presentAttendance / $totalAttendance) * 100) : null;
+
+        $pendingStudentDocs = DocumentRequest::whereIn('status', ['pending', 'processing'])->count();
+        $pendingProfDocs = ProfessorDocumentRequest::whereIn('status', ['pending', 'processing'])->count();
+        $pendingAbsences = AbsenceJustification::where('status', 'pending')->count();
+
+        $filieresList = Filiere::select('id', 'code', 'name')->orderBy('code')->get();
+        $pathwayCounts = StudentPathway::query()
+            ->where('is_current', true)
+            ->selectRaw('filiere_id, COUNT(*) as aggregate')
+            ->groupBy('filiere_id')
+            ->pluck('aggregate', 'filiere_id');
+
+        $registrationCounts = StudentRegistration::query()
+            ->when($currentYear, fn ($q) => $q->where('academic_year_id', $currentYear->id))
+            ->selectRaw('filiere_id, COUNT(DISTINCT student_id) as aggregate')
+            ->groupBy('filiere_id')
+            ->pluck('aggregate', 'filiere_id');
+
+        $filiereRows = [];
+        $totalAssigned = 0;
+        foreach ($filieresList as $filiere) {
+            $count = (int) ($pathwayCounts[$filiere->id] ?? 0);
+            if ($count === 0) {
+                $count = (int) ($registrationCounts[$filiere->id] ?? 0);
+            }
+            $filiereRows[] = [
+                'code' => $filiere->code ?: '—',
+                'name' => $filiere->name,
+                'count' => $count,
+                'share' => 0,
+            ];
+            $totalAssigned += $count;
+        }
+        foreach ($filiereRows as &$row) {
+            $row['share'] = $totalAssigned > 0 ? round(($row['count'] / $totalAssigned) * 100, 1) : 0;
+        }
+        unset($row);
+
+        $snapshot = $workspace->snapshot($user);
+        $quality = $snapshot['quality'] ?? [];
+        $qualityChecks = [
+            ['label' => 'Groupes de CNE potentiellement dupliqués', 'count' => $quality['duplicate_cne_groups'] ?? 0],
+            ['label' => 'Profils étudiants sans CNE renseigné', 'count' => $quality['missing_cne'] ?? 0],
+            ['label' => 'Inscriptions validées sans groupe affecté', 'count' => $quality['registrations_without_group'] ?? 0],
+            ['label' => 'Modules actifs sans affectation professorale annuelle', 'count' => $quality['modules_without_assignment'] ?? 0],
+        ];
+
+        $backup = $snapshot['backup'] ?? null;
+        if (is_array($backup) && ! empty($backup['created_at'])) {
+            $backup['formatted_date'] = Carbon::parse($backup['created_at'])->timezone('Africa/Casablanca')->format('d/m/Y à H:i');
+            if (! empty($backup['bytes'])) {
+                $bytes = (int) $backup['bytes'];
+                $backup['size_label'] = $bytes >= 1048576
+                    ? round($bytes / 1048576, 2).' Mo'
+                    : round(max(1, $bytes) / 1024, 1).' Ko';
+            }
+        }
+
+        $pdf = Pdf::loadView('pdf.direction_executive_synthesis', [
+            'academicYear' => $academicYearLabel,
+            'generatedAt' => now()->timezone('Africa/Casablanca')->format('d/m/Y à H:i'),
+            'generatedBy' => $user->name ?? 'Direction',
+            'referenceCode' => 'DIR-'.now()->format('Ymd-Hi'),
+            'signatoryTitle' => 'La Direction de l’ENCG Fès',
+            'date' => now()->timezone('Africa/Casablanca')->format('d/m/Y'),
+            'metrics' => [
+                'active_students' => $activeStudents,
+                'pending_students' => $pendingStudents,
+                'professors_total' => $professorsTotal,
+                'permanents_count' => $permanentsCount,
+                'vacataires_count' => $vacatairesCount,
+                'attendance_rate' => $attendanceRate,
+                'attendance_records' => $totalAttendance,
+                'pending_student_docs' => $pendingStudentDocs,
+                'pending_prof_docs' => $pendingProfDocs,
+                'pending_absences' => $pendingAbsences,
+                'modules_count' => Module::count(),
+                'filieres_count' => $filieresList->count(),
+                'rooms_count' => Room::count(),
+                'grades_count' => Grade::count(),
+                'exams_count' => Exam::count(),
+            ],
+            'filieres' => $filiereRows,
+            'qualityChecks' => $qualityChecks,
+            'backup' => $backup,
+        ])->setPaper('a4', 'portrait');
+
+        $filename = 'ENCG_Fes_Synthese_Direction_'.now()->format('Y-m-d').'.pdf';
+
+        return $pdf->stream($filename);
     }
 }
