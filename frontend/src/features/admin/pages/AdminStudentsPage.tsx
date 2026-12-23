@@ -8,6 +8,7 @@ import AddStudentModal from '../components/AddStudentModal'
 import AcademicEmailsImportPanel from '../components/AcademicEmailsImportPanel'
 import { toast } from 'sonner';
 import { openAuthenticatedUrl, openStudentAttestationPdf } from '@shared/lib/documentAccess';
+import { runAsyncExportJob } from '@shared/lib/exportJobs';
 
 import { useTranslation } from 'react-i18next';
 import { Student } from '@/types/models';
@@ -45,14 +46,16 @@ const [editingStudent, setEditingStudent] = useState<Student | null>(null);
   const handleBulkZipExport = (docType: string, onlyPassed: boolean = false) => {
     setShowZipMenu(false)
     const filiereLabel = filieres.find((f: any) => String(f.id) === String(selectedFiliere))?.name || 'Toute la Filière'
-    toast.loading(`Génération de l'archive ZIP (${docType}) pour ${filiereLabel}...`)
-    
-    setTimeout(() => {
-      toast.dismiss()
-      toast.success(`📦 Archive ZIP (${docType}) générée ! Le téléchargement démarre.`)
-      const url = `/api/admin/students/bulk-export-zip?filiere_id=${selectedFiliere}&document_type=${docType}&only_passed=${onlyPassed}`
-      openAuthenticatedUrl(url)
-    }, 800)
+    void runAsyncExportJob({
+      endpoint: '/admin/students/bulk-export-zip',
+      params: {
+        filiere_id: selectedFiliere || undefined,
+        document_type: docType,
+        only_passed: onlyPassed,
+      },
+      label: `Archive ZIP (${docType}) — ${filiereLabel}`,
+      fallbackFilename: `Exports_${docType}.zip`,
+    })
   }
 
   const fetchStudents = useCallback(async () => {

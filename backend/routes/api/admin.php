@@ -848,6 +848,10 @@ Route::middleware(['auth:sanctum', 'institution.context', $staffRoles])->group(f
     Route::get('/students/bulk-export-zip', [AdminDocumentRequestController::class, 'bulkExportZip']);
     Route::get('/admin/students/bulk-export-zip', [AdminDocumentRequestController::class, 'bulkExportZip']);
     Route::get('/v1/admin/students/bulk-export-zip', [AdminDocumentRequestController::class, 'bulkExportZip']);
+    // Background (queued) exports — status polling & download, private to the launching user
+    Route::get('/export-jobs', [\App\Http\Controllers\Api\ExportJobController::class, 'index']);
+    Route::get('/export-jobs/{uuid}', [\App\Http\Controllers\Api\ExportJobController::class, 'show'])->whereUuid('uuid');
+    Route::get('/export-jobs/{uuid}/download', [\App\Http\Controllers\Api\ExportJobController::class, 'download'])->whereUuid('uuid');
     Route::get('/document-requests/{id}/preview', [AdminDocumentRequestController::class, 'preview']);
     Route::get('/document-requests/{id}/download', [AdminDocumentRequestController::class, 'download']);
     Route::get('/admin/document-requests/{id}/preview', [AdminDocumentRequestController::class, 'preview']);

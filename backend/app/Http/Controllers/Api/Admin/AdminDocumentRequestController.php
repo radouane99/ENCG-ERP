@@ -2,19 +2,21 @@
 
 namespace App\Http\Controllers\Api\Admin;
 
+use App\Http\Controllers\Api\ExportJobController;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\UpdateDocumentRequestStatus;
 use App\Mail\DocumentRequestStatusMail;
 use App\Mail\ProfessorDocumentApprovedMail;
 use App\Models\DocumentRequest;
 use App\Models\DocumentType;
+use App\Models\ExportJob;
 use App\Models\NotificationLog;
 use App\Models\ProfessorDocumentRequest;
 use App\Models\Student;
 use App\Models\User;
-use App\Services\Academic\DeliberationService;
 use App\Services\Core\OperationalWorkspaceService;
 use App\Services\DocumentRequestService;
+use App\Services\Exports\BulkDocumentZipExporter;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -698,101 +700,32 @@ class AdminDocumentRequestController extends Controller
             'filiere_id' => 'nullable|integer',
             'document_type' => ['nullable', 'string', 'regex:/\A[A-Za-z0-9_-]{1,64}\z/'],
         ]);
-        $filiereId = $filters['filiere_id'] ?? null;
-        $docTypeCode = strtoupper($filters['document_type'] ?? 'REL_NOTES');
-        $onlyPassed = filter_var($request->query('only_passed', false), FILTER_VALIDATE_BOOLEAN);
+        $filters['filiere_id'] = $filters['filiere_id'] ?? null;
+        $filters['document_type'] = strtoupper($filters['document_type'] ?? 'REL_NOTES');
+        $filters['only_passed'] = filter_var($request->query('only_passed', false), FILTER_VALIDATE_BOOLEAN);
 
-        $query = Student::with(['user', 'pathways.filiere'])->where('institution_id', $actor->institution_id);
+        $exporter = app(BulkDocumentZipExporter::class);
 
-        if (! empty($filiereId)) {
-            $query->whereHas('pathways', fn ($q) => $q->where('filiere_id', $filiereId));
-        }
-
-        $students = $query->get();
-
-        if ($students->isEmpty()) {
-            return response()->json(['success' => false, 'message' => 'Aucun étudiant trouvé pour l\'exportation.'], 404);
-        }
-
-        // Resolving DocumentType
-        $docType = DocumentType::where('code', $docTypeCode)->first();
-        if (! $docType) {
-            $docType = DocumentType::firstOrCreate(
-                ['code' => $docTypeCode],
-                [
-                    'name' => str_contains($docTypeCode, 'REUSSITE') ? 'Attestation de Réussite' : (str_contains($docTypeCode, 'SCOL') ? 'Attestation de Scolarité' : 'Relevé de Notes'),
-                    'view_name' => str_contains($docTypeCode, 'REUSSITE') ? 'documents.attestation_reussite' : (str_contains($docTypeCode, 'SCOL') ? 'documents.attestation_scolarite' : 'documents.releve_notes'),
-                    'is_active' => true,
-                ]
-            );
-        }
-
-        // Prepare Temporary ZIP Archive
-        $zipFileName = sprintf('Exports_%s_%s.zip', $docTypeCode, now()->format('Y-m-d_Hi'));
-        $tempDir = storage_path('app/temp_exports');
-        if (! file_exists($tempDir)) {
-            mkdir($tempDir, 0755, true);
-        }
-        $zipPath = $tempDir.'/'.Str::uuid().'.zip';
-
-        $zip = new \ZipArchive;
-        if ($zip->open($zipPath, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) !== true) {
-            return response()->json(['success' => false, 'message' => 'Impossible de créer le fichier ZIP.'], 500);
-        }
-
-        $count = 0;
-        foreach ($students as $student) {
-            // Check only_passed filter if applicable (or if exporting ATT_REUSSITE)
-            if ($onlyPassed || $docTypeCode === 'ATT_REUSSITE') {
-                try {
-                    $pathway = $student->pathways()->latest()->first();
-                    $fId = $pathway?->filiere_id ?? 1;
-                    $annualData = app(DeliberationService::class)->calculateAnnualCompensation($fId, 1, $pathway?->year_level ?? 1);
-                    $studentRow = collect($annualData['students'] ?? [])->firstWhere('student_id', $student->id);
-                    $avg = floatval($studentRow['annual_average'] ?? 0);
-                    $dec = strtoupper(trim($studentRow['decision'] ?? ''));
-
-                    $isFraud = str_contains($dec, 'FRAUDE') || str_contains($dec, 'DISCIPLINAIRE');
-                    $isRedoublement = str_contains($dec, 'REDOUBLEMENT') || str_contains($dec, 'AJOURNÉ') || $dec === 'AJ';
-                    $isValidated = in_array($dec, ['V', 'V.COMP', 'VPC', 'VALIDÉ P. COMP (S1+S2)', 'VALIDÉ P. COMP', 'PASS_DETTES', 'VALIDE', 'ADMIS']);
-
-                    if ($avg < 10.0 || $isFraud || $isRedoublement || ! $isValidated) {
-                        continue; // Strictly skip non-admitted students!
-                    }
-                } catch (\Throwable $e) {
-                    continue; // Skip if deliberation fails
-                }
+        // Background mode: queue the export and return immediately (no HTTP timeout on large filières).
+        if ($request->boolean('async')) {
+            $total = $exporter->countStudents($actor, $filters);
+            if ($total === 0) {
+                return response()->json(['success' => false, 'message' => 'Aucun étudiant trouvé pour l\'exportation.'], 404);
             }
 
-            $docRequest = DocumentRequest::create([
-                'student_id' => $student->id,
-                'document_type_id' => $docType->id,
-                'status' => 'ready',
-                'requested_at' => now(),
-                'processed_at' => now(),
-            ]);
-
-            try {
-                $genDoc = $this->documentRequestService->generateDocumentPdf($docRequest);
-                $filePath = Storage::disk('private')->path($genDoc->file_path);
-
-                if (file_exists($filePath)) {
-                    $stdName = Str::slug($student->user?->name ?? ($student->last_name.'_'.$student->first_name));
-                    $cleanPdfName = sprintf('%s_%s_%s.pdf', $docTypeCode, Str::slug($student->cne ?? (string) $student->id), $stdName);
-                    $zip->addFile($filePath, $cleanPdfName);
-                    $count++;
-                }
-            } catch (\Throwable $e) {
-                Log::warning("Bulk ZIP PDF generation failed for student {$student->id}: ".$e->getMessage());
-            }
+            return ExportJobController::start($actor, ExportJob::TYPE_DOCUMENTS_ZIP, $filters, $total);
         }
 
-        $zip->close();
+        $zipPath = storage_path('app/temp_exports/'.Str::uuid().'.zip');
 
-        if ($count === 0 || ! file_exists($zipPath)) {
-            return response()->json(['success' => false, 'message' => 'Aucun document n\'a pu être généré.'], 400);
+        try {
+            $result = $exporter->build($actor, $filters, $zipPath);
+        } catch (\RuntimeException $e) {
+            $status = str_contains($e->getMessage(), 'Aucun étudiant') ? 404 : (str_contains($e->getMessage(), 'ZIP') ? 500 : 400);
+
+            return response()->json(['success' => false, 'message' => $e->getMessage()], $status);
         }
 
-        return response()->download($zipPath, $zipFileName)->deleteFileAfterSend(true);
+        return response()->download($result['path'], $result['file_name'])->deleteFileAfterSend(true);
     }
 }

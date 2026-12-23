@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import api from '@shared/lib/api';
 import { academicApi } from '@shared/api/academic';
+import { runAsyncExportJob } from '@shared/lib/exportJobs';
 import { openAuthenticatedUrl } from '@shared/lib/documentAccess';
 import { toast } from 'sonner';
 import { Archive, ShieldCheck, Lock, Eye, Download, Check, AlertTriangle, Users, GraduationCap, CheckCircle2, Search, ArrowRight, Loader2, CheckCircle, Mail, FolderArchive, Cloud, QrCode, Award, AlertCircle, Unlock, Clock, RefreshCw, X, Sparkles, FileSpreadsheet, EyeOff, KeyRound, ShieldAlert, FileText } from 'lucide-react';
@@ -263,26 +264,12 @@ const { data: archivingResponse, refetch: refetchArchiving } = useQuery({
   };
 
   const handleExportZipVault = async () => {
-    toast.loading("Génération et compression du coffre ZIP des Relevés & PVs en cours...");
-    try {
-      const response = await api.get('/admin/students/bulk-export-zip', {
-        params: { document_type: 'REL_NOTES' },
-        responseType: 'blob'
-      });
-      const url = window.URL.createObjectURL(new Blob([response.data], { type: 'application/zip' }));
-      const link = document.createElement('a');
-      link.href = url;
-      link.setAttribute('download', `Coffre_Archives_PV_Releves_${new Date().getFullYear()}.zip`);
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      toast.dismiss();
-      toast.success("📦 Coffre ZIP des Archives téléchargé avec succès !");
-    } catch {
-      toast.dismiss();
-      openAuthenticatedUrl('/api/admin/students/bulk-export-zip?document_type=REL_NOTES');
-      toast.success("Téléchargement du Coffre ZIP lancé !");
-    }
+    await runAsyncExportJob({
+      endpoint: '/admin/students/bulk-export-zip',
+      params: { document_type: 'REL_NOTES' },
+      label: 'Coffre ZIP des Archives (Relevés & PVs)',
+      fallbackFilename: `Coffre_Archives_PV_Releves_${new Date().getFullYear()}.zip`,
+    });
   };
 
   const handleSendMassTransitionEmails = async () => {

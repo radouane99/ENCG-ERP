@@ -6,7 +6,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { cn } from '@shared/lib/utils';
 import api from '@shared/lib/api'
-import { examsApi } from '@shared/api/exams';
+import { examsApi } from '@shared/api/exams'
+import { runAsyncExportJob } from '@shared/lib/exportJobs';
 import ManualProctorAssignmentModal from '../components/ManualProctorAssignmentModal'
 
 export default function AdminConvocationsPage() {
@@ -334,20 +335,16 @@ const { data: exams, isLoading: isLoadingExams } = useQuery({
   }
 
   const handleExportZip = async () => {
-    try {
-      notify('Génération de l\'archive ZIP sécurisée...')
-      const blob = await examsApi.exportConvocationsZip()
-      const url = window.URL.createObjectURL(new Blob([blob]))
-      const a = document.createElement('a')
-      a.href = url
-      a.download = `Convocations_ENCG_Export_${new Date().toISOString().slice(0, 10)}.zip`
-      document.body.appendChild(a)
-      a.click()
-      a.remove()
-      notify('Archive ZIP téléchargée avec succès !')
-    } catch {
-      notify('Erreur lors de la génération du fichier ZIP.', 'error')
+    if (!selectedSessionId) {
+      notify('Sélectionnez une session d\'examens avant d\'exporter le ZIP.', 'error')
+      return
     }
+    await runAsyncExportJob({
+      endpoint: '/convocations/export-zip',
+      params: { session_id: selectedSessionId },
+      label: `Archive ZIP Convocations (Session #${selectedSessionId})`,
+      fallbackFilename: `Convocations_ENCG_Session_${selectedSessionId}.zip`,
+    })
   }
 
   const filieres = useMemo(() => {

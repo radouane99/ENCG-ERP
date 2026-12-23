@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Exam;
 use App\Models\ExamSeating;
 use App\Models\ExamSurveillance;
+use App\Models\ExportJob;
 use App\Models\Professor;
 use App\Models\Student;
 use App\Services\Academic\AcademicContext;
@@ -722,8 +723,25 @@ class ConvocationController extends Controller
     public function exportConvocationsZip(Request $request)
     {
         $data = $request->validate(['session_id' => 'required|integer', 'student_ids' => 'sometimes|array', 'student_ids.*' => 'integer', 'filiere_id' => 'nullable|integer']);
+        $action = app(ExportExamConvocationsAction::class);
 
-        return app(ExportExamConvocationsAction::class)->execute($data['session_id'], $data['student_ids'] ?? [], $data['filiere_id'] ?? null);
+        // Background mode: no 150-student cap and no HTTP timeout.
+        if ($request->boolean('async')) {
+            $seats = $action->seats($data['session_id'], $data['student_ids'] ?? [], $data['filiere_id'] ?? null);
+
+            return ExportJobController::start(
+                $request->user(),
+                ExportJob::TYPE_CONVOCATIONS_ZIP,
+                [
+                    'session_id' => (int) $data['session_id'],
+                    'student_ids' => $data['student_ids'] ?? [],
+                    'filiere_id' => $data['filiere_id'] ?? null,
+                ],
+                $seats->count()
+            );
+        }
+
+        return $action->execute($data['session_id'], $data['student_ids'] ?? [], $data['filiere_id'] ?? null);
     }
 
     public function generateMissionOrder(Request $request): JsonResponse

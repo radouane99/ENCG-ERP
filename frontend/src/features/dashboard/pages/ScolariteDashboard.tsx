@@ -17,7 +17,7 @@ import {
 } from 'lucide-react'
 import api from '@shared/lib/api'
 import { useAuthStore } from '@/stores/authStore'
-import { openAuthenticatedUrl } from '@shared/lib/documentAccess'
+import { runAsyncExportJob } from '@shared/lib/exportJobs'
 import { KhatamStar, ZelligeCornerWatermark, ZelligeFrieze } from '@shared/components/layout/FassiZelligeMotifs'
 import OperationalWorkspace from '../components/OperationalWorkspace'
 
@@ -88,7 +88,12 @@ export default function ScolariteDashboard() {
             </button>
             <button
               type="button"
-              onClick={() => openAuthenticatedUrl('/api/students/bulk-export-zip')}
+              onClick={() => void runAsyncExportJob({
+                endpoint: '/students/bulk-export-zip',
+                params: { document_type: 'REL_NOTES' },
+                label: 'Export Lots Dossiers (ZIP)',
+                fallbackFilename: 'Lots_Dossiers_ENCG.zip',
+              })}
               className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-white/12 hover:bg-white/20 text-white border border-white/20 text-xs font-semibold transition-colors cursor-pointer"
             >
               <Download className="w-3.5 h-3.5 text-[#DFA642]" />
