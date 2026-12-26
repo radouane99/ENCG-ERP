@@ -12,16 +12,22 @@ use App\Models\ExamSession;
 use App\Models\ExamSurveillance;
 use App\Models\Filiere;
 use App\Models\Room;
+use App\Models\Student;
+use App\Services\Academic\AcademicContext;
 use App\Services\Academic\ExamConvocationService;
+use App\Services\Academic\ExamIcsExporter;
 use App\Services\Academic\ExamPlanningEngine;
+use App\Services\Academic\ExamSchedulingGuardService;
 use App\Services\Academic\ExamSlotCatalog;
 use App\Services\Academic\ExamWorkflowGuard;
 use App\Services\Academic\TimetableRoomGuard;
+use App\Services\Documents\PdfDiskCacheService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class ExamPlanningController extends Controller
 {
@@ -233,12 +239,33 @@ class ExamPlanningController extends Controller
             'session_type' => 'nullable|string',
         ]);
 
+        $guardService = app(ExamSchedulingGuardService::class);
+        $holiday = $guardService->holidayOn(Carbon::parse($validated['exam_date']), $request->user()?->institution_id);
+        if ($holiday && $request->boolean('block_holidays', true)) {
+            return response()->json([
+                'success' => false,
+                'holiday' => $holiday,
+                'message' => "Date bloquée : {$holiday} (jour férié / vacances académiques). Passez block_holidays=false pour forcer.",
+            ], 422);
+        }
+
         $exam = app(CreatePlannedExamAction::class)->execute($validated);
+        $room = Room::find($validated['room_id']);
+        $start = Carbon::parse($validated['exam_date'].' '.substr($validated['start_time'], 0, 5));
+        $diagnostics = $room ? $guardService->evaluateExamSlot(
+            $room,
+            $start,
+            $start->copy()->addMinutes((int) $validated['duration_minutes']),
+            (int) $validated['group_id'],
+            $request->user()?->institution_id,
+            $exam->id
+        ) : [];
 
         return response()->json([
             'success' => true,
             'message' => 'Examen créé avec succès.',
             'exam' => $exam->load(['module', 'group', 'room']),
+            'diagnostics' => $diagnostics,
         ]);
     }
 
@@ -249,9 +276,27 @@ class ExamPlanningController extends Controller
             'room_id' => 'required|integer', 'duration_minutes' => 'required|integer|min:1|max:480',
             'planning_revision' => 'required|string|size:64', 'reason' => 'required|string|min:10|max:2000',
         ]);
-        $exam = app(ReschedulePublishedExamAction::class)->execute($exam, $data);
+        $exam->loadMissing('room');
+        $before = [
+            'date' => $exam->exam_date?->format('d/m/Y'),
+            'start_time' => $exam->start_time ? substr((string) $exam->start_time, 0, 5) : null,
+            'room' => $exam->room?->name,
+        ];
 
-        return response()->json(['success' => true, 'message' => 'Épreuve reprogrammée, QR renouvelés et notifications portail enregistrées. Les emails doivent être renvoyés séparément.', 'exam' => $exam]);
+        $exam = app(ReschedulePublishedExamAction::class)->execute($exam, $data);
+        $exam->load('room');
+        $notified = app(ExamSchedulingGuardService::class)->notifyExamChange($exam, $before, [
+            'date' => $exam->exam_date?->format('d/m/Y'),
+            'start_time' => $exam->start_time ? substr((string) $exam->start_time, 0, 5) : null,
+            'room' => $exam->room?->name,
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Épreuve reprogrammée, QR renouvelés et notifications portail enregistrées. Les emails doivent être renvoyés séparément.',
+            'notified_count' => $notified,
+            'exam' => $exam,
+        ]);
     }
 
     public function updatePlanning(Request $request, Exam $exam): JsonResponse
@@ -261,13 +306,31 @@ class ExamPlanningController extends Controller
             'room_id' => 'required|integer', 'duration_minutes' => 'required|integer|min:1|max:480',
             'planning_revision' => 'required|string|size:64',
         ]);
-        $exam = app(CreatePlannedExamAction::class)->execute($data + $exam->only(['exam_session_id', 'module_id', 'group_id']), $exam);
+        $exam->loadMissing('room');
+        $before = [
+            'date' => $exam->exam_date?->format('d/m/Y'),
+            'start_time' => $exam->start_time ? substr((string) $exam->start_time, 0, 5) : null,
+            'room' => $exam->room?->name,
+        ];
 
-        return response()->json(['success' => true, 'message' => 'Planning enregistré.', 'exam' => $exam]);
+        $exam = app(CreatePlannedExamAction::class)->execute($data + $exam->only(['exam_session_id', 'module_id', 'group_id']), $exam);
+        $exam->load('room');
+        $notified = app(ExamSchedulingGuardService::class)->notifyExamChange($exam, $before, [
+            'date' => $exam->exam_date?->format('d/m/Y'),
+            'start_time' => $exam->start_time ? substr((string) $exam->start_time, 0, 5) : null,
+            'room' => $exam->room?->name,
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Planning enregistré.',
+            'notified_count' => $notified,
+            'exam' => $exam,
+        ]);
     }
 
     /**
-     * Vérifier les conflits de salle et de groupe.
+     * Vérifier les conflits de salle, de groupe, d'étudiants (rattrapage/dettes), jours fériés, surcharge et capacité examen 50%.
      */
     public function checkRoomConflict(Request $request): JsonResponse
     {
@@ -290,7 +353,39 @@ class ExamPlanningController extends Controller
             return $start->lt($other->copy()->addMinutes($exam->duration_minutes)) && $end->gt($other);
         });
 
-        return response()->json(['success' => true, 'has_conflict' => $busy || $conflict, 'message' => $busy || $conflict ? 'Chevauchement de salle, de groupe ou de réservation.' : 'Aucun conflit détecté sur cet intervalle.']);
+        $diagnostics = app(ExamSchedulingGuardService::class)->evaluateExamSlot(
+            $room,
+            $start,
+            $end,
+            $data['group_id'] ?? null,
+            $request->user()->institution_id,
+            $data['exclude_exam_id'] ?? null
+        );
+        $hasStudentConflicts = ! empty($diagnostics['student_conflicts']);
+        $hasConflict = $busy || $conflict || $hasStudentConflicts || $diagnostics['holiday'] !== null;
+
+        $message = 'Aucun conflit détecté sur cet intervalle.';
+        if ($diagnostics['holiday']) {
+            $message = "Jour férié / vacances académiques détecté : {$diagnostics['holiday']}.";
+        } elseif ($busy || $conflict) {
+            $message = 'Chevauchement de salle, de groupe ou de réservation.';
+        } elseif ($hasStudentConflicts) {
+            $count = count($diagnostics['student_conflicts']);
+            $message = "{$count} conflit(s) d'étudiant(s) déjà convoqué(s) sur un autre examen à ce créneau.";
+        }
+
+        return response()->json([
+            'success' => true,
+            'has_conflict' => $hasConflict,
+            'message' => $message,
+            'holiday' => $diagnostics['holiday'],
+            'student_conflicts_count' => count($diagnostics['student_conflicts']),
+            'student_conflicts' => array_slice($diagnostics['student_conflicts'], 0, 20),
+            'overload_warnings' => $diagnostics['overload_warnings'],
+            'capacity_warning' => $diagnostics['capacity_warning'],
+            'effective_exam_capacity' => $diagnostics['effective_exam_capacity'],
+            'expected_students' => $diagnostics['expected_students'],
+        ]);
     }
 
     /**
@@ -303,10 +398,20 @@ class ExamPlanningController extends Controller
 
         $examsQuery = Exam::with(['module.filiere', 'room']);
 
-        if ($sessionType === 'RATTRAPAGE') {
-            $examsQuery->where('session_type', 'rattrapage');
+        if (Schema::hasColumn('exams', 'session_type')) {
+            if ($sessionType === 'RATTRAPAGE') {
+                $examsQuery->whereRaw('LOWER(session_type) IN (?, ?)', ['rattrapage', 'resit']);
+            } else {
+                $examsQuery->where(fn ($q) => $q->whereRaw('LOWER(session_type) IN (?, ?, ?)', ['normale', 'normal', 'ordinaire'])->orWhereNull('session_type'));
+            }
         } else {
-            $examsQuery->where(fn ($q) => $q->where('session_type', 'normale')->orWhereNull('session_type'));
+            $examsQuery->whereHas('examSession', function ($q) use ($sessionType) {
+                if ($sessionType === 'RATTRAPAGE') {
+                    $q->whereRaw('LOWER(type) IN (?, ?)', ['rattrapage', 'resit']);
+                } else {
+                    $q->whereRaw('LOWER(type) IN (?, ?, ?)', ['normale', 'normal', 'ordinaire']);
+                }
+            });
         }
 
         if ($filiereId) {
@@ -330,17 +435,29 @@ class ExamPlanningController extends Controller
         }
 
         $filiere = $filiereId ? Filiere::find($filiereId) : null;
+        $academicYear = AcademicYear::where('is_current', true)->first()?->displayLabel() ?? now()->format('Y').'/'.(now()->year + 1);
+        $cacheSeed = implode('|', [
+            'exam_timetable',
+            $sessionType,
+            (string) ($filiereId ?? 'all'),
+            count($examsList),
+            hash('sha256', json_encode($examsList) ?: ''),
+            now()->toDateString(),
+        ]);
 
-        $pdf = Pdf::loadView('pdf.timetable', [
-            'session_name' => 'SESSION '.$sessionType,
-            'session_type' => $sessionType,
-            'academic_year' => AcademicYear::where('is_current', true)->value('label') ?? now()->format('Y').'/'.(now()->year + 1),
-            'filiere_name' => $filiere?->name ?? 'Toutes les Filières',
-            'exams' => $examsList,
-            'date' => now()->format('d/m/Y'),
-        ])->setPaper('a4', 'landscape');
+        $pdfCache = app(PdfDiskCacheService::class);
+        $cached = $pdfCache->remember('exam_timetable', $cacheSeed, function () use ($sessionType, $academicYear, $filiere, $examsList): string {
+            return Pdf::loadView('pdf.timetable', [
+                'session_name' => 'SESSION '.$sessionType,
+                'session_type' => $sessionType,
+                'academic_year' => $academicYear,
+                'filiere_name' => $filiere?->name ?? 'Toutes les Filières',
+                'exams' => $examsList,
+                'date' => now()->format('d/m/Y'),
+            ])->setPaper('a4', 'landscape')->output();
+        }, $request->boolean('refresh'));
 
-        return $pdf->download("Planning_Examens_{$sessionType}_2026.pdf");
+        return $pdfCache->respond($cached['path'], "Planning_Examens_{$sessionType}_".now()->year.'.pdf', false, $cached['hit']);
     }
 
     /**
@@ -390,18 +507,151 @@ class ExamPlanningController extends Controller
             }
         }
 
-        $pdf = Pdf::loadView('pdf.exam_door_sign', [
-            'exam' => $exam,
-            'room' => $room ?? (object) ['name' => 'Non assignée', 'code' => 'N/A'],
-            'seatings' => $seatings,
-            'startTime' => $startTime,
-            'endTime' => $endTime,
-            'durationMins' => $durationMins,
-            'dateFormatted' => $dateFormatted,
-            'presidentName' => $presidentName,
-            'surveillantNames' => $surveillantNames,
-        ])->setPaper('a4', 'portrait');
+        $cacheSeed = implode('|', [
+            'door_sign',
+            $exam->id,
+            (string) ($room?->id ?? 'none'),
+            (string) $exam->updated_at,
+            $seatings->count(),
+            (string) $seatings->max('updated_at'),
+            implode(',', $surveillantNames),
+            (string) $presidentName,
+        ]);
 
-        return $pdf->download("Affiche_Porte_Examen_{$examId}.pdf");
+        $pdfCache = app(PdfDiskCacheService::class);
+        $cached = $pdfCache->remember('exam_door_sign', $cacheSeed, function () use (
+            $exam,
+            $room,
+            $seatings,
+            $startTime,
+            $endTime,
+            $durationMins,
+            $dateFormatted,
+            $presidentName,
+            $surveillantNames
+        ): string {
+            return Pdf::loadView('pdf.exam_door_sign', [
+                'exam' => $exam,
+                'room' => $room ?? (object) ['name' => 'Non assignée', 'code' => 'N/A'],
+                'seatings' => $seatings,
+                'startTime' => $startTime,
+                'endTime' => $endTime,
+                'durationMins' => $durationMins,
+                'dateFormatted' => $dateFormatted,
+                'presidentName' => $presidentName,
+                'surveillantNames' => $surveillantNames,
+            ])->setPaper('a4', 'portrait')->output();
+        }, $request->boolean('refresh'));
+
+        return $pdfCache->respond($cached['path'], "Affiche_Porte_Examen_{$examId}.pdf", false, $cached['hit']);
+    }
+
+    /**
+     * Export calendrier ICS des examens (session / filière) avec rappel 1h avant chaque épreuve.
+     */
+    public function exportExamTimetableIcs(Request $request)
+    {
+        $sessionType = strtoupper($request->query('session_type', 'NORMALE'));
+        $filiereId = $request->query('filiere_id');
+
+        $examsQuery = Exam::with(['module.filiere', 'room'])
+            ->whereHas('examSession', fn ($q) => $q->where('institution_id', $request->user()->institution_id));
+
+        if (Schema::hasColumn('exams', 'session_type')) {
+            if ($sessionType === 'RATTRAPAGE') {
+                $examsQuery->whereRaw('LOWER(session_type) IN (?, ?)', ['rattrapage', 'resit']);
+            } else {
+                $examsQuery->where(fn ($q) => $q->whereRaw('LOWER(session_type) IN (?, ?, ?)', ['normale', 'normal', 'ordinaire'])->orWhereNull('session_type'));
+            }
+        } else {
+            $examsQuery->whereHas('examSession', function ($q) use ($sessionType) {
+                if ($sessionType === 'RATTRAPAGE') {
+                    $q->whereRaw('LOWER(type) IN (?, ?)', ['rattrapage', 'resit']);
+                } else {
+                    $q->whereRaw('LOWER(type) IN (?, ?, ?)', ['normale', 'normal', 'ordinaire']);
+                }
+            });
+        }
+        if ($filiereId) {
+            $examsQuery->whereHas('module', fn ($m) => $m->where('filiere_id', $filiereId));
+        }
+
+        $events = $examsQuery->orderBy('exam_date')->get()->map(fn (Exam $e) => [
+            'uid' => "exam-{$e->id}",
+            'summary' => 'Examen : '.($e->module?->name ?? 'Module'),
+            'date' => $e->exam_date?->format('Y-m-d') ?? '',
+            'start_time' => (string) ($e->start_time ?? '08:30'),
+            'duration_minutes' => (int) ($e->duration_minutes ?: 120),
+            'location' => $e->room?->name ?? 'ENCG Fès',
+            'description' => 'Filière : '.($e->module?->filiere?->name ?? '—').' | Session : '.$sessionType,
+        ]);
+
+        $ics = app(ExamIcsExporter::class)->build("Examens ENCG Fès ({$sessionType})", $events);
+
+        return response($ics, 200, [
+            'Content-Type' => 'text/calendar; charset=utf-8',
+            'Content-Disposition' => "attachment; filename=\"Examens_ENCG_{$sessionType}.ics\"",
+        ]);
+    }
+
+    /**
+     * Export calendrier ICS personnel des examens publiés pour l'étudiant connecté (rappel 1h).
+     */
+    public function exportStudentExamsIcs(Request $request)
+    {
+        $student = Student::where('user_id', $request->user()->id)->firstOrFail();
+
+        $yearId = AcademicContext::yearId();
+
+        $seatings = ExamSeating::with(['exam.module', 'exam.examSession', 'room'])
+            ->where('student_id', $student->id)
+            ->when($yearId, fn ($q) => $q->whereHas('exam.examSession', fn ($sq) => $sq->where('academic_year_id', $yearId)))
+            ->where(fn ($q) => $q->whereNotNull('sent_at')->orWhereIn('status', ['sent', 'present', 'absent', 'late']))
+            ->get();
+
+        $events = $seatings->map(fn (ExamSeating $s) => [
+            'uid' => "student-exam-{$s->id}",
+            'summary' => 'Examen : '.($s->exam?->module?->name ?? 'Épreuve'),
+            'date' => $s->exam?->exam_date?->format('Y-m-d') ?? '',
+            'start_time' => (string) ($s->exam?->start_time ?? '08:30'),
+            'duration_minutes' => (int) ($s->exam?->duration_minutes ?: 120),
+            'location' => ($s->room?->name ?? 'Salle').' · Table N° '.ExamConvocationService::seatNumberFor($s),
+            'description' => 'Convocation officielle ENCG Fès — Présentez-vous 15 min avant avec votre carte étudiant.',
+        ]);
+
+        $ics = app(ExamIcsExporter::class)->build('Mes Examens — ENCG Fès', $events);
+
+        return response($ics, 200, [
+            'Content-Type' => 'text/calendar; charset=utf-8',
+            'Content-Disposition' => 'attachment; filename="Mes_Examens_ENCG.ics"',
+        ]);
+    }
+
+    /**
+     * Export calendrier ICS des surveillances pour l'enseignant connecté (rappel 1h).
+     */
+    public function exportProfessorSurveillancesIcs(Request $request)
+    {
+        $surveillances = ExamSurveillance::with(['exam.module', 'exam.room', 'exam.examSession'])
+            ->where('professor_id', $request->user()->id)
+            ->whereHas('exam.examSession', fn ($q) => $q->where('institution_id', $request->user()->institution_id))
+            ->get();
+
+        $events = $surveillances->map(fn (ExamSurveillance $s) => [
+            'uid' => "surveillance-{$s->id}",
+            'summary' => 'Surveillance : '.($s->exam?->module?->name ?? 'Épreuve'),
+            'date' => $s->exam?->exam_date?->format('Y-m-d') ?? '',
+            'start_time' => (string) ($s->exam?->start_time ?? '08:30'),
+            'duration_minutes' => (int) ($s->exam?->duration_minutes ?: 120),
+            'location' => $s->exam?->room?->name ?? 'ENCG Fès',
+            'description' => 'Rôle : '.($s->role ?: 'Surveillant').' — Convocation officielle ENCG Fès.',
+        ]);
+
+        $ics = app(ExamIcsExporter::class)->build('Mes Surveillances — ENCG Fès', $events);
+
+        return response($ics, 200, [
+            'Content-Type' => 'text/calendar; charset=utf-8',
+            'Content-Disposition' => 'attachment; filename="Mes_Surveillances_ENCG.ics"',
+        ]);
     }
 }

@@ -142,6 +142,7 @@ Route::middleware(['auth:sanctum', 'institution.context', 'role:professor|vacata
     Route::post('/professor/surveillances/{id}/confirm', [ConvocationController::class, 'confirmSurveillance']);
     Route::post('/professor/surveillances/all/confirm', [ConvocationController::class, 'confirmSurveillance']);
     Route::get('/professor/surveillances/all-pdf', [PdfExportController::class, 'downloadMySurveillancesPdf']);
+    Route::get('/professor/surveillances/export-ics', [\App\Http\Controllers\Api\ExamPlanningController::class, 'exportProfessorSurveillancesIcs']);
     Route::get('/professor/surveillances/{id}/pdf', [PdfExportController::class, 'surveillantConvocationPdf']);
     Route::post('/professor/surveillances/{id}/sign-pv', [ConvocationController::class, 'signExamPv']);
 

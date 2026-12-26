@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Schedule;
+use App\Services\Academic\ExamSchedulingGuardService;
 use App\Services\Academic\ScheduleService;
+use Carbon\Carbon;
 use Exception;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -52,9 +54,24 @@ class ScheduleController extends Controller
         try {
             $schedule = $this->scheduleService->createSchedule($validated);
 
+            $guard = app(ExamSchedulingGuardService::class);
+            $warnings = array_values(array_filter([
+                $guard->holidayOn(Carbon::parse($validated['date']), $request->user()?->institution_id)
+                    ? 'Attention : cette date correspond à un jour férié / vacances académiques (séance à rattraper).'
+                    : null,
+                $guard->checkProfessorDailyLoad(
+                    (int) $validated['professor_id'],
+                    (int) $schedule->day_of_week,
+                    $validated['start_time'],
+                    $validated['end_time'],
+                    $schedule->id
+                ),
+            ]));
+
             return response()->json([
                 'success' => true,
                 'message' => 'Séance planifiée avec succès.',
+                'warnings' => $warnings,
                 'data' => $schedule->load(['module', 'professor.user', 'room', 'group']),
             ], 201);
         } catch (Exception $e) {

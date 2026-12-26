@@ -43,4 +43,19 @@ class Room extends Model
     {
         return 'id';
     }
+
+    /**
+     * Effective exam seating capacity (50% spacing rule: 1 free seat between students
+     * unless an explicit exam_capacity is configured on the room).
+     */
+    public function effectiveExamCapacity(): int
+    {
+        if (is_numeric($this->exam_capacity) && (int) $this->exam_capacity > 0) {
+            return (int) $this->exam_capacity;
+        }
+
+        $normalCapacity = max(0, (int) ($this->capacity ?? 0));
+
+        return $normalCapacity > 0 ? max(1, (int) floor($normalCapacity * 0.5)) : 0;
+    }
 }

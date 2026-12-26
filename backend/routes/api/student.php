@@ -88,6 +88,7 @@ $studentPortalRoutes = function () {
     // Convocations (Exams)
     Route::prefix('convocations')->group(function () {
         Route::get('/', [StudentConvocationController::class, 'index']);
+        Route::get('/export-ics', [\App\Http\Controllers\Api\ExamPlanningController::class, 'exportStudentExamsIcs']);
         Route::get('/{id}/download', [StudentConvocationController::class, 'download']);
         Route::get('/{id}/wallet-pass', [StudentConvocationController::class, 'walletPass']);
         Route::post('/{id}/declare-absence', [StudentConvocationController::class, 'declareAbsence']);
