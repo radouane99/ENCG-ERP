@@ -693,4 +693,91 @@ class ProctorAssignmentService
             ];
         });
     }
+
+    /**
+     * Tableau d'équité & charge de surveillance par enseignant pour une session.
+     */
+    public function getProctorEquityReport(int $sessionId): array
+    {
+        $guard = app(ExamWorkflowGuard::class);
+        $guard->manage();
+        $session = ExamSession::findOrFail($sessionId);
+        $guard->session($session);
+
+        $surveillances = ExamSurveillance::with(['exam', 'professor.roles', 'professor.professor.department'])
+            ->whereHas('exam', fn ($q) => $q->where('exam_session_id', $sessionId))
+            ->get();
+
+        if ($surveillances->isEmpty()) {
+            return [
+                'success' => true,
+                'summary' => [
+                    'total_proctors' => 0,
+                    'total_hours' => 0,
+                    'average_hours' => 0,
+                    'overloaded_count' => 0,
+                    'confirmation_rate' => 0,
+                ],
+                'data' => [],
+            ];
+        }
+
+        $grouped = $surveillances->groupBy('professor_id');
+        $rows = [];
+        $totalMinutesAll = 0;
+        $totalDuties = $surveillances->count();
+        $totalConfirmed = $surveillances->whereNotNull('confirmed_at')->count();
+
+        foreach ($grouped as $profId => $items) {
+            $user = $items->first()?->professor;
+            $minutes = $items->sum(fn ($s) => (int) ($s->exam?->duration_minutes ?: 120));
+            $hours = round($minutes / 60, 1);
+            $totalMinutesAll += $minutes;
+
+            $name = trim(($user?->first_name ?? '').' '.($user?->last_name ?? '')) ?: ($user?->name ?? "Prof #{$profId}");
+            $confirmedCount = $items->whereNotNull('confirmed_at')->count();
+            $signedCount = $items->whereNotNull('signed_at')->count();
+            $contractType = $user?->professor?->contract_type ?? ($user?->roles?->pluck('name')->first() ?? 'professor');
+
+            $rows[] = [
+                'professor_id' => (int) $profId,
+                'name' => $name,
+                'email' => $user?->email ?? '',
+                'department' => $user?->professor?->department?->name ?? 'Non spécifié',
+                'contract_type' => $contractType,
+                'duties_count' => $items->count(),
+                'total_hours' => $hours,
+                'confirmed_count' => $confirmedCount,
+                'signed_count' => $signedCount,
+                'equity_status' => 'balanced',
+            ];
+        }
+
+        $avgHours = count($rows) > 0 ? round(($totalMinutesAll / 60) / count($rows), 1) : 0;
+        $overloadedCount = 0;
+
+        foreach ($rows as &$row) {
+            if ($row['total_hours'] > $avgHours + 2.0) {
+                $row['equity_status'] = 'overloaded';
+                $overloadedCount++;
+            } elseif ($row['total_hours'] < max(0, $avgHours - 2.0)) {
+                $row['equity_status'] = 'underloaded';
+            }
+        }
+        unset($row);
+
+        usort($rows, fn ($a, $b) => [$b['total_hours'], $b['duties_count'], strtolower($a['name'])] <=> [$a['total_hours'], $a['duties_count'], strtolower($b['name'])]);
+
+        return [
+            'success' => true,
+            'summary' => [
+                'total_proctors' => count($rows),
+                'total_hours' => round($totalMinutesAll / 60, 1),
+                'average_hours' => $avgHours,
+                'overloaded_count' => $overloadedCount,
+                'confirmation_rate' => $totalDuties > 0 ? round(($totalConfirmed / $totalDuties) * 100, 1) : 0,
+            ],
+            'data' => $rows,
+        ];
+    }
 }

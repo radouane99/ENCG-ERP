@@ -7,6 +7,7 @@ Info,Calendar,User,SquareCheckBig,
 } from 'lucide-react'
 import { cn } from '@shared/lib/utils'
 import { examsApi } from '@shared/api/exams'
+import { openAuthenticatedUrl } from '@shared/lib/documentAccess'
 import api from '@shared/lib/api'
 import toast from 'react-hot-toast'
 import LegacyResitPanel from '../components/LegacyResitPanel'
@@ -76,6 +77,47 @@ export default function AdminRetakePage() {
   // #5 — Deadline
   const [deadline, setDeadline]       = useState('')
   const [savingDeadline, setSavingDeadline] = useState(false)
+
+  // Feature 2: 48h Medical Absence Justifications Queue
+  const [justifications, setJustifications] = useState<any[]>([])
+  const [justifLoading, setJustifLoading] = useState(false)
+  const [showJustifPanel, setShowJustifPanel] = useState(false)
+  const [decidingJustifId, setDecidingJustifId] = useState<number | null>(null)
+
+  const fetchJustifications = useCallback(async () => {
+    setJustifLoading(true)
+    try {
+      const rows = await examsApi.getAbsenceJustifications()
+      setJustifications(Array.isArray(rows) ? rows : [])
+    } catch {
+      setJustifications([])
+    } finally {
+      setJustifLoading(false)
+    }
+  }, [])
+
+  useEffect(() => { void fetchJustifications() }, [fetchJustifications])
+
+  const handleDecideJustification = async (id: number, decision: 'approved' | 'rejected') => {
+    let note = ''
+    if (decision === 'rejected') {
+      const input = window.prompt('Motif du refus (visible par l’étudiant) :', '')
+      if (input === null) return
+      note = input.trim()
+    }
+    setDecidingJustifId(id)
+    try {
+      const res = await examsApi.decideAbsenceJustification(id, decision, note || undefined)
+      toast.success(res?.message || (decision === 'approved' ? 'Justificatif validé — Rattrapage autorisé.' : 'Justificatif refusé.'))
+      await fetchJustifications()
+      await fetchRetakes()
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || 'Erreur lors de la décision.')
+    } finally {
+      setDecidingJustifId(null)
+    }
+  }
+  const pendingJustifCount = justifications.filter((j) => j.status === 'pending').length
 
   const fetchRetakes = useCallback(async () => {
     setIsLoading(true)
@@ -274,6 +316,89 @@ export default function AdminRetakePage() {
             <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{c.label}</p>
           </div>
         ))}
+      </div>
+
+      {/* Feature 2: 48h Medical Absence Justifications Queue */}
+      <div className="bg-card rounded-2xl border border-amber-200/80 shadow-sm overflow-hidden">
+        <button
+          type="button"
+          onClick={() => setShowJustifPanel((v) => !v)}
+          className="w-full px-5 py-3.5 flex items-center justify-between text-left bg-amber-50/70 hover:bg-amber-50 transition-colors cursor-pointer"
+        >
+          <div className="flex items-center gap-2.5">
+            <AlertTriangle className="w-4 h-4 text-amber-600" />
+            <span className="text-xs font-bold uppercase tracking-wider text-amber-900">
+              Justificatifs d’absence 48h (Certificats médicaux → Rattrapage auto)
+            </span>
+            <span className="px-2 py-0.5 rounded-full bg-amber-600 text-white text-[10px] font-bold">
+              {pendingJustifCount} en attente
+            </span>
+          </div>
+          <span className="text-xs font-bold text-amber-800">{showJustifPanel ? 'Masquer ▲' : 'Traiter ▼'}</span>
+        </button>
+
+        {showJustifPanel && (
+          <div className="p-4 border-t border-amber-200/70 space-y-2.5">
+            {justifLoading ? (
+              <p className="text-xs text-muted-foreground py-4 text-center">Chargement des justificatifs…</p>
+            ) : justifications.length === 0 ? (
+              <p className="text-xs text-muted-foreground py-4 text-center">Aucun justificatif d’absence déposé pour le moment.</p>
+            ) : (
+              justifications.map((item: any) => (
+                <div key={item.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-muted/30 p-3 text-xs">
+                  <div className="space-y-0.5 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-bold text-foreground">{item.student_name}</span>
+                      <span className="font-mono text-[10px] text-muted-foreground">{item.cne}</span>
+                      <span className={cn(
+                        'px-2 py-0.5 rounded-full text-[10px] font-bold uppercase',
+                        item.status === 'approved' ? 'bg-emerald-100 text-emerald-800'
+                          : item.status === 'rejected' ? 'bg-rose-100 text-rose-800'
+                            : 'bg-amber-100 text-amber-800'
+                      )}>
+                        {item.status === 'approved' ? 'Validé → Rattrapage' : item.status === 'rejected' ? 'Refusé' : 'En attente'}
+                      </span>
+                    </div>
+                    <p className="text-muted-foreground">
+                      <strong>{item.module_name}</strong> ({item.exam_date || '—'}) — {item.description}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {item.has_certificate && (
+                      <button
+                        type="button"
+                        onClick={() => openAuthenticatedUrl(`${api.defaults.baseURL || '/api'}/exam-absences/justifications/${item.id}/certificate`)}
+                        className="px-2.5 py-1.5 rounded-lg border border-border bg-card hover:bg-muted text-xs font-bold cursor-pointer"
+                      >
+                        Voir Certificat
+                      </button>
+                    )}
+                    {item.status === 'pending' && (
+                      <>
+                        <button
+                          type="button"
+                          disabled={decidingJustifId === item.id}
+                          onClick={() => void handleDecideJustification(item.id, 'approved')}
+                          className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold disabled:opacity-50 cursor-pointer"
+                        >
+                          Valider → Rattrapage
+                        </button>
+                        <button
+                          type="button"
+                          disabled={decidingJustifId === item.id}
+                          onClick={() => void handleDecideJustification(item.id, 'rejected')}
+                          className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold disabled:opacity-50 cursor-pointer"
+                        >
+                          Refuser
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        )}
       </div>
 
       {/* Dedicated Filter Selector Bar */}

@@ -190,6 +190,40 @@ const { data: detailsData, isLoading: isLoadingDetails } = useQuery({
   const [replacementCandidates, setReplacementCandidates] = useState<any[]>([])
   const [isSubmittingReplacement, setIsSubmittingReplacement] = useState(false)
 
+  // Feature 3: Copies Discrepancy Reason & Feature 9: Pre-Flight Offline Cache
+  const [copiesDiscrepancyReason, setCopiesDiscrepancyReason] = useState('')
+  const [offlineSnapshotAt, setOfflineSnapshotAt] = useState<string | null>(() => {
+    try {
+      const raw = localStorage.getItem(`encg_exam_offline_snapshot_${id}`)
+      return raw ? (JSON.parse(raw)?.cachedAt ?? null) : null
+    } catch {
+      return null
+    }
+  })
+
+  const handlePrepareOfflineMode = () => {
+    if (!detailsData || !id) {
+      toast.error('Données de l’épreuve non chargées.')
+      return
+    }
+    try {
+      const cachedAt = new Date().toISOString()
+      localStorage.setItem(
+        `encg_exam_offline_snapshot_${id}`,
+        JSON.stringify({ exam: detailsData.exam, seatings: detailsData.seatings, surveillances: detailsData.surveillances, cachedAt })
+      )
+      setOfflineSnapshotAt(cachedAt)
+      toast.success(`Mode Hors-Ligne prêt : ${detailsData.seatings?.length ?? 0} candidat(s) & tokens QR mis en cache local !`)
+    } catch {
+      toast.error('Espace de stockage local insuffisant pour le cache hors-ligne.')
+    }
+  }
+
+  const handleDownloadRoomKit = () => {
+    const apiUrl = api.defaults.baseURL || '/api'
+    openAuthenticatedUrl(`${apiUrl}/exam-planning/${id}/room-kit-zip`)
+  }
+
   const openReplacementModal = async (surv: any, label: string, currentName: string) => {
     if (!surv?.id || !id) return
     setReplacingSurv({ id: Number(surv.id), label, currentName })
@@ -598,12 +632,22 @@ const { data: dbIncidentsData } = useQuery({
       setShowSignatureModal(true)
       return
     }
+    const hasCopiesMismatch = customCopiesCount !== '' && Number(customCopiesCount) !== totalAttendedWithCopies
+    if (hasCopiesMismatch && copiesDiscrepancyReason.trim().length < 10) {
+      toast.error(`Écart détecté (${finalCopiesCount} copies pour ${totalAttendedWithCopies} présents) : précisez un motif d'au moins 10 caractères avant de sceller le PV.`)
+      return
+    }
     const toastId = toast.loading('🔒 Clôture et scellement cryptographique du PV d\'Examen...')
     try {
-      const res = await api.post(`/exams/${id}/pv/lock`, {
+      const payload: Record<string, any> = {
         supervisor_name: adminSupervisorName,
-        signature_data: signatureDataUrl
-      }, { suppressToast: true } as any)
+        signature_data: signatureDataUrl,
+      }
+      if (customCopiesCount !== '') {
+        payload.copies_collected = finalCopiesCount
+        payload.copies_discrepancy_reason = copiesDiscrepancyReason.trim() || undefined
+      }
+      const res = await api.post(`/exams/${id}/pv/lock`, payload, { suppressToast: true } as any)
       const seal = res.data?.seal
       if (!seal) throw new Error('Scellé serveur absent')
       setPvLockSeal(seal)
@@ -769,6 +813,29 @@ const { data: dbIncidentsData } = useQuery({
 
               <button
                 type="button"
+                onClick={handleDownloadRoomKit}
+                className="px-4 py-2.5 bg-gradient-to-r from-[#0B1F3F] to-[#133A72] hover:opacity-90 text-white border border-amber-400/40 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer"
+                title="Kit Salle ZIP 1-Clic (Affiche + Émargement + PV + Fiche Surveillants)"
+              >
+                <Package className="w-4 h-4 text-[#DFA642]" /> Kit Salle (ZIP)
+              </button>
+
+              <button
+                type="button"
+                onClick={handlePrepareOfflineMode}
+                className={cn(
+                  "px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer border",
+                  offlineSnapshotAt
+                    ? "bg-emerald-500/20 text-emerald-100 border-emerald-400/40"
+                    : "bg-white/10 hover:bg-white/20 text-white border-white/20"
+                )}
+                title={offlineSnapshotAt ? `Cache hors-ligne prêt (${new Date(offlineSnapshotAt).toLocaleTimeString('fr-FR')})` : 'Pré-charger les candidats & tokens QR pour scanner sans Wi-Fi'}
+              >
+                <Zap className="w-4 h-4 text-emerald-300" /> {offlineSnapshotAt ? 'Hors-Ligne Prêt' : 'Pré-Vol Hors-Ligne'}
+              </button>
+
+              <button
+                type="button"
                 onClick={handlePrintOfficialPV}
                 className="px-4 py-2.5 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold rounded-xl text-xs uppercase tracking-wider shadow-lg transition-all flex items-center gap-2 cursor-pointer"
               >
@@ -819,6 +886,23 @@ const { data: dbIncidentsData } = useQuery({
               </button>
             </div>
           </div>
+
+        {/* Discrepancy Check Banner when collected copies !== attended count */}
+        {!isPvLocked && customCopiesCount !== '' && Number(customCopiesCount) !== totalAttendedWithCopies && (
+          <div role="alert" className="bg-amber-500/15 border-2 border-amber-400/60 rounded-2xl p-4 text-amber-100 space-y-2">
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-amber-300">
+              <AlertTriangle className="w-4 h-4" />
+              <span>Contrôle Cohérence Copies : écart détecté ({finalCopiesCount} copies ramassées pour {totalAttendedWithCopies} présents/retards)</span>
+            </div>
+            <textarea
+              rows={2}
+              value={copiesDiscrepancyReason}
+              onChange={(e) => setCopiesDiscrepancyReason(e.target.value)}
+              placeholder="Motif obligatoire (10 caractères min.) — ex : 1 étudiant a rendu copie blanche / abandon en cours d'épreuve…"
+              className="w-full rounded-xl border border-amber-400/50 bg-slate-950/60 px-3 py-2 text-xs text-white placeholder:text-amber-200/60"
+            />
+          </div>
+        )}
 
         {/* Locked PV Permanent Alert Banner */}
         {isPvLocked && (

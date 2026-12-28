@@ -341,6 +341,11 @@ class ConvocationController extends Controller
         ));
     }
 
+    public function proctorEquity(int $sessionId): JsonResponse
+    {
+        return response()->json($this->proctorService->getProctorEquityReport($sessionId));
+    }
+
     public function liveStats(int $examId): JsonResponse
     {
         return $this->serviceResult($this->convocationService->getLiveStats($examId));

@@ -4,6 +4,19 @@ Toutes les évolutions notables de la plateforme **ENCG Fès ERP (USMBA)** sont 
 
 ---
 
+## [1.3.0] — 2026-12-28 · Suite Opérationnelle Examens « Jour J » (9 Fonctionnalités Pro)
+
+- **Kit Salle « 1-Clic » (ZIP)** : `ExamKitZipService` + `GET /exam-planning/{examId}/room-kit-zip` (Affiche de porte + Feuille d'émargement + PV officiel + Fiche Surveillants `exam_proctor_brief.blade.php`), accessible depuis le Hub de Surveillance, les Archives PV et après un split multi-salles `A–K` / `L–Z`.
+- **Circuit Complet d'Absence Justifiée 48h** : contrôle du délai légal 48h post-épreuve (`StudentConvocationController`), file de validation Scolarité (`GET /exam-absences/justifications`, certificat privé, `POST /decide`) dans `AdminRetakePage.tsx` avec création automatique de `ResitEligibility` et notification étudiant.
+- **Contrôle Cohérence « Présents vs Copies Ramassées »** : garde-fou bloquant dans `lockPv` et le Hub de Surveillance en cas d'écart sans motif explicite (`>= 10` car.), scellé dans le hash SHA-256 et imprimé sur le PV officiel (`pv_examen.blade.php`).
+- **Cron Intelligent J-2 / J-1** : commande `php artisan exams:send-reminders` planifiée dans `routes/console.php` (09h00 rappel étudiants J-2, 16h00 alerte surveillants non confirmés J-1 + synthèse admin dédupliquée).
+- **Chaîne de Garde des Copies** : suivi horodaté `En salle → Scolarité → Correcteur → Corrigées / Retour` (`POST /exams/{exam}/custody-transition` + modale timeline dans `AdminExamPvArchivePage.tsx`).
+- **Attestation Automatique de Présence aux Examens (PDF + QR local)** : `GET /v1/student-portal/convocations/{id}/attendance-certificate` avec cache disque et bouton dédié côté étudiant (`StudentConvocationsPage.tsx`).
+- **Tableau d'Équité & Charge de Surveillance** : onglet dédié dans `AdminConvocationsPage.tsx` (`GET /exam-planning/session/{id}/proctor-equity`, seuils surcharge, barres de charge et Export CSV).
+- **Mode Pré-Vol Hors-Ligne Amphi** : mise en cache locale instantanée des candidats et tokens QR dans `AdminExamSurveillanceHubPage.tsx` (en complément du Plan de Salle interactif existant).
+
+---
+
 ## [1.2.0] — 2026-12-28 · Examens & Convocations Pro, QR 100 % Local CNDP & Diffusion Horizon
 
 ### Conformité CNDP & Zéro Dépendance QR Externe

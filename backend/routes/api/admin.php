@@ -580,6 +580,7 @@ Route::middleware(['auth:sanctum', 'institution.context', 'role:admin|super-admi
         Route::post('/{exam}/reschedule', [ExamPlanningController::class, 'reschedule']);
         Route::post('/{exam}/split-rooms', [ExamPlanningController::class, 'splitRooms']);
         Route::get('/{examId}/door-sign', [ExamPlanningController::class, 'downloadDoorSignPdf']);
+        Route::get('/{examId}/room-kit-zip', [ExamPlanningController::class, 'downloadRoomKitZip']);
         Route::get('/{examId}/available-replacements', [ConvocationController::class, 'availableReplacements']);
         Route::post('/{examId}/replace-proctor', [ConvocationController::class, 'replaceProctor']);
         Route::post('/check-conflict', [ExamPlanningController::class, 'checkRoomConflict']);
@@ -622,6 +623,7 @@ Route::middleware(['auth:sanctum', 'institution.context', 'role:admin|super-admi
         Route::post('/session/{sessionId}/queue-batch-emails', [ConvocationController::class, 'queueBatchEmails']);
         Route::get('/session/{sessionId}/email-batch-status', [ConvocationController::class, 'emailBatchStatus']);
         Route::post('/session/{sessionId}/retry-failed-emails', [ConvocationController::class, 'retryFailedEmails']);
+        Route::get('/session/{sessionId}/proctor-equity', [ConvocationController::class, 'proctorEquity']);
         Route::post('/session/{sessionId}/surveillants-batch-pdf', [PdfExportController::class, 'batchDownloadSurveillantsPdf']);
         Route::post('/session/{sessionId}/send-batch-surveillants-emails', [ConvocationController::class, 'sendBatchSurveillantsEmails']);
         Route::post('/session/{sessionId}/send-batch-surveillants-whatsapp', [ConvocationController::class, 'sendBatchSurveillantsWhatsApp']);
@@ -691,6 +693,10 @@ Route::middleware(['auth:sanctum', 'institution.context', 'role:admin|super-admi
     Route::get('/exam-analytics', [ExamIncidentController::class, 'examAnalytics']);
     Route::get('/analytics', [ExamIncidentController::class, 'globalAnalytics']);
     Route::post('/exams/{id}/pv/lock', [ExamIncidentController::class, 'lockPv']);
+    Route::post('/exams/{exam}/custody-transition', [ExamPlanningController::class, 'recordCustodyTransition']);
+    Route::get('/exam-absences/justifications', [ExamIncidentController::class, 'listAbsenceJustifications']);
+    Route::get('/exam-absences/justifications/{id}/certificate', [ExamIncidentController::class, 'downloadAbsenceCertificate']);
+    Route::post('/exam-absences/justifications/{id}/decide', [ExamIncidentController::class, 'decideAbsenceJustification']);
 
     // Retakes
     Route::prefix('retakes')->group(function () {

@@ -311,7 +311,7 @@ class ExamAndTimetableIntelligenceTest extends TestCase
             'group_id' => $group->id,
             'room_id' => $this->room->id,
             'type' => 'final',
-            'exam_date' => '2026-06-15',
+            'exam_date' => now()->toDateString(),
             'start_time' => '08:30',
             'duration_minutes' => 120,
         ]);
@@ -828,5 +828,230 @@ class ExamAndTimetableIntelligenceTest extends TestCase
         $pdfRes = $this->get("/api/exam-planning/{$exam->id}/door-sign?room_id={$roomB->id}&refresh=1");
         $pdfRes->assertOk();
         $this->assertStringContainsString('application/pdf', (string) $pdfRes->headers->get('Content-Type'));
+    }
+
+    public function test_kit_salle_zip_custody_chain_equity_report_and_reminders_cron(): void
+    {
+        $group = Group::create([
+            'name' => 'G1-KIT',
+            'filiere_id' => $this->filiere->id,
+            'academic_year_id' => $this->session->academic_year_id,
+            'semester_number' => 5,
+        ]);
+        $studentRole = Role::firstOrCreate(['name' => 'student', 'guard_name' => 'sanctum']);
+        $profRole = Role::firstOrCreate(['name' => 'professor', 'guard_name' => 'sanctum']);
+
+        $studentUser = User::factory()->create(['institution_id' => $this->institution->id]);
+        $studentUser->assignRole($studentRole);
+        $student = Student::create([
+            'user_id' => $studentUser->id,
+            'student_number' => 'ENCG-2026-KIT01',
+            'cne' => 'N190006601',
+            'gender' => 'female',
+            'status' => 'active',
+            'institution_id' => $this->institution->id,
+        ]);
+        $prof1 = User::factory()->create(['institution_id' => $this->institution->id]);
+        $prof1->assignRole($profRole);
+        $prof2 = User::factory()->create(['institution_id' => $this->institution->id]);
+        $prof2->assignRole($profRole);
+
+        // Exam 2 days from now (for J-2 student reminder)
+        $examJ2 = Exam::create([
+            'exam_session_id' => $this->session->id,
+            'module_id' => $this->module->id,
+            'group_id' => $group->id,
+            'room_id' => $this->room->id,
+            'type' => 'final',
+            'exam_date' => now()->addDays(2)->toDateString(),
+            'start_time' => '08:30',
+            'duration_minutes' => 120,
+        ]);
+        $seatingJ2 = ExamSeating::create([
+            'exam_id' => $examJ2->id,
+            'student_id' => $student->id,
+            'room_id' => $this->room->id,
+            'seat_number' => 1,
+            'status' => 'present',
+            'is_present' => true,
+            'sent_at' => now(),
+        ]);
+        ExamSurveillance::create([
+            'exam_id' => $examJ2->id,
+            'professor_id' => $prof1->id,
+            'room_id' => $this->room->id,
+            'role' => 'Surveillant Principal',
+            'confirmed_at' => now(),
+        ]);
+
+        // Exam 1 day from now with UNCONFIRMED proctor (for J-1 alert)
+        $examJ1 = Exam::create([
+            'exam_session_id' => $this->session->id,
+            'module_id' => $this->module->id,
+            'group_id' => $group->id,
+            'room_id' => $this->room->id,
+            'type' => 'final',
+            'exam_date' => now()->addDay()->toDateString(),
+            'start_time' => '10:45',
+            'duration_minutes' => 90,
+        ]);
+        ExamSurveillance::create([
+            'exam_id' => $examJ1->id,
+            'professor_id' => $prof2->id,
+            'room_id' => $this->room->id,
+            'role' => 'Surveillant',
+            'confirmed_at' => null,
+        ]);
+
+        // 1. Kit Salle ZIP contains 4 PDF files
+        Sanctum::actingAs($this->admin);
+        $zipRes = $this->get("/api/exam-planning/{$examJ2->id}/room-kit-zip")->assertOk();
+        $this->assertStringContainsString('application/zip', (string) $zipRes->headers->get('Content-Type'));
+        $zipPath = $zipRes->baseResponse->getFile()->getPathname();
+        $zip = new \ZipArchive;
+        $this->assertTrue($zip->open($zipPath) === true);
+        $this->assertSame(4, $zip->numFiles);
+        $zip->close();
+
+        // 2. Chain of custody transition
+        $this->postJson("/api/exams/{$examJ2->id}/custody-transition", [
+            'step' => 'handed_to_scolarite',
+            'recipient_name' => 'Service Scolarité ENCG',
+            'copies_count' => 1,
+            'notes' => 'Enveloppe scellée intacte',
+        ])->assertOk()->assertJsonPath('custody_status', 'handed_to_scolarite');
+        $this->assertCount(1, $examJ2->fresh()->custody_log);
+
+        // 3. Proctor Equity Report
+        $eq = $this->getJson("/api/exam-planning/session/{$this->session->id}/proctor-equity")->assertOk();
+        $this->assertSame(2, $eq->json('summary.total_proctors'));
+        $this->assertSame(50.0, (float) $eq->json('summary.confirmation_rate'));
+
+        // 4. Student Attendance Certificate PDF
+        Sanctum::actingAs($studentUser);
+        $certRes = $this->get("/api/v1/student-portal/convocations/{$seatingJ2->id}/attendance-certificate?refresh=1")->assertOk();
+        $this->assertStringContainsString('application/pdf', (string) $certRes->headers->get('Content-Type'));
+
+        // 5. Cron Reminders J-2 / J-1 (deduplicated on second run)
+        DB::table('notifications')->delete();
+        $this->artisan('exams:send-reminders --mode=all')->assertExitCode(0);
+        $firstCount = DB::table('notifications')->count();
+        $this->assertSame(3, $firstCount); // 1 student J-2 + 1 unconfirmed prof J-1 + 1 admin alert J-1
+        $this->artisan('exams:send-reminders --mode=all')->assertExitCode(0);
+        $this->assertSame($firstCount, DB::table('notifications')->count());
+    }
+
+    public function test_48h_absence_justification_and_pv_copies_consistency_guard(): void
+    {
+        $group = Group::create([
+            'name' => 'G1-48H',
+            'filiere_id' => $this->filiere->id,
+            'academic_year_id' => $this->session->academic_year_id,
+            'semester_number' => 5,
+        ]);
+        $studentRole = Role::firstOrCreate(['name' => 'student', 'guard_name' => 'sanctum']);
+        $profRole = Role::firstOrCreate(['name' => 'professor', 'guard_name' => 'sanctum']);
+
+        $studentUser = User::factory()->create(['institution_id' => $this->institution->id]);
+        $studentUser->assignRole($studentRole);
+        $student = Student::create([
+            'user_id' => $studentUser->id,
+            'student_number' => 'ENCG-2026-J48',
+            'cne' => 'N190007701',
+            'gender' => 'male',
+            'status' => 'active',
+            'institution_id' => $this->institution->id,
+        ]);
+        $profUser = User::factory()->create(['institution_id' => $this->institution->id]);
+        $profUser->assignRole($profRole);
+
+        // Old exam (>48h past) -> must reject justification
+        $oldExam = Exam::create([
+            'exam_session_id' => $this->session->id,
+            'module_id' => $this->module->id,
+            'group_id' => $group->id,
+            'room_id' => $this->room->id,
+            'type' => 'final',
+            'exam_date' => now()->subDays(5)->toDateString(),
+            'start_time' => '08:30',
+            'duration_minutes' => 120,
+        ]);
+        $oldSeat = ExamSeating::create([
+            'exam_id' => $oldExam->id,
+            'student_id' => $student->id,
+            'room_id' => $this->room->id,
+            'seat_number' => 1,
+            'status' => 'absent',
+            'is_present' => false,
+            'sent_at' => now()->subDays(6),
+        ]);
+
+        // Recent exam (ended 5h ago, within 48h) -> accepted + PV lock guard
+        $recentExam = Exam::create([
+            'exam_session_id' => $this->session->id,
+            'module_id' => $this->module->id,
+            'group_id' => $group->id,
+            'room_id' => $this->room->id,
+            'type' => 'final',
+            'exam_date' => now()->subHours(6)->toDateString(),
+            'start_time' => '08:30',
+            'duration_minutes' => 120,
+        ]);
+        $recentSeat = ExamSeating::create([
+            'exam_id' => $recentExam->id,
+            'student_id' => $student->id,
+            'room_id' => $this->room->id,
+            'seat_number' => 1,
+            'status' => 'present',
+            'is_present' => true,
+            'sent_at' => now()->subDay(),
+        ]);
+        ExamSurveillance::create([
+            'exam_id' => $recentExam->id,
+            'professor_id' => $profUser->id,
+            'room_id' => $this->room->id,
+            'role' => 'Surveillant Principal',
+            'signed_at' => now(),
+            'signature_hash' => 'HASH-TEST',
+        ]);
+
+        // 1. >48h rejected with 422
+        Sanctum::actingAs($studentUser);
+        $this->postJson("/api/v1/student-portal/convocations/{$oldSeat->id}/declare-absence", [
+            'reason' => 'Certificat tardif au-delà de 48h.',
+        ])->assertStatus(422);
+
+        // 2. Within 48h accepted and pending
+        $this->postJson("/api/v1/student-portal/convocations/{$recentSeat->id}/declare-absence", [
+            'reason' => 'Hospitalisation documentée dans les 48h.',
+        ])->assertOk();
+
+        $incidentId = DB::table('exam_incidents')->where('exam_id', $recentExam->id)->value('id');
+        $this->assertNotNull($incidentId);
+
+        // 3. Scolarité approval auto-creates ResitEligibility
+        Sanctum::actingAs($this->admin);
+        $this->postJson("/api/exam-absences/justifications/{$incidentId}/decide", [
+            'decision' => 'approved',
+            'note' => 'Certificat conforme',
+        ])->assertOk();
+        $this->assertDatabaseHas('resit_eligibilities', [
+            'student_id' => $student->id,
+            'module_id' => $this->module->id,
+            'is_eligible' => true,
+            'status' => 'Accordé',
+        ]);
+
+        // 4. PV Lock copies consistency guard (mismatch without reason -> 422; with reason -> 200)
+        $this->postJson("/api/exams/{$recentExam->id}/pv/lock", [
+            'copies_collected' => 0,
+            'copies_discrepancy_reason' => 'court',
+        ])->assertStatus(422);
+
+        $this->postJson("/api/exams/{$recentExam->id}/pv/lock", [
+            'copies_collected' => 0,
+            'copies_discrepancy_reason' => 'Abandon en cours d’épreuve sans remise de copie.',
+        ])->assertOk()
+            ->assertJsonPath('copies_collected', 0);
     }
 }

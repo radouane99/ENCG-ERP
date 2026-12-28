@@ -16,6 +16,7 @@ use App\Models\Student;
 use App\Services\Academic\AcademicContext;
 use App\Services\Academic\ExamConvocationService;
 use App\Services\Academic\ExamIcsExporter;
+use App\Services\Academic\ExamKitZipService;
 use App\Services\Academic\ExamPlanningEngine;
 use App\Services\Academic\ExamSchedulingGuardService;
 use App\Services\Academic\ExamSlotCatalog;
@@ -461,6 +462,59 @@ class ExamPlanningController extends Controller
         $result = app(ExamConvocationService::class)->splitExamAcrossRooms($exam->id, $validated['room_ids']);
 
         return response()->json($result);
+    }
+
+    public function downloadRoomKitZip(Request $request, int $examId)
+    {
+        $roomId = $request->integer('room_id') ?: null;
+        $kit = app(ExamKitZipService::class)->buildRoomKitZip($examId, $roomId);
+
+        return response()->download($kit['path'], $kit['filename'], [
+            'Content-Type' => 'application/zip',
+        ])->deleteFileAfterSend(true);
+    }
+
+    public function recordCustodyTransition(Request $request, Exam $exam): JsonResponse
+    {
+        app(ExamWorkflowGuard::class)->manage();
+
+        $validated = $request->validate([
+            'step' => 'required|in:handed_to_scolarite,handed_to_grader,returned_graded',
+            'recipient_name' => 'required|string|min:2|max:150',
+            'copies_count' => 'required|integer|min:0|max:5000',
+            'notes' => 'nullable|string|max:500',
+        ]);
+
+        $actor = $request->user();
+        $log = is_array($exam->custody_log) ? $exam->custody_log : [];
+        $entry = [
+            'step' => $validated['step'],
+            'actor_id' => $actor?->id,
+            'actor_name' => $actor?->name ?? 'Administration',
+            'recipient_name' => trim($validated['recipient_name']),
+            'copies_count' => (int) $validated['copies_count'],
+            'notes' => isset($validated['notes']) ? trim((string) $validated['notes']) : null,
+            'at' => now()->toIso8601String(),
+        ];
+        $log[] = $entry;
+
+        $exam->update([
+            'custody_status' => $validated['step'],
+            'custody_log' => $log,
+        ]);
+
+        activity()
+            ->causedBy($actor)
+            ->performedOn($exam)
+            ->withProperties($entry)
+            ->log('exam_copies_custody_updated');
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Passation des copies enregistrée et horodatée.',
+            'custody_status' => $exam->custody_status,
+            'custody_log' => $exam->custody_log,
+        ]);
     }
 
     /**

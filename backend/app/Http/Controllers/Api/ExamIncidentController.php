@@ -12,6 +12,7 @@ use App\Models\ExamIncident;
 use App\Models\ExamSeating;
 use App\Models\Filiere;
 use App\Models\FinalProject;
+use App\Models\ResitEligibility;
 use App\Models\Student;
 use App\Models\User;
 use App\Notifications\SystemNotification;
@@ -22,6 +23,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
 
 class ExamIncidentController extends Controller
 {
@@ -463,7 +465,12 @@ class ExamIncidentController extends Controller
      */
     public function lockPv(Request $request, int $id): JsonResponse
     {
-        $exam = DB::transaction(function () use ($id) {
+        $validated = $request->validate([
+            'copies_collected' => 'nullable|integer|min:0|max:5000',
+            'copies_discrepancy_reason' => 'nullable|string|max:1000',
+        ]);
+
+        $exam = DB::transaction(function () use ($id, $validated, $request) {
             $exam = Exam::whereKey($id)->lockForUpdate()->firstOrFail();
             app(ExamWorkflowGuard::class)->viewExam($exam);
             if ($exam->is_locked) {
@@ -474,18 +481,173 @@ class ExamIncidentController extends Controller
             abort_if($end->isFuture(), 422, 'L’épreuve n’est pas encore terminée.');
             abort_if(! $exam->seatings()->exists() || $exam->seatings()->whereNull('is_present')->exists(), 422, 'Tous les pointages doivent être terminés.');
             abort_if(! $exam->surveillances()->exists() || $exam->surveillances()->whereNull('signed_at')->exists(), 422, 'Tous les surveillants affectés doivent viser le PV.');
+
+            $presentCount = $exam->seatings()->where('is_present', true)->count();
+            $copiesCollected = $request->filled('copies_collected') ? (int) $validated['copies_collected'] : $presentCount;
+            $discrepancyReason = trim((string) ($validated['copies_discrepancy_reason'] ?? ''));
+
+            if ($request->filled('copies_collected') && $copiesCollected !== $presentCount && mb_strlen($discrepancyReason) < 10) {
+                abort(422, "Écart détecté ({$copiesCollected} copies pour {$presentCount} présents) : précisez un motif explicite (10 caractères minimum).");
+            }
+
             $hash = hash('sha256', json_encode([
                 'exam' => $exam->only(['id', 'exam_session_id', 'module_id', 'exam_date', 'start_time', 'room_id']),
                 'seats' => $exam->seatings()->orderBy('id')->get(['id', 'student_id', 'room_id', 'seat_number', 'status', 'is_present'])->toArray(),
                 'visas' => $exam->surveillances()->orderBy('id')->get(['id', 'professor_id', 'room_id', 'signature_hash', 'signed_at'])->toArray(),
+                'copies_collected' => $copiesCollected,
+                'copies_discrepancy_reason' => $discrepancyReason !== '' ? $discrepancyReason : null,
             ], JSON_THROW_ON_ERROR));
-            $exam->update(['is_locked' => true, 'locked_at' => now(), 'pv_seal_hash' => $hash]);
+
+            $exam->update([
+                'is_locked' => true,
+                'locked_at' => now(),
+                'pv_seal_hash' => $hash,
+                'copies_collected' => $copiesCollected,
+                'copies_discrepancy_reason' => $discrepancyReason !== '' ? $discrepancyReason : null,
+            ]);
             activity()->causedBy(auth()->user())->performedOn($exam)->log('exam_pv_locked');
 
             return $exam;
         });
 
-        return response()->json(['success' => true, 'message' => 'PV verrouillé.', 'seal' => $exam->documentSeal(), 'locked_at' => $exam->locked_at?->toIso8601String()]);
+        return response()->json([
+            'success' => true,
+            'message' => 'PV verrouillé.',
+            'seal' => $exam->documentSeal(),
+            'locked_at' => $exam->locked_at?->toIso8601String(),
+            'copies_collected' => $exam->copies_collected,
+            'copies_discrepancy_reason' => $exam->copies_discrepancy_reason,
+        ]);
+    }
+
+    /**
+     * Liste des justificatifs d'absence 48h déposés par les étudiants.
+     */
+    public function listAbsenceJustifications(Request $request): JsonResponse
+    {
+        app(ExamWorkflowGuard::class)->manage();
+
+        $rows = ExamIncident::with(['exam.module', 'exam.examSession', 'student.user'])
+            ->where('type', 'absence_declaree')
+            ->whereHas('exam.examSession', fn ($q) => $q->where('institution_id', $request->user()->institution_id))
+            ->latest()
+            ->get()
+            ->map(function (ExamIncident $inc) {
+                $user = $inc->student?->user;
+                $studentName = trim(($user?->first_name ?? '').' '.($user?->last_name ?? '')) ?: ($user?->name ?? 'Étudiant');
+
+                return [
+                    'id' => $inc->id,
+                    'exam_id' => $inc->exam_id,
+                    'student_id' => $inc->student_id,
+                    'student_name' => $studentName,
+                    'cne' => $inc->student?->cne ?? '—',
+                    'module_name' => $inc->exam?->module?->name ?? '—',
+                    'exam_date' => $inc->exam?->exam_date?->format('Y-m-d'),
+                    'description' => $inc->description,
+                    'status' => $inc->status ?: 'pending',
+                    'decision' => $inc->decision,
+                    'hearing_notes' => $inc->hearing_notes,
+                    'has_certificate' => ! empty($inc->attachment_path),
+                    'created_at' => $inc->created_at?->format('Y-m-d H:i'),
+                ];
+            })->values();
+
+        return response()->json([
+            'success' => true,
+            'data' => $rows,
+        ]);
+    }
+
+    /**
+     * Télécharger/apercevoir le certificat médical déposé (stockage privé).
+     */
+    public function downloadAbsenceCertificate(int $id)
+    {
+        app(ExamWorkflowGuard::class)->manage();
+
+        $incident = ExamIncident::with('exam.examSession')->findOrFail($id);
+        abort_unless($incident->type === 'absence_declaree', 404, 'Justificatif introuvable.');
+        abort_unless((int) $incident->exam?->examSession?->institution_id === (int) request()->user()->institution_id, 403);
+        abort_unless($incident->attachment_path && Storage::disk('private')->exists($incident->attachment_path), 404, 'Aucun certificat joint.');
+
+        return Storage::disk('private')->response($incident->attachment_path);
+    }
+
+    /**
+     * Valider ou refuser un justificatif d'absence 48h.
+     * Si validé : crée automatiquement l'éligibilité au Rattrapage + notifie l'étudiant.
+     */
+    public function decideAbsenceJustification(Request $request, int $id): JsonResponse
+    {
+        app(ExamWorkflowGuard::class)->manage();
+
+        $validated = $request->validate([
+            'decision' => 'required|in:approved,rejected',
+            'note' => 'nullable|string|max:1000',
+        ]);
+
+        $incident = DB::transaction(function () use ($id, $validated, $request) {
+            $inc = ExamIncident::with(['exam.examSession', 'exam.module', 'student.user'])
+                ->whereKey($id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            abort_unless($inc->type === 'absence_declaree', 404, 'Justificatif introuvable.');
+            abort_unless((int) $inc->exam?->examSession?->institution_id === (int) $request->user()->institution_id, 403);
+
+            $approved = $validated['decision'] === 'approved';
+            $note = trim((string) ($validated['note'] ?? ''));
+
+            $inc->update([
+                'status' => $validated['decision'],
+                'decision' => $approved ? 'Absence justifiée validée — Rattrapage autorisé' : 'Justificatif refusé',
+                'hearing_notes' => $note !== '' ? $note : null,
+            ]);
+
+            if ($approved && $inc->exam?->module_id && $inc->exam?->examSession) {
+                ResitEligibility::updateOrCreate(
+                    [
+                        'student_id' => $inc->student_id,
+                        'module_id' => $inc->exam->module_id,
+                        'academic_year_id' => $inc->exam->examSession->academic_year_id,
+                    ],
+                    [
+                        'exam_session_id' => $inc->exam->exam_session_id,
+                        'is_eligible' => true,
+                        'status' => 'Accordé',
+                        'reason' => 'Absence justifiée (certificat médical validé)',
+                        'decided_by' => $request->user()->id,
+                        'decided_at' => now(),
+                        'admin_note' => $note !== '' ? $note : null,
+                    ]
+                );
+            }
+
+            $studentUser = $inc->student?->user;
+            if ($studentUser) {
+                $moduleName = $inc->exam?->module?->name ?? 'Épreuve';
+                $msg = $approved
+                    ? "Votre justificatif d'absence pour {$moduleName} a été validé : vous êtes automatiquement inscrit(e) comme éligible au Rattrapage."
+                    : "Votre justificatif d'absence pour {$moduleName} a été refusé.".(($note !== '') ? " Motif : {$note}" : '');
+                $studentUser->notify(new SystemNotification(
+                    $approved ? 'Absence justifiée validée' : 'Justificatif d’absence refusé',
+                    $msg,
+                    $approved ? 'success' : 'warning',
+                    '/student/convocations'
+                ));
+            }
+
+            return $inc;
+        });
+
+        return response()->json([
+            'success' => true,
+            'message' => $validated['decision'] === 'approved'
+                ? 'Justificatif validé : étudiant ajouté aux éligibles au rattrapage.'
+                : 'Justificatif refusé et étudiant notifié.',
+            'data' => $incident,
+        ]);
     }
 
     /**

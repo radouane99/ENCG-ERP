@@ -10,10 +10,12 @@ use App\Models\ExamSeating;
 use App\Models\Student;
 use App\Services\Academic\AcademicContext;
 use App\Services\Academic\ExamConvocationService;
+use App\Services\Documents\PdfDiskCacheService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use SimpleSoftwareIO\QrCode\Facades\QrCode;
 
 class StudentConvocationController extends Controller
 {
@@ -44,11 +46,25 @@ class StudentConvocationController extends Controller
             return ($s->exam?->exam_date ? Carbon::parse($s->exam->exam_date)->format('Ymd') : '99999999').'_'.($s->exam?->start_time ?? '00:00');
         });
 
-        $convocations = $seatings->map(function ($s) {
+        $examIds = $seatings->pluck('exam_id')->unique()->values();
+        $justificationsByExam = ExamIncident::where('student_id', $studentId)
+            ->where('type', 'absence_declaree')
+            ->whereIn('exam_id', $examIds)
+            ->latest()
+            ->get()
+            ->groupBy('exam_id')
+            ->map(fn ($group) => $group->first());
+
+        $convocations = $seatings->map(function ($s) use ($justificationsByExam) {
             $exam = $s->exam;
+            $attendanceStatus = in_array($s->status, ['present', 'absent', 'late'], true)
+                ? $s->status
+                : ($s->is_present === true ? 'present' : ($s->is_present === false ? 'absent' : 'unrecorded'));
+            $justif = $justificationsByExam->get($s->exam_id);
 
             return [
                 'id' => $s->id,
+                'exam_id' => $s->exam_id,
                 'module' => $exam->module->name ?? 'N/A',
                 'code' => $exam->module->code ?? 'MOD-'.$exam->id,
                 'date' => $exam->exam_date ? Carbon::parse($exam->exam_date)->format('d/m/Y') : 'À déterminer',
@@ -58,8 +74,14 @@ class StudentConvocationController extends Controller
                 'seat' => 'Table N° '.ExamConvocationService::seatNumberFor($s),
                 'status' => 'Publiée',
                 'qrToken' => $s->qr_token,
+                'attendance_status' => $attendanceStatus,
+                'is_present' => $s->is_present,
+                'can_download_attendance_certificate' => $s->is_present === true || in_array($s->status, ['present', 'late'], true),
+                'absence_justification_status' => $justif?->status,
+                'absence_justification_decision' => $justif?->decision,
+                'absence_justification_note' => $justif?->hearing_notes,
             ];
-        });
+        })->values();
 
         return response()->json([
             'success' => true,
@@ -112,9 +134,19 @@ class StudentConvocationController extends Controller
         $student = Student::where('user_id', $request->user()->id)->first();
         abort_unless($student, 403, 'Profil étudiant introuvable.');
 
-        $seating = ExamSeating::where('id', $id)
+        $seating = ExamSeating::with('exam')
+            ->where('id', $id)
             ->where('student_id', $student->id)
             ->firstOrFail();
+
+        if ($seating->exam?->exam_date) {
+            $startStr = $seating->exam->start_time ? substr((string) $seating->exam->start_time, 0, 5) : '08:30';
+            $durationMins = (int) ($seating->exam->duration_minutes ?: 120);
+            $examEnd = Carbon::parse($seating->exam->exam_date->toDateString().' '.$startStr)->addMinutes($durationMins);
+            if ($examEnd->isPast() && $examEnd->copy()->addHours(48)->isPast()) {
+                abort(422, 'Le délai légal de 48h après l’épreuve est dépassé.');
+            }
+        }
 
         $path = $request->hasFile('certificate')
             ? $request->file('certificate')->store('exam-absence-justifications', 'private')
@@ -124,6 +156,7 @@ class StudentConvocationController extends Controller
             'exam_id' => $seating->exam_id,
             'student_id' => $seating->student_id,
             'type' => 'absence_declaree',
+            'status' => 'pending',
             'description' => $request->input('reason'),
             'attachment_path' => $path,
             'reported_by' => $request->user()->id,
@@ -131,7 +164,91 @@ class StudentConvocationController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Absence déclarée pour vérification par la scolarité; aucun statut de présence modifié.',
+            'message' => 'Absence déclarée pour vérification par la scolarité (délai légal 48h respecté); aucun statut de présence modifié.',
         ]);
+    }
+
+    /**
+     * Attestation Automatique de Présence aux Examens (PDF + QR local).
+     */
+    public function attendanceCertificate(int $id, Request $request)
+    {
+        $student = Student::with(['user', 'latestPathway.filiere'])->where('user_id', $request->user()->id)->firstOrFail();
+        $seating = ExamSeating::with(['exam.examSession', 'exam.module.filiere', 'room'])
+            ->where('id', $id)
+            ->where('student_id', $student->id)
+            ->firstOrFail();
+
+        $isPresent = $seating->is_present === true || in_array($seating->status, ['present', 'late'], true);
+        abort_unless($isPresent, 422, 'Attestation indisponible : vous devez être pointé(e) présent(e) à au moins une épreuve.');
+
+        $sessionId = $seating->exam?->exam_session_id;
+        $presentSeatings = ExamSeating::with(['exam.module', 'room'])
+            ->where('student_id', $student->id)
+            ->when($sessionId, fn ($q) => $q->whereHas('exam', fn ($sq) => $sq->where('exam_session_id', $sessionId)))
+            ->where(fn ($q) => $q->where('is_present', true)->orWhereIn('status', ['present', 'late']))
+            ->get()
+            ->sortBy(fn ($s) => ($s->exam?->exam_date?->format('Y-m-d') ?? '9999-12-31').' '.($s->exam?->start_time ?? '23:59'))
+            ->values();
+
+        $attendedExams = $presentSeatings->map(function ($s) {
+            return [
+                'date' => $s->exam?->exam_date?->format('d/m/Y') ?? '—',
+                'time' => $s->exam?->start_time ? substr((string) $s->exam->start_time, 0, 5) : '—',
+                'module' => $s->exam?->module?->name ?? '—',
+                'room' => $s->room?->name ?? ($s->exam?->room?->name ?? '—'),
+                'status_label' => $s->status === 'late' ? 'Présent (Retard)' : 'Présent',
+            ];
+        })->all();
+
+        $reference = 'ATTEST-PRES-'.($sessionId ?: '0').'-'.$student->id;
+        $verifyUrl = url("/verify/document/{$reference}");
+        $qrBase64 = null;
+        try {
+            $svg = QrCode::format('svg')->size(120)->margin(1)->generate($verifyUrl);
+            $qrBase64 = 'data:image/svg+xml;base64,'.base64_encode($svg);
+        } catch (\Throwable) {
+        }
+
+        $logoPath = public_path('logo-encg.png');
+        $logoBase64 = file_exists($logoPath) ? 'data:image/png;base64,'.base64_encode((string) file_get_contents($logoPath)) : null;
+
+        $studentName = trim(($student->user?->first_name ?? '').' '.($student->user?->last_name ?? '')) ?: ($student->user?->name ?? 'Étudiant');
+        $filiereName = $seating->exam?->module?->filiere?->name ?? $student->latestPathway?->filiere?->name ?? 'ENCG Fès';
+        $sessionName = $seating->exam?->examSession?->name ?? "Session d'Examens";
+
+        $cacheSeed = implode('|', [
+            'exam_attendance_cert',
+            $student->id,
+            $sessionId ?? 'all',
+            $presentSeatings->count(),
+            (string) $presentSeatings->max('updated_at'),
+        ]);
+
+        $pdfCache = app(PdfDiskCacheService::class);
+        $cached = $pdfCache->remember('exam_attendance_certificate', $cacheSeed, function () use (
+            $studentName,
+            $student,
+            $filiereName,
+            $sessionName,
+            $reference,
+            $attendedExams,
+            $qrBase64,
+            $logoBase64
+        ): string {
+            return Pdf::loadView('pdf.exam_attendance_certificate', [
+                'studentName' => $studentName,
+                'studentCne' => $student->cne ?? '—',
+                'filiereName' => $filiereName,
+                'sessionName' => $sessionName,
+                'reference' => $reference,
+                'attendedExams' => $attendedExams,
+                'qrBase64' => $qrBase64,
+                'logoBase64' => $logoBase64,
+                'generatedAt' => now()->format('d/m/Y'),
+            ])->setPaper('a4', 'portrait')->output();
+        }, $request->boolean('refresh'));
+
+        return $pdfCache->respond($cached['path'], "Attestation_Presence_Examens_{$student->id}.pdf", false, $cached['hit']);
     }
 }

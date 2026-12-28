@@ -172,6 +172,13 @@ function PlanningForm({ details }: { details: any }) {
                   >
                     Affiche PDF
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => openAuthenticatedUrl(`${api.defaults.baseURL || '/api'}/exam-planning/${exam.id}/room-kit-zip?room_id=${alloc.room_id}`)}
+                    className="text-emerald-700 dark:text-emerald-300 underline font-semibold cursor-pointer"
+                  >
+                    Kit Salle ZIP
+                  </button>
                 </div>
               ))}
             </div>

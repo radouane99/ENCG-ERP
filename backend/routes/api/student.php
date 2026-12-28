@@ -90,6 +90,7 @@ $studentPortalRoutes = function () {
         Route::get('/', [StudentConvocationController::class, 'index']);
         Route::get('/export-ics', [\App\Http\Controllers\Api\ExamPlanningController::class, 'exportStudentExamsIcs']);
         Route::get('/{id}/download', [StudentConvocationController::class, 'download']);
+        Route::get('/{id}/attendance-certificate', [StudentConvocationController::class, 'attendanceCertificate']);
         Route::get('/{id}/wallet-pass', [StudentConvocationController::class, 'walletPass']);
         Route::post('/{id}/declare-absence', [StudentConvocationController::class, 'declareAbsence']);
     });

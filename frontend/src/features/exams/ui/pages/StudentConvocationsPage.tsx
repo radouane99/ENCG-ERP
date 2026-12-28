@@ -35,6 +35,7 @@ export default function StudentConvocationsPage() {
   const [selectedExam, setSelectedExam] = useState<any | null>(null);
   const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
   const [downloadingExamId, setDownloadingExamId] = useState<number | null>(null);
+  const [downloadingCertId, setDownloadingCertId] = useState<number | null>(null);
   const [isDownloadingIcs, setIsDownloadingIcs] = useState(false);
   const [absenceModalExam, setAbsenceModalExam] = useState<any | null>(null);
   const [absenceReason, setAbsenceReason] = useState('');
@@ -103,6 +104,31 @@ export default function StudentConvocationsPage() {
       await downloadCalendarIcs('/v1/student-portal/convocations/export-ics', 'Mes_Examens_ENCG.ics');
     } finally {
       setIsDownloadingIcs(false);
+    }
+  };
+
+  const handleDownloadAttendanceCertificate = async (exam: any) => {
+    try {
+      setDownloadingCertId(Number(exam.id));
+      toast.info(isRtl ? 'جاري تحميل شهادة الحضور...' : 'Téléchargement de votre Attestation de Présence PDF...');
+      const res = await api.get(`/v1/student-portal/convocations/${exam.id}/attendance-certificate`, {
+        responseType: 'blob',
+        headers: { Accept: 'application/pdf' },
+      });
+      const blob = new Blob([res.data], { type: 'application/pdf' });
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `Attestation_Presence_Examens_${exam.code || exam.id}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+      toast.success(isRtl ? 'تم تحميل شهادة الحضور بنجاح.' : 'Attestation de présence téléchargée !');
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || (isRtl ? 'تعذر تحميل الشهادة.' : 'Attestation indisponible pour le moment.'));
+    } finally {
+      setDownloadingCertId(null);
     }
   };
 
@@ -347,6 +373,24 @@ export default function StudentConvocationsPage() {
                     <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
                     <span>{exam.status || 'Programmée'}</span>
                   </span>
+                  {exam.absence_justification_status && (
+                    <span
+                      className={cn(
+                        'inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full border',
+                        exam.absence_justification_status === 'approved'
+                          ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
+                          : exam.absence_justification_status === 'rejected'
+                            ? 'bg-rose-50 text-rose-800 border-rose-300'
+                            : 'bg-amber-50 text-amber-800 border-amber-300'
+                      )}
+                    >
+                      {exam.absence_justification_status === 'approved'
+                        ? (isRtl ? 'غياب مبرر → استدراك' : 'Absence validée → Rattrapage')
+                        : exam.absence_justification_status === 'rejected'
+                          ? (isRtl ? 'تبرير مرفوض' : 'Justificatif refusé')
+                          : (isRtl ? 'قيد الدراسة (48س)' : 'Justificatif en attente')}
+                    </span>
+                  )}
                 </div>
 
                 <h3 className="text-lg font-bold text-foreground group-hover:text-[#002e5b] transition-colors">
@@ -377,6 +421,19 @@ export default function StudentConvocationsPage() {
                   <div className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">{isRtl ? 'المقعد' : 'Place'}</div>
                   <div className="text-xl font-bold text-[#002e5b]">{exam.seat}</div>
                 </div>
+
+                {exam.can_download_attendance_certificate && (
+                  <button
+                    type="button"
+                    onClick={() => void handleDownloadAttendanceCertificate(exam)}
+                    disabled={downloadingCertId === Number(exam.id)}
+                    title={isRtl ? 'تحميل شهادة الحضور في الامتحان PDF' : 'Télécharger mon Attestation Officielle de Présence (PDF)'}
+                    className="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2.5 rounded-xl font-bold text-xs shadow-xs transition-all cursor-pointer disabled:opacity-50"
+                  >
+                    {downloadingCertId === Number(exam.id) ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileCheck2 className="w-4 h-4" />}
+                    <span>{isRtl ? 'شهادة الحضور' : 'Attestation Présence'}</span>
+                  </button>
+                )}
 
                 <button
                   type="button"
@@ -506,6 +563,11 @@ export default function StudentConvocationsPage() {
               </h3>
               <p className="text-xs text-muted-foreground">
                 {absenceModalExam.module} · {absenceModalExam.date} à {absenceModalExam.time}
+              </p>
+              <p className="text-[11px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-1.5 mt-2">
+                {isRtl
+                  ? 'الأجل القانوني: يجب إيداع الشهادة الطبية داخل 48 ساعة بعد انتهاء الامتحان للتأهل التلقائي للاستدراك بعد موافقة الإدارة.'
+                  : 'Délai légal : déposez votre certificat médical dans les 48h suivant l’épreuve. Après validation par la Scolarité, le droit au rattrapage est accordé automatiquement.'}
               </p>
             </div>
 

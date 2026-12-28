@@ -431,6 +431,13 @@
                 </td>
             </tr>
         </table>
+        @if(!empty($copies_discrepancy_reason))
+            <div style="margin-top: 6px; border: 1px solid #d97706; background: #fffbeb; padding: 5px 8px; border-radius: 3px; font-size: 7.5px; color: #78350f;">
+                <strong>CONTRÔLE COPIES — ÉCART DÉCLARÉ :</strong>
+                {{ $copies_collected ?? $present_students ?? 0 }} copie(s) ramassée(s) pour {{ $present_students ?? 0 }} présent(s).
+                <strong>Motif :</strong> {{ $copies_discrepancy_reason }}
+            </div>
+        @endif
     </div>
 
     <!-- ================================================================= -->

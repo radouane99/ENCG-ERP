@@ -32,6 +32,8 @@ class Exam extends Model
         return [
             'exam_date' => 'date',
             'duration_minutes' => 'integer',
+            'copies_collected' => 'integer',
+            'custody_log' => 'array',
             'grades_published' => 'boolean',
             'is_locked' => 'boolean',
             'locked_at' => 'datetime',

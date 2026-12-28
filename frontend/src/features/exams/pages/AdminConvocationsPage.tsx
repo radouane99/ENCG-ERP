@@ -17,7 +17,7 @@ export default function AdminConvocationsPage() {
   useQueryClient();
   const [searchParams] = useSearchParams();
   const [selectedSessionId, setSelectedSessionId] = useState<number | null>(() => Number(searchParams.get('session_id')) > 0 ? Number(searchParams.get('session_id')) : null);
-  const [activeTab, setActiveTab] = useState<'students' | 'surveillants' | 'overview'>('students');
+  const [activeTab, setActiveTab] = useState<'students' | 'surveillants' | 'overview' | 'equity'>('students');
   const [isManualAssignModalOpen, setIsManualAssignModalOpen] = useState(false);
   const [selectedFiliere, setSelectedFiliere] = useState<string>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | 'sent' | 'pending'>('all');
@@ -113,6 +113,41 @@ const { data: exams, isLoading: isLoadingExams } = useQuery({
     queryFn: () => api.get('/exams').then((r) => (r.data.data || []).filter((e: any) => e.exam_session_id === selectedSessionId)),
     enabled: !!selectedSessionId,
 });
+
+  // Fetch Proctor Equity report (Feature 7)
+  const { data: equityResponse, isLoading: isLoadingEquity } = useQuery({
+    queryKey: ['proctor-equity', selectedSessionId],
+    queryFn: () => examsApi.getProctorEquity(selectedSessionId!),
+    enabled: !!selectedSessionId && activeTab === 'equity',
+  });
+  const equityRows: any[] = equityResponse?.data || [];
+  const equitySummary = equityResponse?.summary || { total_proctors: 0, total_hours: 0, average_hours: 0, overloaded_count: 0, confirmation_rate: 0 };
+
+  const handleExportEquityCsv = () => {
+    if (equityRows.length === 0) return;
+    const header = ['Enseignant', 'Email', 'Département', 'Statut', 'Nb Épreuves', 'Total Heures', 'Confirmées', 'PV Signés', 'Équilibre'];
+    const lines = equityRows.map((r: any) => [
+      `"${String(r.name || '').replace(/"/g, '""')}"`,
+      r.email,
+      `"${String(r.department || '').replace(/"/g, '""')}"`,
+      r.contract_type,
+      r.duties_count,
+      r.total_hours,
+      r.confirmed_count,
+      r.signed_count,
+      r.equity_status,
+    ].join(';'));
+    const csv = '\uFEFF' + [header.join(';'), ...lines].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `Equite_Surveillants_Session_${selectedSessionId}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  };
 
   // Generate all convocations for session
   const generateMutation = useMutation({
@@ -1006,6 +1041,7 @@ const { data: exams, isLoading: isLoadingExams } = useQuery({
                   { key: 'students', label: 'Étudiants & Salles', icon: Users, count: groupedStudents.length },
                   { key: 'surveillants', label: 'Surveillants Affectés', icon: Shield, count: groupedSurveillants.length },
                   { key: 'overview', label: 'Planning des Examens', icon: BarChart3, count: exams?.length || 0 },
+                  { key: 'equity', label: 'Équité Surveillants', icon: BadgeCheck, count: equitySummary.total_proctors || groupedSurveillants.length },
                 ].map(({ key, label, icon: Icon, count }) => {
                   const isActive = activeTab === key
                   return (
@@ -1603,6 +1639,119 @@ const { data: exams, isLoading: isLoadingExams } = useQuery({
                       </table>
                     </div>
                   </>
+                )}
+              </div>
+            )}
+
+            {/* TAB 4: PROCTOR EQUITY & WORKLOAD */}
+            {activeTab === 'equity' && (
+              <div className="p-6 space-y-5">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h3 className="text-base font-bold text-foreground">Tableau d’Équité &amp; Charge de Surveillance</h3>
+                    <p className="text-xs text-muted-foreground">Répartition équilibrée entre Permanents, Vacataires et Doctorants (seuil surcharge : moyenne + 2h).</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleExportEquityCsv}
+                    disabled={equityRows.length === 0}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#0B1F3F] hover:bg-[#133A72] text-white px-4 py-2 text-xs font-bold disabled:opacity-50 cursor-pointer"
+                  >
+                    <Download className="w-3.5 h-3.5 text-[#DFA642]" />
+                    <span>Exporter CSV</span>
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                  <div className="rounded-2xl border border-border bg-muted/30 p-4">
+                    <span className="text-[10px] font-bold uppercase text-muted-foreground">Surveillants</span>
+                    <div className="text-2xl font-bold text-foreground mt-1">{equitySummary.total_proctors}</div>
+                  </div>
+                  <div className="rounded-2xl border border-border bg-muted/30 p-4">
+                    <span className="text-[10px] font-bold uppercase text-muted-foreground">Charge Moyenne</span>
+                    <div className="text-2xl font-bold text-[#0f2863] dark:text-blue-400 mt-1">{equitySummary.average_hours}h</div>
+                  </div>
+                  <div className="rounded-2xl border border-amber-200 bg-amber-50/70 dark:bg-amber-950/30 p-4">
+                    <span className="text-[10px] font-bold uppercase text-amber-800 dark:text-amber-300">En Surcharge (&gt; moy+2h)</span>
+                    <div className="text-2xl font-bold text-amber-700 dark:text-amber-300 mt-1">{equitySummary.overloaded_count}</div>
+                  </div>
+                  <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 dark:bg-emerald-950/30 p-4">
+                    <span className="text-[10px] font-bold uppercase text-emerald-800 dark:text-emerald-300">Taux Confirmation</span>
+                    <div className="text-2xl font-bold text-emerald-700 dark:text-emerald-300 mt-1">{equitySummary.confirmation_rate}%</div>
+                  </div>
+                </div>
+
+                {isLoadingEquity ? (
+                  <div className="flex justify-center py-12"><Loader2 className="w-7 h-7 animate-spin text-primary" /></div>
+                ) : equityRows.length === 0 ? (
+                  <p className="py-12 text-center text-sm text-muted-foreground">Aucune surveillance affectée sur cette session.</p>
+                ) : (
+                  <div className="overflow-x-auto rounded-2xl border border-border">
+                    <table className="w-full text-xs text-left">
+                      <thead className="bg-muted/60 text-[10px] uppercase tracking-wider text-muted-foreground border-b border-border">
+                        <tr>
+                          <th className="px-4 py-3">Enseignant</th>
+                          <th className="px-4 py-3">Département</th>
+                          <th className="px-4 py-3 text-center">Épreuves</th>
+                          <th className="px-4 py-3">Charge (heures)</th>
+                          <th className="px-4 py-3 text-center">Confirmées / PV</th>
+                          <th className="px-4 py-3 text-center">Équilibre</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-border">
+                        {equityRows.map((row: any) => {
+                          const maxH = Math.max(equitySummary.average_hours * 1.6, row.total_hours, 2)
+                          const pct = Math.min(100, Math.round((row.total_hours / maxH) * 100))
+                          return (
+                            <tr key={row.professor_id} className="hover:bg-muted/30">
+                              <td className="px-4 py-3">
+                                <div className="font-bold text-foreground">{row.name}</div>
+                                <div className="text-[11px] text-muted-foreground">{row.email}</div>
+                              </td>
+                              <td className="px-4 py-3 text-muted-foreground">{row.department}</td>
+                              <td className="px-4 py-3 text-center font-bold">{row.duties_count}</td>
+                              <td className="px-4 py-3 min-w-[160px]">
+                                <div className="flex items-center justify-between mb-1 font-mono font-bold">
+                                  <span>{row.total_hours}h</span>
+                                  <span className="text-[10px] text-muted-foreground">moy. {equitySummary.average_hours}h</span>
+                                </div>
+                                <div className="h-2 rounded-full bg-muted overflow-hidden">
+                                  <div
+                                    className={cn(
+                                      'h-full rounded-full',
+                                      row.equity_status === 'overloaded'
+                                        ? 'bg-amber-500'
+                                        : row.equity_status === 'underloaded'
+                                          ? 'bg-sky-500'
+                                          : 'bg-emerald-500'
+                                    )}
+                                    style={{ width: `${pct}%` }}
+                                  />
+                                </div>
+                              </td>
+                              <td className="px-4 py-3 text-center font-mono">
+                                {row.confirmed_count}/{row.duties_count} · {row.signed_count} PV
+                              </td>
+                              <td className="px-4 py-3 text-center">
+                                <span
+                                  className={cn(
+                                    'px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase',
+                                    row.equity_status === 'overloaded'
+                                      ? 'bg-amber-100 text-amber-800'
+                                      : row.equity_status === 'underloaded'
+                                        ? 'bg-sky-100 text-sky-800'
+                                        : 'bg-emerald-100 text-emerald-800'
+                                  )}
+                                >
+                                  {row.equity_status === 'overloaded' ? 'Surcharge' : row.equity_status === 'underloaded' ? 'Sous-charge' : 'Équilibré'}
+                                </span>
+                              </td>
+                            </tr>
+                          )
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
                 )}
               </div>
             )}

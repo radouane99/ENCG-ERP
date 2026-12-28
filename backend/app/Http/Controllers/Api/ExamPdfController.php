@@ -51,6 +51,7 @@ class ExamPdfController extends Controller
 
         $rawSeatings = ExamSeating::with(['student.user'])
             ->where('exam_id', $examId)
+            ->when(request()->integer('room_id'), fn ($q, $rid) => $q->where('room_id', $rid))
             ->orderBy('id', 'asc')
             ->get();
 
@@ -141,6 +142,8 @@ class ExamPdfController extends Controller
             'total_students' => $totalCount,
             'present_students' => $presentCount,
             'absent_students' => $absentCount,
+            'copies_collected' => $exam->copies_collected ?? $presentCount,
+            'copies_discrepancy_reason' => $exam->copies_discrepancy_reason,
             'unrecorded_students' => $seatings->whereNull('is_present')->count(),
             'fraud_count' => $fraudCount,
             'principalSignatureImg' => $principalSignatureImg,

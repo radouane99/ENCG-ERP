@@ -153,5 +153,15 @@ Schedule::command('cndp:enforce-retention')
     ->withoutOverlapping()
     ->description('Anonymisation CNDP Loi 09-08 des comptes inactifs');
 
+Schedule::command('exams:send-reminders --mode=students')
+    ->dailyAt('09:00')
+    ->withoutOverlapping()
+    ->description('Rappels automatiques J-2 examens aux étudiants');
+
+Schedule::command('exams:send-reminders --mode=proctors')
+    ->dailyAt('16:00')
+    ->withoutOverlapping()
+    ->description('Alerte J-1 (16h) des surveillants non confirmés');
+
 // Staff reminders use the published renewal calendar and the deduplicated
 // /admin/reinscriptions/send-reminders workflow, without fixed calendar dates.

@@ -6,6 +6,7 @@ Printer,Eye,Calendar,Filter,ShieldAlert,Package,ArrowLeft,RefreshCw,Archive,File
 } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import api from '@shared/lib/api'
+import { examsApi } from '@shared/api/exams'
 import { openAuthenticatedUrl } from '@shared/lib/documentAccess'
 import { Button } from '@shared/components/ui/Button'
 import { Spinner } from '@shared/components/ui/Spinner'
@@ -26,6 +27,63 @@ export default function AdminExamPvArchivePage() {
   // Modal Inspection & Apogee State
   const [inspectedExam, setInspectedExam] = useState<any | null>(null)
   const [showApogeeModal, setShowApogeeModal] = useState(false)
+
+  // Chain of Custody Modal State
+  const [custodyExam, setCustodyExam] = useState<any | null>(null)
+  const [custodyStep, setCustodyStep] = useState<'handed_to_scolarite' | 'handed_to_grader' | 'returned_graded'>('handed_to_scolarite')
+  const [custodyRecipient, setCustodyRecipient] = useState('')
+  const [custodyCopiesCount, setCustodyCopiesCount] = useState('')
+  const [custodyNotes, setCustodyNotes] = useState('')
+  const [isSavingCustody, setIsSavingCustody] = useState(false)
+
+  const CUSTODY_LABELS: Record<string, { label: string; cls: string }> = {
+    in_room: { label: 'En salle', cls: 'bg-slate-100 text-slate-700 border-slate-200' },
+    handed_to_scolarite: { label: 'À la Scolarité', cls: 'bg-blue-100 text-blue-800 border-blue-200' },
+    handed_to_grader: { label: 'Chez Correcteur', cls: 'bg-amber-100 text-amber-800 border-amber-200' },
+    returned_graded: { label: 'Corrigées / Retour', cls: 'bg-emerald-100 text-emerald-800 border-emerald-200' },
+  }
+
+  const handleOpenCustodyModal = (exam: any) => {
+    setCustodyExam(exam)
+    const current = exam.custody_status || 'in_room'
+    setCustodyStep(
+      current === 'handed_to_scolarite'
+        ? 'handed_to_grader'
+        : current === 'handed_to_grader'
+          ? 'returned_graded'
+          : 'handed_to_scolarite'
+    )
+    setCustodyRecipient('')
+    setCustodyCopiesCount(String(exam.copies_collected ?? exam.presents_count ?? exam.generated_count ?? 0))
+    setCustodyNotes('')
+  }
+
+  const handleSaveCustody = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!custodyExam || !custodyRecipient.trim()) return
+    setIsSavingCustody(true)
+    try {
+      await examsApi.recordCustodyTransition(custodyExam.id, {
+        step: custodyStep,
+        recipient_name: custodyRecipient.trim(),
+        copies_count: Number(custodyCopiesCount || 0),
+        notes: custodyNotes.trim() || undefined,
+      })
+      toast.success('Passation des copies enregistrée et horodatée !')
+      setCustodyExam(null)
+      await refetch()
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || 'Impossible d’enregistrer la passation.')
+    } finally {
+      setIsSavingCustody(false)
+    }
+  }
+
+  const handleDownloadRoomKit = (examId: number) => {
+    toast.info('Préparation du Kit Salle ZIP (Affiche + Émargement + PV + Fiche Surveillants)...')
+    const apiUrl = api.defaults.baseURL || '/api'
+    openAuthenticatedUrl(`${apiUrl}/exam-planning/${examId}/room-kit-zip`)
+  }
 
   // 1. Fetch Filieres for Filter Dropdown
   const { data: filieres = [] } = useQuery({
@@ -393,8 +451,16 @@ export default function AdminExamPvArchivePage() {
                             {exam.presents_count ?? exam.generated_count ?? 0} Émargés
                           </div>
                           <div className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold flex items-center justify-center gap-1 mt-0.5">
-                            <Package className="w-3.5 h-3.5" /> {exam.presents_count ?? exam.generated_count ?? 0} Copies Scellées
+                            <Package className="w-3.5 h-3.5" /> {exam.copies_collected ?? exam.presents_count ?? exam.generated_count ?? 0} Copies
                           </div>
+                          <button
+                            type="button"
+                            onClick={() => handleOpenCustodyModal(exam)}
+                            className={`mt-1 inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[9px] font-bold uppercase cursor-pointer hover:opacity-80 ${(CUSTODY_LABELS[exam.custody_status || 'in_room'] || CUSTODY_LABELS.in_room).cls}`}
+                            title="Gérer la chaîne de garde des copies"
+                          >
+                            {(CUSTODY_LABELS[exam.custody_status || 'in_room'] || CUSTODY_LABELS.in_room).label}
+                          </button>
                         </td>
 
                         {/* Incidents */}
@@ -411,6 +477,15 @@ export default function AdminExamPvArchivePage() {
                         {/* Actions */}
                         <td className="p-3.5 text-right">
                           <div className="flex items-center justify-end gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => handleDownloadRoomKit(exam.id)}
+                              className="px-3 py-1.5 bg-gradient-to-r from-[#0B1F3F] to-[#133A72] hover:opacity-90 text-white font-bold rounded-xl text-[10px] uppercase tracking-wider transition-all flex items-center gap-1 shadow-xs cursor-pointer"
+                              title="Kit Salle ZIP 1-Clic (Affiche + Émargement + PV + Fiche Surveillants)"
+                            >
+                              <Package className="w-3.5 h-3.5 text-[#DFA642]" /> Kit ZIP
+                            </button>
+
                             <button
                               type="button"
                               onClick={() => handlePrintEmargementBlankPdf(exam.id)}
@@ -456,6 +531,93 @@ export default function AdminExamPvArchivePage() {
             </div>
           )}
         </div>
+
+        {/* 📦 Chain of Custody Modal */}
+        {custodyExam && (
+          <div className="fixed inset-0 z-[9999] bg-slate-950/70 backdrop-blur-md flex items-center justify-center p-4 no-print">
+            <div className="bg-card border border-border rounded-2xl p-6 max-w-lg w-full shadow-2xl space-y-4">
+              <div className="flex items-center justify-between border-b border-border pb-3">
+                <div>
+                  <h3 className="text-base font-bold text-foreground">Chaîne de Garde des Copies</h3>
+                  <p className="text-xs text-muted-foreground">
+                    {custodyExam.module?.name || 'Épreuve'} · {custodyExam.room?.name || '—'}
+                  </p>
+                </div>
+                <button type="button" onClick={() => setCustodyExam(null)} className="text-sm font-bold text-muted-foreground hover:text-foreground cursor-pointer">✕</button>
+              </div>
+
+              {Array.isArray(custodyExam.custody_log) && custodyExam.custody_log.length > 0 && (
+                <div className="max-h-36 overflow-y-auto space-y-1.5 rounded-xl border border-border bg-muted/40 p-3 text-xs">
+                  {custodyExam.custody_log.map((item: any, idx: number) => (
+                    <div key={idx} className="flex items-center justify-between gap-2 border-b border-border/50 pb-1 last:border-0 last:pb-0">
+                      <span>
+                        <strong>{(CUSTODY_LABELS[item.step]?.label) || item.step}</strong> → {item.recipient_name} ({item.copies_count} copies)
+                      </span>
+                      <span className="text-[10px] font-mono text-muted-foreground">
+                        {item.at ? new Date(item.at).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : ''}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <form onSubmit={(e) => void handleSaveCustody(e)} className="space-y-3 text-xs">
+                <div>
+                  <label className="block font-bold mb-1">Étape de passation</label>
+                  <select
+                    value={custodyStep}
+                    onChange={(e) => setCustodyStep(e.target.value as any)}
+                    className="w-full rounded-xl border border-border bg-background px-3 py-2"
+                  >
+                    <option value="handed_to_scolarite">1. Déposée à la Scolarité</option>
+                    <option value="handed_to_grader">2. Remise au Professeur Correcteur</option>
+                    <option value="returned_graded">3. Copies corrigées &amp; retournées</option>
+                  </select>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block font-bold mb-1">Reçu par (nom)</label>
+                    <input
+                      type="text"
+                      required
+                      value={custodyRecipient}
+                      onChange={(e) => setCustodyRecipient(e.target.value)}
+                      placeholder="Ex: Pr. Benali / Scolarité"
+                      className="w-full rounded-xl border border-border bg-background px-3 py-2"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-bold mb-1">Nombre de copies</label>
+                    <input
+                      type="number"
+                      required
+                      min={0}
+                      value={custodyCopiesCount}
+                      onChange={(e) => setCustodyCopiesCount(e.target.value)}
+                      className="w-full rounded-xl border border-border bg-background px-3 py-2"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="block font-bold mb-1">Observation (optionnelle)</label>
+                  <input
+                    type="text"
+                    value={custodyNotes}
+                    onChange={(e) => setCustodyNotes(e.target.value)}
+                    placeholder="Enveloppe scellée intacte..."
+                    className="w-full rounded-xl border border-border bg-background px-3 py-2"
+                  />
+                </div>
+                <div className="flex justify-end gap-2 pt-2">
+                  <Button type="button" variant="outline" onClick={() => setCustodyExam(null)}>Annuler</Button>
+                  <Button type="submit" disabled={isSavingCustody}>
+                    {isSavingCustody ? 'Enregistrement…' : 'Enregistrer la passation'}
+                  </Button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
 
         {/* 🔍 Quick Inspection Modal */}
         {inspectedExam && (

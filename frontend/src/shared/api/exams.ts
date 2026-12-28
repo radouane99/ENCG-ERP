@@ -284,5 +284,24 @@ export const examsApi = {
       suppressToast: true,
     } as any);
     return response.data;
+  },
+  getProctorEquity: async (sessionId: number) => {
+    const response = await api.get(`/exam-planning/session/${sessionId}/proctor-equity`);
+    return response.data;
+  },
+  getAbsenceJustifications: async () => {
+    const response = await api.get('/exam-absences/justifications');
+    return response.data?.data ?? [];
+  },
+  decideAbsenceJustification: async (id: number, decision: 'approved' | 'rejected', note?: string) => {
+    const response = await api.post(`/exam-absences/justifications/${id}/decide`, { decision, note });
+    return response.data;
+  },
+  recordCustodyTransition: async (
+    examId: number,
+    payload: { step: 'handed_to_scolarite' | 'handed_to_grader' | 'returned_graded'; recipient_name: string; copies_count: number; notes?: string }
+  ) => {
+    const response = await api.post(`/exams/${examId}/custody-transition`, payload);
+    return response.data;
   }
 };
