@@ -421,10 +421,10 @@ class DeliberationController extends Controller
 
             $verifyUrl = url('/documents/verify/'.Str::random(12));
             try {
-                $qrSvg = QrCode::size(150)->margin(0)->generate($verifyUrl);
+                $qrSvg = QrCode::format('svg')->size(150)->margin(0)->generate($verifyUrl);
                 $qrBase64 = 'data:image/svg+xml;base64,'.base64_encode($qrSvg);
-            } catch (\Exception $e) {
-                $qrBase64 = 'https://api.qrserver.com/v1/create-qr-code/?size=150x150&data='.urlencode($verifyUrl);
+            } catch (\Throwable) {
+                $qrBase64 = '';
             }
 
             if ($type === 'annuel') {

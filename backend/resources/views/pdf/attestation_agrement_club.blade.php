@@ -453,7 +453,20 @@
                     @if(!empty($qrBase64))
                         <img src="{{ $qrBase64 }}" alt="QR Code Sécurité" style="width: 40px; height: 40px; display: block; border: 1px solid #cbd5e1; padding: 1px; background: #ffffff; border-radius: 2px;">
                     @else
-                        <img src="https://api.qrserver.com/v1/create-qr-code/?size=140x140&margin=1&data={{ urlencode($verifyUrl ?? ($club->verification_url ?? 'https://encg-fes.ac.ma')) }}" alt="QR Code Sécurité" style="width: 40px; height: 40px; display: block; border: 1px solid #cbd5e1; padding: 1px; background: #ffffff; border-radius: 2px;">
+                        @php
+                            $clubQrTarget = $verifyUrl ?? ($club->verification_url ?? config('app.url'));
+                            $clubQrDataUri = null;
+                            if ($clubQrTarget && class_exists(\SimpleSoftwareIO\QrCode\Facades\QrCode::class)) {
+                                try {
+                                    $svg = \SimpleSoftwareIO\QrCode\Facades\QrCode::format('svg')->size(140)->margin(1)->generate($clubQrTarget);
+                                    $clubQrDataUri = 'data:image/svg+xml;base64,'.base64_encode($svg);
+                                } catch (\Throwable) {
+                                }
+                            }
+                        @endphp
+                        @if($clubQrDataUri)
+                            <img src="{{ $clubQrDataUri }}" alt="QR Code Sécurité" style="width: 40px; height: 40px; display: block; border: 1px solid #cbd5e1; padding: 1px; background: #ffffff; border-radius: 2px;">
+                        @endif
                     @endif
                 </td>
                 <td style="vertical-align: middle; padding-left: 6px;">

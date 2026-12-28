@@ -39,6 +39,10 @@ const [flashAlertModalOpen, setFlashAlertModalOpen] = useState(false);
   const [flashMessage, setFlashMessage] = useState('');
   const [isSendingFlash, setIsSendingFlash] = useState(false);
 
+  // Horizon Async Email Batch State
+  const [activeBatchId, setActiveBatchId] = useState<string | undefined>(undefined);
+  const [showFailedRecipients, setShowFailedRecipients] = useState(false);
+
   const handleSendFlashAlert = async () => {
     if (!flashMessage.trim()) {
       notify('Veuillez saisir le message d\'urgence.', 'error')
@@ -243,6 +247,46 @@ const { data: exams, isLoading: isLoadingExams } = useQuery({
       refetchStats()
     },
     onError: (err: any) => notify(err?.response?.data?.message || 'Erreur lors de la validation.', 'error'),
+  })
+
+  // Horizon Async Batch Email Status Polling
+  const { data: emailBatch, refetch: refetchEmailBatch } = useQuery({
+    queryKey: ['convocation-email-batch', selectedSessionId, activeBatchId],
+    queryFn: () => examsApi.getEmailBatchStatus(selectedSessionId!, activeBatchId),
+    enabled: !!selectedSessionId,
+    refetchInterval: (query) => {
+      const status = (query.state.data as any)?.status
+      return status === 'queued' || status === 'processing' ? 2500 : false
+    },
+  })
+
+  const queueBatchMutation = useMutation({
+    mutationFn: (params: { targetType: 'students' | 'surveillants'; ids?: number[] }) => {
+      const activeSessionId = requireSessionId()
+      return examsApi.queueBatchEmails(activeSessionId, params.targetType, params.ids || [])
+    },
+    onSuccess: (res: any) => {
+      const newId = res?.data?.batch_id
+      if (newId) setActiveBatchId(newId)
+      notify(res?.message || 'Diffusion mise en file d’attente Horizon.')
+      void refetchEmailBatch()
+    },
+    onError: (err: any) => notify(err?.response?.data?.message || 'Impossible de lancer la diffusion asynchrone.', 'error'),
+  })
+
+  const retryFailedBatchMutation = useMutation({
+    mutationFn: (batchId: string) => {
+      const activeSessionId = requireSessionId()
+      return examsApi.retryFailedEmails(activeSessionId, batchId)
+    },
+    onSuccess: (res: any) => {
+      const newId = res?.data?.batch_id
+      if (newId) setActiveBatchId(newId)
+      setShowFailedRecipients(false)
+      notify(res?.message || 'Relance des échecs mise en file d’attente.')
+      void refetchEmailBatch()
+    },
+    onError: (err: any) => notify(err?.response?.data?.message || 'Impossible de relancer les échecs.', 'error'),
   })
 
   const stats = sessionStats
@@ -541,9 +585,90 @@ const { data: exams, isLoading: isLoadingExams } = useQuery({
                 <span>Suivi Live</span>
               </Link>
             )}
+            <button
+              type="button"
+              disabled={!selectedSessionId || queueBatchMutation.isPending}
+              onClick={() => {
+                const targetType = activeTab === 'surveillants' ? 'surveillants' : 'students'
+                const ids = targetType === 'surveillants' ? Array.from(selectedSurveillants) : Array.from(selectedSeatings)
+                queueBatchMutation.mutate({ targetType, ids })
+              }}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-900 dark:border-blue-800 dark:bg-blue-950/50 dark:text-blue-200 px-3.5 py-2 text-xs font-semibold disabled:opacity-50 cursor-pointer"
+            >
+              {queueBatchMutation.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+              <span>Diffuser via File (Horizon)</span>
+            </button>
             <button type="button" disabled={!selectedSessionId || publishMutation.isPending} onClick={() => publishMutation.mutate()} className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50 cursor-pointer">{publishMutation.isPending ? 'Publication…' : 'Publier sur le portail'}</button>
           </div>
         </div>
+
+        {emailBatch && (
+          <div className="rounded-2xl border border-border bg-card p-4 shadow-sm space-y-3" role="status">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-xs sm:text-sm font-semibold">
+                {(emailBatch.status === 'queued' || emailBatch.status === 'processing') && (
+                  <Loader2 className="w-4 h-4 animate-spin text-primary" />
+                )}
+                {emailBatch.status === 'completed' && <CheckCircle2 className="w-4 h-4 text-emerald-600" />}
+                {(emailBatch.status === 'completed_with_errors' || emailBatch.status === 'failed') && (
+                  <AlertTriangle className="w-4 h-4 text-amber-600" />
+                )}
+                <span>
+                  Diffusion Horizon ({emailBatch.target_type === 'surveillants' ? 'Surveillants' : 'Étudiants'}) :{' '}
+                  <strong className="font-mono">{emailBatch.sent ?? 0}/{emailBatch.total ?? 0}</strong> envoyé(s)
+                  {(emailBatch.failed ?? 0) > 0 ? ` · ${emailBatch.failed} échec(s)` : ''}
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                {(emailBatch.failed ?? 0) > 0 && Array.isArray(emailBatch.failed_items) && emailBatch.failed_items.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setShowFailedRecipients((v) => !v)}
+                    className="rounded-lg border border-border px-2.5 py-1 text-xs font-medium text-muted-foreground hover:bg-muted cursor-pointer"
+                  >
+                    {showFailedRecipients ? 'Masquer détails' : 'Voir les échecs'}
+                  </button>
+                )}
+                {(emailBatch.failed ?? 0) > 0 && emailBatch.status !== 'queued' && emailBatch.status !== 'processing' && (
+                  <button
+                    type="button"
+                    disabled={retryFailedBatchMutation.isPending}
+                    onClick={() => retryFailedBatchMutation.mutate(emailBatch.batch_id)}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white px-3 py-1.5 text-xs font-bold disabled:opacity-50 cursor-pointer"
+                  >
+                    {retryFailedBatchMutation.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
+                    <span>Relancer uniquement les {emailBatch.failed} échec(s)</span>
+                  </button>
+                )}
+              </div>
+            </div>
+            <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+              <div
+                className={cn(
+                  'h-full transition-all duration-300',
+                  emailBatch.status === 'failed'
+                    ? 'bg-red-500'
+                    : (emailBatch.failed ?? 0) > 0
+                      ? 'bg-amber-500'
+                      : 'bg-emerald-500'
+                )}
+                style={{
+                  width: `${emailBatch.total > 0 ? Math.min(100, Math.round((((emailBatch.sent ?? 0) + (emailBatch.failed ?? 0)) / emailBatch.total) * 100)) : 0}%`,
+                }}
+              />
+            </div>
+            {showFailedRecipients && Array.isArray(emailBatch.failed_items) && emailBatch.failed_items.length > 0 && (
+              <div className="max-h-36 overflow-y-auto rounded-xl border border-amber-200 dark:border-amber-800 bg-amber-50/50 dark:bg-amber-950/20 p-2.5 text-xs space-y-1">
+                {emailBatch.failed_items.map((item: any, idx: number) => (
+                  <div key={`${item.recipient_id}-${idx}`} className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-200/50 pb-1 last:border-0 last:pb-0">
+                    <span className="font-semibold text-foreground">{item.name} ({item.email})</span>
+                    <span className="text-amber-800 dark:text-amber-300 truncate max-w-md">{item.error}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
         
         {/* 🌟 1. ROYAL NAVY & EMERALD EXECUTIVE HERO BANNER */}
         <div className="relative overflow-hidden text-white p-7 sm:p-9 border border-blue-900/50 erp-page-banner">

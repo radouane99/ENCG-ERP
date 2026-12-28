@@ -4,6 +4,8 @@
  * Compliant with Moroccan Higher Education (USMBA / ENCG Fès) and strict 1-page fit
  */
 
+import { generateLocalQrDataUri } from '@shared/lib/localQr'
+
 export interface RoomDocumentData {
   id: number;
   name: string;
@@ -61,7 +63,7 @@ export function generateRoomDoorSignHtml(room: RoomDocumentData, schedules: any[
   const baseUrl = typeof window !== 'undefined' ? window.location.origin : 'https://encg-fes.ac.ma'
   const verifyToken = `ROOM-${roomCode}`
   const verifyUrl = `${baseUrl}/verify-document/${verifyToken}`
-  const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=140x140&margin=1&data=${encodeURIComponent(verifyUrl)}`
+  const qrCodeUrl = generateLocalQrDataUri(verifyUrl, 140)
 
   // Build Schedule Matrix Rows
   const scheduleRowsHtml = DAYS_MAP.map(day => {

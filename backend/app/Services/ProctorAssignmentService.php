@@ -3,11 +3,13 @@
 namespace App\Services;
 
 use App\Mail\ProfessorAvailabilitySurveyMail;
+use App\Models\Exam;
 use App\Models\ExamSession;
 use App\Models\ExamSurveillance;
 use App\Models\Professor;
 use App\Models\Room;
 use App\Models\User;
+use App\Notifications\SystemNotification;
 use App\Services\Academic\ExamWorkflowGuard;
 use App\Services\Academic\ProfessorAvailabilityService;
 use Carbon\Carbon;
@@ -469,6 +471,225 @@ class ProctorAssignmentService
                 'success' => true,
                 'message' => "Affectation manuelle enregistrée avec succès ({$createdCount} créneaux pourvus).",
                 'created_count' => $createdCount,
+            ];
+        });
+    }
+
+    /**
+     * Retourne les surveillants disponibles pour un remplacement d'urgence (Jour J)
+     * sur une épreuve donnée, en excluant ceux déjà assignés ou en conflit horaire.
+     */
+    public function getAvailableReplacements(int $examId): array
+    {
+        $guard = app(ExamWorkflowGuard::class);
+        $guard->manage();
+
+        $exam = Exam::with(['examSession', 'room', 'surveillances'])->findOrFail($examId);
+        $session = $exam->examSession;
+        abort_unless($session, 404, 'Session introuvable.');
+
+        $examDateStr = $exam->exam_date ? Carbon::parse($exam->exam_date)->toDateString() : null;
+        $examDuration = (int) ($exam->duration_minutes ?: 120);
+        $startParts = explode(':', substr((string) ($exam->start_time ?: '08:30'), 0, 5));
+        $examStartMin = ((int) ($startParts[0] ?? 8) * 60) + (int) ($startParts[1] ?? 30);
+        $examEndMin = $examStartMin + $examDuration;
+
+        $assignedOnExam = $exam->surveillances->pluck('professor_id')->map(fn ($id) => (int) $id)->all();
+
+        $candidates = User::where('institution_id', $session->institution_id)
+            ->where('is_active', true)
+            ->where(function ($query) {
+                $query->whereHas('roles', fn ($q) => $q->whereIn('name', [
+                    'professor',
+                    'department-head',
+                    'enseignant',
+                    'vacataire',
+                    'doctorant',
+                ]))->orWhereHas('professor', fn ($q) => $q->where('is_active', true));
+            })
+            ->whereNotIn('id', $assignedOnExam)
+            ->with(['roles', 'professor.department'])
+            ->get();
+
+        $availability = ProfessorAvailabilityService::map($session->academic_year_id);
+
+        $sameDaySurveillances = $examDateStr
+            ? ExamSurveillance::with('exam')
+                ->whereHas('exam', fn ($q) => $q->whereDate('exam_date', $examDateStr))
+                ->get()
+            : collect();
+
+        $sessionCounts = ExamSurveillance::whereHas('exam', fn ($q) => $q->where('exam_session_id', $session->id))
+            ->selectRaw('professor_id, COUNT(*) as total')
+            ->groupBy('professor_id')
+            ->pluck('total', 'professor_id');
+
+        $results = [];
+
+        foreach ($candidates as $prof) {
+            if (! $guard->allowsProctor($prof, $exam, $availability)) {
+                continue;
+            }
+
+            $profSameDay = $sameDaySurveillances->where('professor_id', $prof->id);
+            $hasOverlap = false;
+            $todayMinutes = 0;
+
+            foreach ($profSameDay as $surv) {
+                if (! $surv->exam || (int) $surv->exam_id === (int) $exam->id) {
+                    continue;
+                }
+                $sParts = explode(':', substr((string) ($surv->exam->start_time ?: '08:30'), 0, 5));
+                $sStart = ((int) ($sParts[0] ?? 8) * 60) + (int) ($sParts[1] ?? 30);
+                $sDur = (int) ($surv->exam->duration_minutes ?: 120);
+                $sEnd = $sStart + $sDur;
+                $todayMinutes += $sDur;
+
+                if ($examStartMin < $sEnd && $examEndMin > $sStart) {
+                    $hasOverlap = true;
+                    break;
+                }
+            }
+
+            if ($hasOverlap) {
+                continue;
+            }
+
+            $todayHours = round($todayMinutes / 60, 1);
+            $projectedHours = round(($todayMinutes + $examDuration) / 60, 1);
+            $fullName = trim(($prof->first_name ?? '').' '.($prof->last_name ?? '')) ?: ($prof->name ?? 'Enseignant');
+
+            $results[] = [
+                'id' => $prof->id,
+                'name' => $fullName,
+                'email' => $prof->email,
+                'department' => $prof->professor?->department?->name ?? 'Non spécifié',
+                'role' => $prof->roles->pluck('name')->first() ?? 'professor',
+                'today_count' => $profSameDay->count(),
+                'today_hours' => $todayHours,
+                'projected_hours' => $projectedHours,
+                'session_count' => (int) ($sessionCounts[$prof->id] ?? 0),
+                'over_daily_limit' => $projectedHours > 6.0,
+            ];
+        }
+
+        usort($results, function ($a, $b) {
+            return [$a['over_daily_limit'] ? 1 : 0, $a['today_count'], $a['session_count'], strtolower($a['name'])]
+                <=> [$b['over_daily_limit'] ? 1 : 0, $b['today_count'], $b['session_count'], strtolower($b['name'])];
+        });
+
+        return [
+            'success' => true,
+            'data' => array_values($results),
+        ];
+    }
+
+    /**
+     * Remplacement d'urgence d'un surveillant en 1 clic (Jour J).
+     */
+    public function replaceProctorEmergency(int $examId, int $surveillanceId, int $replacementProfessorId, ?string $reason = null): array
+    {
+        $guard = app(ExamWorkflowGuard::class);
+        $guard->manage();
+
+        return DB::transaction(function () use ($examId, $surveillanceId, $replacementProfessorId, $reason, $guard) {
+            $exam = Exam::with(['examSession', 'module', 'room'])->whereKey($examId)->lockForUpdate()->firstOrFail();
+            abort_if($exam->is_locked, 409, 'PV verrouillé : remplacement impossible.');
+
+            $surveillance = ExamSurveillance::where('exam_id', $exam->id)
+                ->whereKey($surveillanceId)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $replacement = User::where('institution_id', $exam->examSession->institution_id)
+                ->where('is_active', true)
+                ->find($replacementProfessorId);
+            abort_unless($replacement, 422, 'Remplaçant introuvable ou inactif.');
+
+            $alreadyAssigned = ExamSurveillance::where('exam_id', $exam->id)
+                ->where('id', '!=', $surveillance->id)
+                ->where('professor_id', $replacement->id)
+                ->exists();
+            abort_if($alreadyAssigned, 422, 'Cet enseignant est déjà affecté à cette épreuve.');
+
+            $availability = ProfessorAvailabilityService::map($exam->examSession->academic_year_id);
+            abort_unless($guard->allowsProctor($replacement, $exam, $availability), 422, 'Cet enseignant est indisponible ou déjà en conflit sur ce créneau.');
+
+            $examDateStr = $exam->exam_date ? Carbon::parse($exam->exam_date)->toDateString() : null;
+            if ($examDateStr) {
+                $examDuration = (int) ($exam->duration_minutes ?: 120);
+                $eParts = explode(':', substr((string) ($exam->start_time ?: '08:30'), 0, 5));
+                $eStart = ((int) ($eParts[0] ?? 8) * 60) + (int) ($eParts[1] ?? 30);
+                $eEnd = $eStart + $examDuration;
+
+                $conflicts = ExamSurveillance::with('exam')
+                    ->where('professor_id', $replacement->id)
+                    ->where('exam_id', '!=', $exam->id)
+                    ->whereHas('exam', fn ($q) => $q->whereDate('exam_date', $examDateStr))
+                    ->get();
+
+                foreach ($conflicts as $c) {
+                    if (! $c->exam) {
+                        continue;
+                    }
+                    $cParts = explode(':', substr((string) ($c->exam->start_time ?: '08:30'), 0, 5));
+                    $cStart = ((int) ($cParts[0] ?? 8) * 60) + (int) ($cParts[1] ?? 30);
+                    $cEnd = $cStart + (int) ($c->exam->duration_minutes ?: 120);
+                    abort_if($eStart < $cEnd && $eEnd > $cStart, 422, 'Conflit horaire : ce remplaçant surveille déjà une autre épreuve sur ce créneau.');
+                }
+            }
+
+            $oldProfessorId = (int) $surveillance->professor_id;
+            $oldProfessor = User::find($oldProfessorId);
+
+            $surveillance->update([
+                'professor_id' => $replacement->id,
+                'qr_token' => 'SURV-'.strtoupper(Str::random(12)),
+                'has_attended' => false,
+                'confirmed_at' => null,
+                'signed_at' => null,
+                'signature_data' => null,
+                'signature_hash' => null,
+                'sent_at' => now(),
+            ]);
+
+            $moduleName = $exam->module?->name ?? 'Épreuve';
+            $dateLabel = $exam->exam_date ? Carbon::parse($exam->exam_date)->format('d/m/Y') : '—';
+            $timeLabel = $exam->start_time ? substr((string) $exam->start_time, 0, 5) : '—';
+            $roomLabel = $exam->room?->name ?? 'Salle à préciser';
+            $reasonSuffix = $reason ? " Motif : {$reason}." : '';
+
+            $replacement->notify(new SystemNotification(
+                'Remplacement d’urgence — Surveillance assignée',
+                "Vous êtes affecté(e) en remplacement pour {$moduleName} le {$dateLabel} à {$timeLabel} ({$roomLabel}).{$reasonSuffix}",
+                'warning',
+                '/professor/proctoring'
+            ));
+
+            if ($oldProfessor && $oldProfessor->id !== $replacement->id) {
+                $oldProfessor->notify(new SystemNotification(
+                    'Surveillance réaffectée',
+                    "Votre surveillance pour {$moduleName} le {$dateLabel} à {$timeLabel} ({$roomLabel}) a été réaffectée à un collègue.{$reasonSuffix}",
+                    'info',
+                    '/professor/proctoring'
+                ));
+            }
+
+            activity()
+                ->causedBy(auth()->user())
+                ->performedOn($exam)
+                ->withProperties([
+                    'surveillance_id' => $surveillance->id,
+                    'old_professor_id' => $oldProfessorId,
+                    'new_professor_id' => $replacement->id,
+                    'reason' => $reason,
+                ])
+                ->log('proctor_emergency_replaced');
+
+            return [
+                'success' => true,
+                'message' => "Remplacement effectué : {$replacement->name} est désormais affecté(e) et notifié(e).",
+                'surveillance' => $surveillance->fresh(),
             ];
         });
     }

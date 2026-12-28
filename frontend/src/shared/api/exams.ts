@@ -243,5 +243,46 @@ export const examsApi = {
       responseType: 'blob'
     });
     return response.data;
+  },
+  queueBatchEmails: async (sessionId: number, targetType: 'students' | 'surveillants', ids: number[] = []) => {
+    const response = await api.post(`/exam-planning/session/${sessionId}/queue-batch-emails`, {
+      target_type: targetType,
+      ids,
+    });
+    return response.data;
+  },
+  getEmailBatchStatus: async (sessionId: number, batchId?: string) => {
+    const response = await api.get(`/exam-planning/session/${sessionId}/email-batch-status`, {
+      params: batchId ? { batch_id: batchId } : undefined,
+      suppressToast: true,
+    } as any);
+    return response.data?.data ?? null;
+  },
+  retryFailedEmails: async (sessionId: number, batchId: string) => {
+    const response = await api.post(`/exam-planning/session/${sessionId}/retry-failed-emails`, {
+      batch_id: batchId,
+    });
+    return response.data;
+  },
+  getAvailableReplacements: async (examId: number) => {
+    const response = await api.get(`/exam-planning/${examId}/available-replacements`);
+    return response.data?.data ?? [];
+  },
+  replaceProctor: async (
+    examId: number,
+    payload: { surveillance_id: number; replacement_professor_id: number; reason?: string }
+  ) => {
+    const response = await api.post(`/exam-planning/${examId}/replace-proctor`, payload, {
+      suppressToast: true,
+    } as any);
+    return response.data;
+  },
+  splitExamRooms: async (examId: number, roomIds: number[]) => {
+    const response = await api.post(`/exam-planning/${examId}/split-rooms`, {
+      room_ids: roomIds,
+    }, {
+      suppressToast: true,
+    } as any);
+    return response.data;
   }
 };

@@ -205,7 +205,19 @@
         @if(!empty($qrBase64))
           <img src="{{ $qrBase64 }}" style="width:60px; height:60px; border:1px solid #cbd5e1; padding:2px;">
         @elseif(!empty($verify_url))
-          <img src="https://api.qrserver.com/v1/create-qr-code/?size=70x70&data={{ urlencode($verify_url) }}" style="width:60px; height:60px; border:1px solid #cbd5e1; padding:2px;">
+          @php
+            $transcriptQr = null;
+            if (class_exists(\SimpleSoftwareIO\QrCode\Facades\QrCode::class)) {
+              try {
+                $svg = \SimpleSoftwareIO\QrCode\Facades\QrCode::format('svg')->size(70)->margin(1)->generate($verify_url);
+                $transcriptQr = 'data:image/svg+xml;base64,'.base64_encode($svg);
+              } catch (\Throwable) {
+              }
+            }
+          @endphp
+          @if($transcriptQr)
+            <img src="{{ $transcriptQr }}" style="width:60px; height:60px; border:1px solid #cbd5e1; padding:2px;" alt="QR Code">
+          @endif
         @endif
       </td>
       <td class="footer-seal" style="width:50%; vertical-align:middle; padding-left:10px;">

@@ -14,7 +14,9 @@ use App\Models\Student;
 use App\Models\StudentRegistration;
 use App\Models\User;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Carbon\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
@@ -719,6 +721,151 @@ class ExamConvocationService
             })->values()->toArray();
 
         return ['success' => true, 'data' => compact('students', 'surveillants')];
+    }
+
+    /**
+     * Scinde automatiquement les étudiants d'une épreuve sur plusieurs salles
+     * (règle capacité examen 50 %) par ordre alphabétique officiel (A–K / L–Z).
+     *
+     * @param  array<int>  $roomIds
+     */
+    public function splitExamAcrossRooms(int $examId, array $roomIds): array
+    {
+        $guard = app(ExamWorkflowGuard::class);
+        $guard->manage();
+
+        $exam = Exam::with(['examSession', 'group.students.user', 'module'])->findOrFail($examId);
+        $guard->mutableSession($exam->examSession);
+        abort_if($exam->is_locked, 409, 'PV verrouillé : répartition multi-salles impossible.');
+
+        $uniqueRoomIds = collect($roomIds)->map(fn ($id) => (int) $id)->filter()->unique()->values()->all();
+        abort_if(count($uniqueRoomIds) < 2, 422, 'Sélectionnez au moins 2 salles distinctes pour scinder l’épreuve.');
+
+        $rooms = Room::where('institution_id', $exam->examSession->institution_id)
+            ->whereIn('id', $uniqueRoomIds)
+            ->where('is_available', true)
+            ->get()
+            ->sortBy(fn ($r) => array_search((int) $r->id, $uniqueRoomIds, true))
+            ->values();
+
+        abort_if($rooms->count() !== count($uniqueRoomIds), 422, 'Une ou plusieurs salles sélectionnées sont introuvables ou indisponibles.');
+
+        // Verify none of the selected rooms has an overlapping exam on the same date/time
+        if ($exam->exam_date) {
+            $examDateStr = Carbon::parse($exam->exam_date)->toDateString();
+            $eParts = explode(':', substr((string) ($exam->start_time ?: '08:30'), 0, 5));
+            $eStart = ((int) ($eParts[0] ?? 8) * 60) + (int) ($eParts[1] ?? 30);
+            $eEnd = $eStart + (int) ($exam->duration_minutes ?: 120);
+
+            $otherExams = Exam::where('id', '!=', $exam->id)
+                ->whereIn('room_id', $uniqueRoomIds)
+                ->whereDate('exam_date', $examDateStr)
+                ->get();
+
+            foreach ($otherExams as $other) {
+                $oParts = explode(':', substr((string) ($other->start_time ?: '08:30'), 0, 5));
+                $oStart = ((int) ($oParts[0] ?? 8) * 60) + (int) ($oParts[1] ?? 30);
+                $oEnd = $oStart + (int) ($other->duration_minutes ?: 120);
+                if ($eStart < $oEnd && $eEnd > $oStart) {
+                    $conflictRoom = $rooms->firstWhere('id', $other->room_id);
+                    abort(422, 'La salle '.($conflictRoom?->name ?? "#{$other->room_id}").' est déjà occupée sur ce créneau.');
+                }
+            }
+        }
+
+        $existingSeatings = ExamSeating::where('exam_id', $examId)->get()->keyBy('student_id');
+        if ($existingSeatings->isNotEmpty()) {
+            $students = Student::with('user')->whereIn('id', $existingSeatings->keys())->get();
+        } else {
+            $students = $this->resolveStudentsForExam($exam)->loadMissing('user');
+        }
+
+        abort_if($students->isEmpty(), 422, 'Aucun étudiant inscrit pour cette épreuve.');
+
+        $sortedStudents = $students->unique('id')->sortBy(function (Student $student) {
+            $lastName = mb_strtolower(trim((string) ($student->user?->last_name ?? $student->last_name ?? $student->user?->name ?? '')));
+            $firstName = mb_strtolower(trim((string) ($student->user?->first_name ?? $student->first_name ?? '')));
+
+            return sprintf('%s|%s|%010d', $lastName, $firstName, (int) $student->id);
+        })->values();
+
+        $totalStudents = $sortedStudents->count();
+        $totalCapacity = $rooms->sum(fn (Room $r) => max(1, $r->effectiveExamCapacity()));
+        abort_if(
+            $totalCapacity < $totalStudents,
+            422,
+            "Capacité cumulée insuffisante ({$totalCapacity} places examen pour {$totalStudents} étudiants)."
+        );
+
+        // Compute balanced proportional allocation capped by each room's effective exam capacity
+        $capacities = $rooms->map(fn (Room $r) => max(1, $r->effectiveExamCapacity()))->values()->all();
+        $allocCounts = array_fill(0, count($capacities), 0);
+        $remaining = $totalStudents;
+
+        foreach ($capacities as $idx => $cap) {
+            $remCap = array_sum(array_slice($capacities, $idx));
+            if ($idx === count($capacities) - 1) {
+                $take = min($cap, $remaining);
+            } else {
+                $ideal = (int) round($totalStudents * ($cap / max(1, $totalCapacity)));
+                $minNeeded = max(0, $remaining - ($remCap - $cap));
+                $take = max($minNeeded, min($cap, $remaining, $ideal));
+            }
+            $allocCounts[$idx] = $take;
+            $remaining -= $take;
+        }
+
+        $allocations = [];
+        DB::transaction(function () use ($exam, $rooms, $sortedStudents, $allocCounts, $existingSeatings, &$allocations) {
+            $offset = 0;
+            foreach ($rooms as $idx => $room) {
+                $count = $allocCounts[$idx];
+                $chunk = $sortedStudents->slice($offset, $count)->values();
+                $offset += $count;
+
+                foreach ($chunk as $localIdx => $student) {
+                    $seat = $existingSeatings->get($student->id) ?? new ExamSeating([
+                        'exam_id' => $exam->id,
+                        'student_id' => $student->id,
+                    ]);
+                    $seat->room_id = $room->id;
+                    $seat->seat_number = $localIdx + 1;
+                    if (! $seat->qr_token) {
+                        $seat->qr_token = Str::uuid()->toString();
+                    }
+                    $seat->save();
+                }
+
+                $firstStudent = $chunk->first();
+                $lastStudent = $chunk->last();
+                $rangeFrom = $firstStudent
+                    ? strtoupper(mb_substr(trim((string) ($firstStudent->user?->last_name ?? $firstStudent->user?->name ?? 'A')), 0, 3))
+                    : '—';
+                $rangeTo = $lastStudent
+                    ? strtoupper(mb_substr(trim((string) ($lastStudent->user?->last_name ?? $lastStudent->user?->name ?? 'Z')), 0, 3))
+                    : '—';
+
+                $allocations[] = [
+                    'room_id' => $room->id,
+                    'room_name' => $room->name,
+                    'exam_capacity' => $room->effectiveExamCapacity(),
+                    'assigned_count' => $chunk->count(),
+                    'range_from' => $rangeFrom,
+                    'range_to' => $rangeTo,
+                ];
+            }
+
+            if (! $exam->room_id && $rooms->isNotEmpty()) {
+                $exam->update(['room_id' => $rooms->first()->id]);
+            }
+        });
+
+        return [
+            'success' => true,
+            'message' => "{$totalStudents} étudiant(s) réparti(s) sur {$rooms->count()} salle(s) par ordre alphabétique.",
+            'total_students' => $totalStudents,
+            'allocations' => $allocations,
+        ];
     }
 
     // ─── Helpers ───────────────────────────────────────────────

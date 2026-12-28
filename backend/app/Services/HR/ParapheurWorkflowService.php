@@ -10,6 +10,7 @@ use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Str;
+use SimpleSoftwareIO\QrCode\Facades\QrCode;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
@@ -263,7 +264,15 @@ class ParapheurWorkflowService
         $department = $request->department ?? ($professor ? Department::find($professor->department_id) : null);
 
         $verifyUrl = url('/verify/document/'.$request->tracking_code);
-        $qrCodeData = 'https://api.qrserver.com/v1/create-qr-code/?size=150x150&data='.urlencode($verifyUrl);
+        $qrCodeData = '';
+        if (class_exists(QrCode::class)) {
+            try {
+                $qrSvg = QrCode::format('svg')->size(150)->margin(0)->generate($verifyUrl);
+                $qrCodeData = 'data:image/svg+xml;base64,'.base64_encode($qrSvg);
+            } catch (\Throwable) {
+                $qrCodeData = '';
+            }
+        }
 
         $data = [
             'request' => $request,

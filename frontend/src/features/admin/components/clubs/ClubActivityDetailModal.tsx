@@ -8,6 +8,8 @@ import {
 import api from '@shared/lib/api';
 import { toast } from 'sonner';
 import { ClubActivity, ClubLogistics, ExternalGuest, Phase2Checklist, Phase3Bilan } from './ClubTypes';
+import { QRCodeSVG } from 'qrcode.react';
+import { downloadLocalQrPng, generateLocalQrDataUri } from '@shared/lib/localQr';
 import { openPdfBlobSafe } from './openPdfBlobSafe';
 import { QrCameraScannerModal } from './QrCameraScannerModal';
 
@@ -213,18 +215,10 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, mode = 'age
 
   const handleDownloadQrPng = async () => {
     try {
-      const hdUrl = `https://api.qrserver.com/v1/create-qr-code/?size=600x600&format=png&data=${encodeURIComponent(checkinUrl)}`;
-      const res = await fetch(hdUrl);
-      const blob = await res.blob();
-      const objUrl = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = objUrl;
-      a.download = `QR_${activity.title.replace(/[^a-zA-Z0-9_-]+/g, '_')}.png`;
-      a.click();
-      URL.revokeObjectURL(objUrl);
+      await downloadLocalQrPng(checkinUrl, `QR_${activity.title.replace(/[^a-zA-Z0-9_-]+/g, '_')}.png`, 600);
       toast.success('QR Code HD (PNG) téléchargé !');
     } catch {
-      window.open(`https://api.qrserver.com/v1/create-qr-code/?size=600x600&format=png&data=${encodeURIComponent(checkinUrl)}`, '_blank');
+      toast.error('Impossible de télécharger le QR Code localement.');
     }
   };
 
@@ -596,7 +590,7 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, mode = 'age
   };
 
   const checkinUrl = activity.checkin_url || `${window.location.origin}/evenement/presence/${activity.checkin_token}`;
-  const qrImageSrc = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(checkinUrl)}`;
+  const qrImageSrc = generateLocalQrDataUri(checkinUrl, 220);
 
   const modalContent = (
     <div
@@ -2812,9 +2806,11 @@ export const ClubActivityDetailModal: React.FC<Props> = ({ activity, mode = 'age
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center bg-white/5 border border-white/15 rounded-3xl p-6 sm:p-8">
               <div className="flex flex-col items-center space-y-3">
                 <div className="p-4 bg-white rounded-2xl border-4 border-amber-400 shadow-2xl">
-                  <img
-                    src={`https://api.qrserver.com/v1/create-qr-code/?size=320x320&data=${encodeURIComponent(checkinUrl)}`}
-                    alt="QR Code Géant"
+                  <QRCodeSVG
+                    value={checkinUrl}
+                    size={280}
+                    level="M"
+                    includeMargin
                     className="w-60 h-60 sm:w-72 sm:h-72"
                   />
                 </div>

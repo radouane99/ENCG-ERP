@@ -4,6 +4,23 @@ Toutes les évolutions notables de la plateforme **ENCG Fès ERP (USMBA)** sont 
 
 ---
 
+## [1.2.0] — 2026-12-28 · Examens & Convocations Pro, QR 100 % Local CNDP & Diffusion Horizon
+
+### Conformité CNDP & Zéro Dépendance QR Externe
+- Suppression complète de **`api.qrserver.com`** sur l'ensemble de l'ERP (examens, relevés de notes, agréments clubs, affiches de porte et kiosques live) : génération SVG/PNG **100 % locale** via `SimpleSoftwareIO\QrCode` côté Laravel (`transcript.blade.php`, `attestation_agrement_club.blade.php`, `convocations_batch.blade.php`, `door_sign.blade.php`, `exam_pv_official.blade.php`) et `qrcode.react` (`frontend/src/shared/lib/localQr.ts`, `ClubActivityDetailModal.tsx`, `clubDocumentGenerator.ts`, `roomDocumentGenerator.ts`).
+
+### Diffusion Asynchrone Horizon & Fiabilité Jour J
+- **Emails de convocations en file d'attente Horizon** (`SendConvocationEmailsBatchJob`) : nouveaux endpoints `POST /exam-planning/session/{id}/queue-batch-emails`, `GET /exam-planning/session/{id}/email-batch-status` et `POST /exam-planning/session/{id}/retry-failed-emails` avec barre de progression en direct et bouton **« Relancer uniquement les échecs »** dans `AdminConvocationsPage.tsx`.
+- **Remplacement d'urgence d'un surveillant en 1 clic (Jour J)** : endpoints `GET /exam-planning/{id}/available-replacements` et `POST /exam-planning/{id}/replace-proctor` filtrant les enseignants libres (disponibilités, conflits horaires, charge 6h/jour), rotation atomique du `qr_token`, notification immédiate et traçabilité `activity_log` dans `AdminExamSurveillanceHubPage.tsx`.
+- **Auto-split multi-salles (règle capacité examen 50 %)** : endpoint `POST /exam-planning/{exam}/split-rooms` répartissant les étudiants par ordre alphabétique officiel (`A–K` / `L–Z`) avec numéros de places séquentiels par salle, affiches de porte filtrées par salle (`?room_id=`) et assistant intégré dans `AdminExamEditPage.tsx`.
+
+### Sécurité & Nettoyage
+- Durcissement IDOR du cache disque PDF (`PdfExportController` vérifie les droits **avant** `PdfDiskCacheService::remember`) et empreinte de cache multi-épreuves sur toute la session.
+- Suppression du doublon de notifications lors de la reprogrammation d'une épreuve publiée (`ReschedulePublishedExamAction` + `ExamPlanningController::reschedule`).
+- Remplacement des anciennes pages mock de convocation par des viewers PDF authentifiés (`StudentConvocationPdf.tsx`, `ProfessorConvocationPdf.tsx`) et suppression du stub MVP mort (`features/exams/ui/pages/AdminConvocationsPage.tsx`, `ConvocationStatusBadge.tsx`, `useConvocationsAdmin.ts`).
+
+---
+
 ## [1.1.0] — 2026-12-23 · Performance PDF, Exports Asynchrones, Durcissement Sécurité & Ops
 
 ### Performance PDF & Exports Massifs en Arrière-Plan

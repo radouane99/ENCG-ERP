@@ -4,6 +4,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { ShieldCheck, ArrowLeft, Printer, Search, CheckCircle2, XCircle, AlertTriangle, Clock, Sparkles, FileText, Lock, ShieldAlert, UserX, Check, X, Camera, QrCode, Grid, List, Volume2, VolumeX, CheckSquare, Zap, FileCheck, Package, ChevronDown } from 'lucide-react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '@shared/lib/api'
+import { examsApi } from '@shared/api/exams'
 import { openAuthenticatedUrl } from '@shared/lib/documentAccess';
 import { cn } from '@shared/lib/utils';
 import { Button } from '@shared/components/ui/Button';
@@ -180,6 +181,49 @@ const { data: detailsData, isLoading: isLoadingDetails } = useQuery({
   }) || surveillancesList[0]
 
   const secondarySurv = surveillancesList.find((s: any) => s.id !== principalSurv?.id)
+
+  // Emergency 1-Click Proctor Replacement State (Jour J)
+  const [replacingSurv, setReplacingSurv] = useState<{ id: number; label: string; currentName: string } | null>(null)
+  const [replacementSearch, setReplacementSearch] = useState('')
+  const [replacementReason, setReplacementReason] = useState('')
+  const [replacementLoading, setReplacementLoading] = useState(false)
+  const [replacementCandidates, setReplacementCandidates] = useState<any[]>([])
+  const [isSubmittingReplacement, setIsSubmittingReplacement] = useState(false)
+
+  const openReplacementModal = async (surv: any, label: string, currentName: string) => {
+    if (!surv?.id || !id) return
+    setReplacingSurv({ id: Number(surv.id), label, currentName })
+    setReplacementSearch('')
+    setReplacementReason('')
+    setReplacementLoading(true)
+    try {
+      const list = await examsApi.getAvailableReplacements(Number(id))
+      setReplacementCandidates(Array.isArray(list) ? list : [])
+    } catch {
+      setReplacementCandidates([])
+    } finally {
+      setReplacementLoading(false)
+    }
+  }
+
+  const handleConfirmReplacement = async (replacementProfessorId: number) => {
+    if (!replacingSurv || !id) return
+    setIsSubmittingReplacement(true)
+    try {
+      const res = await examsApi.replaceProctor(Number(id), {
+        surveillance_id: replacingSurv.id,
+        replacement_professor_id: replacementProfessorId,
+        reason: replacementReason.trim() || undefined,
+      })
+      toast.success(res?.message || 'Remplacement effectué avec succès.')
+      setReplacingSurv(null)
+      await queryClient.invalidateQueries({ queryKey: ['admin-exam-details', id] })
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || 'Impossible d’effectuer ce remplacement.')
+    } finally {
+      setIsSubmittingReplacement(false)
+    }
+  }
 
   const principalSupervisorName = principalSurv?.professor?.user?.name 
     || principalSurv?.professor?.name 
@@ -845,6 +889,16 @@ const { data: dbIncidentsData } = useQuery({
                     ✍️ Signer ({principalSupervisorName.split(' ')[0]})
                   </button>
                 )}
+                {!isPvLocked && principalSurv?.id && (
+                  <button
+                    type="button"
+                    onClick={() => void openReplacementModal(principalSurv, 'Surveillant Principal', principalSupervisorName)}
+                    className="px-2 py-1 bg-white/15 hover:bg-white/25 text-white font-bold rounded-lg text-[9px] uppercase tracking-wider cursor-pointer transition-all"
+                    title="Remplacement d'urgence (Jour J)"
+                  >
+                    🔄 Remplacer
+                  </button>
+                )}
               </div>
             </div>
 
@@ -877,6 +931,16 @@ const { data: dbIncidentsData } = useQuery({
                     className="px-2.5 py-1 bg-sky-400 hover:bg-sky-500 text-slate-950 font-bold rounded-lg text-[9px] uppercase tracking-wider cursor-pointer shadow-xs transition-all"
                   >
                     ✍️ Signer ({secondarySupervisorName.split(' ')[0]})
+                  </button>
+                )}
+                {!isPvLocked && secondarySurv?.id && (
+                  <button
+                    type="button"
+                    onClick={() => void openReplacementModal(secondarySurv, 'Surveillant Secondaire', secondarySupervisorName)}
+                    className="px-2 py-1 bg-white/15 hover:bg-white/25 text-white font-bold rounded-lg text-[9px] uppercase tracking-wider cursor-pointer transition-all"
+                    title="Remplacement d'urgence (Jour J)"
+                  >
+                    🔄 Remplacer
                   </button>
                 )}
               </div>
@@ -2364,6 +2428,93 @@ const { data: dbIncidentsData } = useQuery({
         </div>
 
       </div>
+
+      {/* Emergency 1-Click Proctor Replacement Modal (Jour J) */}
+      {replacingSurv && (
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4 print:hidden">
+          <div className="w-full max-w-2xl rounded-2xl border border-border bg-card shadow-2xl overflow-hidden">
+            <div className="flex items-center justify-between bg-[#0B1F3F] px-5 py-4 text-white">
+              <div>
+                <h2 className="text-base font-bold">Remplacement d’urgence (Jour J)</h2>
+                <p className="text-xs text-blue-100/80">
+                  {replacingSurv.label} actuel : <strong>{replacingSurv.currentName}</strong>
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setReplacingSurv(null)}
+                className="rounded-lg bg-white/10 hover:bg-white/20 px-2.5 py-1 text-xs font-bold cursor-pointer"
+              >
+                Fermer
+              </button>
+            </div>
+            <div className="p-5 space-y-4">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <input
+                  type="text"
+                  value={replacementSearch}
+                  onChange={(e) => setReplacementSearch(e.target.value)}
+                  placeholder="Rechercher un enseignant libre…"
+                  className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm"
+                />
+                <input
+                  type="text"
+                  value={replacementReason}
+                  onChange={(e) => setReplacementReason(e.target.value)}
+                  placeholder="Motif (optionnel, ex: empêchement)"
+                  className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm"
+                />
+              </div>
+
+              <div className="max-h-72 overflow-y-auto space-y-2 pr-1">
+                {replacementLoading && (
+                  <p className="py-8 text-center text-sm text-muted-foreground">Recherche des enseignants disponibles…</p>
+                )}
+                {!replacementLoading && replacementCandidates.length === 0 && (
+                  <p className="py-8 text-center text-sm text-muted-foreground">Aucun enseignant libre sur ce créneau.</p>
+                )}
+                {!replacementLoading && replacementCandidates
+                  .filter((c) => {
+                    const q = replacementSearch.trim().toLowerCase()
+                    if (!q) return true
+                    return `${c.name} ${c.department} ${c.email}`.toLowerCase().includes(q)
+                  })
+                  .map((cand: any) => (
+                    <div
+                      key={cand.id}
+                      className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-muted/30 px-3.5 py-2.5"
+                    >
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-bold text-sm text-foreground">{cand.name}</span>
+                          <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-semibold text-muted-foreground">
+                            {cand.today_count} séance(s) · {cand.today_hours}h
+                          </span>
+                          {cand.over_daily_limit && (
+                            <span className="rounded-full bg-amber-100 text-amber-800 px-2 py-0.5 text-[10px] font-bold">
+                              &gt; 6h/jour
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs text-muted-foreground truncate">
+                          {cand.department} · {cand.email}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={isSubmittingReplacement}
+                        onClick={() => void handleConfirmReplacement(cand.id)}
+                        className="rounded-lg bg-primary px-3 py-1.5 text-xs font-bold text-primary-foreground hover:opacity-90 disabled:opacity-50 cursor-pointer"
+                      >
+                        Confirmer le remplacement
+                      </button>
+                    </div>
+                  ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </>
   )
 }

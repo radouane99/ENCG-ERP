@@ -1,4 +1,5 @@
 import { escapeHtml } from '@shared/lib/escapeHtml'
+import { generateLocalQrDataUri } from '@shared/lib/localQr'
 
 /**
  * Official ENCG Fès Club Document Generator
@@ -32,7 +33,7 @@ export function generateClubAgrementHtml(club: any): string {
   const rawVerifyUrl = String(club.verification_url || `${baseUrl}/verify-document/${rawVerifyToken}`)
   const verifyTokenDisplay = escapeHtml(rawVerifyToken.length > 28 ? rawVerifyToken.slice(0, 24) + '...' : rawVerifyToken)
   const verifyUrl = escapeHtml(rawVerifyUrl)
-  const qrCodeImgSrc = escapeHtml(`https://api.qrserver.com/v1/create-qr-code/?size=140x140&margin=1&data=${encodeURIComponent(rawVerifyUrl)}`)
+  const qrCodeImgSrc = escapeHtml(generateLocalQrDataUri(rawVerifyUrl, 140))
 
   return `<!DOCTYPE html>
 <html lang="fr">

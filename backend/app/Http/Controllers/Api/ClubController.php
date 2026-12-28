@@ -49,10 +49,8 @@ class ClubController extends Controller
                 $qrSvg = QrCode::format('svg')->size(120)->margin(0)->generate($verifyUrl);
                 $qrBase64 = 'data:image/svg+xml;base64,'.base64_encode($qrSvg);
             } catch (\Throwable) {
-                $qrBase64 = 'https://api.qrserver.com/v1/create-qr-code/?size=120x120&data='.urlencode($verifyUrl);
+                $qrBase64 = '';
             }
-        } else {
-            $qrBase64 = 'https://api.qrserver.com/v1/create-qr-code/?size=120x120&data='.urlencode($verifyUrl);
         }
 
         $data = [

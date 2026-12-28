@@ -4,6 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle, CheckCircle2, ShieldAlert } from 'lucide-react'
 import { toast } from 'sonner'
 import { examsApi } from '@shared/api/exams'
+import { openAuthenticatedUrl } from '@shared/lib/documentAccess'
 import api from '@shared/lib/api'
 
 const slots: Record<string, number> = { '08:30': 120, '10:45': 90, '14:30': 120, '16:45': 90 }
@@ -14,6 +15,15 @@ function PlanningForm({ details }: { details: any }) {
   const [reschedule, setReschedule] = useState(false)
   const [reason, setReason] = useState('')
   const [acknowledged, setAcknowledged] = useState(false)
+  const [secondRoomId, setSecondRoomId] = useState('')
+  const [splitAllocations, setSplitAllocations] = useState<Array<{
+    room_id: number
+    room_name: string
+    exam_capacity: number
+    assigned_count: number
+    range_from: string
+    range_to: string
+  }> | null>(null)
   const [form, setForm] = useState({ exam_date: String(exam.exam_date || '').slice(0, 10), start_time: String(exam.start_time || '').slice(0, 5), room_id: String(exam.room_id || ''), duration_minutes: Number(exam.duration_minutes || 120) })
   const { data: rooms = [] } = useQuery({ queryKey: ['exam-edit-rooms'], queryFn: async () => (await api.get('/rooms')).data.data || [] })
   const { data: diagnostics, isFetching: isCheckingDiagnostics } = useQuery({
@@ -52,6 +62,21 @@ function PlanningForm({ details }: { details: any }) {
     onError: (error: any) => toast.error(error?.response?.data?.message || 'Le planning n’a pas été enregistré.'),
   })
   const hasWarnings = Boolean(diagnostics?.capacity_warning || (diagnostics?.overload_warnings?.length ?? 0) > 0)
+  const splitMutation = useMutation({
+    mutationFn: () => examsApi.splitExamRooms(Number(exam.id), [Number(form.room_id), Number(secondRoomId)]),
+    onSuccess: async (res: any) => {
+      setSplitAllocations(Array.isArray(res?.allocations) ? res.allocations : null)
+      toast.success(res?.message || 'Répartition multi-salles effectuée par ordre alphabétique.')
+      await queryClient.invalidateQueries({ queryKey: ['exam-details', String(exam.id)] })
+    },
+    onError: (error: any) => {
+      toast.error(error?.response?.data?.message || 'Répartition multi-salles impossible.')
+    },
+  })
+  const primaryRoomObj = rooms.find((r: any) => String(r.id) === form.room_id)
+  const secondRoomObj = rooms.find((r: any) => String(r.id) === secondRoomId)
+  const primaryExamCap = primaryRoomObj ? (primaryRoomObj.exam_capacity ?? Math.floor((primaryRoomObj.capacity || 0) / 2)) : 0
+  const secondExamCap = secondRoomObj ? (secondRoomObj.exam_capacity ?? Math.floor((secondRoomObj.capacity || 0) / 2)) : 0
   return <form onSubmit={event => { event.preventDefault(); if (!save.isPending) save.mutate() }} className="rounded-2xl border bg-card p-5 md:p-7 space-y-6">
     <dl className="grid gap-4 sm:grid-cols-3 text-sm">
       <div><dt className="text-muted-foreground">Module</dt><dd className="font-semibold">{exam.module?.name || '—'}</dd></div>
@@ -92,6 +117,64 @@ function PlanningForm({ details }: { details: any }) {
             {(diagnostics.overload_warnings || []).map((warning: string, index: number) => (
               <p key={index}>• {warning}</p>
             ))}
+            {diagnostics.capacity_warning && !exam.is_locked && (
+              <div className="mt-3 rounded-lg border border-amber-400/60 bg-white/70 dark:bg-slate-900/50 p-3 space-y-2">
+                <p className="font-semibold text-xs uppercase tracking-wide">
+                  Scinder automatiquement sur 2 salles (ordre alphabétique A–K / L–Z)
+                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <select
+                    aria-label="Deuxième salle pour la répartition"
+                    value={secondRoomId}
+                    onChange={(e) => setSecondRoomId(e.target.value)}
+                    className="rounded-lg border border-border bg-background px-3 py-1.5 text-xs text-foreground"
+                  >
+                    <option value="">Choisir une 2e salle…</option>
+                    {rooms
+                      .filter((r: any) => String(r.id) !== form.room_id)
+                      .map((r: any) => (
+                        <option key={r.id} value={r.id}>
+                          {r.name} ({r.exam_capacity ?? Math.floor((r.capacity || 0) / 2)} pl. examen)
+                        </option>
+                      ))}
+                  </select>
+                  {secondRoomId && (
+                    <span className="text-xs font-mono">
+                      Total : <strong>{primaryExamCap + secondExamCap}</strong> pl. / {diagnostics.expected_students ?? '—'} ét.
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    disabled={!form.room_id || !secondRoomId || splitMutation.isPending}
+                    onClick={() => splitMutation.mutate()}
+                    className="rounded-lg bg-amber-600 hover:bg-amber-700 text-white px-3 py-1.5 text-xs font-bold disabled:opacity-50 cursor-pointer"
+                  >
+                    {splitMutation.isPending ? 'Répartition…' : 'Scinder sur 2 salles (A–K / L–Z)'}
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+        {splitAllocations && splitAllocations.length > 0 && (
+          <div role="status" className="rounded-xl border border-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 dark:border-emerald-800 p-3.5 text-xs text-emerald-900 dark:text-emerald-200 space-y-2">
+            <p className="font-bold">Répartition multi-salles enregistrée :</p>
+            <div className="flex flex-wrap gap-2">
+              {splitAllocations.map((alloc) => (
+                <div key={alloc.room_id} className="inline-flex items-center gap-2 rounded-lg border border-emerald-300 bg-white/80 dark:bg-slate-900 px-2.5 py-1">
+                  <span>
+                    <strong>{alloc.room_name}</strong> : {alloc.assigned_count} ét. [{alloc.range_from} → {alloc.range_to}]
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => openAuthenticatedUrl(`${api.defaults.baseURL || '/api'}/exam-planning/${exam.id}/door-sign?room_id=${alloc.room_id}`)}
+                    className="text-primary underline font-semibold cursor-pointer"
+                  >
+                    Affiche PDF
+                  </button>
+                </div>
+              ))}
+            </div>
           </div>
         )}
         {!diagnostics.has_conflict && !hasWarnings && (

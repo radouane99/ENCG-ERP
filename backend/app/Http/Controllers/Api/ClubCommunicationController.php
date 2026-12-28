@@ -123,11 +123,11 @@ class ClubCommunicationController extends Controller
 
                 return 'data:image/svg+xml;base64,'.base64_encode($svg);
             } catch (\Throwable) {
-                // Fallback below
+                return '';
             }
         }
 
-        return 'https://api.qrserver.com/v1/create-qr-code/?size='.$size.'x'.$size.'&data='.urlencode($url);
+        return '';
     }
 
     private function publicImageToBase64(?string $url): ?string

@@ -5,8 +5,10 @@ namespace App\Http\Controllers\Api;
 use App\Actions\Exam\ExportExamConvocationsAction;
 use App\Actions\Exam\PublishSessionConvocationsAction;
 use App\Http\Controllers\Controller;
+use App\Jobs\SendConvocationEmailsBatchJob;
 use App\Models\Exam;
 use App\Models\ExamSeating;
+use App\Models\ExamSession;
 use App\Models\ExamSurveillance;
 use App\Models\ExportJob;
 use App\Models\Professor;
@@ -21,7 +23,9 @@ use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use SimpleSoftwareIO\QrCode\Facades\QrCode;
 
 class ConvocationController extends Controller
@@ -172,6 +176,169 @@ class ConvocationController extends Controller
         }
 
         return $this->serviceResult($this->convocationService->sendBatchEmails($sessionId, $seatingIds));
+    }
+
+    public function queueBatchEmails(Request $request, int $sessionId): JsonResponse
+    {
+        $guard = app(ExamWorkflowGuard::class);
+        $guard->manage();
+        $session = ExamSession::findOrFail($sessionId);
+        $guard->session($session);
+
+        $validated = $request->validate([
+            'target_type' => 'required|in:students,surveillants',
+            'ids' => 'nullable|array',
+            'ids.*' => 'integer',
+        ]);
+
+        $targetType = $validated['target_type'];
+        $ids = array_values(array_unique(array_map('intval', $validated['ids'] ?? [])));
+        $examIds = Exam::where('exam_session_id', $sessionId)->pluck('id');
+
+        if ($targetType === 'surveillants') {
+            $q = ExamSurveillance::whereIn('exam_id', $examIds);
+            if (! empty($ids)) {
+                $q->whereIn('id', $ids);
+            } else {
+                $unsent = (clone $q)->whereNull('sent_at')->pluck('id');
+                if ($unsent->isNotEmpty()) {
+                    $q->whereIn('id', $unsent);
+                }
+            }
+            $total = $q->distinct('professor_id')->count('professor_id');
+        } else {
+            $q = ExamSeating::whereIn('exam_id', $examIds);
+            if (! empty($ids)) {
+                $q->whereIn('id', $ids);
+            } else {
+                $unsent = (clone $q)->whereNull('sent_at')->pluck('id');
+                if ($unsent->isNotEmpty()) {
+                    $q->whereIn('id', $unsent);
+                }
+            }
+            $total = $q->distinct('student_id')->count('student_id');
+        }
+
+        if ($total === 0) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Aucun destinataire trouvé pour cette diffusion.',
+            ], 422);
+        }
+
+        $batchId = (string) Str::uuid();
+        $state = [
+            'batch_id' => $batchId,
+            'session_id' => $sessionId,
+            'target_type' => $targetType,
+            'status' => 'queued',
+            'total' => $total,
+            'sent' => 0,
+            'failed' => 0,
+            'failed_items' => [],
+            'queued_at' => now()->toIso8601String(),
+            'started_at' => null,
+            'finished_at' => null,
+        ];
+
+        SendConvocationEmailsBatchJob::persistState($state);
+        SendConvocationEmailsBatchJob::dispatch($batchId, (int) $request->user()->id, $sessionId, $targetType, $ids);
+
+        return response()->json([
+            'success' => true,
+            'message' => "Diffusion de {$total} convocation(s) mise en file d’attente Horizon.",
+            'data' => $state,
+        ], 202);
+    }
+
+    public function emailBatchStatus(Request $request, int $sessionId): JsonResponse
+    {
+        $guard = app(ExamWorkflowGuard::class);
+        $guard->manage();
+        $guard->session(ExamSession::findOrFail($sessionId));
+
+        $batchId = $request->query('batch_id');
+        $state = is_string($batchId) && $batchId !== ''
+            ? Cache::get(SendConvocationEmailsBatchJob::cacheKey($batchId))
+            : Cache::get(SendConvocationEmailsBatchJob::latestKey($sessionId));
+
+        if (is_array($state) && (int) ($state['session_id'] ?? 0) !== $sessionId) {
+            $state = null;
+        }
+
+        return response()->json([
+            'success' => true,
+            'data' => $state,
+        ]);
+    }
+
+    public function retryFailedEmails(Request $request, int $sessionId): JsonResponse
+    {
+        $guard = app(ExamWorkflowGuard::class);
+        $guard->manage();
+        $guard->session(ExamSession::findOrFail($sessionId));
+
+        $validated = $request->validate([
+            'batch_id' => 'required|string',
+        ]);
+
+        $previous = Cache::get(SendConvocationEmailsBatchJob::cacheKey($validated['batch_id']));
+        if (! is_array($previous) || (int) ($previous['session_id'] ?? 0) !== $sessionId) {
+            return response()->json(['success' => false, 'message' => 'Lot de diffusion introuvable.'], 404);
+        }
+
+        $failedItems = $previous['failed_items'] ?? [];
+        $retryIds = collect($failedItems)->flatMap(fn ($item) => $item['ids'] ?? [])->map(fn ($id) => (int) $id)->unique()->values()->all();
+        if (empty($retryIds)) {
+            return response()->json(['success' => false, 'message' => 'Aucun échec à relancer dans ce lot.'], 422);
+        }
+
+        $newBatchId = (string) Str::uuid();
+        $targetType = (string) ($previous['target_type'] ?? 'students');
+        $state = [
+            'batch_id' => $newBatchId,
+            'session_id' => $sessionId,
+            'target_type' => $targetType,
+            'status' => 'queued',
+            'total' => count($failedItems),
+            'sent' => 0,
+            'failed' => 0,
+            'failed_items' => [],
+            'retried_from' => $validated['batch_id'],
+            'queued_at' => now()->toIso8601String(),
+            'started_at' => null,
+            'finished_at' => null,
+        ];
+
+        SendConvocationEmailsBatchJob::persistState($state);
+        SendConvocationEmailsBatchJob::dispatch($newBatchId, (int) $request->user()->id, $sessionId, $targetType, $retryIds);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Relance des '.count($failedItems).' échec(s) mise en file d’attente Horizon.',
+            'data' => $state,
+        ], 202);
+    }
+
+    public function availableReplacements(int $examId): JsonResponse
+    {
+        return response()->json($this->proctorService->getAvailableReplacements($examId));
+    }
+
+    public function replaceProctor(Request $request, int $examId): JsonResponse
+    {
+        $validated = $request->validate([
+            'surveillance_id' => 'required|integer',
+            'replacement_professor_id' => 'required|integer',
+            'reason' => 'nullable|string|max:500',
+        ]);
+
+        return response()->json($this->proctorService->replaceProctorEmergency(
+            $examId,
+            (int) $validated['surveillance_id'],
+            (int) $validated['replacement_professor_id'],
+            $validated['reason'] ?? null
+        ));
     }
 
     public function liveStats(int $examId): JsonResponse

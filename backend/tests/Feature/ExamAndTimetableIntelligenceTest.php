@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Jobs\SendConvocationEmailsBatchJob;
 use App\Models\Exam;
 use App\Models\ExamSeating;
 use App\Models\ExamSession;
@@ -20,6 +21,8 @@ use App\Services\Academic\ExamSchedulingGuardService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Queue;
 use Laravel\Sanctum\Sanctum;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
@@ -539,5 +542,291 @@ class ExamAndTimetableIntelligenceTest extends TestCase
         $third = $this->get("/api/exam-planning/student/{$seat1->id}/download");
         $third->assertOk();
         $this->assertSame('MISS', $third->headers->get('X-PDF-Cache'));
+    }
+
+    public function test_async_convocation_email_batch_tracks_failures_and_retries_only_failed_recipients(): void
+    {
+        Mail::fake();
+        Queue::fake();
+
+        $group = Group::create([
+            'name' => 'G1-ASYNC',
+            'filiere_id' => $this->filiere->id,
+            'academic_year_id' => $this->session->academic_year_id,
+            'semester_number' => 5,
+        ]);
+        $studentRole = Role::firstOrCreate(['name' => 'student', 'guard_name' => 'sanctum']);
+
+        $userOk = User::factory()->create(['institution_id' => $this->institution->id, 'email' => 'ok-student@encg-fes.ac.ma']);
+        $userOk->assignRole($studentRole);
+        $studentOk = Student::create([
+            'user_id' => $userOk->id,
+            'student_number' => 'ENCG-2026-AS01',
+            'cne' => 'N190004401',
+            'gender' => 'female',
+            'status' => 'active',
+            'institution_id' => $this->institution->id,
+        ]);
+
+        $userNoMail = User::factory()->create(['institution_id' => $this->institution->id, 'email' => 'missing@encg-fes.ac.ma']);
+        $userNoMail->assignRole($studentRole);
+        $studentNoMail = Student::create([
+            'user_id' => $userNoMail->id,
+            'student_number' => 'ENCG-2026-AS02',
+            'cne' => 'N190004402',
+            'gender' => 'male',
+            'status' => 'active',
+            'institution_id' => $this->institution->id,
+        ]);
+
+        $exam = Exam::create([
+            'exam_session_id' => $this->session->id,
+            'module_id' => $this->module->id,
+            'group_id' => $group->id,
+            'room_id' => $this->room->id,
+            'type' => 'final',
+            'exam_date' => '2026-06-17',
+            'start_time' => '08:30',
+            'duration_minutes' => 120,
+        ]);
+
+        $seatOk = ExamSeating::create([
+            'exam_id' => $exam->id,
+            'student_id' => $studentOk->id,
+            'room_id' => $this->room->id,
+            'seat_number' => 1,
+            'status' => 'sent',
+            'sent_at' => null,
+        ]);
+        $seatFail = ExamSeating::create([
+            'exam_id' => $exam->id,
+            'student_id' => $studentNoMail->id,
+            'room_id' => $this->room->id,
+            'seat_number' => 2,
+            'status' => 'sent',
+            'sent_at' => null,
+        ]);
+
+        Sanctum::actingAs($this->admin);
+        $res = $this->postJson("/api/exam-planning/session/{$this->session->id}/queue-batch-emails", [
+            'target_type' => 'students',
+            'ids' => [$seatOk->id, $seatFail->id],
+        ])->assertStatus(202);
+
+        $batchId = $res->json('data.batch_id');
+        $this->assertNotEmpty($batchId);
+
+        Queue::assertPushed(SendConvocationEmailsBatchJob::class, function ($job) use ($batchId) {
+            return $job->batchId === $batchId && $job->targetType === 'students';
+        });
+
+        // Simulate missing email on student 2 so job captures a failure and sends student 1
+        DB::table('users')->where('id', $userNoMail->id)->update(['email' => '']);
+        (new SendConvocationEmailsBatchJob($batchId, $this->admin->id, $this->session->id, 'students', [$seatOk->id, $seatFail->id]))->handle();
+
+        $statusRes = $this->getJson("/api/exam-planning/session/{$this->session->id}/email-batch-status?batch_id={$batchId}")
+            ->assertOk()
+            ->assertJsonPath('data.status', 'completed_with_errors')
+            ->assertJsonPath('data.sent', 1)
+            ->assertJsonPath('data.failed', 1);
+
+        $this->assertSame([$seatFail->id], $statusRes->json('data.failed_items.0.ids'));
+
+        // Retry ONLY failed recipients
+        $retryRes = $this->postJson("/api/exam-planning/session/{$this->session->id}/retry-failed-emails", [
+            'batch_id' => $batchId,
+        ])->assertStatus(202);
+
+        $retryBatchId = $retryRes->json('data.batch_id');
+        Queue::assertPushed(SendConvocationEmailsBatchJob::class, function ($job) use ($retryBatchId, $seatFail) {
+            return $job->batchId === $retryBatchId && $job->ids === [$seatFail->id];
+        });
+    }
+
+    public function test_emergency_proctor_replacement_filters_conflicts_rotates_qr_and_notifies_both(): void
+    {
+        $group = Group::create([
+            'name' => 'G1-REP',
+            'filiere_id' => $this->filiere->id,
+            'academic_year_id' => $this->session->academic_year_id,
+            'semester_number' => 5,
+        ]);
+        $profRole = Role::firstOrCreate(['name' => 'professor', 'guard_name' => 'sanctum']);
+
+        $profCurrent = User::factory()->create(['institution_id' => $this->institution->id]);
+        $profCurrent->assignRole($profRole);
+        $profBusy = User::factory()->create(['institution_id' => $this->institution->id]);
+        $profBusy->assignRole($profRole);
+        $profFree = User::factory()->create(['institution_id' => $this->institution->id]);
+        $profFree->assignRole($profRole);
+
+        $exam = Exam::create([
+            'exam_session_id' => $this->session->id,
+            'module_id' => $this->module->id,
+            'group_id' => $group->id,
+            'room_id' => $this->room->id,
+            'type' => 'final',
+            'exam_date' => '2026-06-18',
+            'start_time' => '08:30',
+            'duration_minutes' => 120,
+        ]);
+        $room2 = Room::create([
+            'name' => 'Salle B10',
+            'code' => 'SB10',
+            'capacity' => 60,
+            'type' => 'classroom',
+            'institution_id' => $this->institution->id,
+            'is_available' => true,
+        ]);
+        $overlappingExam = Exam::create([
+            'exam_session_id' => $this->session->id,
+            'module_id' => $this->module->id,
+            'group_id' => $group->id,
+            'room_id' => $room2->id,
+            'type' => 'final',
+            'exam_date' => '2026-06-18',
+            'start_time' => '09:00',
+            'duration_minutes' => 120,
+        ]);
+
+        $surv = ExamSurveillance::create([
+            'exam_id' => $exam->id,
+            'professor_id' => $profCurrent->id,
+            'room_id' => $this->room->id,
+            'role' => 'Surveillant Principal',
+            'qr_token' => 'OLD-QR-TOKEN',
+            'confirmed_at' => now(),
+            'signed_at' => now(),
+        ]);
+        ExamSurveillance::create([
+            'exam_id' => $overlappingExam->id,
+            'professor_id' => $profBusy->id,
+            'room_id' => $room2->id,
+            'role' => 'Surveillant',
+        ]);
+
+        Sanctum::actingAs($this->admin);
+        $listRes = $this->getJson("/api/exam-planning/{$exam->id}/available-replacements")->assertOk();
+        $ids = collect($listRes->json('data'))->pluck('id')->all();
+        $this->assertContains($profFree->id, $ids);
+        $this->assertNotContains($profCurrent->id, $ids);
+        $this->assertNotContains($profBusy->id, $ids);
+
+        $this->postJson("/api/exam-planning/{$exam->id}/replace-proctor", [
+            'surveillance_id' => $surv->id,
+            'replacement_professor_id' => $profFree->id,
+            'reason' => 'Empêchement médical de dernière minute',
+        ])->assertOk();
+
+        $freshSurv = $surv->fresh();
+        $this->assertSame($profFree->id, $freshSurv->professor_id);
+        $this->assertNotSame('OLD-QR-TOKEN', $freshSurv->qr_token);
+        $this->assertNull($freshSurv->confirmed_at);
+        $this->assertNull($freshSurv->signed_at);
+        $this->assertSame(2, DB::table('notifications')->count());
+    }
+
+    public function test_split_exam_across_rooms_enforces_capacity_splits_alphabetically_and_filters_door_sign(): void
+    {
+        $group = Group::create([
+            'name' => 'G1-SPLIT',
+            'filiere_id' => $this->filiere->id,
+            'academic_year_id' => $this->session->academic_year_id,
+            'semester_number' => 5,
+        ]);
+        $studentRole = Role::firstOrCreate(['name' => 'student', 'guard_name' => 'sanctum']);
+
+        $roomA = Room::create([
+            'name' => 'Salle Alpha',
+            'code' => 'SAL-A',
+            'capacity' => 6,
+            'exam_capacity' => 2,
+            'type' => 'classroom',
+            'institution_id' => $this->institution->id,
+            'is_available' => true,
+        ]);
+        $roomB = Room::create([
+            'name' => 'Salle Beta',
+            'code' => 'SAL-B',
+            'capacity' => 6,
+            'exam_capacity' => 2,
+            'type' => 'classroom',
+            'institution_id' => $this->institution->id,
+            'is_available' => true,
+        ]);
+        $roomTiny = Room::create([
+            'name' => 'Salle Tiny',
+            'code' => 'SAL-T',
+            'capacity' => 2,
+            'exam_capacity' => 1,
+            'type' => 'classroom',
+            'institution_id' => $this->institution->id,
+            'is_available' => true,
+        ]);
+
+        $exam = Exam::create([
+            'exam_session_id' => $this->session->id,
+            'module_id' => $this->module->id,
+            'group_id' => $group->id,
+            'room_id' => $roomA->id,
+            'type' => 'final',
+            'exam_date' => '2026-06-19',
+            'start_time' => '08:30',
+            'duration_minutes' => 120,
+        ]);
+
+        $names = [['Zaki', 'Ali'], ['Amine', 'Sara'], ['Karimi', 'Youssef'], ['Bennani', 'Lina']];
+        foreach ($names as $i => [$last, $first]) {
+            $u = User::factory()->create([
+                'institution_id' => $this->institution->id,
+                'first_name' => $first,
+                'last_name' => $last,
+                'name' => "{$first} {$last}",
+            ]);
+            $u->assignRole($studentRole);
+            $s = Student::create([
+                'user_id' => $u->id,
+                'student_number' => 'ENCG-2026-SP0'.($i + 1),
+                'cne' => 'N19000550'.($i + 1),
+                'gender' => 'female',
+                'status' => 'active',
+                'institution_id' => $this->institution->id,
+            ]);
+            ExamSeating::create([
+                'exam_id' => $exam->id,
+                'student_id' => $s->id,
+                'room_id' => $roomA->id,
+                'seat_number' => $i + 1,
+                'status' => 'draft',
+            ]);
+        }
+
+        Sanctum::actingAs($this->admin);
+
+        // Insufficient combined capacity (2 + 1 = 3 < 4 students) -> 422
+        $this->postJson("/api/exam-planning/{$exam->id}/split-rooms", [
+            'room_ids' => [$roomA->id, $roomTiny->id],
+        ])->assertStatus(422);
+
+        // Sufficient capacity (2 + 2 = 4) -> split alphabetically (Amine, Bennani -> A | Karimi, Zaki -> B)
+        $res = $this->postJson("/api/exam-planning/{$exam->id}/split-rooms", [
+            'room_ids' => [$roomA->id, $roomB->id],
+        ])->assertOk();
+
+        $this->assertSame(2, $res->json('allocations.0.assigned_count'));
+        $this->assertSame(2, $res->json('allocations.1.assigned_count'));
+
+        $roomASeats = ExamSeating::with('student.user')->where('exam_id', $exam->id)->where('room_id', $roomA->id)->orderBy('seat_number')->get();
+        $roomBSeats = ExamSeating::with('student.user')->where('exam_id', $exam->id)->where('room_id', $roomB->id)->orderBy('seat_number')->get();
+
+        $this->assertSame(['Amine', 'Bennani'], $roomASeats->map(fn ($s) => $s->student->user->last_name)->all());
+        $this->assertSame([1, 2], $roomASeats->pluck('seat_number')->all());
+        $this->assertSame(['Karimi', 'Zaki'], $roomBSeats->map(fn ($s) => $s->student->user->last_name)->all());
+        $this->assertSame([1, 2], $roomBSeats->pluck('seat_number')->all());
+
+        // Scoped door sign PDF works with ?room_id=
+        $pdfRes = $this->get("/api/exam-planning/{$exam->id}/door-sign?room_id={$roomB->id}&refresh=1");
+        $pdfRes->assertOk();
+        $this->assertStringContainsString('application/pdf', (string) $pdfRes->headers->get('Content-Type'));
     }
 }

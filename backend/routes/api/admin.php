@@ -578,6 +578,10 @@ Route::middleware(['auth:sanctum', 'institution.context', 'role:admin|super-admi
         Route::post('/store', [ExamPlanningController::class, 'store']);
         Route::put('/{exam}/planning', [ExamPlanningController::class, 'updatePlanning']);
         Route::post('/{exam}/reschedule', [ExamPlanningController::class, 'reschedule']);
+        Route::post('/{exam}/split-rooms', [ExamPlanningController::class, 'splitRooms']);
+        Route::get('/{examId}/door-sign', [ExamPlanningController::class, 'downloadDoorSignPdf']);
+        Route::get('/{examId}/available-replacements', [ConvocationController::class, 'availableReplacements']);
+        Route::post('/{examId}/replace-proctor', [ConvocationController::class, 'replaceProctor']);
         Route::post('/check-conflict', [ExamPlanningController::class, 'checkRoomConflict']);
 
         // New Convocations module logic
@@ -615,6 +619,9 @@ Route::middleware(['auth:sanctum', 'institution.context', 'role:admin|super-admi
         // Batch actions
         Route::post('/session/{sessionId}/batch-pdf', [PdfExportController::class, 'batchPdf']);
         Route::post('/session/{sessionId}/send-batch-emails', [ConvocationController::class, 'sendBatchEmails']);
+        Route::post('/session/{sessionId}/queue-batch-emails', [ConvocationController::class, 'queueBatchEmails']);
+        Route::get('/session/{sessionId}/email-batch-status', [ConvocationController::class, 'emailBatchStatus']);
+        Route::post('/session/{sessionId}/retry-failed-emails', [ConvocationController::class, 'retryFailedEmails']);
         Route::post('/session/{sessionId}/surveillants-batch-pdf', [PdfExportController::class, 'batchDownloadSurveillantsPdf']);
         Route::post('/session/{sessionId}/send-batch-surveillants-emails', [ConvocationController::class, 'sendBatchSurveillantsEmails']);
         Route::post('/session/{sessionId}/send-batch-surveillants-whatsapp', [ConvocationController::class, 'sendBatchSurveillantsWhatsApp']);

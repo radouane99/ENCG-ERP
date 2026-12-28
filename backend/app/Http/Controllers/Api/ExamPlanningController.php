@@ -451,11 +451,24 @@ class ExamPlanningController extends Controller
         return $pdfCache->respond($cached['path'], "Planning_Examens_{$sessionType}_".now()->year.'.pdf', false, $cached['hit']);
     }
 
+    public function splitRooms(Request $request, Exam $exam): JsonResponse
+    {
+        $validated = $request->validate([
+            'room_ids' => 'required|array|min:2',
+            'room_ids.*' => 'integer|distinct',
+        ]);
+
+        $result = app(ExamConvocationService::class)->splitExamAcrossRooms($exam->id, $validated['room_ids']);
+
+        return response()->json($result);
+    }
+
     /**
      * Télécharger l'affiche de porte d'examen en PDF.
      */
     public function downloadDoorSignPdf(Request $request, int $examId, ?int $roomId = null)
     {
+        $roomId = $roomId ?: ($request->integer('room_id') ?: null);
         $exam = Exam::with(['module.filiere', 'group', 'room', 'examSession', 'surveillances.professor.user'])->findOrFail($examId);
 
         $room = $roomId ? Room::find($roomId) : $exam->room;

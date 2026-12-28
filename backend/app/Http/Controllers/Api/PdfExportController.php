@@ -101,7 +101,7 @@ class PdfExportController extends Controller
 
                 return 'data:image/png;base64,'.base64_encode((string) $raw);
             } catch (\Throwable) {
-                return 'https://api.qrserver.com/v1/create-qr-code/?size=140x140&data='.urlencode($data);
+                return '';
             }
         }
     }
@@ -1884,6 +1884,7 @@ class PdfExportController extends Controller
 
         $seatings = ExamSeating::with(['student.user'])
             ->where('exam_id', $exam->id)
+            ->when($room, fn ($q) => $q->where('room_id', $room->id))
             ->orderBy('seat_number')
             ->get();
 
@@ -2405,10 +2406,10 @@ class PdfExportController extends Controller
         $verifyUrl = url("/verify/document/{$trackingCode}");
 
         try {
-            $qrSvg = QrCode::size(100)->margin(0)->generate($verifyUrl);
+            $qrSvg = QrCode::format('svg')->size(100)->margin(0)->generate($verifyUrl);
             $qrBase64 = 'data:image/svg+xml;base64,'.base64_encode($qrSvg);
-        } catch (\Exception $e) {
-            $qrBase64 = 'https://api.qrserver.com/v1/create-qr-code/?size=100x100&data='.urlencode($verifyUrl);
+        } catch (\Throwable) {
+            $qrBase64 = '';
         }
 
         $logoPath = public_path('logo-encg.png');
@@ -2639,10 +2640,10 @@ class PdfExportController extends Controller
         $verifyUrl = url('/verify/document/'.$digitalHash);
 
         try {
-            $qrSvg = QrCode::size(100)->margin(0)->generate($verifyUrl);
+            $qrSvg = QrCode::format('svg')->size(100)->margin(0)->generate($verifyUrl);
             $qrBase64 = 'data:image/svg+xml;base64,'.base64_encode($qrSvg);
-        } catch (\Exception $e) {
-            $qrBase64 = 'https://api.qrserver.com/v1/create-qr-code/?size=100x100&data='.urlencode($verifyUrl);
+        } catch (\Throwable) {
+            $qrBase64 = '';
         }
 
         $logoPath = public_path('logo-encg.png');
@@ -2919,10 +2920,10 @@ class PdfExportController extends Controller
 
         // Generate Base64 QR Code
         try {
-            $qrSvg = QrCode::size(100)->margin(0)->generate($verifyUrl);
+            $qrSvg = QrCode::format('svg')->size(100)->margin(0)->generate($verifyUrl);
             $qrBase64 = 'data:image/svg+xml;base64,'.base64_encode($qrSvg);
-        } catch (\Exception $e) {
-            $qrBase64 = 'https://api.qrserver.com/v1/create-qr-code/?size=100x100&data='.urlencode($verifyUrl);
+        } catch (\Throwable) {
+            $qrBase64 = '';
         }
 
         $logoPath = public_path('logo-encg.png');
@@ -2988,10 +2989,10 @@ class PdfExportController extends Controller
         $verifyUrl = url('/verify/document/'.$digitalHash);
 
         try {
-            $qrSvg = QrCode::size(100)->margin(0)->generate($verifyUrl);
+            $qrSvg = QrCode::format('svg')->size(100)->margin(0)->generate($verifyUrl);
             $qrBase64 = 'data:image/svg+xml;base64,'.base64_encode($qrSvg);
-        } catch (\Exception $e) {
-            $qrBase64 = 'https://api.qrserver.com/v1/create-qr-code/?size=100x100&data='.urlencode($verifyUrl);
+        } catch (\Throwable) {
+            $qrBase64 = '';
         }
 
         // Resolve student photo
