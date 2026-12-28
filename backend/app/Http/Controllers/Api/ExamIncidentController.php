@@ -16,6 +16,7 @@ use App\Models\ResitEligibility;
 use App\Models\Student;
 use App\Models\User;
 use App\Notifications\SystemNotification;
+use App\Services\Academic\ExamPolicyService;
 use App\Services\Academic\ExamWorkflowGuard;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
@@ -485,8 +486,9 @@ class ExamIncidentController extends Controller
             $presentCount = $exam->seatings()->where('is_present', true)->count();
             $copiesCollected = $request->filled('copies_collected') ? (int) $validated['copies_collected'] : $presentCount;
             $discrepancyReason = trim((string) ($validated['copies_discrepancy_reason'] ?? ''));
+            $requireReason = (bool) (app(ExamPolicyService::class)->get($exam->examSession?->institution_id)['require_copies_discrepancy_reason'] ?? true);
 
-            if ($request->filled('copies_collected') && $copiesCollected !== $presentCount && mb_strlen($discrepancyReason) < 10) {
+            if ($requireReason && $request->filled('copies_collected') && $copiesCollected !== $presentCount && mb_strlen($discrepancyReason) < 10) {
                 abort(422, "Écart détecté ({$copiesCollected} copies pour {$presentCount} présents) : précisez un motif explicite (10 caractères minimum).");
             }
 

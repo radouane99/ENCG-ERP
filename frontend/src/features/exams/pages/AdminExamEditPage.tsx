@@ -26,6 +26,22 @@ function PlanningForm({ details }: { details: any }) {
   }> | null>(null)
   const [form, setForm] = useState({ exam_date: String(exam.exam_date || '').slice(0, 10), start_time: String(exam.start_time || '').slice(0, 5), room_id: String(exam.room_id || ''), duration_minutes: Number(exam.duration_minutes || 120) })
   const { data: rooms = [] } = useQuery({ queryKey: ['exam-edit-rooms'], queryFn: async () => (await api.get('/rooms')).data.data || [] })
+  const { data: policyData } = useQuery({
+    queryKey: ['exam-policy-slots'],
+    queryFn: async () => {
+      try {
+        const res = await examsApi.getExamPolicy()
+        return res?.data?.slots as Array<{ start: string; duration: number; label?: string }> | undefined
+      } catch {
+        return undefined
+      }
+    },
+    staleTime: 60_000,
+    retry: false,
+  })
+  const dynamicSlots: Record<string, number> = policyData && policyData.length > 0
+    ? Object.fromEntries(policyData.map((s) => [s.start, Number(s.duration) || 120]))
+    : slots
   const { data: diagnostics, isFetching: isCheckingDiagnostics } = useQuery({
     queryKey: ['exam-slot-diagnostics', exam.id, form.room_id, form.exam_date, form.start_time, form.duration_minutes],
     queryFn: () => examsApi.checkRoomConflict({
@@ -197,9 +213,9 @@ function PlanningForm({ details }: { details: any }) {
     )}
     <fieldset disabled={(protectedPlan && !reschedule) || save.isPending || !exam.planning_revision} className="grid gap-4 sm:grid-cols-2 disabled:opacity-60">
       <div><label htmlFor="exam-date" className="block text-sm font-medium mb-2">Date de l’épreuve</label><input id="exam-date" required type="date" value={form.exam_date} onChange={event => setForm(previous => ({ ...previous, exam_date: event.target.value }))} className="w-full border bg-background p-3 rounded-[var(--control-radius)]" /></div>
-      <div><label htmlFor="exam-slot" className="block text-sm font-medium mb-2">Créneau</label><select id="exam-slot" value={form.start_time} onChange={event => setForm(previous => ({ ...previous, start_time: event.target.value, duration_minutes: slots[event.target.value] || previous.duration_minutes }))} className="w-full border bg-background p-3 rounded-[var(--control-radius)]">
-        {!slots[form.start_time] && <option value={form.start_time}>{form.start_time} — créneau existant</option>}
-        {Object.entries(slots).map(([time, duration]) => <option key={time} value={time}>{time} · {duration} min</option>)}
+      <div><label htmlFor="exam-slot" className="block text-sm font-medium mb-2">Créneau</label><select id="exam-slot" value={form.start_time} onChange={event => setForm(previous => ({ ...previous, start_time: event.target.value, duration_minutes: dynamicSlots[event.target.value] || previous.duration_minutes }))} className="w-full border bg-background p-3 rounded-[var(--control-radius)]">
+        {!dynamicSlots[form.start_time] && <option value={form.start_time}>{form.start_time} — créneau existant</option>}
+        {Object.entries(dynamicSlots).map(([time, duration]) => <option key={time} value={time}>{time} · {duration} min</option>)}
       </select></div>
       <div><label htmlFor="exam-room" className="block text-sm font-medium mb-2">Salle</label><select id="exam-room" required value={form.room_id} onChange={event => setForm(previous => ({ ...previous, room_id: event.target.value }))} className="w-full border bg-background p-3 rounded-[var(--control-radius)]">
         <option value="">Choisir une salle</option>
@@ -209,7 +225,11 @@ function PlanningForm({ details }: { details: any }) {
       <p className="self-end rounded-lg bg-muted p-3 text-sm">Durée : {form.duration_minutes} min. Les durées des créneaux officiels sont contrôlées par le serveur.</p>
       <button type="submit" disabled={save.isPending || (reschedule && (!acknowledged || reason.trim().length < 10))} className="rounded-xl bg-primary px-5 py-3 font-semibold text-primary-foreground disabled:opacity-50">{save.isPending ? 'Enregistrement…' : reschedule ? 'Reprogrammer et réémettre' : 'Enregistrer le planning'}</button>
     </fieldset>
-    <Link to={`/admin/convocations?session_id=${exam.exam_session_id}`} className="inline-block text-sm text-primary underline">Gérer les affectations de surveillance et les convocations</Link>
+    <div className="flex flex-wrap gap-4 text-sm">
+      <Link to={`/admin/convocations?session_id=${exam.exam_session_id}`} className="text-primary underline">Gérer les affectations de surveillance et les convocations</Link>
+      <Link to={`/admin/exams/${exam.id}/repartition`} className="text-teal-700 dark:text-teal-300 font-semibold underline">Ouvrir le Studio de Répartition multi-salles</Link>
+      <Link to="/admin/exams/settings" className="text-muted-foreground underline">Paramètres généraux des examens</Link>
+    </div>
   </form>
 }
 

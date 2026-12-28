@@ -248,13 +248,17 @@ class ExamSchedulingGuardService
             ->when($institutionId, fn ($q) => $q->whereHas('examSession', fn ($sq) => $sq->where('institution_id', $institutionId)))
             ->get();
 
+        $policy = app(ExamPolicyService::class)->get($institutionId);
+        $maxExamsPerDay = (int) ($policy['max_exams_per_day'] ?? self::MAX_EXAMS_PER_DAY);
+        $minGapMinutes = (int) ($policy['min_gap_minutes'] ?? self::MIN_EXAM_GAP_MINUTES);
+
         $warnings = [];
-        if ($sameDayGroupExams->count() >= self::MAX_EXAMS_PER_DAY) {
+        if ($sameDayGroupExams->count() >= $maxExamsPerDay) {
             $warnings[] = sprintf(
                 'Surcharge journalière : ce groupe a déjà %d épreuves prévues le %s (maximum recommandé : %d/jour).',
                 $sameDayGroupExams->count(),
                 $start->format('d/m/Y'),
-                self::MAX_EXAMS_PER_DAY
+                $maxExamsPerDay
             );
         }
 
@@ -265,27 +269,27 @@ class ExamSchedulingGuardService
             $otherStart = Carbon::parse($start->toDateString().' '.$other->start_time);
             $otherEnd = $otherStart->copy()->addMinutes((int) ($other->duration_minutes ?: 120));
 
-            // Non-overlapping but too close (< 30 min turnaround)
+            // Non-overlapping but too close (< min gap turnaround)
             if ($end->lte($otherStart)) {
                 $gap = $end->diffInMinutes($otherStart);
-                if ($gap < self::MIN_EXAM_GAP_MINUTES) {
+                if ($gap < $minGapMinutes) {
                     $warnings[] = sprintf(
                         'Battement insuffisant (%d min) avant %s (%s). Minimum recommandé : %d min.',
                         $gap,
                         $other->module?->name ?? 'l’épreuve suivante',
                         $otherStart->format('H:i'),
-                        self::MIN_EXAM_GAP_MINUTES
+                        $minGapMinutes
                     );
                 }
             } elseif ($otherEnd->lte($start)) {
                 $gap = $otherEnd->diffInMinutes($start);
-                if ($gap < self::MIN_EXAM_GAP_MINUTES) {
+                if ($gap < $minGapMinutes) {
                     $warnings[] = sprintf(
                         'Battement insuffisant (%d min) après %s (fin %s). Minimum recommandé : %d min.',
                         $gap,
                         $other->module?->name ?? 'l’épreuve précédente',
                         $otherEnd->format('H:i'),
-                        self::MIN_EXAM_GAP_MINUTES
+                        $minGapMinutes
                     );
                 }
             }
@@ -318,10 +322,13 @@ class ExamSchedulingGuardService
             }
         }
 
-        if ($totalMinutes > self::MAX_PROFESSOR_DAILY_MINUTES) {
+        $maxProfHours = (float) (app(ExamPolicyService::class)->get()['max_proctor_hours_per_day'] ?? 6);
+        $maxProfMinutes = (int) round($maxProfHours * 60);
+
+        if ($totalMinutes > $maxProfMinutes) {
             $hours = round($totalMinutes / 60, 1);
 
-            return "Charge journalière élevée : cet enseignant atteint {$hours}h de cours sur cette journée (seuil recommandé : 6h/jour).";
+            return "Charge journalière élevée : cet enseignant atteint {$hours}h de cours sur cette journée (seuil recommandé : {$maxProfHours}h/jour).";
         }
 
         return null;

@@ -578,6 +578,12 @@ Route::middleware(['auth:sanctum', 'institution.context', 'role:admin|super-admi
         Route::post('/store', [ExamPlanningController::class, 'store']);
         Route::put('/{exam}/planning', [ExamPlanningController::class, 'updatePlanning']);
         Route::post('/{exam}/reschedule', [ExamPlanningController::class, 'reschedule']);
+        Route::get('/policy', [ExamPlanningController::class, 'getPolicy']);
+        Route::put('/policy', [ExamPlanningController::class, 'updatePolicy']);
+        Route::post('/policy/reset', [ExamPlanningController::class, 'resetPolicy']);
+        Route::get('/{exam}/repartition', [ExamPlanningController::class, 'getRepartition']);
+        Route::post('/{exam}/repartition/move-student', [ExamPlanningController::class, 'moveStudentSeating']);
+        Route::post('/{exam}/repartition/bulk-move', [ExamPlanningController::class, 'bulkMoveSeatings']);
         Route::post('/{exam}/split-rooms', [ExamPlanningController::class, 'splitRooms']);
         Route::get('/{examId}/door-sign', [ExamPlanningController::class, 'downloadDoorSignPdf']);
         Route::get('/{examId}/room-kit-zip', [ExamPlanningController::class, 'downloadRoomKitZip']);

@@ -10,6 +10,7 @@ use App\Models\Professor;
 use App\Models\Room;
 use App\Models\User;
 use App\Notifications\SystemNotification;
+use App\Services\Academic\ExamPolicyService;
 use App\Services\Academic\ExamWorkflowGuard;
 use App\Services\Academic\ProfessorAvailabilityService;
 use Carbon\Carbon;
@@ -150,7 +151,9 @@ class ProctorAssignmentService
                     return $a->id <=> $b->id;
                 })->values();
 
-                $proctorsNeeded = 3; // 1 Surveillant Principal + 2 Surveillants Secondaires
+                $policy = app(ExamPolicyService::class)->get($session->institution_id);
+                $proctorsNeeded = (int) ($policy['proctors_per_room'] ?? 3);
+                $maxDutiesPerDay = (int) ($policy['max_proctor_duties_per_day'] ?? 2);
                 $assignedForExam = 0;
 
                 foreach ($sortedProfs as $prof) {
@@ -161,8 +164,8 @@ class ProctorAssignmentService
                         break;
                     }
 
-                    // Plafond ergonomique : max 2 surveillances par jour
-                    if (($dailyMap[$prof->id][$examDateStr] ?? 0) >= 2) {
+                    // Plafond ergonomique configurable via l'interface Paramètres Examens
+                    if (($dailyMap[$prof->id][$examDateStr] ?? 0) >= $maxDutiesPerDay) {
                         continue;
                     }
 
@@ -569,7 +572,7 @@ class ProctorAssignmentService
                 'today_hours' => $todayHours,
                 'projected_hours' => $projectedHours,
                 'session_count' => (int) ($sessionCounts[$prof->id] ?? 0),
-                'over_daily_limit' => $projectedHours > 6.0,
+                'over_daily_limit' => $projectedHours > (float) (app(ExamPolicyService::class)->get($session->institution_id)['max_proctor_hours_per_day'] ?? 6),
             ];
         }
 
@@ -753,14 +756,15 @@ class ProctorAssignmentService
             ];
         }
 
+        $equityDelta = (float) (app(ExamPolicyService::class)->get($session->institution_id)['equity_overload_delta_hours'] ?? 2.0);
         $avgHours = count($rows) > 0 ? round(($totalMinutesAll / 60) / count($rows), 1) : 0;
         $overloadedCount = 0;
 
         foreach ($rows as &$row) {
-            if ($row['total_hours'] > $avgHours + 2.0) {
+            if ($row['total_hours'] > $avgHours + $equityDelta) {
                 $row['equity_status'] = 'overloaded';
                 $overloadedCount++;
-            } elseif ($row['total_hours'] < max(0, $avgHours - 2.0)) {
+            } elseif ($row['total_hours'] < max(0, $avgHours - $equityDelta)) {
                 $row['equity_status'] = 'underloaded';
             }
         }
@@ -774,6 +778,7 @@ class ProctorAssignmentService
                 'total_proctors' => count($rows),
                 'total_hours' => round($totalMinutesAll / 60, 1),
                 'average_hours' => $avgHours,
+                'overload_delta_hours' => $equityDelta,
                 'overloaded_count' => $overloadedCount,
                 'confirmation_rate' => $totalDuties > 0 ? round(($totalConfirmed / $totalDuties) * 100, 1) : 0,
             ],

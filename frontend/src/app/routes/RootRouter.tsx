@@ -189,6 +189,8 @@ const AdminExamAttendanceSheetPage = lazy(() => import('@features/exams/pages/Ad
 const AdminExamLiveAttendancePage = lazy(() => import('@features/exams/pages/AdminExamLiveAttendancePage'))
 const AdminExamLiveAttendanceReportPage = lazy(() => import('@features/exams/pages/AdminExamLiveAttendanceReportPage'))
 const AdminExamEditPage = lazy(() => import('@features/exams/pages/AdminExamEditPage'))
+const AdminExamPolicyPage = lazy(() => import('@features/exams/pages/AdminExamPolicyPage'))
+const AdminExamRepartitionPage = lazy(() => import('@features/exams/pages/AdminExamRepartitionPage'))
 const AdminRetakePage = lazy(() => import('@features/exams/pages/AdminRetakePage'))
 const AdminConvocationsPage = lazy(() => import('@features/exams/pages/AdminConvocationsPage'))
 const AdminExamScanPage = lazy(() => import('@features/exams/pages/AdminExamScanPage'))
@@ -610,9 +612,11 @@ export default function RootRouter() {
             <Route path="/admin/reservations/create" element={<ReservationCreatePage />} />
             <Route path="/admin/reservations/:id/edit" element={<ReservationEditPage />} />
             <Route path="/admin/exams" element={<AdminExamsPage />} />
+            <Route path="/admin/exams/settings" element={<AdminExamPolicyPage />} />
             <Route path="/admin/exams/sessions" element={<ExamSessionsPage />} />
             <Route path="/admin/exams/sessions/:sessionId/live" element={<AdminExamGlobalLiveDashboardPage />} />
             <Route path="/admin/exams/:id/edit" element={<AdminExamEditPage />} />
+            <Route path="/admin/exams/:id/repartition" element={<AdminExamRepartitionPage />} />
             <Route path="/admin/exams/:id/display-list" element={<AdminExamDisplayListPage />} />
             <Route path="/admin/exams/:id/attendance-sheet" element={<AdminExamAttendanceSheetPage />} />
             <Route path="/admin/exams/:id/live-attendance" element={<AdminExamLiveAttendancePage />} />

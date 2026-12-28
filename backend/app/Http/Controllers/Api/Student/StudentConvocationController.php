@@ -10,6 +10,7 @@ use App\Models\ExamSeating;
 use App\Models\Student;
 use App\Services\Academic\AcademicContext;
 use App\Services\Academic\ExamConvocationService;
+use App\Services\Academic\ExamPolicyService;
 use App\Services\Documents\PdfDiskCacheService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
@@ -134,17 +135,19 @@ class StudentConvocationController extends Controller
         $student = Student::where('user_id', $request->user()->id)->first();
         abort_unless($student, 403, 'Profil étudiant introuvable.');
 
-        $seating = ExamSeating::with('exam')
+        $seating = ExamSeating::with('exam.examSession')
             ->where('id', $id)
             ->where('student_id', $student->id)
             ->firstOrFail();
+
+        $justifHours = (int) (app(ExamPolicyService::class)->get($seating->exam?->examSession?->institution_id)['absence_justification_hours'] ?? 48);
 
         if ($seating->exam?->exam_date) {
             $startStr = $seating->exam->start_time ? substr((string) $seating->exam->start_time, 0, 5) : '08:30';
             $durationMins = (int) ($seating->exam->duration_minutes ?: 120);
             $examEnd = Carbon::parse($seating->exam->exam_date->toDateString().' '.$startStr)->addMinutes($durationMins);
-            if ($examEnd->isPast() && $examEnd->copy()->addHours(48)->isPast()) {
-                abort(422, 'Le délai légal de 48h après l’épreuve est dépassé.');
+            if ($examEnd->isPast() && $examEnd->copy()->addHours($justifHours)->isPast()) {
+                abort(422, "Le délai légal de {$justifHours}h après l’épreuve est dépassé.");
             }
         }
 

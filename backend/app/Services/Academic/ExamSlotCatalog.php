@@ -33,31 +33,50 @@ class ExamSlotCatalog
     ];
 
     /**
+     * Returns dynamic slots from the institution exam policy (or default ENCG Fès slots).
+     *
+     * @return array<int, array{start: string, end: string, duration: int, label: string}>
+     */
+    public static function slotsFor(?int $institutionId = null): array
+    {
+        try {
+            $slots = app(ExamPolicyService::class)->get($institutionId)['slots'] ?? null;
+            if (is_array($slots) && ! empty($slots)) {
+                return $slots;
+            }
+        } catch (\Throwable) {
+        }
+
+        return self::SLOTS;
+    }
+
+    /**
      * @return array{start: string, end: string, duration: int, label: string}
      */
-    public static function resolve(?string $startTime): array
+    public static function resolve(?string $startTime, ?int $institutionId = null): array
     {
         $normalized = self::normalize($startTime);
+        $slots = self::slotsFor($institutionId);
 
-        foreach (self::SLOTS as $slot) {
+        foreach ($slots as $slot) {
             if ($slot['start'] === $normalized) {
                 return $slot;
             }
         }
 
         // Ancien planning : 2e épreuve collée à la fin de la 1re (sans pause 15 min)
-        if (isset(self::LEGACY_START_ALIASES[$normalized])) {
-            return self::SLOTS[self::LEGACY_START_ALIASES[$normalized]];
+        if (isset(self::LEGACY_START_ALIASES[$normalized]) && isset($slots[self::LEGACY_START_ALIASES[$normalized]])) {
+            return $slots[self::LEGACY_START_ALIASES[$normalized]];
         }
 
         // Si l'heure = fin d'un créneau → créneau suivant (avec pause)
-        foreach (self::SLOTS as $index => $slot) {
-            if ($slot['end'] === $normalized && isset(self::SLOTS[$index + 1])) {
-                return self::SLOTS[$index + 1];
+        foreach ($slots as $index => $slot) {
+            if ($slot['end'] === $normalized && isset($slots[$index + 1])) {
+                return $slots[$index + 1];
             }
         }
 
-        $start = $normalized ?: '08:30';
+        $start = $normalized ?: ($slots[0]['start'] ?? '08:30');
 
         return [
             'start' => $start,

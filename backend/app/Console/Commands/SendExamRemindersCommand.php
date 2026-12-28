@@ -6,6 +6,7 @@ use App\Models\ExamSeating;
 use App\Models\ExamSurveillance;
 use App\Models\User;
 use App\Notifications\SystemNotification;
+use App\Services\Academic\ExamPolicyService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
 
@@ -43,7 +44,8 @@ class SendExamRemindersCommand extends Command
 
     private function remindStudentsJ2(): int
     {
-        $targetDate = now()->addDays(2)->toDateString();
+        $daysBefore = (int) (app(ExamPolicyService::class)->get()['reminder_students_days_before'] ?? 2);
+        $targetDate = now()->addDays($daysBefore)->toDateString();
         $seatings = ExamSeating::with(['student.user', 'exam.module', 'room'])
             ->whereHas('exam', fn ($q) => $q->whereDate('exam_date', $targetDate))
             ->where(fn ($q) => $q->whereNotNull('sent_at')->orWhereIn('status', ['sent', 'present', 'late']))
@@ -72,8 +74,8 @@ class SendExamRemindersCommand extends Command
             })->implode(' · ');
 
             $user->notify(new SystemNotification(
-                'Rappel Examen (J-2)',
-                'Vos épreuves du '.now()->addDays(2)->format('d/m/Y')." : {$summary}. Pensez à apporter votre convocation et carte d'étudiant/CIN.",
+                "Rappel Examen (J-{$daysBefore})",
+                'Vos épreuves du '.now()->addDays($daysBefore)->format('d/m/Y')." : {$summary}. Pensez à apporter votre convocation et carte d'étudiant/CIN.",
                 'info',
                 '/student/convocations'
             ));
@@ -90,7 +92,8 @@ class SendExamRemindersCommand extends Command
      */
     private function remindUnconfirmedProctorsJ1(): array
     {
-        $targetDate = now()->addDay()->toDateString();
+        $daysBefore = (int) (app(ExamPolicyService::class)->get()['reminder_proctors_days_before'] ?? 1);
+        $targetDate = now()->addDays($daysBefore)->toDateString();
         $unconfirmed = ExamSurveillance::with(['professor', 'exam.module', 'exam.examSession', 'room'])
             ->whereNull('confirmed_at')
             ->whereHas('exam', fn ($q) => $q->whereDate('exam_date', $targetDate))
@@ -126,8 +129,8 @@ class SendExamRemindersCommand extends Command
             })->implode(' · ');
 
             $prof->notify(new SystemNotification(
-                'Confirmation Urgente Surveillance (Demain)',
-                "Vous n'avez pas encore confirmé votre surveillance du ".now()->addDay()->format('d/m/Y')." : {$summary}.",
+                "Confirmation Urgente Surveillance (J-{$daysBefore})",
+                "Vous n'avez pas encore confirmé votre surveillance du ".now()->addDays($daysBefore)->format('d/m/Y')." : {$summary}.",
                 'warning',
                 '/professor/proctoring'
             ));
@@ -155,8 +158,8 @@ class SendExamRemindersCommand extends Command
 
             foreach ($admins as $admin) {
                 $admin->notify(new SystemNotification(
-                    'Alerte J-1 : Surveillants non confirmés',
-                    count($uniqueNames).' surveillant(s) non confirmé(s) pour demain ('.now()->addDay()->format('d/m/Y').") : {$preview}.",
+                    "Alerte J-{$daysBefore} : Surveillants non confirmés",
+                    count($uniqueNames).' surveillant(s) non confirmé(s) pour le '.now()->addDays($daysBefore)->format('d/m/Y')." : {$preview}.",
                     'warning',
                     '/admin/convocations'
                 ));

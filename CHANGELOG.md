@@ -4,6 +4,15 @@ Toutes les évolutions notables de la plateforme **ENCG Fès ERP (USMBA)** sont 
 
 ---
 
+## [1.4.0] — 2026-12-28 · Paramétrage Général Zéro-Code & Studio de Répartition Multi-Salles
+
+- **Moteur de Politique Examens Configurable (`ExamPolicyService`)** : stockage JSON par établissement (`institutions.settings['exam_policy']`, **zéro migration**), endpoints `GET/PUT /exam-planning/policy` et `POST /exam-planning/policy/reset`.
+- **Branchement Dynamique Global** : créneaux horaires (`ExamSlotCatalog`), taux de capacité des salles (`Room::effectiveExamCapacity`), plafonds de surveillance/équité (`ProctorAssignmentService`), surcharge/battement (`ExamSchedulingGuardService`), délai de justificatif d'absence (`StudentConvocationController`), exigence du motif d'écart copies (`ExamIncidentController`) et jours de rappel (`SendExamRemindersCommand`).
+- **Interface « Règles & Paramètres des Examens » (`/admin/exams/settings`)** : `AdminExamPolicyPage.tsx` permettant de modifier créneaux, pauses, ratio capacité (`50%`/`60%`/`75%`/`100%`), ordre de placement, stratégie de répartition, surveillants/salle, délais et rappels sans toucher au code, avec barre de sauvegarde sticky et réinitialisation 1-clic.
+- **Studio Interactif de Répartition Multi-Salles (`/admin/exams/:id/repartition`)** : `AdminExamRepartitionPage.tsx` + endpoints `GET /repartition`, `POST /repartition/move-student`, `POST /repartition/bulk-move` et `POST /split-rooms` enrichi (`order_mode`: `alphabetical`/`cne`/`anti_cheat_mixed`, `strategy`: `balanced`/`fill_first`, `min:1` salle, renumérotation automatique sans doublons).
+
+---
+
 ## [1.3.0] — 2026-12-28 · Suite Opérationnelle Examens « Jour J » (9 Fonctionnalités Pro)
 
 - **Kit Salle « 1-Clic » (ZIP)** : `ExamKitZipService` + `GET /exam-planning/{examId}/room-kit-zip` (Affiche de porte + Feuille d'émargement + PV officiel + Fiche Surveillants `exam_proctor_brief.blade.php`), accessible depuis le Hub de Surveillance, les Archives PV et après un split multi-salles `A–K` / `L–Z`.

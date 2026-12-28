@@ -466,6 +466,15 @@ const { data: filieres } = useQuery({
           {/* Quick Action Shortcuts */}
           <div className="flex items-center gap-3 shrink-0 flex-wrap">
             <Link
+              to="/admin/exams/settings"
+              className="px-4 py-3 bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold rounded-2xl text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all shrink-0 cursor-pointer"
+              title="Configurer les règles générales des examens (créneaux, capacité, délais, rappels)"
+            >
+              <Sliders className="w-4 h-4 text-[#DFA642]" />
+              <span>Règles &amp; Paramètres</span>
+            </Link>
+
+            <Link
               to="/admin/exams/scan"
               className="px-4 py-3 bg-gradient-to-r from-amber-400 to-amber-300 hover:from-amber-300 hover:to-amber-200 active:scale-95 text-[#091838] font-bold rounded-2xl text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all shadow-lg hover:shadow-amber-400/30 shrink-0 cursor-pointer"
               title="Ouvrir le scanner de code QR pour valider les présences en salle"
@@ -1442,6 +1451,14 @@ function ExamCard({ id, title, group, filiereCode, semester, time, duration, roo
           >
             <Edit3 className="w-3 h-3" />
             <span>Modifier</span>
+          </Link>
+
+          <Link
+            to={`/admin/exams/${id}/repartition`}
+            className="text-teal-700 hover:text-teal-800 dark:text-teal-300 font-bold flex items-center gap-1 transition-colors"
+          >
+            <Layers className="w-3 h-3" />
+            <span>Répartition</span>
           </Link>
 
           <button

@@ -18,6 +18,7 @@ use App\Services\Academic\ExamConvocationService;
 use App\Services\Academic\ExamIcsExporter;
 use App\Services\Academic\ExamKitZipService;
 use App\Services\Academic\ExamPlanningEngine;
+use App\Services\Academic\ExamPolicyService;
 use App\Services\Academic\ExamSchedulingGuardService;
 use App\Services\Academic\ExamSlotCatalog;
 use App\Services\Academic\ExamWorkflowGuard;
@@ -452,14 +453,117 @@ class ExamPlanningController extends Controller
         return $pdfCache->respond($cached['path'], "Planning_Examens_{$sessionType}_".now()->year.'.pdf', false, $cached['hit']);
     }
 
+    public function getPolicy(Request $request): JsonResponse
+    {
+        app(ExamWorkflowGuard::class)->manage();
+        $service = app(ExamPolicyService::class);
+        $instId = $request->user()?->institution_id;
+
+        return response()->json([
+            'success' => true,
+            'data' => $service->get($instId),
+            'defaults' => ExamPolicyService::defaults(),
+        ]);
+    }
+
+    public function updatePolicy(Request $request): JsonResponse
+    {
+        app(ExamWorkflowGuard::class)->manage();
+        $validated = $request->validate([
+            'slots' => 'sometimes|array|min:1|max:8',
+            'slots.*.start' => 'required_with:slots|date_format:H:i',
+            'slots.*.duration' => 'required_with:slots|integer|min:30|max:240',
+            'slots.*.label' => 'nullable|string|max:60',
+            'break_minutes' => 'sometimes|integer|min:0|max:60',
+            'room_capacity_ratio' => 'sometimes|integer|min:20|max:100',
+            'seating_order_mode' => 'sometimes|in:alphabetical,cne,anti_cheat_mixed',
+            'auto_split_strategy' => 'sometimes|in:balanced,fill_first',
+            'proctors_per_room' => 'sometimes|integer|min:1|max:6',
+            'max_proctor_duties_per_day' => 'sometimes|integer|min:1|max:5',
+            'max_proctor_hours_per_day' => 'sometimes|integer|min:2|max:12',
+            'equity_overload_delta_hours' => 'sometimes|numeric|min:0.5|max:6',
+            'max_exams_per_day' => 'sometimes|integer|min:1|max:4',
+            'min_gap_minutes' => 'sometimes|integer|min:0|max:180',
+            'absence_justification_hours' => 'sometimes|integer|min:12|max:168',
+            'reminder_students_days_before' => 'sometimes|integer|min:0|max:7',
+            'reminder_proctors_days_before' => 'sometimes|integer|min:0|max:7',
+            'require_copies_discrepancy_reason' => 'sometimes|boolean',
+        ]);
+
+        $instId = (int) ($request->user()?->institution_id ?: 1);
+        $policy = app(ExamPolicyService::class)->update($instId, $validated);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Paramètres généraux des examens enregistrés.',
+            'data' => $policy,
+        ]);
+    }
+
+    public function resetPolicy(Request $request): JsonResponse
+    {
+        app(ExamWorkflowGuard::class)->manage();
+        $instId = (int) ($request->user()?->institution_id ?: 1);
+        $policy = app(ExamPolicyService::class)->reset($instId);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Paramètres réinitialisés aux valeurs officielles ENCG Fès.',
+            'data' => $policy,
+        ]);
+    }
+
+    public function getRepartition(int $exam): JsonResponse
+    {
+        return response()->json(app(ExamConvocationService::class)->getRepartitionData($exam));
+    }
+
+    public function moveStudentSeating(Request $request, int $exam): JsonResponse
+    {
+        $validated = $request->validate([
+            'seating_id' => 'required|integer',
+            'target_room_id' => 'required|integer',
+            'target_seat_number' => 'nullable|integer|min:1|max:5000',
+        ]);
+
+        return response()->json(app(ExamConvocationService::class)->moveStudentSeating(
+            $exam,
+            (int) $validated['seating_id'],
+            (int) $validated['target_room_id'],
+            isset($validated['target_seat_number']) ? (int) $validated['target_seat_number'] : null
+        ));
+    }
+
+    public function bulkMoveSeatings(Request $request, int $exam): JsonResponse
+    {
+        $validated = $request->validate([
+            'seating_ids' => 'required|array|min:1',
+            'seating_ids.*' => 'integer|distinct',
+            'target_room_id' => 'required|integer',
+        ]);
+
+        return response()->json(app(ExamConvocationService::class)->bulkMoveSeatings(
+            $exam,
+            $validated['seating_ids'],
+            (int) $validated['target_room_id']
+        ));
+    }
+
     public function splitRooms(Request $request, Exam $exam): JsonResponse
     {
         $validated = $request->validate([
-            'room_ids' => 'required|array|min:2',
+            'room_ids' => 'required|array|min:1',
             'room_ids.*' => 'integer|distinct',
+            'order_mode' => 'nullable|in:alphabetical,cne,anti_cheat_mixed',
+            'strategy' => 'nullable|in:balanced,fill_first',
         ]);
 
-        $result = app(ExamConvocationService::class)->splitExamAcrossRooms($exam->id, $validated['room_ids']);
+        $result = app(ExamConvocationService::class)->splitExamAcrossRooms(
+            $exam->id,
+            $validated['room_ids'],
+            $validated['order_mode'] ?? null,
+            $validated['strategy'] ?? null
+        );
 
         return response()->json($result);
     }

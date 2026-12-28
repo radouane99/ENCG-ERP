@@ -1054,4 +1054,145 @@ class ExamAndTimetableIntelligenceTest extends TestCase
         ])->assertOk()
             ->assertJsonPath('copies_collected', 0);
     }
+
+    public function test_exam_policy_is_configurable_and_applies_dynamically_with_reset(): void
+    {
+        Sanctum::actingAs($this->admin);
+
+        // 1. Default policy is 50% capacity ratio
+        $this->getJson('/api/exam-planning/policy')
+            ->assertOk()
+            ->assertJsonPath('data.room_capacity_ratio', 50)
+            ->assertJsonPath('data.proctors_per_room', 3)
+            ->assertJsonPath('data.absence_justification_hours', 48);
+
+        $this->assertSame(50, $this->room->fresh()->effectiveExamCapacity());
+
+        // 2. Admin updates policy via UI API -> ratio 80%, custom slot, 72h absence window
+        $this->putJson('/api/exam-planning/policy', [
+            'room_capacity_ratio' => 80,
+            'proctors_per_room' => 2,
+            'absence_justification_hours' => 72,
+            'slots' => [
+                ['start' => '09:00', 'duration' => 120, 'label' => 'Matin Custom'],
+                ['start' => '15:00', 'duration' => 90, 'label' => 'Après-midi Custom'],
+            ],
+        ])->assertOk()
+            ->assertJsonPath('data.room_capacity_ratio', 80)
+            ->assertJsonPath('data.slots.0.end', '11:00');
+
+        // Room without explicit exam_capacity immediately reflects 80% of 100 = 80
+        $this->assertSame(80, $this->room->fresh()->effectiveExamCapacity());
+
+        // 3. Reset restores official ENCG defaults (50%)
+        $this->postJson('/api/exam-planning/policy/reset')
+            ->assertOk()
+            ->assertJsonPath('data.room_capacity_ratio', 50)
+            ->assertJsonPath('data.proctors_per_room', 3);
+
+        $this->assertSame(50, $this->room->fresh()->effectiveExamCapacity());
+    }
+
+    public function test_interactive_repartition_studio_supports_strategies_single_move_and_bulk_reindex(): void
+    {
+        $group = Group::create([
+            'name' => 'G1-REPSTUDIO',
+            'filiere_id' => $this->filiere->id,
+            'academic_year_id' => $this->session->academic_year_id,
+            'semester_number' => 5,
+        ]);
+        $studentRole = Role::firstOrCreate(['name' => 'student', 'guard_name' => 'sanctum']);
+
+        $r1 = Room::create([
+            'name' => 'Salle Rep 1',
+            'code' => 'SR1',
+            'capacity' => 6,
+            'exam_capacity' => 3,
+            'type' => 'classroom',
+            'institution_id' => $this->institution->id,
+            'is_available' => true,
+        ]);
+        $r2 = Room::create([
+            'name' => 'Salle Rep 2',
+            'code' => 'SR2',
+            'capacity' => 6,
+            'exam_capacity' => 3,
+            'type' => 'classroom',
+            'institution_id' => $this->institution->id,
+            'is_available' => true,
+        ]);
+
+        $exam = Exam::create([
+            'exam_session_id' => $this->session->id,
+            'module_id' => $this->module->id,
+            'group_id' => $group->id,
+            'room_id' => $r1->id,
+            'type' => 'final',
+            'exam_date' => '2026-06-22',
+            'start_time' => '08:30',
+            'duration_minutes' => 120,
+        ]);
+
+        $seatIds = [];
+        foreach ([['Zaki', 'Ali', 'C004'], ['Amine', 'Sara', 'C001'], ['Bennani', 'Lina', 'C002'], ['Karimi', 'Youssef', 'C003']] as $i => [$last, $first, $cne]) {
+            $u = User::factory()->create([
+                'institution_id' => $this->institution->id,
+                'first_name' => $first,
+                'last_name' => $last,
+                'name' => "{$first} {$last}",
+            ]);
+            $u->assignRole($studentRole);
+            $s = Student::create([
+                'user_id' => $u->id,
+                'student_number' => 'ENCG-2026-RS0'.($i + 1),
+                'cne' => $cne,
+                'gender' => 'male',
+                'status' => 'active',
+                'institution_id' => $this->institution->id,
+            ]);
+            $seat = ExamSeating::create([
+                'exam_id' => $exam->id,
+                'student_id' => $s->id,
+                'room_id' => $r1->id,
+                'seat_number' => $i + 1,
+                'status' => 'draft',
+            ]);
+            $seatIds[] = $seat->id;
+        }
+
+        Sanctum::actingAs($this->admin);
+
+        // 1. fill_first + CNE order -> 3 students (C001, C002, C003) in Room 1, 1 student (C004) in Room 2
+        $split = $this->postJson("/api/exam-planning/{$exam->id}/split-rooms", [
+            'room_ids' => [$r1->id, $r2->id],
+            'order_mode' => 'cne',
+            'strategy' => 'fill_first',
+        ])->assertOk();
+        $this->assertSame(3, $split->json('allocations.0.assigned_count'));
+        $this->assertSame(1, $split->json('allocations.1.assigned_count'));
+
+        // 2. Repartition studio GET returns rooms & allocations
+        $this->getJson("/api/exam-planning/{$exam->id}/repartition")
+            ->assertOk()
+            ->assertJsonPath('data.total_seated', 4)
+            ->assertJsonCount(2, 'data.allocations');
+
+        // 3. Single move of 1 student from Room 1 to Room 2
+        $r1FirstSeatId = ExamSeating::where('exam_id', $exam->id)->where('room_id', $r1->id)->value('id');
+        $this->postJson("/api/exam-planning/{$exam->id}/repartition/move-student", [
+            'seating_id' => $r1FirstSeatId,
+            'target_room_id' => $r2->id,
+        ])->assertOk();
+        $this->assertSame(2, ExamSeating::where('exam_id', $exam->id)->where('room_id', $r2->id)->count());
+
+        // 4. Bulk move remaining 2 students from Room 1 to Room 2 and verify clean 1..4 seat numbering
+        $remainingIds = ExamSeating::where('exam_id', $exam->id)->where('room_id', $r1->id)->pluck('id')->all();
+        $this->postJson("/api/exam-planning/{$exam->id}/repartition/bulk-move", [
+            'seating_ids' => $remainingIds,
+            'target_room_id' => $r2->id,
+        ])->assertOk()->assertJsonPath('moved_count', 2);
+
+        $r2Seats = ExamSeating::where('exam_id', $exam->id)->where('room_id', $r2->id)->orderBy('seat_number')->pluck('seat_number')->all();
+        $this->assertSame([1, 2, 3, 4], $r2Seats);
+    }
 }

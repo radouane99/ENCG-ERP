@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Academic\ExamPolicyService;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -45,17 +46,30 @@ class Room extends Model
     }
 
     /**
-     * Effective exam seating capacity (50% spacing rule: 1 free seat between students
-     * unless an explicit exam_capacity is configured on the room).
+     * Effective exam seating capacity (dynamic exam policy ratio, default 50%:
+     * 1 free seat between students unless an explicit exam_capacity is configured on the room).
      */
-    public function effectiveExamCapacity(): int
+    public function effectiveExamCapacity(?int $capacityRatioPercent = null): int
     {
         if (is_numeric($this->exam_capacity) && (int) $this->exam_capacity > 0) {
             return (int) $this->exam_capacity;
         }
 
         $normalCapacity = max(0, (int) ($this->capacity ?? 0));
+        if ($normalCapacity <= 0) {
+            return 0;
+        }
 
-        return $normalCapacity > 0 ? max(1, (int) floor($normalCapacity * 0.5)) : 0;
+        $ratioPercent = $capacityRatioPercent;
+        if ($ratioPercent === null) {
+            try {
+                $ratioPercent = (int) app(ExamPolicyService::class)->get($this->institution_id)['room_capacity_ratio'];
+            } catch (\Throwable) {
+                $ratioPercent = 50;
+            }
+        }
+        $ratio = max(20, min(100, $ratioPercent)) / 100;
+
+        return max(1, (int) floor($normalCapacity * $ratio));
     }
 }

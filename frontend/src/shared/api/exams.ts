@@ -277,9 +277,14 @@ export const examsApi = {
     } as any);
     return response.data;
   },
-  splitExamRooms: async (examId: number, roomIds: number[]) => {
+  splitExamRooms: async (
+    examId: number,
+    roomIds: number[],
+    options?: { order_mode?: 'alphabetical' | 'cne' | 'anti_cheat_mixed'; strategy?: 'balanced' | 'fill_first' }
+  ) => {
     const response = await api.post(`/exam-planning/${examId}/split-rooms`, {
       room_ids: roomIds,
+      ...(options || {}),
     }, {
       suppressToast: true,
     } as any);
@@ -302,6 +307,40 @@ export const examsApi = {
     payload: { step: 'handed_to_scolarite' | 'handed_to_grader' | 'returned_graded'; recipient_name: string; copies_count: number; notes?: string }
   ) => {
     const response = await api.post(`/exams/${examId}/custody-transition`, payload);
+    return response.data;
+  },
+  getExamPolicy: async () => {
+    const response = await api.get('/exam-planning/policy', { suppressToast: true } as any);
+    return response.data;
+  },
+  updateExamPolicy: async (policy: Record<string, any>) => {
+    const response = await api.put('/exam-planning/policy', policy, { suppressToast: true } as any);
+    return response.data;
+  },
+  resetExamPolicy: async () => {
+    const response = await api.post('/exam-planning/policy/reset', {}, { suppressToast: true } as any);
+    return response.data;
+  },
+  getExamRepartition: async (examId: number) => {
+    const response = await api.get(`/exam-planning/${examId}/repartition`);
+    return response.data?.data;
+  },
+  moveStudentSeating: async (
+    examId: number,
+    payload: { seating_id: number; target_room_id: number; target_seat_number?: number }
+  ) => {
+    const response = await api.post(`/exam-planning/${examId}/repartition/move-student`, payload, {
+      suppressToast: true,
+    } as any);
+    return response.data;
+  },
+  bulkMoveSeatings: async (examId: number, seatingIds: number[], targetRoomId: number) => {
+    const response = await api.post(`/exam-planning/${examId}/repartition/bulk-move`, {
+      seating_ids: seatingIds,
+      target_room_id: targetRoomId,
+    }, {
+      suppressToast: true,
+    } as any);
     return response.data;
   }
 };

@@ -620,6 +620,13 @@ const { data: exams, isLoading: isLoadingExams } = useQuery({
                 <span>Suivi Live</span>
               </Link>
             )}
+            <Link
+              to="/admin/exams/settings"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-muted hover:bg-slate-200 dark:hover:bg-slate-700 text-foreground px-3.5 py-2 text-xs font-semibold"
+            >
+              <ShieldCheck className="w-3.5 h-3.5 text-[#C88A1B]" />
+              <span>Paramètres Examens</span>
+            </Link>
             <button
               type="button"
               disabled={!selectedSessionId || queueBatchMutation.isPending}
