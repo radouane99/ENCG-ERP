@@ -1091,6 +1091,22 @@ class ExamAndTimetableIntelligenceTest extends TestCase
             ->assertJsonPath('data.proctors_per_room', 3);
 
         $this->assertSame(50, $this->room->fresh()->effectiveExamCapacity());
+
+        // 4. Non-admin roles MUST receive HTTP 403 on policy endpoints (scolarite can still read /slots)
+        foreach (['scolarite', 'professor', 'student'] as $roleName) {
+            $role = Role::firstOrCreate(['name' => $roleName, 'guard_name' => 'sanctum']);
+            $nonAdmin = User::factory()->create(['institution_id' => $this->institution->id]);
+            $nonAdmin->assignRole($role);
+            Sanctum::actingAs($nonAdmin);
+
+            $this->getJson('/api/exam-planning/policy')->assertForbidden();
+            $this->putJson('/api/exam-planning/policy', ['room_capacity_ratio' => 90])->assertForbidden();
+            $this->postJson('/api/exam-planning/policy/reset')->assertForbidden();
+
+            if ($roleName === 'scolarite') {
+                $this->getJson('/api/exam-planning/slots')->assertOk();
+            }
+        }
     }
 
     public function test_interactive_repartition_studio_supports_strategies_single_move_and_bulk_reindex(): void

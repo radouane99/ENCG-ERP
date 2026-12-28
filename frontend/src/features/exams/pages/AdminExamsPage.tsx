@@ -7,6 +7,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { academicApi } from '@shared/api/academic';
 import { examsApi } from '@shared/api/exams';
+import { useAuthStore } from '@stores/authStore';
+import { ADMIN_ROLES, userCanAccessRoles } from '@shared/lib/routeAccess';
 import api from '@shared/lib/api'
 import { openExamEmargementPdf, openExamDoorSignPdf, downloadCalendarIcs } from '@shared/lib/documentAccess';
 import { toast } from 'sonner';
@@ -56,6 +58,8 @@ function getExamTimes(startTime?: string, durationMinutes: number = 120) {
 
 export default function AdminExamsPage() {
   useNavigate();
+  const user = useAuthStore((s) => s.user);
+  const isAdmin = userCanAccessRoles(user?.roles, ADMIN_ROLES);
   const { t: _t } = useTranslation('exams');
   const queryClient = useQueryClient()
 
@@ -465,14 +469,16 @@ const { data: filieres } = useQuery({
 
           {/* Quick Action Shortcuts */}
           <div className="flex items-center gap-3 shrink-0 flex-wrap">
-            <Link
-              to="/admin/exams/settings"
-              className="px-4 py-3 bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold rounded-2xl text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all shrink-0 cursor-pointer"
-              title="Configurer les règles générales des examens (créneaux, capacité, délais, rappels)"
-            >
-              <Sliders className="w-4 h-4 text-[#DFA642]" />
-              <span>Règles &amp; Paramètres</span>
-            </Link>
+            {isAdmin && (
+              <Link
+                to="/admin/exams/settings"
+                className="px-4 py-3 bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold rounded-2xl text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all shrink-0 cursor-pointer"
+                title="Configurer les règles générales des examens (créneaux, capacité, délais, rappels)"
+              >
+                <Sliders className="w-4 h-4 text-[#DFA642]" />
+                <span>Règles &amp; Paramètres</span>
+              </Link>
+            )}
 
             <Link
               to="/admin/exams/scan"

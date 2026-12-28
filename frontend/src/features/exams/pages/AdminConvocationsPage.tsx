@@ -7,6 +7,8 @@ import { toast } from 'sonner';
 import { cn } from '@shared/lib/utils';
 import api from '@shared/lib/api'
 import { examsApi } from '@shared/api/exams'
+import { useAuthStore } from '@stores/authStore'
+import { ADMIN_ROLES, userCanAccessRoles } from '@shared/lib/routeAccess'
 import { runAsyncExportJob } from '@shared/lib/exportJobs';
 import { downloadCalendarIcs } from '@shared/lib/documentAccess';
 import ExamWorkflowPanel from '../components/ExamWorkflowPanel'
@@ -14,6 +16,8 @@ import ManualProctorAssignmentModal from '../components/ManualProctorAssignmentM
 
 export default function AdminConvocationsPage() {
   const navigate = useNavigate()
+  const user = useAuthStore((s) => s.user)
+  const isAdmin = userCanAccessRoles(user?.roles, ADMIN_ROLES)
   useQueryClient();
   const [searchParams] = useSearchParams();
   const [selectedSessionId, setSelectedSessionId] = useState<number | null>(() => Number(searchParams.get('session_id')) > 0 ? Number(searchParams.get('session_id')) : null);
@@ -620,13 +624,15 @@ const { data: exams, isLoading: isLoadingExams } = useQuery({
                 <span>Suivi Live</span>
               </Link>
             )}
-            <Link
-              to="/admin/exams/settings"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-muted hover:bg-slate-200 dark:hover:bg-slate-700 text-foreground px-3.5 py-2 text-xs font-semibold"
-            >
-              <ShieldCheck className="w-3.5 h-3.5 text-[#C88A1B]" />
-              <span>Paramètres Examens</span>
-            </Link>
+            {isAdmin && (
+              <Link
+                to="/admin/exams/settings"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-muted hover:bg-slate-200 dark:hover:bg-slate-700 text-foreground px-3.5 py-2 text-xs font-semibold"
+              >
+                <ShieldCheck className="w-3.5 h-3.5 text-[#C88A1B]" />
+                <span>Paramètres Examens</span>
+              </Link>
+            )}
             <button
               type="button"
               disabled={!selectedSessionId || queueBatchMutation.isPending}

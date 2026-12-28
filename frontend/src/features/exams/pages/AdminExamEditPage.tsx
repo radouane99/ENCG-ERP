@@ -4,6 +4,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle, CheckCircle2, ShieldAlert } from 'lucide-react'
 import { toast } from 'sonner'
 import { examsApi } from '@shared/api/exams'
+import { useAuthStore } from '@stores/authStore'
+import { ADMIN_ROLES, userCanAccessRoles } from '@shared/lib/routeAccess'
 import { openAuthenticatedUrl } from '@shared/lib/documentAccess'
 import api from '@shared/lib/api'
 
@@ -11,6 +13,8 @@ const slots: Record<string, number> = { '08:30': 120, '10:45': 90, '14:30': 120,
 
 function PlanningForm({ details }: { details: any }) {
   const exam = details.exam
+  const user = useAuthStore((s) => s.user)
+  const isAdmin = userCanAccessRoles(user?.roles, ADMIN_ROLES)
   const queryClient = useQueryClient()
   const [reschedule, setReschedule] = useState(false)
   const [reason, setReason] = useState('')
@@ -30,8 +34,8 @@ function PlanningForm({ details }: { details: any }) {
     queryKey: ['exam-policy-slots'],
     queryFn: async () => {
       try {
-        const res = await examsApi.getExamPolicy()
-        return res?.data?.slots as Array<{ start: string; duration: number; label?: string }> | undefined
+        const res = await examsApi.getExamSlots()
+        return res?.data as Array<{ start: string; duration: number; label?: string }> | undefined
       } catch {
         return undefined
       }
@@ -228,7 +232,9 @@ function PlanningForm({ details }: { details: any }) {
     <div className="flex flex-wrap gap-4 text-sm">
       <Link to={`/admin/convocations?session_id=${exam.exam_session_id}`} className="text-primary underline">Gérer les affectations de surveillance et les convocations</Link>
       <Link to={`/admin/exams/${exam.id}/repartition`} className="text-teal-700 dark:text-teal-300 font-semibold underline">Ouvrir le Studio de Répartition multi-salles</Link>
-      <Link to="/admin/exams/settings" className="text-muted-foreground underline">Paramètres généraux des examens</Link>
+      {isAdmin && (
+        <Link to="/admin/exams/settings" className="text-muted-foreground underline">Paramètres généraux des examens</Link>
+      )}
     </div>
   </form>
 }

@@ -612,7 +612,9 @@ export default function RootRouter() {
             <Route path="/admin/reservations/create" element={<ReservationCreatePage />} />
             <Route path="/admin/reservations/:id/edit" element={<ReservationEditPage />} />
             <Route path="/admin/exams" element={<AdminExamsPage />} />
-            <Route path="/admin/exams/settings" element={<AdminExamPolicyPage />} />
+            <Route element={<ProtectedRoute roles={ADMIN_ROLES} />}>
+              <Route path="/admin/exams/settings" element={<AdminExamPolicyPage />} />
+            </Route>
             <Route path="/admin/exams/sessions" element={<ExamSessionsPage />} />
             <Route path="/admin/exams/sessions/:sessionId/live" element={<AdminExamGlobalLiveDashboardPage />} />
             <Route path="/admin/exams/:id/edit" element={<AdminExamEditPage />} />

@@ -578,9 +578,12 @@ Route::middleware(['auth:sanctum', 'institution.context', 'role:admin|super-admi
         Route::post('/store', [ExamPlanningController::class, 'store']);
         Route::put('/{exam}/planning', [ExamPlanningController::class, 'updatePlanning']);
         Route::post('/{exam}/reschedule', [ExamPlanningController::class, 'reschedule']);
-        Route::get('/policy', [ExamPlanningController::class, 'getPolicy']);
-        Route::put('/policy', [ExamPlanningController::class, 'updatePolicy']);
-        Route::post('/policy/reset', [ExamPlanningController::class, 'resetPolicy']);
+        Route::get('/slots', [ExamPlanningController::class, 'getSlots']);
+        Route::middleware('role:admin|super-admin|super_admin|institution-admin|institution_admin|director')->group(function () {
+            Route::get('/policy', [ExamPlanningController::class, 'getPolicy']);
+            Route::put('/policy', [ExamPlanningController::class, 'updatePolicy']);
+            Route::post('/policy/reset', [ExamPlanningController::class, 'resetPolicy']);
+        });
         Route::get('/{exam}/repartition', [ExamPlanningController::class, 'getRepartition']);
         Route::post('/{exam}/repartition/move-student', [ExamPlanningController::class, 'moveStudentSeating']);
         Route::post('/{exam}/repartition/bulk-move', [ExamPlanningController::class, 'bulkMoveSeatings']);

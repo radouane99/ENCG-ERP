@@ -14,12 +14,16 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { examsApi } from '@shared/api/exams'
+import { useAuthStore } from '@stores/authStore'
+import { ADMIN_ROLES, userCanAccessRoles } from '@shared/lib/routeAccess'
 import { openAuthenticatedUrl } from '@shared/lib/documentAccess'
 import api from '@shared/lib/api'
 import { cn } from '@shared/lib/utils'
 
 export default function AdminExamRepartitionPage() {
   const { id } = useParams()
+  const user = useAuthStore((s) => s.user)
+  const isAdmin = userCanAccessRoles(user?.roles, ADMIN_ROLES)
   const examId = Number(id)
   const queryClient = useQueryClient()
 
@@ -164,9 +168,11 @@ export default function AdminExamRepartitionPage() {
             <Link to={`/admin/exams/${exam.id}/surveillance`} className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 hover:bg-white/20 px-3 py-2 text-xs font-bold text-white">
               Hub Surveillance
             </Link>
-            <Link to="/admin/exams/settings" className="inline-flex items-center gap-1.5 rounded-xl bg-[#DFA642] hover:bg-[#e8b454] px-3 py-2 text-xs font-bold text-[#0B1F3F]">
-              <Settings className="h-3.5 w-3.5" /> Règles générales
-            </Link>
+            {isAdmin && (
+              <Link to="/admin/exams/settings" className="inline-flex items-center gap-1.5 rounded-xl bg-[#DFA642] hover:bg-[#e8b454] px-3 py-2 text-xs font-bold text-[#0B1F3F]">
+                <Settings className="h-3.5 w-3.5" /> Règles générales
+              </Link>
+            )}
           </div>
         </div>
       </div>

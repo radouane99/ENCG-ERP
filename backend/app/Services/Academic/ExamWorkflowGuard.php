@@ -19,6 +19,16 @@ class ExamWorkflowGuard
         abort_unless($user && $user->hasAnyRole(['admin', 'super-admin', 'super_admin', 'institution-admin', 'institution_admin', 'director', 'department-head', 'filiere-head', 'scolarite']), 403, 'Gestion des examens réservée à la scolarité.');
     }
 
+    public function adminOnly(?User $user = null): void
+    {
+        $user ??= auth()->user();
+        abort_unless(
+            $user && $user->hasAnyRole(['admin', 'super-admin', 'super_admin', 'institution-admin', 'institution_admin', 'director']),
+            403,
+            'Paramétrage général des examens réservé exclusivement à l’administration.'
+        );
+    }
+
     public function session(ExamSession $session): void
     {
         if (auth()->check()) {

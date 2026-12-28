@@ -453,9 +453,19 @@ class ExamPlanningController extends Controller
         return $pdfCache->respond($cached['path'], "Planning_Examens_{$sessionType}_".now()->year.'.pdf', false, $cached['hit']);
     }
 
-    public function getPolicy(Request $request): JsonResponse
+    public function getSlots(Request $request): JsonResponse
     {
         app(ExamWorkflowGuard::class)->manage();
+
+        return response()->json([
+            'success' => true,
+            'data' => ExamSlotCatalog::slotsFor($request->user()?->institution_id),
+        ]);
+    }
+
+    public function getPolicy(Request $request): JsonResponse
+    {
+        app(ExamWorkflowGuard::class)->adminOnly();
         $service = app(ExamPolicyService::class);
         $instId = $request->user()?->institution_id;
 
@@ -468,7 +478,7 @@ class ExamPlanningController extends Controller
 
     public function updatePolicy(Request $request): JsonResponse
     {
-        app(ExamWorkflowGuard::class)->manage();
+        app(ExamWorkflowGuard::class)->adminOnly();
         $validated = $request->validate([
             'slots' => 'sometimes|array|min:1|max:8',
             'slots.*.start' => 'required_with:slots|date_format:H:i',
@@ -502,7 +512,7 @@ class ExamPlanningController extends Controller
 
     public function resetPolicy(Request $request): JsonResponse
     {
-        app(ExamWorkflowGuard::class)->manage();
+        app(ExamWorkflowGuard::class)->adminOnly();
         $instId = (int) ($request->user()?->institution_id ?: 1);
         $policy = app(ExamPolicyService::class)->reset($instId);
 

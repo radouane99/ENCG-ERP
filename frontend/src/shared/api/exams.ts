@@ -342,5 +342,9 @@ export const examsApi = {
       suppressToast: true,
     } as any);
     return response.data;
+  },
+  getExamSlots: async () => {
+    const response = await api.get('/exam-planning/slots', { suppressToast: true } as any);
+    return response.data;
   }
 };
