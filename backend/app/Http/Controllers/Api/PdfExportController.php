@@ -161,15 +161,39 @@ class PdfExportController extends Controller
 
     private function cachedStudentConvocationResponse(ExamSeating $seating, string $filename, bool $inline)
     {
+        $seating->loadMissing(['student', 'exam.examSession']);
+
+        $actor = request()->user();
+        abort_unless($actor, 401);
+        $isStudent = $actor->hasRole('student');
+        if ($isStudent) {
+            abort_unless($seating->student && (int) $seating->student->user_id === (int) $actor->id, 403, 'Accès refusé : vous ne pouvez télécharger que votre propre convocation.');
+            abort_unless($seating->sent_at || in_array($seating->status, ['sent', 'present', 'absent', 'late']), 404, 'Convocation non diffusée.');
+        } else {
+            app(ExamWorkflowGuard::class)->viewExam($seating->exam);
+        }
+
+        $sessionId = $seating->exam?->exam_session_id;
+        $sessionFingerprint = DB::table('exam_seatings')
+            ->join('exams', 'exams.id', '=', 'exam_seatings.exam_id')
+            ->where('exam_seatings.student_id', $seating->student_id)
+            ->when($sessionId, fn ($q) => $q->where('exams.exam_session_id', $sessionId))
+            ->when($isStudent, fn ($q) => $q->where(fn ($sub) => $sub->whereNotNull('exam_seatings.sent_at')->orWhereIn('exam_seatings.status', ['sent', 'present', 'absent', 'late'])))
+            ->selectRaw('COUNT(exam_seatings.id) as total_count, MAX(exam_seatings.updated_at) as max_seating_updated, MAX(exams.updated_at) as max_exam_updated')
+            ->first();
+
         $cacheSeed = implode('|', [
             'student_convocation',
+            $isStudent ? 'student' : 'staff',
             $seating->id,
             $seating->student_id,
             $seating->exam_id,
+            $sessionId ?? 'all',
             $seating->room_id,
             (string) $seating->seat_number,
-            (string) $seating->updated_at,
-            (string) $seating->exam?->updated_at,
+            (string) ($sessionFingerprint->total_count ?? 0),
+            (string) ($sessionFingerprint->max_seating_updated ?? $seating->updated_at),
+            (string) ($sessionFingerprint->max_exam_updated ?? $seating->exam?->updated_at),
             (string) $seating->exam?->examSession?->updated_at,
         ]);
 
@@ -210,7 +234,7 @@ class PdfExportController extends Controller
         $profUser = $profRecord?->user ?? User::find($surveillance->professor_id);
         $fullName = trim(($profUser?->first_name ?? $profRecord?->first_name ?? '').'_'.($profUser?->last_name ?? $profRecord?->last_name ?? ($profUser?->name ?? 'Surveillant')));
         $cleanName = preg_replace('/[^A-Za-z0-9_]/', '', str_replace(' ', '_', $fullName)) ?: 'Surveillant';
-        $ref = 'SURV-2026-'.str_pad($surveillance->id, 3, '0', STR_PAD_LEFT);
+        $ref = 'SURV-'.now()->format('Y').'-'.str_pad($surveillance->id, 3, '0', STR_PAD_LEFT);
 
         return $this->cachedSurveillantConvocationResponse($surveillance, "Ordre_Mission_Surveillance_Pr_{$cleanName}_{$ref}.pdf", false);
     }
@@ -241,12 +265,33 @@ class PdfExportController extends Controller
 
     private function cachedSurveillantConvocationResponse(ExamSurveillance $surveillance, string $filename, bool $inline)
     {
+        $surveillance->loadMissing(['exam.examSession']);
+
+        $actor = request()->user();
+        abort_unless($actor, 401);
+        app(ExamWorkflowGuard::class)->viewExam($surveillance->exam);
+        if ((int) $actor->id !== (int) $surveillance->professor_id) {
+            app(ExamWorkflowGuard::class)->manage();
+        }
+
+        $sessionId = $surveillance->exam?->exam_session_id;
+        $sessionFingerprint = DB::table('exam_surveillances')
+            ->join('exams', 'exams.id', '=', 'exam_surveillances.exam_id')
+            ->where('exam_surveillances.professor_id', $surveillance->professor_id)
+            ->when($sessionId, fn ($q) => $q->where('exams.exam_session_id', $sessionId))
+            ->selectRaw('COUNT(exam_surveillances.id) as total_count, MAX(exam_surveillances.updated_at) as max_surv_updated, MAX(exams.updated_at) as max_exam_updated')
+            ->first();
+
         $cacheSeed = implode('|', [
             'surveillant_convocation',
             $surveillance->id,
             $surveillance->professor_id,
             $surveillance->exam_id,
-            (string) $surveillance->updated_at,
+            $sessionId ?? 'all',
+            (string) ($sessionFingerprint->total_count ?? 0),
+            (string) ($sessionFingerprint->max_surv_updated ?? $surveillance->updated_at),
+            (string) ($sessionFingerprint->max_exam_updated ?? $surveillance->exam?->updated_at),
+            (string) $surveillance->exam?->examSession?->updated_at,
             now()->toDateString(),
         ]);
 
@@ -286,7 +331,10 @@ class PdfExportController extends Controller
         $allStudentSeatings = ExamSeating::with(['exam.module.filiere', 'room', 'exam.examSession'])
             ->where('student_id', $studentId)
             ->when($sessionId, fn ($q) => $q->whereHas('exam', fn ($sq) => $sq->where('exam_session_id', $sessionId)))
-            ->get();
+            ->when($actor->hasRole('student'), fn ($q) => $q->where(fn ($sub) => $sub->whereNotNull('sent_at')->orWhereIn('status', ['sent', 'present', 'absent', 'late'])))
+            ->get()
+            ->sortBy(fn ($s) => ($s->exam?->exam_date?->format('Y-m-d') ?? '9999-12-31').' '.($s->exam?->start_time ?? '23:59'))
+            ->values();
 
         if ($allStudentSeatings->isEmpty()) {
             $allStudentSeatings = collect([$seating]);
@@ -312,8 +360,6 @@ class PdfExportController extends Controller
                 ];
             }
         }
-
-        usort($exams, fn ($a, $b) => strcmp($a['date'].' '.$a['time'], $b['date'].' '.$b['time']));
 
         $sessionName = $seating->exam?->examSession?->name ?? 'Session d\'Examens';
         $sessionType = $seating->exam?->examSession?->type ?? 'Normale';
@@ -372,7 +418,9 @@ class PdfExportController extends Controller
         $allSurveillances = ExamSurveillance::with(['exam.module', 'room', 'exam.room', 'exam.examSession'])
             ->whereIn('professor_id', $allIds)
             ->when($sessionId, fn ($q) => $q->whereHas('exam', fn ($sq) => $sq->where('exam_session_id', $sessionId)))
-            ->get();
+            ->get()
+            ->sortBy(fn ($s) => ($s->exam?->exam_date?->format('Y-m-d') ?? '9999-12-31').' '.($s->exam?->start_time ?? '23:59'))
+            ->values();
 
         $exams = [];
         foreach ($allSurveillances as $s) {
@@ -400,8 +448,6 @@ class PdfExportController extends Controller
                 ];
             }
         }
-
-        usort($exams, fn ($a, $b) => strcmp($a['date'].' '.$a['time'], $b['date'].' '.$b['time']));
 
         $profName = trim(($profUser?->first_name ?? $profRecord?->first_name ?? '').' '.($profUser?->last_name ?? $profRecord?->last_name ?? ($profUser?->name ?? $profRecord?->name ?? '')));
         if ($profName === '') {
@@ -560,7 +606,7 @@ class PdfExportController extends Controller
                 'qr_token' => $verifyToken,
                 'qrCodeBase64' => $qrCodeBase64,
                 'person_name' => trim(($student->user?->first_name ?? '').' '.($student->user?->last_name ?? ($student->user?->name ?? 'Étudiant'))),
-                'person_id' => $student->cne ?? ($student->user?->cin ?? 'N13800000'),
+                'person_id' => $student->cne ?? ($student->user?->cin ?? '—'),
                 'filiere_name' => $filiereName,
                 'session_type' => $studentSeatings->first()->exam?->examSession?->type ?? 'Normale',
                 'session_name' => $studentSeatings->first()->exam?->examSession?->name ?? 'Session Principale',
@@ -619,7 +665,7 @@ class PdfExportController extends Controller
                         'date' => $exam->exam_date?->format('d/m/Y') ?? 'N/A',
                         'time' => $timeRange,
                         'module' => $exam->module->name ?? 'N/A',
-                        'room' => $exam->room->name ?? ($s->room->name ?? 'Amphithéâtre B'),
+                        'room' => $exam->room->name ?? ($s->room->name ?? 'Salle à préciser'),
                         'role' => $s->role ?? 'Surveillant Principal',
                     ];
                 }
@@ -1875,7 +1921,7 @@ class PdfExportController extends Controller
         }
 
         // Jeton cryptographique officiel anti-fraude (Loi 53-05)
-        $safeCode = Str::slug($exam->group?->name ?? 'TC-S2-G1');
+        $safeCode = Str::slug($exam->group?->name ?? 'GRP');
         $safeSemester = $exam->module?->semester_number ?? 1;
         $hmacKey = config('app.key') ?: 'encg-door-sign-key';
         $signature = substr(hash_hmac('sha256', "EMARGEMENT:{$exam->id}:{$safeCode}:{$safeSemester}", $hmacKey), 0, 16);

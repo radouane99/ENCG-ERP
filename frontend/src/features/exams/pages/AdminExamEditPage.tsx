@@ -34,7 +34,9 @@ function PlanningForm({ details }: { details: any }) {
   const save = useMutation({
     mutationFn: () => {
       const payload = { ...form, room_id: Number(form.room_id), planning_revision: exam.planning_revision, reason }
-      return reschedule ? api.post(`/exam-planning/${exam.id}/reschedule`, payload) : api.put(`/exam-planning/${exam.id}/planning`, payload)
+      return reschedule
+        ? api.post(`/exam-planning/${exam.id}/reschedule`, payload, { suppressToast: true } as any)
+        : api.put(`/exam-planning/${exam.id}/planning`, payload, { suppressToast: true } as any)
     },
     onSuccess: async (res: any) => {
       const notifiedCount = Number(res?.data?.notified_count || 0)

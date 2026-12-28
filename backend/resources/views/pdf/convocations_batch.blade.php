@@ -405,9 +405,21 @@
                     <img src="{{ $data['qrCodeBase64'] }}" alt="QR Code">
                 </div>
             @elseif(!empty($data['qr_token']))
-                <div class="qr-wrap">
-                    <img src="https://api.qrserver.com/v1/create-qr-code/?size=52x52&amp;data={{ urlencode($data['qr_token']) }}" alt="QR">
-                </div>
+                @php
+                    $fallbackQr = null;
+                    if (class_exists(\SimpleSoftwareIO\QrCode\Facades\QrCode::class)) {
+                        try {
+                            $svg = \SimpleSoftwareIO\QrCode\Facades\QrCode::format('svg')->size(70)->margin(1)->generate(url('/api/convocations/'.$data['qr_token'].'/verify'));
+                            $fallbackQr = 'data:image/svg+xml;base64,'.base64_encode($svg);
+                        } catch (\Throwable) {
+                        }
+                    }
+                @endphp
+                @if($fallbackQr)
+                    <div class="qr-wrap">
+                        <img src="{{ $fallbackQr }}" alt="QR Code">
+                    </div>
+                @endif
             @endif
         </td>
     </tr>

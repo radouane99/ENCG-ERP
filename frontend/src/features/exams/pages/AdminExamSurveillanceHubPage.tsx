@@ -331,7 +331,7 @@ const { data: dbIncidentsData } = useQuery({
   // Mutation to update attendance in DB
   const updateAttendanceMutation = useMutation({
     mutationFn: async ({ seating_id, student_id, status }: { seating_id?: number; student_id?: number; status: 'present' | 'absent' | 'late' }) => {
-      return api.post(`/exam-planning/${id}/update-seating-status`, { seating_id, student_id, status })
+      return api.post(`/exam-planning/${id}/update-seating-status`, { seating_id, student_id, status }, { suppressToast: true } as any)
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-exam-details', id] })
@@ -386,7 +386,7 @@ const { data: dbIncidentsData } = useQuery({
     if (isPvLocked) { toast.error('PV verrouillé.'); return }
     const toastId = toast.loading('Enregistrement des pointages de la salle…')
     try {
-      await api.post(`/exam-planning/${id}/batch-update-attendance`, { status })
+      await api.post(`/exam-planning/${id}/batch-update-attendance`, { status }, { suppressToast: true } as any)
       await queryClient.invalidateQueries({ queryKey: ['admin-exam-details', id] })
       queryClient.invalidateQueries({ queryKey: ['admin-exam-live-stats', id] })
       toast.success('Pointages confirmés par le serveur.', { id: toastId })
@@ -438,7 +438,7 @@ const { data: dbIncidentsData } = useQuery({
     const payload = { exam_id: Number(id), student_id: studentId, type: fraudType, description: fraudDescription.trim(), confiscated_items: confiscatedItems }
     const toastId = toast.loading("Enregistrement du signalement...")
     try {
-      await api.post('/exam-incidents', payload)
+      await api.post('/exam-incidents', payload, { suppressToast: true } as any)
       queryClient.invalidateQueries({ queryKey: ['admin-exam-incidents', id] })
       queryClient.invalidateQueries({ queryKey: ['admin-exam-details', id] })
       setShowFraudModal(false)
@@ -526,7 +526,7 @@ const { data: dbIncidentsData } = useQuery({
         signature_data: signatureToSave,
         supervisor_name: signerName,
         role: signingSupervisorRole
-      })
+      }, { suppressToast: true } as any)
     if (signingSupervisorRole === 'principal') {
       setPrincipalSignatureUrl(signatureToSave)
       if (isCurrentUserPrincipal) {
@@ -559,7 +559,7 @@ const { data: dbIncidentsData } = useQuery({
       const res = await api.post(`/exams/${id}/pv/lock`, {
         supervisor_name: adminSupervisorName,
         signature_data: signatureDataUrl
-      })
+      }, { suppressToast: true } as any)
       const seal = res.data?.seal
       if (!seal) throw new Error('Scellé serveur absent')
       setPvLockSeal(seal)

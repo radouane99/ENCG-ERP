@@ -364,4 +364,180 @@ class ExamAndTimetableIntelligenceTest extends TestCase
         ]);
         $this->assertSame('sent', $seating->fresh()->status);
     }
+
+    public function test_convocation_pdf_cache_enforces_authorization_before_serving_cached_files(): void
+    {
+        $group = Group::create([
+            'name' => 'G1-AUTH',
+            'filiere_id' => $this->filiere->id,
+            'academic_year_id' => $this->session->academic_year_id,
+            'semester_number' => 5,
+        ]);
+        $studentRole = Role::firstOrCreate(['name' => 'student', 'guard_name' => 'sanctum']);
+        $profRole = Role::firstOrCreate(['name' => 'professor', 'guard_name' => 'sanctum']);
+
+        $studentUserA = User::factory()->create(['institution_id' => $this->institution->id]);
+        $studentUserA->assignRole($studentRole);
+        $studentA = Student::create([
+            'user_id' => $studentUserA->id,
+            'student_number' => 'ENCG-2026-AUTHA',
+            'cne' => 'N190002201',
+            'gender' => 'female',
+            'status' => 'active',
+            'institution_id' => $this->institution->id,
+        ]);
+
+        $studentUserB = User::factory()->create(['institution_id' => $this->institution->id]);
+        $studentUserB->assignRole($studentRole);
+        Student::create([
+            'user_id' => $studentUserB->id,
+            'student_number' => 'ENCG-2026-AUTHB',
+            'cne' => 'N190002202',
+            'gender' => 'male',
+            'status' => 'active',
+            'institution_id' => $this->institution->id,
+        ]);
+
+        $profUserA = User::factory()->create(['institution_id' => $this->institution->id]);
+        $profUserA->assignRole($profRole);
+        $profUserB = User::factory()->create(['institution_id' => $this->institution->id]);
+        $profUserB->assignRole($profRole);
+
+        $exam = Exam::create([
+            'exam_session_id' => $this->session->id,
+            'module_id' => $this->module->id,
+            'group_id' => $group->id,
+            'room_id' => $this->room->id,
+            'type' => 'final',
+            'exam_date' => '2026-06-18',
+            'start_time' => '08:30',
+            'duration_minutes' => 120,
+        ]);
+
+        $seatA = ExamSeating::create([
+            'exam_id' => $exam->id,
+            'student_id' => $studentA->id,
+            'room_id' => $this->room->id,
+            'seat_number' => 4,
+            'status' => 'sent',
+            'sent_at' => now(),
+        ]);
+
+        $survA = ExamSurveillance::create([
+            'exam_id' => $exam->id,
+            'professor_id' => $profUserA->id,
+            'room_id' => $this->room->id,
+            'role' => 'Surveillant',
+        ]);
+
+        // Warm the PDF disk cache as authorized admin/owners first
+        Sanctum::actingAs($this->admin);
+        $this->get("/api/exam-planning/student/{$seatA->id}/preview?refresh=1")->assertOk();
+        $this->get("/api/exam-planning/surveillant/{$survA->id}/preview?refresh=1")->assertOk();
+        $this->get("/api/exam-planning/surveillant/{$survA->id}/download")->assertOk();
+
+        // Unauthorized Professor B MUST receive 403 even though PDF is cached on disk
+        Sanctum::actingAs($profUserB);
+        $this->get("/api/professor/surveillances/{$survA->id}/pdf")->assertForbidden();
+        $this->get("/api/exam-planning/surveillant/{$survA->id}/preview")->assertForbidden();
+
+        // Unauthorized Student B MUST receive 403 even though PDF is cached on disk
+        Sanctum::actingAs($studentUserB);
+        $this->get("/api/exam-planning/student/{$seatA->id}/preview")->assertForbidden();
+        $this->get("/api/exam-planning/student/{$seatA->id}/download")->assertForbidden();
+
+        // Authorized owners still receive their own PDFs
+        Sanctum::actingAs($profUserA);
+        $this->get("/api/professor/surveillances/{$survA->id}/pdf")->assertOk();
+    }
+
+    public function test_student_convocation_pdf_cache_invalidates_when_another_exam_in_session_changes(): void
+    {
+        $group = Group::create([
+            'name' => 'G1-CACHE',
+            'filiere_id' => $this->filiere->id,
+            'academic_year_id' => $this->session->academic_year_id,
+            'semester_number' => 5,
+        ]);
+        $studentRole = Role::firstOrCreate(['name' => 'student', 'guard_name' => 'sanctum']);
+
+        $studentUser = User::factory()->create(['institution_id' => $this->institution->id]);
+        $studentUser->assignRole($studentRole);
+        $student = Student::create([
+            'user_id' => $studentUser->id,
+            'student_number' => 'ENCG-2026-CACHE1',
+            'cne' => 'N190003301',
+            'gender' => 'female',
+            'status' => 'active',
+            'institution_id' => $this->institution->id,
+        ]);
+
+        $module2 = Module::create([
+            'name' => 'Contrôle de Gestion',
+            'code' => 'M-CDG-2',
+            'filiere_id' => $this->filiere->id,
+            'semester_number' => 5,
+            'coefficient' => 1,
+            'credit_hours' => 40,
+            'institution_id' => $this->institution->id,
+            'is_active' => true,
+        ]);
+
+        $exam1 = Exam::create([
+            'exam_session_id' => $this->session->id,
+            'module_id' => $this->module->id,
+            'group_id' => $group->id,
+            'room_id' => $this->room->id,
+            'type' => 'final',
+            'exam_date' => '2026-06-14',
+            'start_time' => '08:30',
+            'duration_minutes' => 120,
+        ]);
+        $exam2 = Exam::create([
+            'exam_session_id' => $this->session->id,
+            'module_id' => $module2->id,
+            'group_id' => $group->id,
+            'room_id' => $this->room->id,
+            'type' => 'final',
+            'exam_date' => '2026-06-16',
+            'start_time' => '14:30',
+            'duration_minutes' => 120,
+        ]);
+
+        $seat1 = ExamSeating::create([
+            'exam_id' => $exam1->id,
+            'student_id' => $student->id,
+            'room_id' => $this->room->id,
+            'seat_number' => 9,
+            'status' => 'sent',
+            'sent_at' => now(),
+        ]);
+        ExamSeating::create([
+            'exam_id' => $exam2->id,
+            'student_id' => $student->id,
+            'room_id' => $this->room->id,
+            'seat_number' => 14,
+            'status' => 'sent',
+            'sent_at' => now(),
+        ]);
+
+        Sanctum::actingAs($this->admin);
+        $first = $this->get("/api/exam-planning/student/{$seat1->id}/download?refresh=1");
+        $first->assertOk();
+        $this->assertSame('MISS', $first->headers->get('X-PDF-Cache'));
+
+        $second = $this->get("/api/exam-planning/student/{$seat1->id}/download");
+        $second->assertOk();
+        $this->assertSame('HIT', $second->headers->get('X-PDF-Cache'));
+
+        // Mutate exam 2 (NOT exam 1) and advance updated_at so the fingerprint changes
+        DB::table('exams')->where('id', $exam2->id)->update([
+            'exam_date' => '2026-06-19',
+            'updated_at' => now()->addMinutes(5),
+        ]);
+
+        $third = $this->get("/api/exam-planning/student/{$seat1->id}/download");
+        $third->assertOk();
+        $this->assertSame('MISS', $third->headers->get('X-PDF-Cache'));
+    }
 }

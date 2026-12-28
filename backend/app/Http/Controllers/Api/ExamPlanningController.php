@@ -276,20 +276,11 @@ class ExamPlanningController extends Controller
             'room_id' => 'required|integer', 'duration_minutes' => 'required|integer|min:1|max:480',
             'planning_revision' => 'required|string|size:64', 'reason' => 'required|string|min:10|max:2000',
         ]);
-        $exam->loadMissing('room');
-        $before = [
-            'date' => $exam->exam_date?->format('d/m/Y'),
-            'start_time' => $exam->start_time ? substr((string) $exam->start_time, 0, 5) : null,
-            'room' => $exam->room?->name,
-        ];
 
         $exam = app(ReschedulePublishedExamAction::class)->execute($exam, $data);
         $exam->load('room');
-        $notified = app(ExamSchedulingGuardService::class)->notifyExamChange($exam, $before, [
-            'date' => $exam->exam_date?->format('d/m/Y'),
-            'start_time' => $exam->start_time ? substr((string) $exam->start_time, 0, 5) : null,
-            'room' => $exam->room?->name,
-        ]);
+        $studentUsers = Student::whereIn('id', $exam->seatings()->pluck('student_id'))->pluck('user_id');
+        $notified = $studentUsers->merge($exam->surveillances()->pluck('professor_id'))->unique()->count();
 
         return response()->json([
             'success' => true,

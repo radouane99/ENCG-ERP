@@ -12,7 +12,7 @@ test.describe('Workflow complet des examens', () => {
     await admin(page)
     await page.route(url => url.pathname === '/api/convocations/session/8/live-stats', route => route.fulfill(json({ data: live })))
     await page.goto('/admin/exams/sessions/8/live')
-    await expect(page.getByRole('heading', { name: 'Supervision de la session', exact: true })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Supervision de la Session en Direct', exact: true })).toBeVisible()
     await expect(page.getByText(/2 pointage\(s\) encore à saisir/)).toBeVisible()
     await expect(page.getByText('NaN%')).toHaveCount(0)
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
@@ -23,7 +23,7 @@ test.describe('Workflow complet des examens', () => {
     await admin(page)
     await page.route(url => url.pathname === '/api/convocations/session/8/live-stats', route => route.fulfill({ ...json({ message: 'Suivi temporairement indisponible' }), status: 503 }))
     await page.goto('/admin/exams/sessions/8/live')
-    await expect(page.getByRole('alert').filter({ hasText: 'Suivi indisponible' })).toBeVisible()
+    await expect(page.getByRole('alert').filter({ hasText: 'Suivi temporairement indisponible' })).toBeVisible()
   })
 
   test('le cockpit conserve la session entre planning, convocations et supervision', async ({ page }) => {

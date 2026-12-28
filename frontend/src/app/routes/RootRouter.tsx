@@ -168,7 +168,6 @@ const AdminAbsencesPage = lazy(() => import('@features/admin/pages/AdminAbsences
 const StudentsRiskPage = lazy(() => import('@features/admin/pages/StudentsRiskPage'))
 const AdminInternshipsPage = lazy(() => import('@features/internships/ui/pages/AdminInternshipsPage'))
 const StudentInternshipsPage = lazy(() => import('@features/internships/ui/pages/StudentInternshipsPage'))
-const AdminConvocationsUIPage = lazy(() => import('@features/exams/ui/pages/AdminConvocationsPage'))
 const AdminMessagesPage = lazy(() => import('@features/admin/pages/AdminMessagesPage'))
 const AdminDossierWithdrawalsPage = lazy(() => import('@features/admin/pages/AdminDossierWithdrawalsPage'))
 const AdminActivityLogsPage = lazy(() => import('@features/admin/pages/AdminActivityLogsPage'))
@@ -497,9 +496,13 @@ export default function RootRouter() {
           </Route>
 
           {/* Convocations Officielles */}
-          <Route element={<ProtectedRoute roles={TEACHING_ROLES} />}>
-            <Route path="/academic/convocations/dashboard" element={<AdminConvocationsUIPage />} />
+          <Route element={<ProtectedRoute roles={ACADEMIC_ROLES} />}>
+            <Route path="/academic/convocations/dashboard" element={<Navigate to="/admin/convocations" replace />} />
+          </Route>
+          <Route element={<ProtectedRoute roles={[...ACADEMIC_ROLES, 'student']} />}>
             <Route path="/academic/convocations/student/:id/print" element={<StudentConvocationPdf />} />
+          </Route>
+          <Route element={<ProtectedRoute roles={TEACHING_ROLES} />}>
             <Route path="/academic/convocations/professor/:id/print" element={<ProfessorConvocationPdf />} />
             <Route path="/academic/scanner" element={<ProfessorScannerApp />} />
           </Route>

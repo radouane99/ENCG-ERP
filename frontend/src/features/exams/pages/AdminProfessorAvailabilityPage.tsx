@@ -95,7 +95,7 @@ export default function AdminProfessorAvailabilityPage() {
   const [selectedProfs, setSelectedProfs] = useState<number[]>([])
   const [professeurs, setProfesseurs] = useState<any[]>([])
   const [isLoading, setIsLoading] = useState(true)
-  const [selectedYear, setSelectedYear] = useState('2026')
+  const [selectedYear, setSelectedYear] = useState('')
   const [selectedProfDetails, setSelectedProfDetails] = useState<any>(null)
 
   const { data: academicYears = [] } = useQuery({
@@ -103,6 +103,13 @@ export default function AdminProfessorAvailabilityPage() {
     queryFn: academicApi.getAcademicYears,
     select: (rows) => (Array.isArray(rows) ? rows : []),
   })
+
+  useEffect(() => {
+    if (!selectedYear && academicYears.length > 0) {
+      const current = academicYears.find((y: any) => y.is_current || y.is_active) ?? academicYears[0]
+      if (current?.id != null) setSelectedYear(String(current.id))
+    }
+  }, [academicYears, selectedYear])
 
   const fetchProfessors = async () => {
     try {
@@ -137,7 +144,10 @@ export default function AdminProfessorAvailabilityPage() {
       toast.info("Tous les professeurs ont déjà soumis leurs disponibilités !")
       return
     }
-    const message = encodeURIComponent(`RAPPEL URGENT — ENCG Fès:\n\nChers Professeurs, nous vous prions de bien vouloir soumettre vos disponibilités pour l'emploi du temps du semestre avant le 15 Février 2026.\n\nLien du portail: https://erp.encg-fes.ma/professor/availability\n\nCordialement,\nDirection des Études`)
+    const activeYear = academicYears.find((y: any) => String(y.id) === String(selectedYear))
+    const yearText = activeYear?.label ? ` de l'année universitaire ${activeYear.label}` : ''
+    const portalUrl = `${window.location.origin}/professor/availability`
+    const message = encodeURIComponent(`RAPPEL — ENCG Fès:\n\nChers Professeurs, nous vous prions de bien vouloir soumettre ou mettre à jour vos disponibilités pour la planification des cours et examens${yearText}.\n\nLien du portail: ${portalUrl}\n\nCordialement,\nDirection des Études`)
     window.open(`https://wa.me/?text=${message}`, '_blank')
     toast.success(`Relance WhatsApp préparée pour ${pendingProfs.length} professeurs en attente !`)
   }
@@ -330,16 +340,11 @@ export default function AdminProfessorAvailabilityPage() {
             value={selectedYear}
             onChange={(val) => setSelectedYear(val)}
             placeholder="Sélectionner l'année"
-            options={academicYears.length > 0
-              ? academicYears.map((year: any) => ({
-                  value: year.id,
-                  label: year.label,
-                  badge: 'OFFICIEL',
-                }))
-              : [
-                  { value: '2026', label: '2026 / 2027', badge: 'EN COURS' },
-                  { value: '2025', label: '2025 / 2026', badge: 'ARCHIVÉ' },
-                ]}
+            options={academicYears.map((year: any) => ({
+              value: year.id,
+              label: year.label,
+              badge: year.is_current || year.is_active ? 'EN COURS' : 'OFFICIEL',
+            }))}
           />
         </div>
       </div>

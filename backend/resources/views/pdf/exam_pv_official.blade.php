@@ -180,8 +180,18 @@
                 <td style="width: 20%; vertical-align: middle;">
                     @php
                         $pvVerifyUrl = config('app.url') . '/verify/pv/' . ($examId ?? '1');
+                        $pvQrDataUri = null;
+                        if (class_exists(\SimpleSoftwareIO\QrCode\Facades\QrCode::class)) {
+                            try {
+                                $svg = \SimpleSoftwareIO\QrCode\Facades\QrCode::format('svg')->size(80)->margin(1)->generate($pvVerifyUrl);
+                                $pvQrDataUri = 'data:image/svg+xml;base64,' . base64_encode($svg);
+                            } catch (\Throwable) {
+                            }
+                        }
                     @endphp
-                    <img src="https://api.qrserver.com/v1/create-qr-code/?size=80x80&data={{ urlencode($pvVerifyUrl) }}" style="width: 65px; height: 65px; border: 1px solid #cbd5e1; padding: 2px;" alt="QR PV">
+                    @if($pvQrDataUri)
+                        <img src="{{ $pvQrDataUri }}" style="width: 65px; height: 65px; border: 1px solid #cbd5e1; padding: 2px;" alt="QR PV">
+                    @endif
                 </td>
                 <td style="width: 40%; vertical-align: top; padding-left: 10px;">
                     <div class="sig-title">Président / Surveillant Responsable</div>

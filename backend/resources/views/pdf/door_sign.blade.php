@@ -399,8 +399,12 @@
         $buildingLabel = $room->building ?? ($room->type === 'amphitheatre' ? 'Bloc des Grands Amphis' : 'Bâtiment Pédagogique Central');
 
         $qrSrc = !empty($qrBase64) ? $qrBase64 : (!empty($qrCodeSvg) ? 'data:image/svg+xml;base64,' . base64_encode($qrCodeSvg) : null);
-        if (empty($qrSrc) && !empty($verifyUrl)) {
-            $qrSrc = 'https://api.qrserver.com/v1/create-qr-code/?size=140x140&margin=1&data=' . urlencode($verifyUrl);
+        if (empty($qrSrc) && !empty($verifyUrl) && class_exists(\SimpleSoftwareIO\QrCode\Facades\QrCode::class)) {
+            try {
+                $svg = \SimpleSoftwareIO\QrCode\Facades\QrCode::format('svg')->size(140)->margin(1)->generate($verifyUrl);
+                $qrSrc = 'data:image/svg+xml;base64,' . base64_encode($svg);
+            } catch (\Throwable) {
+            }
         }
     @endphp
 

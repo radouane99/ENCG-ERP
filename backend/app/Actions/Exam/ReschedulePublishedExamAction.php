@@ -38,6 +38,10 @@ class ReschedulePublishedExamAction
             abort_if($seats->contains(fn ($s) => $s->is_present !== null || in_array($s->status, ['present', 'absent', 'late'], true)) || $proctors->contains(fn ($p) => $p->signed_at !== null), 409, 'Un pointage ou visa existe : reprogrammation interdite.');
             abort_unless($seats->contains(fn ($s) => $s->sent_at || $s->status === 'sent') || $exam->convocations()->where('status', '!=', 'draft')->exists(), 422, 'Utiliser la modification ordinaire pour un brouillon.');
             $before = $exam->only(['exam_date', 'start_time', 'room_id', 'duration_minutes']);
+            $exam->loadMissing('room');
+            $oldDate = $exam->exam_date?->format('d/m/Y');
+            $oldTime = substr((string) $exam->start_time, 0, 5);
+            $oldRoom = $exam->room?->name;
             $legacyBefore = $exam->convocations()->lockForUpdate()->get()->toArray();
             $exam->seatings()->update(['status' => 'draft', 'sent_at' => null]);
             $exam->convocations()->update(['status' => 'draft']);
@@ -52,7 +56,13 @@ class ReschedulePublishedExamAction
                 $proctor->update(['qr_token' => (string) Str::uuid()]);
             }
             app(ExamSchedulingService::class)->publishConvocations($exam->id);
-            $message = 'Épreuve reprogrammée au '.Carbon::parse($exam->exam_date)->format('d/m/Y').' à '.$exam->start_time.'. Téléchargez votre nouvelle convocation; l’ancien QR est invalidé.';
+            $exam->load('room');
+            $newDate = Carbon::parse($exam->exam_date)->format('d/m/Y');
+            $newTime = substr((string) $exam->start_time, 0, 5);
+            $newRoom = $exam->room?->name;
+            $fromParts = trim("{$oldDate} {$oldTime}".($oldRoom ? " ({$oldRoom})" : ''));
+            $toParts = trim("{$newDate} {$newTime}".($newRoom ? " ({$newRoom})" : ''));
+            $message = "Épreuve reprogrammée ({$fromParts} → {$toParts}). Téléchargez votre nouvelle convocation; l’ancien QR est invalidé.";
             $studentUsers = Student::whereIn('id', $seats->pluck('student_id'))->pluck('user_id');
             foreach (User::whereIn('id', $studentUsers->merge($proctors->pluck('professor_id'))->unique())->get() as $user) {
                 $user->notify(new SystemNotification('Modification du planning des examens', $message, 'warning', '/dashboard'));
