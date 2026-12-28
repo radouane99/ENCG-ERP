@@ -4,6 +4,22 @@ Toutes les évolutions notables de la plateforme **ENCG Fès ERP (USMBA)** sont 
 
 ---
 
+## [1.5.0] — 2026-12-28 · Centre de Gouvernance Zéro-Code — Tous les Workflows ERP (Admin-Only)
+
+- **Moteur Unifié de Politiques (`WorkflowPolicyService`)** : centralise les règles métier configurables de **7 domaines ERP** dans `institutions.settings['workflow_policies']` (**zéro migration**) tout en synchronisant directement la section `exams` avec `ExamPolicyService` :
+  1. `exams` (capacité, surveillants, rappels J-2/J-1, motif écart copies).
+  2. `deliberation_grades` (seuils validation/éliminatoire/rachat, plafond rattrapage VAR, fenêtre recours par défaut).
+  3. `absences_risk` (alertes/élimination absences, délai justificatif cours + blocage activable, seuils score IA modéré/élevé).
+  4. `guichet_documents` (SLA d'alerte, max demandes simultanées, intervalle relance, signataire officiel, notification auto admins).
+  5. `library` (quota emprunts simultanés, durée par défaut, délai de grâce, renouvellement).
+  6. `internships_pfe` (durées min/max semaines, assurance & visa école obligatoires, quota étudiants/encadrant).
+  7. `hr_vacataires_clubs` (taux horaire défaut MAD, plafond annuel, préavis clubs, rappels J-X / bilan J+X + **taux légal IGR 17 % verrouillé** conformément à l'Article 73-II-F du CGI marocain).
+- **Contrôleur Strictement Admin-Only (`WorkflowPolicyController`)** : endpoints `GET/PUT /api/admin/workflow-policies`, `PUT /api/admin/workflow-policies/{section}` et `POST /api/admin/workflow-policies/reset`, protégés par middleware Spatie + garde contrôleur (**HTTP 403** pour tout rôle non-admin) et audit forensique `activity_log`.
+- **Branchement Réel dans les Services Métier** : `GradeAppealController::publish`, `GradeService::determineFinalRattrapageResult`, `DeliberationService`, `AiService::getPredictiveAnalytics`, `EarlyWarningService`, `AbsenceManagementService`, `DocumentRequestService`, `RemindDocumentFollowupsCommand`, `LibraryController::storeBorrowing`, `InternshipService::validateInternship` et `SendClubEventRemindersCommand`.
+- **Interface Unifiée `/admin/workflow-policies` (`AdminWorkflowPoliciesPage.tsx`)** : design Royal Fassi Zellige à 7 onglets avec sauvegarde/réinitialisation par section, indicateurs de modifications non enregistrées, verrou légal IGR 17 % et raccourcis depuis `Sidebar.tsx` et `AdminSettingsPage.tsx`.
+
+---
+
 ## [1.4.0] — 2026-12-28 · Paramétrage Général Zéro-Code & Studio de Répartition Multi-Salles
 
 - **Moteur de Politique Examens Configurable (`ExamPolicyService`)** : stockage JSON par établissement (`institutions.settings['exam_policy']`, **zéro migration**), endpoints `GET/PUT /exam-planning/policy` et `POST /exam-planning/policy/reset`.

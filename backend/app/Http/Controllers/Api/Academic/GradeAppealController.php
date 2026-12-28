@@ -10,6 +10,7 @@ use App\Models\Module;
 use App\Models\Student;
 use App\Notifications\SystemNotification;
 use App\Services\Academic\AcademicContext;
+use App\Services\Core\WorkflowPolicyService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -79,17 +80,20 @@ class GradeAppealController extends Controller
     public function publish(Request $request)
     {
         abort_unless($request->user()->hasAnyRole(['super-admin', 'institution-admin', 'director', 'admin', 'pedagogy_officer']), 403);
-        $data = $request->validate(['assessment_id' => 'required|integer', 'duration_hours' => 'required|integer|min:1|max:168']);
+        $data = $request->validate(['assessment_id' => 'required|integer', 'duration_hours' => 'nullable|integer|min:1|max:168']);
         $a = Assessment::with('module')->findOrFail($data['assessment_id']);
         abort_unless((int) $a->module->institution_id === (int) $request->user()->institution_id, 404);
         abort_if($a->needs_review, 422, 'Évaluation historique à réconcilier.');
-        $row = DB::transaction(function () use ($a, $data, $request) {
+        $defaultHours = (int) (app(WorkflowPolicyService::class)
+            ->getSection('deliberation_grades', (int) $request->user()->institution_id)['default_appeal_window_hours'] ?? 48);
+        $durationHours = (int) ($data['duration_hours'] ?? $defaultHours);
+        $row = DB::transaction(function () use ($a, $durationHours, $request) {
             Module::whereKey($a->module_id)->lockForUpdate()->firstOrFail();
             $existing = DB::table('grade_publications')->where('assessment_id', $a->id)->first();
             if ($existing) {
                 return $existing;
             }
-            $id = DB::table('grade_publications')->insertGetId(['assessment_id' => $a->id, 'published_at' => now(), 'appeals_until' => now()->addHours($data['duration_hours']), 'published_by' => $request->user()->id, 'created_at' => now(), 'updated_at' => now()]);
+            $id = DB::table('grade_publications')->insertGetId(['assessment_id' => $a->id, 'published_at' => now(), 'appeals_until' => now()->addHours($durationHours), 'published_by' => $request->user()->id, 'created_at' => now(), 'updated_at' => now()]);
             activity()->causedBy($request->user())->performedOn($a)->log('grade_results_published');
 
             return DB::table('grade_publications')->find($id);

@@ -18,6 +18,7 @@ use App\Notifications\DocumentRequestStatusUpdatedNotification;
 use App\Notifications\NewDocumentRequestAdminNotification;
 use App\Services\Academic\DeliberationService;
 use App\Services\Core\PdfEngineService;
+use App\Services\Core\WorkflowPolicyService;
 use App\Support\Utf8Text;
 use Carbon\Carbon;
 use Exception;
@@ -56,6 +57,18 @@ class DocumentRequestService
             ]);
         }
 
+        $policy = app(WorkflowPolicyService::class)->getSection('guichet_documents', (int) $student->institution_id);
+        $maxPending = (int) ($policy['max_pending_requests_per_student'] ?? 5);
+        $pendingCount = DocumentRequest::where('student_id', $student->id)
+            ->whereIn('status', ['pending', 'processing'])
+            ->count();
+
+        if ($pendingCount >= $maxPending) {
+            throw ValidationException::withMessages([
+                'document_type_id' => "Vous avez atteint la limite maximale de {$maxPending} demande(s) en cours simultanément.",
+            ]);
+        }
+
         return true;
     }
 
@@ -89,10 +102,13 @@ class DocumentRequestService
             }
 
             // Notification admins
-            User::role(['super-admin', 'institution-admin', 'director', 'admin'])
-                ->where('institution_id', $student->institution_id)
-                ->get()
-                ->each(fn ($admin) => $admin->notify(new NewDocumentRequestAdminNotification($docRequest, $studentUser)));
+            $guichetPolicy = app(WorkflowPolicyService::class)->getSection('guichet_documents', (int) $student->institution_id);
+            if ($guichetPolicy['auto_notify_admins_on_request'] ?? true) {
+                User::role(['super-admin', 'institution-admin', 'director', 'admin'])
+                    ->where('institution_id', $student->institution_id)
+                    ->get()
+                    ->each(fn ($admin) => $admin->notify(new NewDocumentRequestAdminNotification($docRequest, $studentUser)));
+            }
         } catch (\Throwable $e) {
             Log::error('Échec notification création demande: '.$e->getMessage());
         }

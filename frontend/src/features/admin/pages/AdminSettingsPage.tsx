@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { Building2, CheckCircle2, Mail, ShieldCheck } from 'lucide-react'
+import { Building2, CheckCircle2, Mail, ShieldCheck, SlidersHorizontal, ArrowRight } from 'lucide-react'
 import { toast } from 'sonner'
 import api from '@shared/lib/api'
 import PageHeader from '@shared/components/layout/PageHeader'
@@ -32,6 +32,34 @@ export default function AdminSettingsPage() {
   const data = query.data
   return <div className="mx-auto max-w-5xl space-y-6 p-4 md:p-6">
     <PageHeader title={t('title')} subtitle={t('description')} />
+    <section className="flex flex-col gap-4 rounded-2xl border border-[#1E3A5F]/20 bg-gradient-to-r from-[#0F2744] to-[#1B3A5C] p-5 text-white shadow-sm sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex items-start gap-3">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#D4AF37]/20 text-[#F5DC8B]">
+          <SlidersHorizontal className="h-5 w-5" />
+        </div>
+        <div>
+          <h2 className="font-bold">Gouvernance Zéro-Code des Workflows (Admin-Only)</h2>
+          <p className="mt-0.5 text-xs text-white/80">
+            Configurez sans code les règles des 7 workflows ERP : Examens, LMD & Recours, Absences & IA, Guichet, Bibliothèque, Stages/PFE et Vacataires/Clubs.
+          </p>
+        </div>
+      </div>
+      <div className="flex shrink-0 flex-wrap gap-2">
+        <Link
+          to="/admin/exams/settings"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-white/25 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-white/20"
+        >
+          Studio Examens
+        </Link>
+        <Link
+          to="/admin/workflow-policies"
+          className="inline-flex items-center gap-1.5 rounded-xl bg-[#D4AF37] px-3.5 py-2 text-xs font-bold text-[#0F2744] transition hover:bg-[#E5C453]"
+        >
+          Ouvrir le Centre Zéro-Code
+          <ArrowRight className="h-3.5 w-3.5" />
+        </Link>
+      </div>
+    </section>
     {query.isPending ? <p role="status" className="p-10 text-center text-muted-foreground">{t('loading')}</p> : query.isError ? <div role="alert" className="rounded-xl border border-border bg-card p-6"><p>{t('load_error')}</p><Button className="mt-3" variant="outline" onClick={() => query.refetch()}>{t('retry')}</Button></div> : data && <>
       <section className="rounded-2xl border border-border bg-card p-5 md:p-6"><h2 className="flex items-center gap-2 font-bold"><Building2 className="h-5 w-5 text-primary" />{t('contact')}</h2><form onSubmit={save} className="mt-5 space-y-4">{error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}</p>}<div className="grid gap-4 sm:grid-cols-2">{([
         ['institutionName', t('name'), 'text'], ['nameAr', t('arabic_name'), 'text'], ['universityName', t('university'), 'text'], ['directorName', t('director'), 'text'], ['rectorName', t('presidency'), 'text'], ['officialEmail', t('email'), 'email'], ['supportPhone', t('phone'), 'tel'], ['websiteUrl', t('website'), 'url'], ['address', t('address'), 'text'], ['cndpDeclaration', t('cndp'), 'text'],

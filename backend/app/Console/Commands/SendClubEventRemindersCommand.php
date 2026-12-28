@@ -7,6 +7,7 @@ use App\Models\Institution;
 use App\Models\User;
 use App\Notifications\ClubCommunicationAgentNotification;
 use App\Notifications\ClubStudentNotification;
+use App\Services\Core\WorkflowPolicyService;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Mail;
@@ -36,6 +37,9 @@ class SendClubEventRemindersCommand extends Command
             }
 
             $profiles = is_array($store['profiles'] ?? null) ? $store['profiles'] : [];
+            $clubPolicy = app(WorkflowPolicyService::class)->getSection('hr_vacataires_clubs', (int) $institution->id);
+            $reminderDaysBefore = (int) ($clubPolicy['club_reminder_days_before'] ?? 2);
+            $bilanFollowupDays = (int) ($clubPolicy['club_bilan_followup_days'] ?? 3);
             $modified = false;
 
             foreach ($store['activities'] as &$act) {
@@ -61,8 +65,8 @@ class SendClubEventRemindersCommand extends Command
                     trim((string) ($prof['vice_president_email'] ?? '')),
                 ])));
 
-                // 1. Rappel J-2 avant l'événement (diffDays === 2 ou 1 si non encore envoyé)
-                if ($status === 'approved' && $diffDays >= 1 && $diffDays <= 2 && empty($act['reminder_j2_sent'])) {
+                // 1. Rappel J-X avant l'événement (selon politique zéro-code)
+                if ($status === 'approved' && $diffDays >= 1 && $diffDays <= $reminderDaysBefore && empty($act['reminder_j2_sent'])) {
                     $j2Count++;
                     $this->line("[J-{$diffDays}] Rappel événement : {$clubName} — {$title} ({$eventDateStr})");
                     if (! $dryRun) {
@@ -82,10 +86,10 @@ class SendClubEventRemindersCommand extends Command
                     }
                 }
 
-                // 2. Relance Bilan & Archivage J+3 après l'événement si non archivé
-                if ($diffDays <= -3 && empty($act['is_archived']) && empty($act['reminder_j3_sent'])) {
+                // 2. Relance Bilan & Archivage J+X après l'événement si non archivé
+                if ($diffDays <= -$bilanFollowupDays && empty($act['is_archived']) && empty($act['reminder_j3_sent'])) {
                     $j3Count++;
-                    $this->line("[J+".abs($diffDays)."] Relance bilan/archivage : {$clubName} — {$title} ({$eventDateStr})");
+                    $this->line('[J+'.abs($diffDays)."] Relance bilan/archivage : {$clubName} — {$title} ({$eventDateStr})");
                     if (! $dryRun) {
                         $msg = "L'événement « {$title} » du {$eventDateStr} est terminé. Merci de compléter la Fiche de Clôture (Phase 3), ajouter les photos et archiver le dossier pour générer le Rapport Post-Événement PDF.";
                         $this->notifyClubUsers($presEmails, $clubName, "Relance Bilan & Archivage : {$title}", $msg, 'changes_requested', $frontendUrl);

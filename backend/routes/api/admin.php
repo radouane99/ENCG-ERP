@@ -29,6 +29,7 @@ use App\Http\Controllers\Api\Admin\PublicSupportController;
 use App\Http\Controllers\Api\Admin\Scolarite360Controller;
 use App\Http\Controllers\Api\Admin\StudentChatbotController;
 use App\Http\Controllers\Api\Admin\TuitionFinanceController;
+use App\Http\Controllers\Api\Admin\WorkflowPolicyController;
 use App\Http\Controllers\Api\AdminAiController;
 use App\Http\Controllers\Api\AdminAnalyticsController;
 use App\Http\Controllers\Api\AdminCampusTvController;
@@ -62,6 +63,7 @@ use App\Http\Controllers\Api\ExamPdfController;
 use App\Http\Controllers\Api\ExamPlanningController;
 use App\Http\Controllers\Api\ExamSessionController;
 use App\Http\Controllers\Api\ExcelController;
+use App\Http\Controllers\Api\ExportJobController;
 use App\Http\Controllers\Api\FiliereController;
 use App\Http\Controllers\Api\FinalProjectController;
 use App\Http\Controllers\Api\GradeController;
@@ -90,7 +92,6 @@ use App\Http\Controllers\Api\RoomController;
 use App\Http\Controllers\Api\ScheduleChangeRequestController;
 use App\Http\Controllers\Api\ScheduleController;
 use App\Http\Controllers\Api\StaffCardController;
-use App\Http\Controllers\Api\Student\StudentAiController;
 use App\Http\Controllers\Api\Student\StudentMobilityController;
 use App\Http\Controllers\Api\StudentCardController;
 use App\Http\Controllers\Api\StudentController;
@@ -193,6 +194,14 @@ Route::middleware(['auth:sanctum', 'institution.context', 'role:admin|super-admi
     Route::post('/institution-settings', [InstitutionSettingsController::class, 'updateSettings']);
     Route::post('/institution-settings/test-email', [InstitutionSettingsController::class, 'testResendEmail']);
     Route::get('/institution-settings/{key}', [InstitutionSettingsController::class, 'getSettingByKey']);
+
+    // Zero-Code Workflow Governance Engine (strictly Admin-Only)
+    Route::middleware('role:admin|super-admin|super_admin|institution-admin|institution_admin|director')->group(function () {
+        Route::get('/admin/workflow-policies', [WorkflowPolicyController::class, 'index']);
+        Route::put('/admin/workflow-policies', [WorkflowPolicyController::class, 'updateAll']);
+        Route::put('/admin/workflow-policies/{section}', [WorkflowPolicyController::class, 'updateSection']);
+        Route::post('/admin/workflow-policies/reset', [WorkflowPolicyController::class, 'reset']);
+    });
 
     // Room Bookings PDF Export & Management
     Route::get('/room-bookings/{id}/autorisation-pdf', [PdfExportController::class, 'exportAutorisationSallePdf']);
@@ -872,9 +881,9 @@ Route::middleware(['auth:sanctum', 'institution.context', $staffRoles])->group(f
     Route::get('/admin/students/bulk-export-zip', [AdminDocumentRequestController::class, 'bulkExportZip']);
     Route::get('/v1/admin/students/bulk-export-zip', [AdminDocumentRequestController::class, 'bulkExportZip']);
     // Background (queued) exports — status polling & download, private to the launching user
-    Route::get('/export-jobs', [\App\Http\Controllers\Api\ExportJobController::class, 'index']);
-    Route::get('/export-jobs/{uuid}', [\App\Http\Controllers\Api\ExportJobController::class, 'show'])->whereUuid('uuid');
-    Route::get('/export-jobs/{uuid}/download', [\App\Http\Controllers\Api\ExportJobController::class, 'download'])->whereUuid('uuid');
+    Route::get('/export-jobs', [ExportJobController::class, 'index']);
+    Route::get('/export-jobs/{uuid}', [ExportJobController::class, 'show'])->whereUuid('uuid');
+    Route::get('/export-jobs/{uuid}/download', [ExportJobController::class, 'download'])->whereUuid('uuid');
     Route::get('/document-requests/{id}/preview', [AdminDocumentRequestController::class, 'preview']);
     Route::get('/document-requests/{id}/download', [AdminDocumentRequestController::class, 'download']);
     Route::get('/admin/document-requests/{id}/preview', [AdminDocumentRequestController::class, 'preview']);

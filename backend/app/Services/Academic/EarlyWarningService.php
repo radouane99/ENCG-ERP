@@ -4,6 +4,7 @@ namespace App\Services\Academic;
 
 use App\Domain\Deliberation\LmdRules;
 use App\Models\Grade;
+use App\Services\Core\WorkflowPolicyService;
 use Illuminate\Support\Facades\Schema;
 
 class EarlyWarningService
@@ -22,10 +23,13 @@ class EarlyWarningService
             return [];
         }
 
+        $eliminatory = (float) (app(WorkflowPolicyService::class)
+            ->getSection('deliberation_grades')['eliminatory_threshold'] ?? LmdRules::ELIMINATORY_THRESHOLD);
+
         $grades = Grade::query()
             ->with(['student.user', 'student.registrations.filiere', 'assessment.module'])
             ->whereNotNull('value')
-            ->where('value', '<', LmdRules::ELIMINATORY_THRESHOLD)
+            ->where('value', '<', $eliminatory)
             ->latest('id')
             ->take(40)
             ->get();

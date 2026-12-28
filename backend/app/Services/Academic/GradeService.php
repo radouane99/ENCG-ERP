@@ -16,6 +16,7 @@ use App\Models\ModulePvSignature;
 use App\Models\Professor;
 use App\Models\ResitEligibility;
 use App\Models\Student;
+use App\Services\Core\WorkflowPolicyService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -407,9 +408,9 @@ class GradeService
     }
 
     /**
-     * Détermine la décision et la moyenne finale après rattrapage avec plafonnement à 12.00/20 pour VAR.
+     * Détermine la décision et la moyenne finale après rattrapage avec plafonnement configurable (12.00/20 par défaut) pour VAR.
      */
-    public function determineFinalRattrapageResult(?float $moyenneNormale, ?float $moyenneRattrapage): array
+    public function determineFinalRattrapageResult(?float $moyenneNormale, ?float $moyenneRattrapage, ?int $institutionId = null): array
     {
         if ($moyenneRattrapage === null) {
             return [
@@ -418,14 +419,18 @@ class GradeService
             ];
         }
 
+        $policy = app(WorkflowPolicyService::class)->getSection('deliberation_grades', $institutionId);
+        $validationThreshold = (float) ($policy['validation_threshold'] ?? LmdRules::VALIDATION_THRESHOLD);
+        $rattrapageCap = (float) ($policy['rattrapage_cap'] ?? 12.00);
+
         $rawAverage = max($moyenneNormale ?? 0, $moyenneRattrapage);
 
-        if ($rawAverage >= LmdRules::VALIDATION_THRESHOLD) {
-            $isValidatedViaRattrapage = ($moyenneNormale === null || $moyenneNormale < LmdRules::VALIDATION_THRESHOLD);
+        if ($rawAverage >= $validationThreshold) {
+            $isValidatedViaRattrapage = ($moyenneNormale === null || $moyenneNormale < $validationThreshold);
             if ($isValidatedViaRattrapage) {
-                // Plafonnement à 12.00/20 pour la validation après rattrapage (VAR)
+                // Plafonnement configurable pour la validation après rattrapage (VAR)
                 return [
-                    'moyenne_finale' => min(12.00, round($rawAverage, 2)),
+                    'moyenne_finale' => min($rattrapageCap, round($rawAverage, 2)),
                     'decision_finale' => 'VAR',
                 ];
             }
@@ -471,7 +476,7 @@ class GradeService
             }
             $isEligibleForResit = ($decision === 'R');
             $reason = $isExamAbsent
-                ? ($isExamAbsenceJustified ? "Absence examen justifiée (ABJ) — autorisé au rattrapage" : "Absence injustifiée à l'examen (ABI) — non éligible au rattrapage")
+                ? ($isExamAbsenceJustified ? 'Absence examen justifiée (ABJ) — autorisé au rattrapage' : "Absence injustifiée à l'examen (ABI) — non éligible au rattrapage")
                 : "Moyenne initiale: {$moyenne}/20 ({$decision})";
             $record = app(ResitEligibilityRegistry::class)->record($student->id, $module->id, (int) AcademicContext::yearId(), $examSessionId, $isEligibleForResit, $reason);
             if (! $existing) {

@@ -7,6 +7,7 @@ use App\Models\Book;
 use App\Models\BookCopy;
 use App\Models\Borrowing;
 use App\Models\User;
+use App\Services\Core\WorkflowPolicyService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -280,16 +281,26 @@ class LibraryController extends Controller
         ]);
 
         $borrowing = DB::transaction(function () use ($validated, $request) {
-            $book = Book::where('institution_id', $request->user()->institution_id)->whereKey($validated['book_id'])->lockForUpdate()->firstOrFail();
-            User::where('institution_id', $request->user()->institution_id)->whereKey($validated['user_id'])->firstOrFail();
+            $institutionId = (int) $request->user()->institution_id;
+            $libraryPolicy = app(WorkflowPolicyService::class)->getSection('library', $institutionId);
+            $maxActiveLoans = (int) ($libraryPolicy['max_active_loans_per_student'] ?? 3);
+            $defaultLoanDays = (int) ($libraryPolicy['default_loan_days'] ?? 14);
+
+            $book = Book::where('institution_id', $institutionId)->whereKey($validated['book_id'])->lockForUpdate()->firstOrFail();
+            User::where('institution_id', $institutionId)->whereKey($validated['user_id'])->firstOrFail();
             abort_if(Borrowing::where('user_id', $validated['user_id'])->whereIn('status', ['borrowed', 'overdue'])->whereHas('bookCopy', fn ($q) => $q->where('book_id', $book->id))->exists(), 422, 'Un emprunt est déjà en cours pour cet ouvrage.');
+            $activeLoansCount = Borrowing::where('user_id', $validated['user_id'])
+                ->whereIn('status', ['borrowed', 'overdue'])
+                ->whereHas('bookCopy.book', fn ($q) => $q->where('institution_id', $institutionId))
+                ->count();
+            abort_if($activeLoansCount >= $maxActiveLoans, 422, "Limite d'emprunts atteinte ({$maxActiveLoans} ouvrage(s) simultanés maximum).");
             $copy = BookCopy::where('book_id', $book->id)->where('is_available', true)->orderBy('id')->lockForUpdate()->first();
             abort_unless($copy, 422, 'Aucun exemplaire disponible.');
             $copy->update(['is_available' => false]);
             $book->decrement('available_copies');
 
             $borrowDate = $validated['borrow_date'] ?? now()->toDateString();
-            $dueDate = $validated['due_date'] ?? now()->addDays(14)->toDateString();
+            $dueDate = $validated['due_date'] ?? now()->addDays($defaultLoanDays)->toDateString();
 
             return Borrowing::create([
                 'book_copy_id' => $copy->id,

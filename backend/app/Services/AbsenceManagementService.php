@@ -7,7 +7,8 @@ use App\Models\Attendance;
 use App\Models\AttendanceSession;
 use App\Models\Student;
 use App\Services\Academic\AcademicWindowGuard;
-use Exception;
+use App\Services\Core\WorkflowPolicyService;
+use Carbon\Carbon;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 
@@ -55,6 +56,15 @@ class AbsenceManagementService
 
         if ($attendance->status !== 'absent') {
             throw new \DomainException('Seules les absences peuvent être justifiées.');
+        }
+
+        $policy = app(WorkflowPolicyService::class)->getSection('absences_risk', (int) $student->institution_id);
+        if (! empty($policy['enforce_course_justification_deadline'])) {
+            $deadlineHours = (int) ($policy['course_justification_deadline_hours'] ?? 72);
+            $sessionDate = $attendance->session?->session_date;
+            if ($sessionDate && Carbon::parse($sessionDate)->diffInHours(now(), false) > $deadlineHours) {
+                throw new \DomainException("Le délai maximal de justification ({$deadlineHours}h) pour cette absence est dépassé.");
+            }
         }
 
         return DB::transaction(function () use ($student, $attendance, $data, $file) {

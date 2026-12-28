@@ -176,6 +176,7 @@ const AdminCampusTvManagerPage = lazy(() => import('@features/admin/pages/AdminC
 const AdminQuickDeskPage = lazy(() => import('@features/admin/pages/AdminQuickDeskPage'))
 const AdminEvaluationsPage = lazy(() => import('@features/admin/pages/AdminEvaluationsPage'))
 const AdminSettingsPage = lazy(() => import('@features/admin/pages/AdminSettingsPage'))
+const AdminWorkflowPoliciesPage = lazy(() => import('@features/admin/pages/AdminWorkflowPoliciesPage'))
 const AdminClubsRoomRequestsPage = lazy(() => import('@features/admin/pages/AdminClubsRoomRequestsPage'))
 const AdminClubsCalendarPage = lazy(() => import('@features/admin/pages/AdminClubsCalendarPage'))
 const AdminClubFinancePage = lazy(() => import('@features/admin/pages/AdminClubFinancePage'))
@@ -662,6 +663,7 @@ export default function RootRouter() {
             <Route path="/admin/ministry-report" element={<AdminMinistryReportPage />} />
             <Route path="/admin/pfe-workflow" element={<AdminPFEWorkflowPage />} />
             <Route path="/admin/settings" element={<AdminSettingsPage />} />
+            <Route path="/admin/workflow-policies" element={<AdminWorkflowPoliciesPage />} />
             <Route path="/admin/archiving" element={<AdminAcademicArchivingPage />} />
             <Route path="/admin/academic-archiving" element={<AdminAcademicArchivingPage />} />
             <Route path="/admin/pwa-notifications" element={<AdminPwaPushHubPage />} />

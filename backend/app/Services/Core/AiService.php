@@ -153,7 +153,14 @@ Format obligatoire pour CHAQUE question (en JSON STRICT, sans texte d'introducti
             $gradedCount = 0;
             $passingCount = 0;
 
-            $evaluatedStudents = $students->map(function ($student) use ($studentGrades, $studentAbsences, &$filiereStats, &$gradedCount, &$passingCount) {
+            $policyService = app(WorkflowPolicyService::class);
+            $riskPolicy = $policyService->getSection('absences_risk');
+            $gradePolicy = $policyService->getSection('deliberation_grades');
+            $highThreshold = (int) ($riskPolicy['ai_risk_high_threshold'] ?? 60);
+            $moderateThreshold = (int) ($riskPolicy['ai_risk_moderate_threshold'] ?? 30);
+            $validationThreshold = (float) ($gradePolicy['validation_threshold'] ?? 10.0);
+
+            $evaluatedStudents = $students->map(function ($student) use ($studentGrades, $studentAbsences, &$filiereStats, &$gradedCount, &$passingCount, $highThreshold, $moderateThreshold, $validationThreshold) {
                 $gradeData = $studentGrades->get($student->id);
                 $absData = $studentAbsences->get($student->id);
 
@@ -164,16 +171,16 @@ Format obligatoire pour CHAQUE question (en JSON STRICT, sans texte d'introducti
 
                 if ($avgGrade !== null) {
                     $gradedCount++;
-                    if ($avgGrade >= 10.0) {
+                    if ($avgGrade >= $validationThreshold) {
                         $passingCount++;
                     }
                 }
 
                 // Risk score 0–100: based strictly on real grades & real absences
-                $gradeScore = $avgGrade !== null ? max(0, (10 - $avgGrade) * 8) : 0;
+                $gradeScore = $avgGrade !== null ? max(0, ($validationThreshold - $avgGrade) * 8) : 0;
                 $absenceScore = min(45, ($unjustified * 5) + (max(0, $absences - $unjustified) * 2));
                 $riskScore = min(100, (int) round($gradeScore + $absenceScore));
-                $riskLevel = $riskScore >= 60 ? 'high' : ($riskScore >= 30 ? 'medium' : 'low');
+                $riskLevel = $riskScore >= $highThreshold ? 'high' : ($riskScore >= $moderateThreshold ? 'medium' : 'low');
 
                 $filiereCode = $student->filiere?->code
                     ?? $student->registrations?->first()?->filiere?->code
@@ -230,7 +237,7 @@ Format obligatoire pour CHAQUE question (en JSON STRICT, sans texte d'introducti
             });
 
             $atRiskStudents = $evaluatedStudents
-                ->filter(fn ($s) => $s['risk_score'] >= 30)
+                ->filter(fn ($s) => $s['risk_score'] >= $moderateThreshold)
                 ->sortByDesc('risk_score')
                 ->take(50)
                 ->values();
@@ -289,6 +296,11 @@ Format obligatoire pour CHAQUE question (en JSON STRICT, sans texte d'introducti
                 'medium_risk_count' => $mediumRiskCount,
                 'overall_avg' => $overallAvg,
                 'pass_rate' => $estimatedPassRate,
+                'thresholds' => [
+                    'high' => $highThreshold,
+                    'moderate' => $moderateThreshold,
+                    'validation' => $validationThreshold,
+                ],
                 'generated_at' => now()->toISOString(),
             ];
         } catch (\Throwable $e) {

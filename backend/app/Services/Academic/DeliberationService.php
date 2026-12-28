@@ -19,6 +19,7 @@ use App\Models\StudentModuleRetake;
 use App\Models\StudentPathway;
 use App\Models\StudentRegistration;
 use App\Models\User;
+use App\Services\Core\WorkflowPolicyService;
 use Illuminate\Support\Facades\DB;
 
 class DeliberationService
@@ -539,10 +540,15 @@ class DeliberationService
                         $moyNormale = $totalWeight > 0 ? round($weightedSum * (100 / $totalWeight), 2) : 0;
                         $finalNote = $moyNormale;
 
+                        $policy = app(WorkflowPolicyService::class)->getSection('deliberation_grades', $student->institution_id ?? null);
+                        $validationThreshold = (float) ($policy['validation_threshold'] ?? LmdRules::VALIDATION_THRESHOLD);
+                        $eliminatoryThreshold = (float) ($policy['eliminatory_threshold'] ?? LmdRules::ELIMINATORY_THRESHOLD);
+                        $defaultRattrapageCap = (float) ($policy['rattrapage_cap'] ?? 12.00);
+
                         $rGrade = $rattrapageAssessment ? $studentGrades->firstWhere('assessment_id', $rattrapageAssessment->id) : null;
                         if ($rGrade && ! $rGrade->absent && $rGrade->value !== null) {
                             $rVal = floatval($rGrade->value);
-                            $moduleCap = (float) ($mod->rattrapage_cap ?? 12.00);
+                            $moduleCap = (float) ($mod->rattrapage_cap ?? $defaultRattrapageCap);
                             $includesCc = (bool) ($mod->rattrapage_includes_cc ?? true);
                             $rWeight = (float) ($rattrapageAssessment->weight ?? 100);
 
@@ -573,12 +579,14 @@ class DeliberationService
                             $finalNote = max($moyNormale, min($moduleCap, $rattrapageScore));
                         }
 
-                        $modDecision = $finalNote >= LmdRules::VALIDATION_THRESHOLD
-                            ? ($moyNormale >= LmdRules::VALIDATION_THRESHOLD ? 'V' : 'VAR')
-                            : ($finalNote < LmdRules::ELIMINATORY_THRESHOLD ? 'NV' : 'R');
+                        $modDecision = $finalNote >= $validationThreshold
+                            ? ($moyNormale >= $validationThreshold ? 'V' : 'VAR')
+                            : ($finalNote < $eliminatoryThreshold ? 'NV' : 'R');
                     }
 
-                    if (LmdRules::isEliminatory($finalNote)) {
+                    $studentEliminatory = (float) (app(WorkflowPolicyService::class)
+                        ->getSection('deliberation_grades', $student->institution_id ?? null)['eliminatory_threshold'] ?? LmdRules::ELIMINATORY_THRESHOLD);
+                    if ($finalNote < $studentEliminatory) {
                         $hasEliminatory = true;
                     }
 

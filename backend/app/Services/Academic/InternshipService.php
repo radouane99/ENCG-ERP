@@ -5,6 +5,7 @@ namespace App\Services\Academic;
 use App\Models\Internship;
 use App\Models\InternshipDocument;
 use App\Models\Professor;
+use App\Services\Core\WorkflowPolicyService;
 use App\Support\InternshipAccess;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -49,7 +50,24 @@ class InternshipService
                 Professor::where('institution_id', $stage->student->institution_id)->findOrFail($professorSupervisorId);
             }
             if ($status === 'approved') {
-                abort_unless($stage->insurance_verified && $stage->school_signed_by && in_array($stage->convention_status, ['school_signed', 'active'], true), 422, 'Vérifiez l’assurance et visez la convention avant la validation pédagogique.');
+                $policy = app(WorkflowPolicyService::class)->getSection('internships_pfe', (int) $stage->student->institution_id);
+                $requireInsurance = (bool) ($policy['require_insurance_before_validation'] ?? true);
+                $requireSchoolSig = (bool) ($policy['require_school_signature_before_validation'] ?? true);
+
+                if ($requireInsurance) {
+                    abort_unless($stage->insurance_verified, 422, 'Vérifiez l’assurance avant la validation pédagogique.');
+                }
+                if ($requireSchoolSig) {
+                    abort_unless($stage->school_signed_by && in_array($stage->convention_status, ['school_signed', 'active'], true), 422, 'Visez la convention avant la validation pédagogique.');
+                }
+                if ($professorSupervisorId && (int) $professorSupervisorId !== (int) $stage->supervisor_id) {
+                    $maxSupervised = (int) ($policy['max_students_per_supervisor'] ?? 8);
+                    $currentSupervised = Internship::where('supervisor_id', $professorSupervisorId)
+                        ->whereIn('status', ['validated', 'active'])
+                        ->where('id', '!=', $stage->id)
+                        ->count();
+                    abort_if($currentSupervised >= $maxSupervised, 422, "Cet encadrant a déjà atteint le quota maximal de {$maxSupervised} stage(s) actif(s).");
+                }
                 $stage->status = $stage->convention_status === 'active' ? 'active' : 'validated';
                 if ($professorSupervisorId) {
                     $stage->supervisor_id = $professorSupervisorId;
