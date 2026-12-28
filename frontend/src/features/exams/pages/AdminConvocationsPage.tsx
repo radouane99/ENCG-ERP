@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { createPortal } from 'react-dom';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { FileText, Mail, Zap, CheckCircle, AlertTriangle, Loader2, Users, Shield, Calendar, Clock, MapPin, ChevronRight, BarChart3, Eye, Download, X, MessageCircle, Search, QrCode, Sparkles, ShieldCheck, Send, Layers, CheckCircle2, RefreshCw, LayoutGrid, ListFilter, Printer, BadgeCheck, Inbox, ExternalLink } from 'lucide-react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
@@ -8,6 +8,8 @@ import { cn } from '@shared/lib/utils';
 import api from '@shared/lib/api'
 import { examsApi } from '@shared/api/exams'
 import { runAsyncExportJob } from '@shared/lib/exportJobs';
+import { downloadCalendarIcs } from '@shared/lib/documentAccess';
+import ExamWorkflowPanel from '../components/ExamWorkflowPanel'
 import ManualProctorAssignmentModal from '../components/ManualProctorAssignmentModal'
 
 export default function AdminConvocationsPage() {
@@ -126,6 +128,19 @@ const { data: exams, isLoading: isLoadingExams } = useQuery({
     },
     onSuccess: (response) => { toast.success(response.data.message); refetchStats(); refetchList() },
     onError: (error: any) => toast.error(error?.response?.data?.message || error.message || 'Publication refusée.'),
+  })
+
+  const surveyMutation = useMutation({
+    mutationFn: () => {
+      if (!selectedSessionId) throw new Error('Sélectionnez une session.')
+      return api.post(`/exam-sessions/${selectedSessionId}/send-availability-survey`)
+    },
+    onSuccess: (response: any) => {
+      toast.success(response.data?.message || 'Sondage de disponibilités envoyé aux enseignants.')
+    },
+    onError: (error: any) => {
+      toast.error(error?.response?.data?.message || error.message || 'Impossible d’envoyer le sondage de disponibilités.')
+    },
   })
 
   // Send all convocations emails
@@ -496,9 +511,38 @@ const { data: exams, isLoading: isLoadingExams } = useQuery({
   return (
     <div className="min-h-screen font-sans text-foreground pb-20">
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-6">
+        <ExamWorkflowPanel sessionId={selectedSessionId} />
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-card p-4">
           <p className="text-sm text-muted-foreground">Diffusez les convocations sur le portail après validation du placement. L’envoi des emails reste une action distincte.</p>
-          <button type="button" disabled={!selectedSessionId || publishMutation.isPending} onClick={() => publishMutation.mutate()} className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50">{publishMutation.isPending ? 'Publication…' : 'Publier sur le portail'}</button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={!selectedSessionId || surveyMutation.isPending}
+              onClick={() => surveyMutation.mutate()}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-muted hover:bg-slate-200 dark:hover:bg-slate-700 px-3.5 py-2 text-xs font-semibold text-foreground disabled:opacity-50 cursor-pointer"
+            >
+              {surveyMutation.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Users className="w-3.5 h-3.5 text-primary" />}
+              <span>Sondage Disponibilités Profs</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => void downloadCalendarIcs('/exams/timetable-ics', 'Examens_ENCG.ics')}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-muted hover:bg-slate-200 dark:hover:bg-slate-700 px-3.5 py-2 text-xs font-semibold text-foreground cursor-pointer"
+            >
+              <Calendar className="w-3.5 h-3.5 text-amber-600" />
+              <span>Agenda Examens (.ics)</span>
+            </button>
+            {selectedSessionId && (
+              <Link
+                to={`/admin/exams/sessions/${selectedSessionId}/live`}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 px-3.5 py-2 text-xs font-semibold"
+              >
+                <BarChart3 className="w-3.5 h-3.5" />
+                <span>Suivi Live</span>
+              </Link>
+            )}
+            <button type="button" disabled={!selectedSessionId || publishMutation.isPending} onClick={() => publishMutation.mutate()} className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50 cursor-pointer">{publishMutation.isPending ? 'Publication…' : 'Publier sur le portail'}</button>
+          </div>
         </div>
         
         {/* 🌟 1. ROYAL NAVY & EMERALD EXECUTIVE HERO BANNER */}

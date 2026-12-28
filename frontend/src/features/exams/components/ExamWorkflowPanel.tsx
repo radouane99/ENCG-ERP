@@ -6,7 +6,9 @@ import api from '@shared/lib/api'
 interface Readiness {
   exams: number; without_room: number; without_candidates: number; without_proctors: number
   candidates: number; emails_sent: number; attendance_recorded: number
-  signed_proctors: number; total_proctors: number; pending_incidents: number; locked_exams: number
+  confirmed_proctors?: number; signed_proctors: number; total_proctors: number
+  pending_incidents: number; published_grades_exams?: number; open_appeals?: number
+  pending_retakes?: number; locked_exams: number
   is_active: boolean; is_locked: boolean
 }
 
@@ -18,15 +20,24 @@ export default function ExamWorkflowPanel({ sessionId }: { sessionId?: number | 
     refetchInterval: 30_000,
   })
   const steps = [
-    { label: '1. Ouvrir la session', to: '/exams', detail: data?.is_locked ? 'Verrouillée' : data?.is_active ? 'Ouverte' : 'Inactive', ready: data?.is_active },
+    { label: '1. Ouvrir la session', to: '/admin/exams/sessions', detail: data?.is_locked ? 'Verrouillée' : data?.is_active ? 'Ouverte' : 'Inactive', ready: data?.is_active },
     { label: '2. Planifier les épreuves', to: sessionId ? `/admin/exams?session_id=${sessionId}` : '/admin/exams', detail: data ? `${data.exams} épreuves · ${data.without_room} sans salle disponible` : 'Période, salles et groupes', ready: data && data.exams > 0 && data.without_room === 0 },
-    { label: '3. Préparer les convocations', to: sessionId ? `/admin/convocations?session_id=${sessionId}` : '/admin/convocations', detail: data ? `${data.without_candidates} sans placement · ${data.without_proctors} sans surveillance` : 'Placement et surveillants', ready: data && data.exams > 0 && data.without_candidates === 0 && data.without_proctors === 0 },
+    {
+      label: '3. Préparer les convocations',
+      to: sessionId ? `/admin/convocations?session_id=${sessionId}` : '/admin/convocations',
+      detail: data
+        ? (data.candidates > 0 || data.total_proctors > 0
+            ? `${data.without_candidates} sans placement · ${data.without_proctors} sans surveillance · ${data.emails_sent}/${data.candidates} emails · ${data.confirmed_proctors ?? 0}/${data.total_proctors} confirmations`
+            : `${data.without_candidates} sans placement · ${data.without_proctors} sans surveillance`)
+        : 'Placement et surveillants',
+      ready: data && data.exams > 0 && data.without_candidates === 0 && data.without_proctors === 0,
+    },
     { label: '4. Superviser en direct', to: sessionId ? `/admin/exams/sessions/${sessionId}/live` : '/admin/exams', detail: data ? `${data.attendance_recorded}/${data.candidates} pointages · ${data.signed_proctors}/${data.total_proctors} visas` : 'Présences, incidents et PV', ready: data && data.candidates > 0 && data.attendance_recorded === data.candidates },
     { label: '5. Instruire les incidents', to: '/discipline', detail: data ? `${data.pending_incidents} dossiers à instruire` : 'Audition puis décision du conseil', ready: data && data.exams > 0 && data.pending_incidents === 0 },
-    { label: '6. Délibérer et publier', to: '/admin/grades/pv', detail: 'Noyau de notes, jury et PV', ready: false },
-    { label: '7. Traiter les recours', to: '/admin/grade-appeals', detail: 'Après publication des résultats', ready: false },
-    { label: '8. Organiser le rattrapage', to: '/admin/retake', detail: 'Droits annuels et décisions de dérogation', ready: false },
-    { label: '9. Archiver les PV', to: '/admin/exams/pv-archive', detail: 'Après visas et clôture des épreuves', ready: false },
+    { label: '6. Délibérer et publier', to: '/admin/grades/pv', detail: data ? `${data.published_grades_exams ?? 0}/${data.exams} notes publiées` : 'Noyau de notes, jury et PV', ready: Boolean(data && data.exams > 0 && (data.published_grades_exams ?? 0) === data.exams) },
+    { label: '7. Traiter les recours', to: '/admin/grade-appeals', detail: data ? `${data.open_appeals ?? 0} recours ouverts` : 'Après publication des résultats', ready: Boolean(data && (data.published_grades_exams ?? 0) > 0 && (data.open_appeals ?? 0) === 0) },
+    { label: '8. Organiser le rattrapage', to: '/admin/retake', detail: data ? `${data.pending_retakes ?? 0} demandes en attente` : 'Droits annuels et décisions de dérogation', ready: Boolean(data && data.exams > 0 && (data.pending_retakes ?? 0) === 0) },
+    { label: '9. Archiver les PV', to: '/admin/exams/pv-archive', detail: data ? `${data.locked_exams}/${data.exams} épreuves clôturées` : 'Après visas et clôture des épreuves', ready: Boolean(data && data.exams > 0 && data.locked_exams === data.exams) },
   ]
   return <section className="rounded-2xl border border-border bg-card p-4 md:p-5 space-y-4" aria-label="Parcours des examens">
     <div className="flex items-start justify-between gap-3">

@@ -276,4 +276,92 @@ class ExamAndTimetableIntelligenceTest extends TestCase
         $this->assertSame(2, $notified); // 1 student + 1 proctor
         $this->assertSame(2, DB::table('notifications')->count());
     }
+
+    public function test_session_readiness_exposes_9_step_metrics_and_student_absence_declaration_preserves_seating_status(): void
+    {
+        $group = Group::create([
+            'name' => 'G1',
+            'filiere_id' => $this->filiere->id,
+            'academic_year_id' => $this->session->academic_year_id,
+            'semester_number' => 5,
+        ]);
+        $studentRole = Role::firstOrCreate(['name' => 'student', 'guard_name' => 'sanctum']);
+        $profRole = Role::firstOrCreate(['name' => 'professor', 'guard_name' => 'sanctum']);
+
+        $studentUser = User::factory()->create(['institution_id' => $this->institution->id]);
+        $studentUser->assignRole($studentRole);
+        $student = Student::create([
+            'user_id' => $studentUser->id,
+            'student_number' => 'ENCG-2026-ABS01',
+            'cne' => 'N190001122',
+            'gender' => 'male',
+            'status' => 'active',
+            'institution_id' => $this->institution->id,
+        ]);
+
+        $profUser = User::factory()->create(['institution_id' => $this->institution->id]);
+        $profUser->assignRole($profRole);
+
+        $exam = Exam::create([
+            'exam_session_id' => $this->session->id,
+            'module_id' => $this->module->id,
+            'group_id' => $group->id,
+            'room_id' => $this->room->id,
+            'type' => 'final',
+            'exam_date' => '2026-06-15',
+            'start_time' => '08:30',
+            'duration_minutes' => 120,
+        ]);
+
+        $seating = ExamSeating::create([
+            'exam_id' => $exam->id,
+            'student_id' => $student->id,
+            'room_id' => $this->room->id,
+            'seat_number' => 7,
+            'status' => 'sent',
+            'sent_at' => now(),
+        ]);
+
+        ExamSurveillance::create([
+            'exam_id' => $exam->id,
+            'professor_id' => $profUser->id,
+            'room_id' => $this->room->id,
+            'role' => 'Surveillant',
+            'confirmed_at' => now(),
+        ]);
+
+        // 1. Admin session readiness returns all new 9-step metrics
+        Sanctum::actingAs($this->admin);
+        $this->getJson("/api/exam-sessions/{$this->session->id}/readiness")
+            ->assertOk()
+            ->assertJsonStructure([
+                'success',
+                'data' => [
+                    'session_id',
+                    'exams',
+                    'confirmed_proctors',
+                    'published_grades_exams',
+                    'open_appeals',
+                    'pending_retakes',
+                    'locked_exams',
+                ],
+            ])
+            ->assertJsonPath('data.confirmed_proctors', 1)
+            ->assertJsonPath('data.published_grades_exams', 0)
+            ->assertJsonPath('data.open_appeals', 0)
+            ->assertJsonPath('data.pending_retakes', 0);
+
+        // 2. Student absence declaration records ExamIncident without mutating ExamSeating.status
+        Sanctum::actingAs($studentUser);
+        $this->postJson("/api/v1/student-portal/convocations/{$seating->id}/declare-absence", [
+            'reason' => 'Certificat médical déposé suite à une hospitalisation.',
+        ])->assertOk();
+
+        $this->assertDatabaseHas('exam_incidents', [
+            'exam_id' => $exam->id,
+            'student_id' => $student->id,
+            'type' => 'absence_declaree',
+        ]);
+        $this->assertSame('sent', $seating->fresh()->status);
+    }
 }

@@ -49,6 +49,7 @@ export default function ProfessorRouter() {
       <Route path="proctoring" element={<ProfessorProctoring />} />
       <Route path="exams/:id/surveillance" element={<AdminExamSurveillanceHubPage />} />
       <Route path="availability" element={<ProfessorAvailability />} />
+      <Route path="availability-survey" element={<ProfessorAvailability />} />
       <Route path="textbook" element={<TextbooksPage />} />
       <Route path="voice-textbook" element={<ProfessorVoiceTextbook />} />
       <Route path="internships" element={<ProfessorInternships />} />

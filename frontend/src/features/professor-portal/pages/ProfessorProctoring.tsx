@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import api from '@/shared/lib/api';
 import { downloadCalendarIcs } from '@shared/lib/documentAccess';
@@ -92,6 +92,14 @@ const { data: examStudents = [], isLoading: isLoadingExamStudents } = useQuery({
     },
     enabled: !!activeExamAttendance,
 });
+
+  // Reset signature modal state when switching between surveillances
+  useEffect(() => {
+    setIsSigned(false);
+    setSignatureStamp(null);
+    setHasDrawn(false);
+    setSearchStudent('');
+  }, [activeExamAttendance?.id]);
 
   // Initialize all exam students as present by default
   useEffect(() => {
@@ -219,8 +227,7 @@ const { data: examStudents = [], isLoading: isLoadingExamStudents } = useQuery({
       window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60000);
       toast.success(`Document (${filename}) téléchargé avec succès !`, { id: 'pdf-dl' });
     } catch {
-      window.open(url, '_blank');
-      toast.dismiss('pdf-dl');
+      toast.error("Impossible de télécharger l'ordre de mission PDF.", { id: 'pdf-dl' });
     }
   };
 
@@ -265,6 +272,7 @@ const { data: examStudents = [], isLoading: isLoadingExamStudents } = useQuery({
 
       setSignatureStamp(stampData);
       setIsSigned(true);
+      void queryClient.invalidateQueries({ queryKey: ['professor-surveillances'] });
       toast.success('Visa de surveillance enregistré.', {
         description: 'Votre visa a été enregistré avec l’empreinte des présences de la salle.'
       });
@@ -337,6 +345,14 @@ const { data: examStudents = [], isLoading: isLoadingExamStudents } = useQuery({
             </button>
           )}
 
+          <Link
+            to="/professor/availability"
+            className="px-4 py-3 rounded-2xl bg-white/10 hover:bg-white/20 text-white border border-white/20 font-bold text-xs uppercase tracking-wider flex items-center gap-2 transition-all cursor-pointer"
+          >
+            <Clock className="w-4 h-4 text-emerald-300" />
+            Mes Disponibilités
+          </Link>
+
           <button
             type="button"
             onClick={async () => {
@@ -376,7 +392,7 @@ const { data: examStudents = [], isLoading: isLoadingExamStudents } = useQuery({
           <div>
             <div className="text-[10px] font-bold uppercase text-slate-400 tracking-widest">Total Surveillances</div>
             <div className="text-2xl font-bold text-foreground dark:text-white">{totalCount} Séances</div>
-            <div className="text-[11px] font-bold text-muted-foreground">Session Automne 2026/2027</div>
+            <div className="text-[11px] font-bold text-muted-foreground">{items[0]?.session_name || 'Session en cours'}</div>
           </div>
         </div>
 
