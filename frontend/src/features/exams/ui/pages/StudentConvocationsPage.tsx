@@ -20,6 +20,7 @@ ExternalLink
 import { cn } from '@shared/lib/utils';
 import { useAuthStore } from '@stores/authStore';
 import api from '@shared/lib/api';
+import { downloadCalendarIcs } from '@shared/lib/documentAccess';
 import { toast } from 'sonner';
 
 export default function StudentConvocationsPage() {
@@ -31,6 +32,7 @@ export default function StudentConvocationsPage() {
   const [showQrModal, setShowQrModal] = useState<boolean>(false);
   const [selectedExam, setSelectedExam] = useState<any | null>(null);
   const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
+  const [isDownloadingIcs, setIsDownloadingIcs] = useState(false);
   const [isPreviewModalOpen, setIsPreviewModalOpen] = useState(false);
   const [isPreviewLoading, setIsPreviewLoading] = useState(false);
   const [previewPdfUrl, setPreviewPdfUrl] = useState<string | null>(null);
@@ -85,6 +87,15 @@ export default function StudentConvocationsPage() {
       toast.error(errorMsg);
     } finally {
       setIsPreviewLoading(false);
+    }
+  };
+
+  const handleDownloadIcs = async () => {
+    try {
+      setIsDownloadingIcs(true);
+      await downloadCalendarIcs('/v1/student-portal/convocations/export-ics', 'Mes_Examens_ENCG.ics');
+    } finally {
+      setIsDownloadingIcs(false);
     }
   };
 
@@ -191,6 +202,17 @@ export default function StudentConvocationsPage() {
                   <span>{isRtl ? 'تحميل الاستدعاء (PDF)' : 'Télécharger la Convocation (PDF)'}</span>
                 </>
               )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => void handleDownloadIcs()}
+              disabled={isDownloadingIcs}
+              title={isRtl ? 'تصدير الامتحانات إلى التقويم مع تذكير قبل ساعة' : 'Exporter vos examens vers Google/Apple/Outlook Calendar (rappel 1h)'}
+              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 bg-white/10 hover:bg-white/20 active:scale-95 text-white border border-white/20 h-12 px-4 rounded-2xl font-bold text-xs sm:text-sm backdrop-blur-md transition-all cursor-pointer disabled:opacity-50 shrink-0"
+            >
+              {isDownloadingIcs ? <Loader2 className="w-4 h-4 animate-spin text-amber-300" /> : <Calendar className="w-4 h-4 text-amber-300" />}
+              <span>{isRtl ? 'تصدير للتقويم (.ics)' : 'Agenda (.ics)'}</span>
             </button>
           </div>
         </div>

@@ -8,7 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { academicApi } from '@shared/api/academic';
 import { examsApi } from '@shared/api/exams';
 import api from '@shared/lib/api'
-import { openExamEmargementPdf, openExamDoorSignPdf } from '@shared/lib/documentAccess';
+import { openExamEmargementPdf, openExamDoorSignPdf, downloadCalendarIcs } from '@shared/lib/documentAccess';
 import { toast } from 'sonner';
 import ExamWorkflowPanel from '../components/ExamWorkflowPanel';
 import { CustomSelect, SelectOption } from '@shared/components/ui';
@@ -65,6 +65,7 @@ const [selectedSemesterNum, setSelectedSemesterNum] = useState<number | ''>('');
   const [searchParams] = useSearchParams();
   const [selectedSessionId, setSelectedSessionId] = useState<number | ''>(() => Number(searchParams.get('session_id')) > 0 ? Number(searchParams.get('session_id')) : '');
   const [selectedFiliereId, setSelectedFiliereId] = useState<number | ''>('');
+  const [isDownloadingIcs, setIsDownloadingIcs] = useState(false);
   const [selectedDateFilter, setSelectedDateFilter] = useState<string>('');
   const [searchQuery, setSearchQuery] = useState('');
   const [viewMode, setViewMode] = useState<'cards' | 'table'>('cards');
@@ -472,6 +473,26 @@ const { data: filieres } = useQuery({
               <ScanLine className="w-4 h-4" />
               <span>Scanner QR Présences</span>
             </Link>
+
+            <button
+              type="button"
+              onClick={async () => {
+                setIsDownloadingIcs(true)
+                try {
+                  await downloadCalendarIcs('/exams/timetable-ics', 'Examens_ENCG.ics', {
+                    filiere_id: selectedFiliereId || undefined,
+                  })
+                } finally {
+                  setIsDownloadingIcs(false)
+                }
+              }}
+              disabled={isDownloadingIcs}
+              title="Exporter le calendrier des examens au format .ics (rappel 1h avant chaque épreuve)"
+              className="px-4 py-3 bg-white/10 hover:bg-white/20 active:scale-95 text-white font-bold rounded-2xl text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all border border-white/20 shadow-sm cursor-pointer disabled:opacity-50"
+            >
+              {isDownloadingIcs ? <Loader2 className="w-4 h-4 animate-spin text-amber-300" /> : <Calendar className="w-4 h-4 text-amber-300" />}
+              <span>Agenda Examens (.ics)</span>
+            </button>
 
             <Link
               to="/admin/exams/pv-archive"

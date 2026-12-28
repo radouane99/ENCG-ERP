@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { AlertTriangle, CheckCircle2, ShieldAlert } from 'lucide-react'
 import { toast } from 'sonner'
 import { examsApi } from '@shared/api/exams'
 import api from '@shared/lib/api'
@@ -15,6 +16,19 @@ function PlanningForm({ details }: { details: any }) {
   const [acknowledged, setAcknowledged] = useState(false)
   const [form, setForm] = useState({ exam_date: String(exam.exam_date || '').slice(0, 10), start_time: String(exam.start_time || '').slice(0, 5), room_id: String(exam.room_id || ''), duration_minutes: Number(exam.duration_minutes || 120) })
   const { data: rooms = [] } = useQuery({ queryKey: ['exam-edit-rooms'], queryFn: async () => (await api.get('/rooms')).data.data || [] })
+  const { data: diagnostics, isFetching: isCheckingDiagnostics } = useQuery({
+    queryKey: ['exam-slot-diagnostics', exam.id, form.room_id, form.exam_date, form.start_time, form.duration_minutes],
+    queryFn: () => examsApi.checkRoomConflict({
+      room_id: Number(form.room_id),
+      group_id: exam.group_id ? Number(exam.group_id) : undefined,
+      exam_date: form.exam_date,
+      start_time: form.start_time,
+      duration_minutes: form.duration_minutes,
+      exclude_exam_id: Number(exam.id),
+    }),
+    enabled: Boolean(form.room_id && form.exam_date && form.start_time),
+    staleTime: 10_000,
+  })
   const protectedPlan = exam.is_locked || exam.grades_published || details.seatings?.some((seat: any) => seat.sent_at || ['sent', 'present', 'absent', 'late'].includes(seat.status)) || details.surveillances?.some((row: any) => row.sent_at || row.confirmed_at || row.signed_at) || details.incidents?.length > 0
   const canReschedule = protectedPlan && !exam.is_locked && !exam.grades_published && !details.incidents?.length && !details.seatings?.some((seat: any) => seat.is_present != null || ['present', 'absent', 'late'].includes(seat.status)) && !details.surveillances?.some((row: any) => row.signed_at)
   const save = useMutation({
@@ -22,13 +36,20 @@ function PlanningForm({ details }: { details: any }) {
       const payload = { ...form, room_id: Number(form.room_id), planning_revision: exam.planning_revision, reason }
       return reschedule ? api.post(`/exam-planning/${exam.id}/reschedule`, payload) : api.put(`/exam-planning/${exam.id}/planning`, payload)
     },
-    onSuccess: async () => {
-      toast.success(reschedule ? 'Épreuve reprogrammée et notifications portail enregistrées. Renvoyez les emails depuis les convocations.' : 'Planning enregistré.')
+    onSuccess: async (res: any) => {
+      const notifiedCount = Number(res?.data?.notified_count || 0)
+      const notifySuffix = notifiedCount > 0 ? ` (${notifiedCount} personne(s) notifiée(s))` : ''
+      toast.success(
+        reschedule
+          ? `Épreuve reprogrammée et notifications portail enregistrées${notifySuffix}. Renvoyez les emails depuis les convocations.`
+          : `Planning enregistré${notifySuffix}.`
+      )
       await queryClient.invalidateQueries({ queryKey: ['admin-exams'] })
       await queryClient.invalidateQueries({ queryKey: ['exam-details', String(exam.id)] })
     },
     onError: (error: any) => toast.error(error?.response?.data?.message || 'Le planning n’a pas été enregistré.'),
   })
+  const hasWarnings = Boolean(diagnostics?.capacity_warning || (diagnostics?.overload_warnings?.length ?? 0) > 0)
   return <form onSubmit={event => { event.preventDefault(); if (!save.isPending) save.mutate() }} className="rounded-2xl border bg-card p-5 md:p-7 space-y-6">
     <dl className="grid gap-4 sm:grid-cols-3 text-sm">
       <div><dt className="text-muted-foreground">Module</dt><dd className="font-semibold">{exam.module?.name || '—'}</dd></div>
@@ -45,6 +66,43 @@ function PlanningForm({ details }: { details: any }) {
         <label className="flex items-start gap-2 text-sm"><input type="checkbox" required checked={acknowledged} onChange={event => setAcknowledged(event.target.checked)} />Je confirme le renouvellement des convocations et le suivi des emails.</label>
       </>}
     </section>}
+    {diagnostics && (
+      <div className="space-y-2" aria-live="polite">
+        {(diagnostics.holiday || diagnostics.student_conflicts_count > 0 || diagnostics.has_conflict) && (
+          <div role="alert" className="rounded-xl border border-red-300 bg-red-50 dark:bg-red-950/40 dark:border-red-800 p-3.5 text-sm text-red-900 dark:text-red-200 space-y-1">
+            <p className="font-bold flex items-center gap-2"><ShieldAlert className="w-4 h-4 shrink-0" /> Conflit détecté sur ce créneau</p>
+            {diagnostics.holiday && <p>Jour férié / vacances académiques : <strong>{diagnostics.holiday}</strong></p>}
+            {diagnostics.student_conflicts_count > 0 && <p>{diagnostics.student_conflicts_count} conflit(s) d’étudiant(s) sur ce créneau (rattrapage/dettes).</p>}
+            {!diagnostics.holiday && !(diagnostics.student_conflicts_count > 0) && diagnostics.has_conflict && <p>{diagnostics.message}</p>}
+          </div>
+        )}
+        {hasWarnings && (
+          <div role="status" className="rounded-xl border border-amber-300 bg-amber-50 dark:bg-amber-950/40 dark:border-amber-800 p-3.5 text-sm text-amber-900 dark:text-amber-200 space-y-1">
+            <p className="font-bold flex items-center gap-2"><AlertTriangle className="w-4 h-4 shrink-0" /> Avertissements capacité / charge</p>
+            {diagnostics.capacity_warning && (
+              <p>
+                {diagnostics.capacity_warning}
+                {typeof diagnostics.effective_exam_capacity === 'number' && typeof diagnostics.expected_students === 'number'
+                  ? ` (Capacité examen 50% : ${diagnostics.effective_exam_capacity} pl. / ${diagnostics.expected_students} inscrits)`
+                  : ''}
+              </p>
+            )}
+            {(diagnostics.overload_warnings || []).map((warning: string, index: number) => (
+              <p key={index}>• {warning}</p>
+            ))}
+          </div>
+        )}
+        {!diagnostics.has_conflict && !hasWarnings && (
+          <p role="status" className="rounded-xl border border-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 dark:border-emerald-800 p-3 text-sm text-emerald-900 dark:text-emerald-200 flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+            <span>
+              Créneau vérifié : aucun conflit détecté · Capacité examen {diagnostics.effective_exam_capacity ?? '—'} pl.
+              {isCheckingDiagnostics ? ' (actualisation...)' : ''}
+            </span>
+          </p>
+        )}
+      </div>
+    )}
     <fieldset disabled={(protectedPlan && !reschedule) || save.isPending || !exam.planning_revision} className="grid gap-4 sm:grid-cols-2 disabled:opacity-60">
       <div><label htmlFor="exam-date" className="block text-sm font-medium mb-2">Date de l’épreuve</label><input id="exam-date" required type="date" value={form.exam_date} onChange={event => setForm(previous => ({ ...previous, exam_date: event.target.value }))} className="w-full border bg-background p-3 rounded-[var(--control-radius)]" /></div>
       <div><label htmlFor="exam-slot" className="block text-sm font-medium mb-2">Créneau</label><select id="exam-slot" value={form.start_time} onChange={event => setForm(previous => ({ ...previous, start_time: event.target.value, duration_minutes: slots[event.target.value] || previous.duration_minutes }))} className="w-full border bg-background p-3 rounded-[var(--control-radius)]">
@@ -54,7 +112,7 @@ function PlanningForm({ details }: { details: any }) {
       <div><label htmlFor="exam-room" className="block text-sm font-medium mb-2">Salle</label><select id="exam-room" required value={form.room_id} onChange={event => setForm(previous => ({ ...previous, room_id: event.target.value }))} className="w-full border bg-background p-3 rounded-[var(--control-radius)]">
         <option value="">Choisir une salle</option>
         {!rooms.some((room: any) => String(room.id) === form.room_id) && exam.room && <option value={exam.room_id}>{exam.room.name}</option>}
-        {rooms.map((room: any) => <option key={room.id} value={room.id}>{room.name}</option>)}
+        {rooms.map((room: any) => <option key={room.id} value={room.id}>{room.name} ({room.exam_capacity ?? Math.floor((room.capacity || 0) / 2)} pl. examen)</option>)}
       </select></div>
       <p className="self-end rounded-lg bg-muted p-3 text-sm">Durée : {form.duration_minutes} min. Les durées des créneaux officiels sont contrôlées par le serveur.</p>
       <button type="submit" disabled={save.isPending || (reschedule && (!acknowledged || reason.trim().length < 10))} className="rounded-xl bg-primary px-5 py-3 font-semibold text-primary-foreground disabled:opacity-50">{save.isPending ? 'Enregistrement…' : reschedule ? 'Reprogrammer et réémettre' : 'Enregistrer le planning'}</button>

@@ -578,7 +578,7 @@ const [reservations, setReservations] = useState<any[]>([]);
           {[
             { label: 'TOTAL DES SALLES', value: stats.total || rooms.length },
             { label: 'AMPHITHÉÂTRES', value: stats.amphitheatres || rooms.filter(r => r.type === 'amphitheatre').length || 6 },
-            { label: 'CAPACITÉ GLOBALE', value: `${stats.total_capacity || rooms.reduce((acc, r) => acc + (r.capacity || 0), 0) || 1450} Places` },
+            { label: 'CAPACITÉ GLOBALE', value: `${stats.total_capacity || rooms.reduce((acc, r) => acc + (r.capacity || 0), 0) || 0} Places` },
             { label: 'RÉSERVATIONS ACTIVES', value: reservations.length },
           ].map(s => (
             <div key={s.label} className="p-3.5 rounded-2xl bg-white/10 border border-white/15 text-center">
@@ -1699,13 +1699,32 @@ const [reservations, setReservations] = useState<any[]>([]);
                     type="number"
                     min={1}
                     value={form.capacity}
-                    onChange={e => setForm({ ...form, capacity: Number(e.target.value) })}
+                    onChange={e => {
+                      const nextCap = Number(e.target.value)
+                      const prevDefault = Math.max(1, Math.floor((form.capacity || 0) / 2))
+                      const nextDefault = Math.max(1, Math.floor((nextCap || 0) / 2))
+                      const shouldAutoUpdate = !form.exam_capacity || form.exam_capacity === prevDefault
+                      setForm({
+                        ...form,
+                        capacity: nextCap,
+                        exam_capacity: shouldAutoUpdate ? nextDefault : form.exam_capacity,
+                      })
+                    }}
                     className="w-full px-4 py-2.5 bg-background border border-input text-xs font-bold text-foreground focus:outline-none rounded-[var(--control-radius)]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-muted-foreground mb-1">Capacité Examens</label>
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <label className="block text-xs font-bold text-muted-foreground truncate">Capacité Examens (règle 1 place sur 2)</label>
+                    <button
+                      type="button"
+                      onClick={() => setForm({ ...form, exam_capacity: Math.max(1, Math.floor((form.capacity || 0) / 2)) })}
+                      className="text-[10px] font-bold text-primary hover:underline shrink-0 cursor-pointer"
+                    >
+                      50% auto
+                    </button>
+                  </div>
                   <input
                     type="number"
                     min={1}
@@ -1713,6 +1732,9 @@ const [reservations, setReservations] = useState<any[]>([]);
                     onChange={e => setForm({ ...form, exam_capacity: Number(e.target.value) })}
                     className="w-full px-4 py-2.5 bg-background border border-input text-xs font-bold text-foreground focus:outline-none rounded-[var(--control-radius)]"
                   />
+                  <p className="text-[10px] text-muted-foreground mt-1">
+                    Par défaut : {Math.max(1, Math.floor((form.capacity || 0) / 2))} places (50 %)
+                  </p>
                 </div>
               </div>
 

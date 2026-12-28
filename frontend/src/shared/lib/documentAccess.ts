@@ -367,3 +367,55 @@ export async function openCustomAttestationPdf(payload: CustomAttestationPayload
     throw err
   }
 }
+
+/** Download an authenticated RFC 5545 .ics calendar file (with 1h VALARM reminders). */
+export async function downloadCalendarIcs(
+  apiPath: string,
+  fallbackFilename: string,
+  params?: Record<string, string | number | undefined>,
+): Promise<void> {
+  const toastId = toast.loading('Préparation de l’agenda calendrier (.ics)...')
+  try {
+    const cleanParams: Record<string, string | number> = {}
+    if (params) {
+      Object.entries(params).forEach(([key, value]) => {
+        if (value !== undefined && value !== null && value !== '') {
+          cleanParams[key] = value
+        }
+      })
+    }
+
+    const response = await api.get(apiPath.replace(/^\/api/, ''), {
+      params: Object.keys(cleanParams).length > 0 ? cleanParams : undefined,
+      responseType: 'blob',
+      headers: { Accept: 'text/calendar, */*' },
+    })
+
+    const filename = extractFilenameFromHeaders(response.headers, fallbackFilename) || fallbackFilename
+    const blob = new Blob([response.data], { type: 'text/calendar;charset=utf-8' })
+    const objectUrl = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = objectUrl
+    link.download = filename.endsWith('.ics') ? filename : `${filename}.ics`
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 30_000)
+
+    toast.success(`Agenda téléchargé : ${link.download}`, { id: toastId })
+  } catch (err: any) {
+    let message = 'Impossible d’exporter le calendrier (.ics).'
+    try {
+      if (err?.response?.data instanceof Blob) {
+        const text = await err.response.data.text()
+        const parsed = JSON.parse(text)
+        if (parsed?.message) message = parsed.message
+      } else if (err?.response?.data?.message) {
+        message = err.response.data.message
+      }
+    } catch {
+      // keep default message
+    }
+    toast.error(message, { id: toastId })
+  }
+}

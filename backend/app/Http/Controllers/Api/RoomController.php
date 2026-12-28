@@ -43,7 +43,7 @@ class RoomController extends Controller
             'code' => $r->code,
             'type' => $r->type,
             'capacity' => $r->capacity,
-            'exam_capacity' => $r->exam_capacity ?? (int) floor($r->capacity / 2),
+            'exam_capacity' => $r->effectiveExamCapacity(),
             'has_projector' => $r->has_projector,
             'has_ac' => $r->has_ac,
             'is_available' => $r->is_available,
@@ -86,7 +86,7 @@ class RoomController extends Controller
                 'code' => $room->code,
                 'type' => $room->type,
                 'capacity' => $room->capacity,
-                'exam_capacity' => $room->exam_capacity ?? (int) floor($room->capacity / 2),
+                'exam_capacity' => $room->effectiveExamCapacity(),
                 'has_projector' => $room->has_projector,
                 'has_ac' => $room->has_ac,
                 'is_available' => $room->is_available,
@@ -118,7 +118,7 @@ class RoomController extends Controller
             $validated['exam_capacity'] = (int) floor($validated['capacity'] / 2);
         }
 
-        $validated['institution_id'] = 1;
+        $validated['institution_id'] = $request->user()->institution_id ?? 1;
         $room = Room::create($validated);
 
         return response()->json([

@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import api from '@/shared/lib/api';
+import { downloadCalendarIcs } from '@shared/lib/documentAccess';
 import { useAuthStore } from '@stores/authStore';
 import { toast } from 'sonner';
 import { Eye, CheckCircle2, Clock, MapPin, Users, ShieldCheck, Building2, CalendarDays, Download, Search, CheckCheck, Loader2, X, PenTool, Sparkles, RotateCcw, Stamp, Printer } from 'lucide-react';
@@ -40,6 +41,7 @@ export default function ProfessorProctoring() {
   const [filter, setFilter] = useState<'all' | 'confirmed' | 'pending'>('all');
   const [confirmedMap, setConfirmedMap] = useState<Record<string, boolean>>({});
   const [confirmingRef, setConfirmingRef] = useState<string | null>(null);
+  const [isDownloadingIcs, setIsDownloadingIcs] = useState(false);
   const [activeExamAttendance, setActiveExamAttendance] = useState<SurveillanceItem | null>(null);
   const [searchStudent, setSearchStudent] = useState('');
   const [studentStatuses, setStudentStatuses] = useState<Record<number, 'present' | 'absent'>>({});
@@ -334,6 +336,24 @@ const { data: examStudents = [], isLoading: isLoadingExamStudents } = useQuery({
               Confirmer Toutes mes Présences ({pendingCount})
             </button>
           )}
+
+          <button
+            type="button"
+            onClick={async () => {
+              setIsDownloadingIcs(true);
+              try {
+                await downloadCalendarIcs('/professor/surveillances/export-ics', 'Mes_Surveillances_ENCG.ics');
+              } finally {
+                setIsDownloadingIcs(false);
+              }
+            }}
+            disabled={isDownloadingIcs}
+            title="Exporter vos surveillances dans Google/Apple/Outlook Calendar (rappel 1h)"
+            className="px-4 py-3 rounded-2xl bg-white/10 hover:bg-white/20 text-white border border-white/20 font-bold text-xs uppercase tracking-wider flex items-center gap-2 transition-all cursor-pointer disabled:opacity-50"
+          >
+            {isDownloadingIcs ? <Loader2 className="w-4 h-4 animate-spin text-amber-300" /> : <CalendarDays className="w-4 h-4 text-amber-300" />}
+            Agenda (.ics)
+          </button>
 
           <button
             onClick={() => handleDownloadPdf(

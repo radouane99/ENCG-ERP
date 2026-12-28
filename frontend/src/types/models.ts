@@ -223,6 +223,7 @@ export interface ExamPayload {
 
 export interface RoomConflictPayload {
   room_id: number;
+  group_id?: number;
   exam_date: string;
   start_time: string;
   duration_minutes: number;
