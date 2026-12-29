@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useAuthStore } from '@stores/authStore';
 import { cn } from '@shared/lib/utils';
 import { KhatamStar, ZelligeFrieze } from './FassiZelligeMotifs';
-import { LayoutDashboard, Users, GraduationCap, BookOpen, Calendar, ClipboardList, Award, Settings, SlidersHorizontal, ChevronRight, ChevronDown, Briefcase, Clock, UserPlus, Target, ScanLine, CalendarDays, Activity, Kanban, MapPin, Crown, Book, BrainCircuit, Landmark, ShieldCheck, Globe, PlaneTakeoff, Lock, Compass, X, IdCard, Eye, Calculator, TrendingUp, Search, BellRing, UserX, Gavel, CalendarCheck, MailCheck, FileEdit, UserCog, UserCheck, Clock3, DoorOpen, HeartHandshake, CreditCard, Stamp, FilterX, Archive, Key, Mic, ArrowRightLeft, Scale, RefreshCw } from 'lucide-react';
+import { LayoutDashboard, Users, GraduationCap, BookOpen, Calendar, ClipboardList, Award, Settings, SlidersHorizontal, Rocket, ChevronRight, ChevronDown, Briefcase, Clock, UserPlus, Target, ScanLine, CalendarDays, Activity, Kanban, MapPin, Crown, Book, BrainCircuit, Landmark, ShieldCheck, Globe, PlaneTakeoff, Lock, Compass, X, IdCard, Eye, Calculator, TrendingUp, Search, BellRing, UserX, Gavel, CalendarCheck, MailCheck, FileEdit, UserCog, UserCheck, Clock3, DoorOpen, HeartHandshake, CreditCard, Stamp, FilterX, Archive, Key, Mic, ArrowRightLeft, Scale, RefreshCw } from 'lucide-react';
 
 interface NavItem {
   label: string
@@ -136,6 +136,8 @@ const navigation: (NavItem | NavGroup)[] = [
       { label: 'Archivage & Bascule d\'Année', labelAr: 'الأرشفة وترحيل السنة', href: '/admin/archiving', icon: Archive, badge: 'LMD', roles: ['super-admin', 'institution-admin'] },
       { label: 'Notifications PWA Push', labelAr: 'بث الإشعارات الفورية', href: '/admin/pwa-notifications', icon: BellRing, badge: 'PWA', roles: ['super-admin', 'institution-admin'] },
       { label: 'Gouvernance Workflows', labelAr: 'حوكمة المسارات (بدون كود)', href: '/admin/workflow-policies', icon: SlidersHorizontal, badge: 'ZERO-CODE', roles: ['super-admin', 'institution-admin', 'admin', 'director'] },
+      { label: 'Suite Opérationnelle', labelAr: 'الجناح العملياتي الإداري', href: '/admin/operations-suite', icon: Rocket, badge: 'PRO', roles: ['super-admin', 'institution-admin', 'admin', 'director'] },
+      { label: 'Checklist Rentrée', labelAr: 'قائمة جاهزية الدخول الجامعي', href: '/admin/rentree-wizard', icon: CalendarCheck, badge: 'RENTRÉE', roles: ['super-admin', 'institution-admin', 'admin', 'director'] },
       { label: 'Paramètres Système', labelAr: 'إعدادات النظام العامة', href: '/admin/settings', icon: Settings, roles: ['super-admin', 'institution-admin'] },
     ]
   },

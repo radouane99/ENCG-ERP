@@ -11,6 +11,7 @@ import MobileBottomNav from './MobileBottomNav'
 import PwaInstallBanner from './PwaInstallBanner'
 import NetworkStatusBanner from './NetworkStatusBanner'
 import SystemBroadcastBanner from './SystemBroadcastBanner'
+import TargetedAnnouncementModal from './TargetedAnnouncementModal'
 import PushNotificationBanner from './PushNotificationBanner'
 import PullToRefresh from './PullToRefresh'
 import MobileQrScannerModal from './MobileQrScannerModal'
@@ -118,6 +119,9 @@ export default function AppShell() {
 
         {/* Role-Aware Quick Help Guide Modal */}
         <RoleQuickHelpModal isOpen={helpOpen} onClose={() => setHelpOpen(false)} />
+
+        {/* Targeted Official Announcement Mandatory Read Receipt Modal */}
+        <TargetedAnnouncementModal />
 
         {/* 4-Digit Mobile PIN Quick Lock */}
         <MobilePinLock

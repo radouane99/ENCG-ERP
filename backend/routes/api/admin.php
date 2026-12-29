@@ -21,13 +21,18 @@ use App\Http\Controllers\Api\Admin\AdminInternshipController;
 use App\Http\Controllers\Api\Admin\AdminMinistryReportController;
 use App\Http\Controllers\Api\Admin\AdminTextbookController;
 use App\Http\Controllers\Api\Admin\AuditForensicController;
+use App\Http\Controllers\Api\Admin\DynamicGuichetController;
 use App\Http\Controllers\Api\Admin\InstitutionSettingsController;
 use App\Http\Controllers\Api\Admin\LibraryController as AdminLibraryController;
 use App\Http\Controllers\Api\Admin\MobilityPartnerController;
+use App\Http\Controllers\Api\Admin\OfficialTextTemplateController;
 use App\Http\Controllers\Api\Admin\PublicPortalController;
 use App\Http\Controllers\Api\Admin\PublicSupportController;
+use App\Http\Controllers\Api\Admin\RentreeChecklistController;
 use App\Http\Controllers\Api\Admin\Scolarite360Controller;
+use App\Http\Controllers\Api\Admin\SignatureDelegationController;
 use App\Http\Controllers\Api\Admin\StudentChatbotController;
+use App\Http\Controllers\Api\Admin\TargetedAnnouncementController;
 use App\Http\Controllers\Api\Admin\TuitionFinanceController;
 use App\Http\Controllers\Api\Admin\WorkflowPolicyController;
 use App\Http\Controllers\Api\AdminAiController;
@@ -201,6 +206,37 @@ Route::middleware(['auth:sanctum', 'institution.context', 'role:admin|super-admi
         Route::put('/admin/workflow-policies', [WorkflowPolicyController::class, 'updateAll']);
         Route::put('/admin/workflow-policies/{section}', [WorkflowPolicyController::class, 'updateSection']);
         Route::post('/admin/workflow-policies/reset', [WorkflowPolicyController::class, 'reset']);
+
+        // 1. Délégation & Intérim de Signature
+        Route::get('/admin/delegations', [SignatureDelegationController::class, 'index']);
+        Route::post('/admin/delegations', [SignatureDelegationController::class, 'store']);
+        Route::post('/admin/delegations/{id}/revoke', [SignatureDelegationController::class, 'revoke']);
+
+        // 2. Éditeur Zéro-Code des Textes Officiels (Emails & PDF)
+        Route::get('/admin/official-templates', [OfficialTextTemplateController::class, 'index']);
+        Route::put('/admin/official-templates/{key}', [OfficialTextTemplateController::class, 'update']);
+        Route::post('/admin/official-templates/{key}/preview', [OfficialTextTemplateController::class, 'preview']);
+        Route::post('/admin/official-templates/reset', [OfficialTextTemplateController::class, 'reset']);
+
+        // 3. Annonces Officielles Ciblées avec Accusé de Lecture Obligatoire
+        Route::get('/admin/targeted-announcements', [TargetedAnnouncementController::class, 'index']);
+        Route::post('/admin/targeted-announcements', [TargetedAnnouncementController::class, 'store']);
+        Route::delete('/admin/targeted-announcements/{id}', [TargetedAnnouncementController::class, 'destroy']);
+        Route::get('/admin/targeted-announcements/{id}/tracking', [TargetedAnnouncementController::class, 'tracking']);
+        Route::get('/admin/targeted-announcements/{id}/export-unread-csv', [TargetedAnnouncementController::class, 'exportUnreadCsv']);
+
+        // 4. Création Dynamique de Services au Guichet Unique (Zéro-Code)
+        Route::get('/admin/guichet-services', [DynamicGuichetController::class, 'index']);
+        Route::post('/admin/guichet-services', [DynamicGuichetController::class, 'store']);
+        Route::put('/admin/guichet-services/{id}', [DynamicGuichetController::class, 'update'])->whereNumber('id');
+        Route::patch('/admin/guichet-services/{id}/toggle', [DynamicGuichetController::class, 'toggle'])->whereNumber('id');
+        Route::delete('/admin/guichet-services/{id}', [DynamicGuichetController::class, 'destroy'])->whereNumber('id');
+
+        // 5. Assistant Guidé de Rentrée Universitaire (Checklist Septembre 1-Clic)
+        Route::get('/admin/rentree-checklist', [RentreeChecklistController::class, 'index']);
+        Route::post('/admin/rentree-checklist/dispatch-subgroups', [RentreeChecklistController::class, 'dispatchSubgroups']);
+        Route::post('/admin/rentree-checklist/official-dates', [RentreeChecklistController::class, 'saveOfficialDates']);
+        Route::post('/admin/rentree-checklist/toggle-reinscriptions', [RentreeChecklistController::class, 'toggleReinscriptions']);
     });
 
     // Room Bookings PDF Export & Management

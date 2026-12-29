@@ -4,6 +4,17 @@ Toutes les évolutions notables de la plateforme **ENCG Fès ERP (USMBA)** sont 
 
 ---
 
+## [1.6.0] — 2026-12-29 · Suite Opérationnelle Zéro-Code (5 Modules Pratiques Admin-Only)
+
+- **Délégation & Intérim de Signature (`SignatureDelegationService` / `/admin/delegations`)** : délégation temporaire *Du … au …* avec périmètre ciblé, expiration automatique, révocation 1-clic et mention automatique *« P/Le Directeur et par délégation »* imprimée sur les PDF (`pdf_master.blade.php`, `attestation_scolarite.blade.php`).
+- **Éditeur Zéro-Code des Textes Officiels (`OfficialTextTemplateService` / `/admin/official-templates`)** : personnalisation directe des textes Emails & PDF avec variables sécurisées `{{etudiant}}`, `{{cne}}`, `{{date}}`, `{{salle}}` (substitution littérale `strtr()`, zéro `eval`/compilation Blade), aperçu instantané et réinitialisation par modèle.
+- **Annonces Officielles Ciblées avec Accusé de Lecture Obligatoire (`TargetedAnnouncementService` / `/admin/announcements`)** : ciblage par tous les étudiants, filière, groupe, semestre ou rôle, modale bloquante `TargetedAnnouncementModal.tsx` (*« J'ai pris connaissance »*), suivi lu/non-lu en direct et **export CSV UTF-8 (Excel)** des non-lecteurs.
+- **Création Dynamique de Services au Guichet Unique (`DynamicGuichetService` / `/admin/guichet-services`)** : création zéro-code de nouveaux types de documents (`document_types`) avec pièces jointes exigées, délai SLA, service valideur, motif obligatoire et gabarit PDF dynamique `custom_guichet_document.blade.php`, immédiatement exposés dans `GET /api/document-types`.
+- **Assistant Guidé de Rentrée Universitaire (`RentreeChecklistService` / `/admin/rentree-wizard`)** : checklist Septembre en 6 étapes avec indicateurs temps réel, dispatch 1-clic des sous-groupes TD (`G1.1`/`G1.2` via `StudentSubGroupDispatcherService`), ouverture/fermeture 1-clic des réinscriptions (`RenewalCampaign`) et édition des dates officielles Cours & TD/TP (`TimetableDatesService`).
+- **Sécurité Admin-Only** : les 5 groupes d'endpoints d'administration sont strictement verrouillés (`HTTP 403` pour tout rôle non-admin) et tracés dans `activity_log`.
+
+---
+
 ## [1.5.0] — 2026-12-28 · Centre de Gouvernance Zéro-Code — Tous les Workflows ERP (Admin-Only)
 
 - **Moteur Unifié de Politiques (`WorkflowPolicyService`)** : centralise les règles métier configurables de **7 domaines ERP** dans `institutions.settings['workflow_policies']` (**zéro migration**) tout en synchronisant directement la section `exams` avec `ExamPolicyService` :

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\AcademicCalendarController;
 use App\Http\Controllers\Api\Admin\AdminBlockchainController;
+use App\Http\Controllers\Api\Admin\TargetedAnnouncementController;
 use App\Http\Controllers\Api\AdmissionController;
 use App\Http\Controllers\Api\AiAssistantController;
 use App\Http\Controllers\Api\AiChatController;
@@ -37,7 +38,7 @@ use App\Http\Controllers\Api\TimelineController;
 use App\Http\Controllers\Api\TimetableController;
 use App\Http\Controllers\Api\TimetableExportController;
 use App\Http\Controllers\Api\UnifiedStudentRecordController;
-use App\Models\DocumentType;
+use App\Services\Core\DynamicGuichetService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Broadcast;
 use Illuminate\Support\Facades\DB;
@@ -239,10 +240,21 @@ Route::middleware(['auth:sanctum', 'institution.context'])->group(function () {
 
         // User Profiles & Roles
 
-        Route::get('/document-types', function () {
-            return response()->json(['data' => DocumentType::all()]);
+        Route::get('/document-types', function (Request $request) {
+            return response()->json([
+                'data' => app(DynamicGuichetService::class)->list($request->user()?->institution_id),
+            ]);
         });
     });
+
+    // Public-to-authenticated document catalog & Targeted Official Announcements (Mandatory Read Acknowledgment)
+    Route::get('/document-types', function (Request $request) {
+        return response()->json([
+            'data' => app(DynamicGuichetService::class)->list($request->user()?->institution_id),
+        ]);
+    });
+    Route::get('/targeted-announcements/pending', [TargetedAnnouncementController::class, 'pending']);
+    Route::post('/targeted-announcements/{id}/acknowledge', [TargetedAnnouncementController::class, 'acknowledge']);
 
     // Chatbot / AI Shared
     Route::get('/chatbot/history', [AiAssistantController::class, 'history']);

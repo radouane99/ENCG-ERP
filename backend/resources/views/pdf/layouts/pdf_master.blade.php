@@ -158,6 +158,12 @@
                         <div style="font-size: 8.2pt; font-weight: 900; color: #1a3673; text-transform: uppercase; margin-top: 1px;">
                             {{ $signatoryTitle ?? '' }}
                         </div>
+                        @if(!empty($signatoryName))
+                            <div style="font-size: 7.4pt; font-weight: bold; color: #334155; margin-top: 1px;">{{ $signatoryName }}</div>
+                        @endif
+                        @if(!empty($delegationNote))
+                            <div style="font-size: 6.2pt; color: #92400e; font-style: italic; margin-top: 1px;">{{ $delegationNote }}</div>
+                        @endif
                         <div style="margin-top: 2px;">
                             <span style="display:block; height:24px;"></span>
                         </div>
@@ -171,7 +177,7 @@
             <table width="100%" style="border-collapse: collapse; font-size: 6.5pt; color: #64748b;">
                 <tr>
                     <td style="text-align: left; width: 78%;">
-                        École Nationale de Commerce et de Gestion de Fès — Route d'Imouzzer, B.P. 1255, Fès - Maroc | Tél: +212 5 35 64 49 20 | https://encg-fes.ac.ma
+                        {{ $pdfFooterLine ?? "École Nationale de Commerce et de Gestion de Fès — Route d'Imouzzer, B.P. 1255, Fès - Maroc | Tél: +212 5 35 64 49 20 | https://encg-fes.ac.ma" }}
                     </td>
                     <td style="text-align: right; width: 22%; font-weight: bold; color: #1a3673;">
                         ENCG FÈS SI

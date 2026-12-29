@@ -221,7 +221,7 @@
 </table>
 
 <div class="purpose-box">
-    La présente attestation officielle est délivrée à l'intéressé(e) sur sa demande pour servir et valoir ce que de droit, notamment pour les démarches administratives, de stage, de couverture médicale, de bourse ou d'assurance.
+    {{ $purposeBoxText ?? "La présente attestation officielle est délivrée à l'intéressé(e) sur sa demande pour servir et valoir ce que de droit, notamment pour les démarches administratives, de stage, de couverture médicale, de bourse ou d'assurance." }}
 </div>
 @endsection
 
@@ -230,6 +230,12 @@
     <div style="font-size:7.2pt;color:#64748b;margin-top:4px;text-align:right;">Signature et cachet du service habilité</div>
     @if(!empty($signatoryTitle))
         <div style="font-size:8pt;font-weight:bold;color:#1a3673;margin-top:4px;text-align:right;">{{ $signatoryTitle }}</div>
+    @endif
+    @if(!empty($signatoryName))
+        <div style="font-size:7.6pt;font-weight:bold;color:#334155;margin-top:2px;text-align:right;">{{ $signatoryName }}</div>
+    @endif
+    @if(!empty($delegationNote))
+        <div style="font-size:6.4pt;color:#92400e;font-style:italic;margin-top:2px;text-align:right;">{{ $delegationNote }}</div>
     @endif
     <div style="height:42px;margin-top:5px;border-bottom:1px dotted #cbd5e1;"></div>
 @endsection

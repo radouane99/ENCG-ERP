@@ -440,6 +440,12 @@ export default function AdminWorkflowPoliciesPage() {
               </span>
             )}
             <Link
+              to="/admin/operations-suite"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#D4AF37] px-3.5 py-2 text-xs font-bold text-[#0F2744] transition hover:bg-[#E5C453]"
+            >
+              Suite Opérationnelle Pro
+            </Link>
+            <Link
               to="/admin/settings"
               className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-white/20"
             >

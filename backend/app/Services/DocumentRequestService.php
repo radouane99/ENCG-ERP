@@ -17,7 +17,10 @@ use App\Notifications\DocumentRequestCreatedNotification;
 use App\Notifications\DocumentRequestStatusUpdatedNotification;
 use App\Notifications\NewDocumentRequestAdminNotification;
 use App\Services\Academic\DeliberationService;
+use App\Services\Core\DynamicGuichetService;
+use App\Services\Core\OfficialTextTemplateService;
 use App\Services\Core\PdfEngineService;
+use App\Services\Core\SignatureDelegationService;
 use App\Services\Core\WorkflowPolicyService;
 use App\Support\Utf8Text;
 use Carbon\Carbon;
@@ -587,6 +590,48 @@ class DocumentRequestService
             $data['endDateStr'] = $internship->end_date ? Carbon::parse($internship->end_date)->format('d/m/Y') : '—';
         }
 
+        // Inject active signature delegation & official customizable PDF texts
+        $institutionId = (int) ($student?->institution_id ?? 1);
+        $signatory = app(SignatureDelegationService::class)->resolveActiveSignatory($institutionId, 'documents_guichet');
+        $data['signatoryTitle'] = $signatory['signatory_title'];
+        $data['signatoryName'] = $signatory['signatory_name'];
+        $data['delegationNote'] = $signatory['delegation_note'];
+        $data['isDelegated'] = $signatory['is_delegated'];
+
+        $tplService = app(OfficialTextTemplateService::class);
+        $footerVars = [
+            'etablissement' => $student?->institution?->name ?? 'École Nationale de Commerce et de Gestion de Fès',
+            'adresse' => $student?->institution?->address ?? "Route d'Imouzzer, B.P. 1255, Fès - Maroc",
+            'telephone' => $student?->institution?->phone ?? '+212 5 35 64 49 20',
+            'site_web' => $student?->institution?->website ?? 'https://encg-fes.ac.ma',
+        ];
+        $data['pdfFooterLine'] = $tplService->render('pdf_official_footer', $footerVars, $institutionId)['body'];
+
+        if ($viewName === 'pdf.attestation_scolarite') {
+            $data['purposeBoxText'] = $tplService->render('pdf_attestation_purpose', [
+                'etudiant' => $studentName,
+                'cne' => $targetCne ?? '—',
+                'annee' => $year,
+                'date' => now()->format('d/m/Y'),
+            ], $institutionId)['body'];
+        }
+
+        if ($viewName === 'pdf.custom_guichet_document') {
+            $meta = app(DynamicGuichetService::class)->getMeta((int) $type->id, $institutionId);
+            $motif = is_array($request->admin_notes) ? ($request->admin_notes['motif'] ?? 'Demande administrative') : 'Demande administrative';
+            $bodyTemplate = (string) ($meta['custom_body_template'] ?? "Il est attesté que l'étudiant(e) {{etudiant}} (CNE : {{cne}}), inscrit(e) en {{filiere}} au titre de l'année universitaire {{annee}}, bénéficie du présent document administratif.");
+            $data['documentTitle'] = $type->name;
+            $data['customBodyText'] = OfficialTextTemplateService::interpolate($bodyTemplate, [
+                'etudiant' => $studentName,
+                'cne' => $targetCne ?? '—',
+                'filiere' => $data['filiere'] ?? '—',
+                'annee' => $year,
+                'date' => now()->format('d/m/Y'),
+                'motif' => $motif,
+            ]);
+            $data['trackingCode'] = $trackingCode;
+        }
+
         $existing = $this->getGeneratedDocument($request);
         $filename = sprintf('%s_%s_%s_%s.pdf', $type->code, $student->id, now()->format('YmdHis'), Str::random(8));
         $pdfPath = $this->pdfEngine->generateFromView($viewName, $data, 'documents/generated/'.now()->format('Y/m'), $filename, 'private');
@@ -617,6 +662,10 @@ class DocumentRequestService
         $code = strtolower($type->code ?? '');
         $name = strtolower($type->name ?? '');
         $view = strtolower($type->view_name ?? '');
+
+        if ($view === 'pdf.custom_guichet_document') {
+            return 'pdf.custom_guichet_document';
+        }
 
         if (str_contains($code, 'reu') || str_contains($name, 'réuss') || str_contains($name, 'reuss') || str_contains($view, 'reussite')) {
             return 'pdf.attestation_reussite';
